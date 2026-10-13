@@ -13,6 +13,9 @@ on:
       - ".golangci.yaml"
       - ".github/actions/setup-go/**"
       - ".github/workflows/backend-tests.yml"
+permissions:
+  contents: read
+
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

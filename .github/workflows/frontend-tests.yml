@@ -10,6 +10,9 @@ on:
       - "server/frontend/**"
       - ".github/actions/setup-web/**"
       - ".github/workflows/frontend-tests.yml"
+permissions:
+  contents: read
+
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
