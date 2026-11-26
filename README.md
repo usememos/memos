@@ -1,4 +1,5 @@
-> ✨ Featured sponsor: [CodeRabbit — Industry-leading AI code reviews](https://coderabbit.link/usememos).
+> ✨ Featured sponsor:
+> [CodeRabbit — Industry-leading AI code reviews](https://coderabbit.link/usememos).
 
 <h1 id="memos">
   <picture>
@@ -7,11 +8,22 @@
   </picture>
 </h1>
 
+## License and attribution
+
+This project is a fork of [usememos/memos](https://github.com/usememos/memos),
+licensed under the MIT License. The original LICENSE file is preserved.
+Modifications by Serena & Rohina, Champlain College, Fall 2026.
+
+##
+
 ### Simple note-taking for your everyday thoughts.
 
-Memos is an open-source, self-hosted note-taking app that brings your everyday thoughts together in a personal timeline. Your data stays yours, and you choose what to keep private or share.
+Memos is an open-source, self-hosted note-taking app that brings your everyday
+thoughts together in a personal timeline. Your data stays yours, and you choose
+what to keep private or share.
 
-[Demo](https://demo.usememos.com) · [Install](#quick-start) · [Docs](https://usememos.com/docs) · [Discord](https://discord.gg/tfPJa4UmAv)
+[Demo](https://demo.usememos.com) · [Install](#quick-start) ·
+[Docs](https://usememos.com/docs) · [Discord](https://discord.gg/tfPJa4UmAv)
 
 [![Docker pulls](https://img.shields.io/docker/pulls/neosmemo/memos?style=flat-square&logo=docker)](https://hub.docker.com/r/neosmemo/memos)
 [![Latest release](https://img.shields.io/github/v/release/usememos/memos?style=flat-square&label=Release)](https://github.com/usememos/memos/releases)
@@ -26,10 +38,18 @@ Memos is an open-source, self-hosted note-taking app that brings your everyday t
 
 Memos is an open-source, self-hosted note-taking app for your everyday thoughts.
 
-- **Everyday writing.** A single sentence can be a whole memo, or you can take your time with a longer entry, using Markdown to give your words more structure.
-- **A personal timeline.** Each memo stays with the day you wrote it, bringing your thoughts together in a timeline you can look back through. Tags connect related thoughts across those days, making it easy to pick up a topic again or find something you remember writing.
-- **Your own data.** Your record lives on your own server, and your data stays yours.
-- **Sharing you control.** You choose what stays private, what to share with family and friends, and what to publish on the web. In shared spaces, you can write alongside others while each person keeps their own memos.
+- **Everyday writing.** A single sentence can be a whole memo, or you can take
+  your time with a longer entry, using Markdown to give your words more
+  structure.
+- **A personal timeline.** Each memo stays with the day you wrote it, bringing
+  your thoughts together in a timeline you can look back through. Tags connect
+  related thoughts across those days, making it easy to pick up a topic again or
+  find something you remember writing.
+- **Your own data.** Your record lives on your own server, and your data stays
+  yours.
+- **Sharing you control.** You choose what stays private, what to share with
+  family and friends, and what to publish on the web. In shared spaces, you can
+  write alongside others while each person keeps their own memos.
 
 ## Quick start
 
@@ -43,19 +63,34 @@ docker run -d \
   neosmemo/memos:stable
 ```
 
-Open http://localhost:5230 and create the first account. Everything Memos keeps is in `~/.memos`, so back up that one folder.
+Open http://localhost:5230 and create the first account. Everything Memos keeps
+is in `~/.memos`, so back up that one folder.
 
-Other ways to run Memos, including Docker Compose, Kubernetes, and a plain binary, are in the [deployment guide](https://usememos.com/docs/deploy).
+Other ways to run Memos, including Docker Compose, Kubernetes, and a plain
+binary, are in the [deployment guide](https://usememos.com/docs/deploy).
 
 ## Upgrading
 
-Releases are tagged `YY.MM.N`, with release candidates as `YY.MM.N-rc.K` and no `v` prefix. The Docker tag `stable` follows stable releases, a month tag such as `26.10` follows the newest stable release of that month, and `canary` follows development builds. Coming from a release before v0.31.0, run [v0.31.0](https://github.com/usememos/memos/releases/tag/v0.31.0) once first; see the [upgrade requirements](store/migration/README.md).
+Releases are tagged `YY.MM.N`, with release candidates as `YY.MM.N-rc.K` and no
+`v` prefix. The Docker tag `stable` follows stable releases, a month tag such as
+`26.10` follows the newest stable release of that month, and `canary` follows
+development builds. Coming from a release before v0.31.0, run
+[v0.31.0](https://github.com/usememos/memos/releases/tag/v0.31.0) once first;
+see the [upgrade requirements](store/migration/README.md).
 
 ## Around Memos
 
-- [Web Clipper](https://usememos.com/web-clipper) for [Chrome](https://chromewebstore.google.com/detail/memos-web-clipper/nebaoebnljalfegiidibihhkebeiklbl) and [Firefox](https://addons.mozilla.org/en-US/firefox/addon/memos-web-clipper/) saves pages, selections, and images to your memos as Markdown with a link to the source.
-- [Memogram](https://github.com/usememos/telegram-integration) is a Telegram bot that saves your messages and images to Memos.
-- The [API](https://usememos.com/docs/api/latest) and [MCP server](https://usememos.com/docs/integrations/mcp) connect Memos to your own scripts and AI tools.
+- [Web Clipper](https://usememos.com/web-clipper) for
+  [Chrome](https://chromewebstore.google.com/detail/memos-web-clipper/nebaoebnljalfegiidibihhkebeiklbl)
+  and
+  [Firefox](https://addons.mozilla.org/en-US/firefox/addon/memos-web-clipper/)
+  saves pages, selections, and images to your memos as Markdown with a link to
+  the source.
+- [Memogram](https://github.com/usememos/telegram-integration) is a Telegram bot
+  that saves your messages and images to Memos.
+- The [API](https://usememos.com/docs/api/latest) and
+  [MCP server](https://usememos.com/docs/integrations/mcp) connect Memos to your
+  own scripts and AI tools.
 
 ## Sponsors
 
@@ -69,7 +104,12 @@ Sponsor Memos through [GitHub Sponsors](https://github.com/sponsors/usememos).
 
 ## Help and contributing
 
-Questions go to the [docs](https://usememos.com/docs), [Discord](https://discord.gg/tfPJa4UmAv), or [GitHub Discussions](https://github.com/usememos/memos/discussions). Bugs and ideas go to [issues](https://github.com/usememos/memos/issues/new/choose). Code changes start with the [contributing guide](https://usememos.com/docs/development/contributing).
+Questions go to the [docs](https://usememos.com/docs),
+[Discord](https://discord.gg/tfPJa4UmAv), or
+[GitHub Discussions](https://github.com/usememos/memos/discussions). Bugs and
+ideas go to [issues](https://github.com/usememos/memos/issues/new/choose). Code
+changes start with the
+[contributing guide](https://usememos.com/docs/development/contributing).
 
 ## Star History
 
