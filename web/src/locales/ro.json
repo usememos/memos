@@ -193,6 +193,7 @@
     "error-occurred": "A apărut o eroare"
   },
   "locale-picker": {
+    "search-language": "Caută o limbă",
     "no-language-feedback": "Limba nu a fost găsită? Trimiteți feedback"
   },
   "editor": {

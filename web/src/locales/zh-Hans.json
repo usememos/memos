@@ -192,6 +192,7 @@
     "error-occurred": "发生错误"
   },
   "locale-picker": {
+    "search-language": "搜索语言",
     "no-language-feedback": "未找到语言？ 提交反馈"
   },
   "editor": {

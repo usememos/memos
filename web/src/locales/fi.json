@@ -193,6 +193,7 @@
     "error-occurred": "Tapahtui virhe"
   },
   "locale-picker": {
+    "search-language": "Hae kieltä",
     "no-language-feedback": "Eikö kieltä löydy? Lähetä palautetta"
   },
   "editor": {

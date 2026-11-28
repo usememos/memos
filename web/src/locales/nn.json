@@ -439,6 +439,7 @@
     "disconnected": "Sanntidsoppdateringar er ikkje tilgjengelege"
   },
   "locale-picker": {
+    "search-language": "Søk etter eit språk",
     "no-language-feedback": "Fann du ikkje språket ditt? Send ei tilbakemelding"
   },
   "map": {

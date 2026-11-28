@@ -155,6 +155,7 @@
     "error-occurred": "エラーが発生しました"
   },
   "locale-picker": {
+    "search-language": "言語を検索",
     "no-language-feedback": "言語が見つかりませんか? フィードバックを送信する"
   },
   "editor": {

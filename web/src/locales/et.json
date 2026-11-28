@@ -193,6 +193,7 @@
     "error-occurred": "Ilmnes viga"
   },
   "locale-picker": {
+    "search-language": "Otsi keelt",
     "no-language-feedback": "Keelt ei leitud? Esitage tagasisidet"
   },
   "editor": {

@@ -155,6 +155,7 @@
     "error-occurred": "خطایی رخ داد"
   },
   "locale-picker": {
+    "search-language": "جستجوی زبان",
     "no-language-feedback": "زبان پیدا نشد؟ ارسال بازخورد"
   },
   "editor": {

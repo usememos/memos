@@ -1,8 +1,29 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import LocalePicker from "@/components/LocalePicker";
+import { afterEach, describe, expect, it } from "vitest";
+import LocalePicker, { LocalePickerButton } from "@/components/LocalePicker";
+import i18n from "@/i18n";
 
 describe("<LocalePicker>", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("en");
+  });
+
+  it("uses the Turkish search phrase in the inline picker", async () => {
+    await i18n.changeLanguage("tr");
+    render(<LocalePicker value="tr" onChange={() => {}} />);
+
+    expect(await screen.findByPlaceholderText("Dil ara")).toBeInTheDocument();
+  });
+
+  it("uses the German search phrase for the popover placeholder and accessible name", async () => {
+    await i18n.changeLanguage("de");
+    render(<LocalePickerButton value="de" onChange={() => {}} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Sprache" }));
+    const input = await screen.findByRole("combobox", { name: "Sprache suchen" });
+    expect(input).toHaveAttribute("placeholder", "Sprache suchen");
+  });
+
   it("links to GitHub feedback when no locale matches the search", async () => {
     render(<LocalePicker value="en" onChange={() => {}} />);
 

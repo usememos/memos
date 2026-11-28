@@ -193,6 +193,7 @@
     "error-occurred": "Įvyko klaida"
   },
   "locale-picker": {
+    "search-language": "Ieškoti kalbos",
     "no-language-feedback": "Kalba nerasta? Pateikite atsiliepimą"
   },
   "editor": {

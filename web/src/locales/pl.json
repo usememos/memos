@@ -155,6 +155,7 @@
     "error-occurred": "Wystąpił błąd"
   },
   "locale-picker": {
+    "search-language": "Szukaj języka",
     "no-language-feedback": "Nie znaleziono języka? Prześlij opinię"
   },
   "editor": {

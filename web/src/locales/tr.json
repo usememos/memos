@@ -187,6 +187,7 @@
     "error-occurred": "Bir hata oluştu"
   },
   "locale-picker": {
+    "search-language": "Dil ara",
     "no-language-feedback": "Aradığın dil yok mu? Geri bildirim gönder"
   },
   "editor": {

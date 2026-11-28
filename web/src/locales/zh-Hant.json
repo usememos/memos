@@ -235,6 +235,7 @@
     "error-occurred": "發生錯誤"
   },
   "locale-picker": {
+    "search-language": "搜尋語言",
     "no-language-feedback": "未找到語言？ 提交回饋"
   },
   "editor": {

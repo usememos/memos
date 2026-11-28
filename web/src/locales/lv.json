@@ -193,6 +193,7 @@
     "error-occurred": "Radās kļūda"
   },
   "locale-picker": {
+    "search-language": "Meklēt valodu",
     "no-language-feedback": "Valoda nav atrasta? Iesniedziet atsauksmes"
   },
   "editor": {

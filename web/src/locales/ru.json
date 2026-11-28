@@ -155,6 +155,7 @@
     "error-occurred": "Произошла ошибка"
   },
   "locale-picker": {
+    "search-language": "Поиск языка",
     "no-language-feedback": "Язык не найден? Отправить отзыв"
   },
   "editor": {

@@ -193,6 +193,7 @@
     "error-occurred": "Възникна грешка"
   },
   "locale-picker": {
+    "search-language": "Търсене на език",
     "no-language-feedback": "Езикът не е намерен? Изпратете обратна връзка"
   },
   "editor": {

@@ -258,6 +258,7 @@
     "error-occurred": "Xəta baş verdi"
   },
   "locale-picker": {
+    "search-language": "Dil axtar",
     "no-language-feedback": "Dil tapılmadı? Rəy göndərin"
   },
   "editor": {
