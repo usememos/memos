@@ -325,6 +325,19 @@ describe("reading copy", () => {
       expect(localStorage.getItem("memos-reading-copy-clearing")).toBeNull();
     });
 
+    it("keeps the instance when another account's copy is cleared for a new account", async () => {
+      await saveSnapshot("instance", "", { profile: { version: "1" } });
+      await saveSnapshot("account", ALICE, { currentUser: { name: ALICE } });
+
+      // Someone else signs in on this browser: what was kept for alice goes.
+      setReadingCopyUser("users/bob");
+      await saveSnapshot("account", "users/bob", { currentUser: { name: "users/bob" } });
+
+      expect((await loadSnapshot<{ currentUser: { name: string } }>("account"))?.value.currentUser.name).toBe("users/bob");
+      // The instance was not alice's, and is still there for a start with no server.
+      await vi.waitFor(async () => expect(await loadSnapshot("instance")).toBeDefined());
+    });
+
     it("is not used once it is older than the retention time", async () => {
       await saveSnapshot("account", ALICE, { currentUser: { name: ALICE } });
       vi.setSystemTime(new Date(Date.now() + READING_COPY_MAX_AGE_MS + 60_000));

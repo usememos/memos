@@ -337,4 +337,28 @@ describe("AuthProvider initialization", () => {
     expect(readingCopy.saveSnapshot).not.toHaveBeenCalled();
     expect(readingCopy.clearReadingCopy).toHaveBeenCalled();
   });
+
+  it("does not keep an account whose session the server has ended, when offline reading is turned on later", async () => {
+    const { updateDevicePreferences } = await import("@/lib/device-preferences");
+    updateDevicePreferences({ keepOnDevice: false });
+    authState.hasToken = true;
+    clients.getCurrentUser.mockResolvedValueOnce({ user: { name: "users/alice", username: "alice" } });
+    clients.listUserSettings.mockResolvedValue({ userSettings: [] });
+
+    render(<Probe />, { wrapper });
+    fireEvent.click(screen.getByRole("button", { name: "initialize" }));
+    await waitFor(() => expect(screen.getByTestId("user")).toHaveTextContent("users/alice"));
+
+    // The next start finds the session refused.
+    clients.getCurrentUser.mockRejectedValueOnce(new ConnectError("session revoked", Code.Unauthenticated));
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    fireEvent.click(screen.getByRole("button", { name: "initialize" }));
+    await waitFor(() => expect(screen.getByTestId("user")).toHaveTextContent("none"));
+    readingCopy.saveSnapshot.mockClear();
+
+    // Offline reading is turned on, here or in another tab.
+    updateDevicePreferences({ keepOnDevice: true });
+
+    expect(readingCopy.saveSnapshot).not.toHaveBeenCalled();
+  });
 });

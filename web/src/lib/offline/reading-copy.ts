@@ -160,6 +160,7 @@ const isFresh = (time: number) => Date.now() - time <= READING_COPY_MAX_AGE_MS;
  * previous user is deleted first.
  */
 export async function saveSnapshot(kind: SnapshotKind, user: string, value: unknown): Promise<void> {
+  if (kind === "instance") lastInstance = { value };
   if (!isReadingCopyEnabled()) return;
   if (kind === "instance" && viewUser === undefined) {
     // The instance is known before the user is. Nothing is written for a visitor who is
@@ -179,6 +180,8 @@ export async function saveSnapshot(kind: SnapshotKind, user: string, value: unkn
         // Another account's copy goes first. That clearing is this write's own.
         await clearReadingCopy();
         since = clearings;
+        // The instance is not the other account's, but went with it. It is kept again.
+        if (lastInstance) void saveSnapshot("instance", "", lastInstance.value);
       }
     }
     const snapshot: StoredSnapshot = { kind, user, savedAt: Date.now(), build: BUILD, schema: SCHEMA, value };
@@ -216,6 +219,8 @@ export async function loadSnapshot<T>(kind: SnapshotKind): Promise<{ user: strin
 let viewUser: string | undefined;
 /** The instance snapshot of this start, held until a user is known. */
 let heldInstance: { value: unknown } | undefined;
+/** The instance as last given to `saveSnapshot`, to keep it again after another account's copy was cleared. */
+let lastInstance: { value: unknown } | undefined;
 let restoring = 0;
 /** Views written a moment ago. `dirty` says the view changed again since and is written once more. */
 const pendingWrites = new Map<string, { timer: ReturnType<typeof setTimeout>; query: Query; dirty: boolean }>();
@@ -438,6 +443,7 @@ export function resetReadingCopyForTests() {
   writesSinceTrim = 0;
   viewUser = undefined;
   heldInstance = undefined;
+  lastInstance = undefined;
   restoring = 0;
   for (const { timer } of pendingWrites.values()) clearTimeout(timer);
   pendingWrites.clear();

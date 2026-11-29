@@ -16,6 +16,7 @@ import {
   decodeOutboxRequest,
   getOutboxRecord,
   getOutboxUser,
+  isOutboxAvailable,
   markOutboxFile,
   memoNameOf,
   nextQueuedRecord,
@@ -259,6 +260,7 @@ async function alreadyUploaded(record: OutboxRecord, file: OutboxFile): Promise<
  * started before its upload, so a later attempt knows to ask the server first.
  */
 async function uploadFiles(recordId: string) {
+  const started = registration;
   for (const { id } of getOutboxRecord(recordId)?.files ?? []) {
     const record = getOutboxRecord(recordId);
     const file = record?.files?.find((candidate) => candidate.id === id);
@@ -270,6 +272,10 @@ async function uploadFiles(recordId: string) {
     const bytes = await readOutboxFile(id);
     if (!bytes) throw new ConnectError("A file of this memo is no longer stored on this device", Code.FailedPrecondition);
     await markOutboxFile(recordId, id, "started");
+    // The drain may have been stopped, or the account changed, while this loop was waiting.
+    // The uploader sends with whoever is signed in now, so nothing more goes out from here;
+    // the author's own drain uploads the file.
+    if (started !== registration || record.user !== getOutboxUser()) return;
     try {
       await uploader(fromBinary(UploadAttachmentSpecSchema, file.spec), bytes);
     } catch (error) {
@@ -382,7 +388,11 @@ async function drainQueue() {
  * moment ago, and sending this tab's older copy of it would put the old text back.
  */
 async function drainFromStorage() {
+  const couldRead = isOutboxAvailable();
   await refreshOutbox();
+  // The read failed. Finding "nothing to send" in an outbox that could not be read is not a
+  // finished drain: it is reported, so the drain is tried again.
+  if (couldRead && !isOutboxAvailable()) throw new Error("The outbox could not be read");
   await drainQueue();
 }
 

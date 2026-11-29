@@ -119,6 +119,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signingOutRef = useRef(false);
   // The account as the server last gave it, for the reading copy. Turning "Offline reading"
   // on in the middle of a session keeps it from that moment, not from the next start.
+  // It is forgotten wherever the session is found to be gone, so the switch cannot keep an
+  // account whose session the server has ended.
   const accountRef = useRef<AccountSnapshot | undefined>(undefined);
   useEffect(() => {
     let kept = getDevicePreferences().keepOnDevice;
@@ -231,6 +233,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // outlive it; for a visitor who never signed in there is nothing to delete.
       setReadingCopyUser(undefined);
       void clearReadingCopy();
+      accountRef.current = undefined;
       setState(UNAUTHENTICATED_STATE);
       return;
     }
@@ -242,6 +245,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (!currentUser) {
         clearAccessToken();
+        accountRef.current = undefined;
         setState(UNAUTHENTICATED_STATE);
         return;
       }
@@ -297,6 +301,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         void clearReadingCopy();
       }
       clearAccessToken();
+      accountRef.current = undefined;
       setState(UNAUTHENTICATED_STATE);
     }
   }, [fetchUserSettings, queryClient]);

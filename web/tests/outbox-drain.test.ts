@@ -191,6 +191,17 @@ describe("outbox drain", () => {
     expect(clients.createMemo).toHaveBeenCalledTimes(2);
   });
 
+  it("does not take an outbox it could not read for an empty one", async () => {
+    await queue("still stored");
+    // The database cannot be opened this time, as when another tab blocks it.
+    vi.stubGlobal("indexedDB", undefined);
+    closeOfflineDatabaseForTests();
+
+    await expect(drainOutbox()).rejects.toThrow("The outbox could not be read");
+
+    expect(clients.createMemo).not.toHaveBeenCalled();
+  });
+
   it("tries again by itself when the server answers that it is unavailable", async () => {
     await queue("server restarting");
     // The server's own answer, as it gives while shutting down: it is reachable, so no
@@ -624,6 +635,29 @@ describe("outbox drain", () => {
 
       expect(clients.createMemo).not.toHaveBeenCalled();
       expect(getOutboxItems()).toEqual([]);
+    });
+
+    it("uploads nothing more once the drain has been stopped", async () => {
+      await queueWithFile("with a file");
+      const id = getOutboxItems()[0].record.id;
+      await markOutboxFile(id, FILE_ID, "started");
+      let answer: () => void = () => undefined;
+      clients.getAttachment.mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) => {
+            answer = () => reject(new ConnectError("not found", Code.NotFound));
+          }),
+      );
+      const draining = drainOutbox();
+      await vi.waitFor(() => expect(clients.getAttachment).toHaveBeenCalledTimes(1));
+      // The user signs out while the server is being asked about the file.
+      stop();
+      answer();
+      await draining;
+
+      // The loop that was still running does not send the file with the next session.
+      expect(upload).not.toHaveBeenCalled();
+      expect(clients.createMemo).not.toHaveBeenCalled();
     });
 
     it("takes a photo the server made smaller as the file it already has", async () => {
