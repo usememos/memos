@@ -25,7 +25,8 @@ and the attachment images that were shown, and never an API response.
   trusted when it says the device is offline.
 - **No answer is not a refusal.** `isTransportFailure(error)` tells the two apart. Only a refusal may sign the user out, clear
   a token, or set an unsent memo aside. One exception: a memo whose failure stays unclear (a server error) after five tries is
-  set aside too, with Retry offered, so it does not hold up the ones behind it.
+  set aside too, with Retry offered, so it does not hold up the ones behind it. At startup a server error is not a refusal
+  either: `AuthContext` keeps the session and the app tries again.
 - **A new memo is written to the outbox before any network call**, online or not, and removed only after the server confirms
   it. There is no separate offline path, so a save that fails while the browser reports online is covered by the same code.
 - **A create carries an ID made here.** A retry that the server already served is answered with `AlreadyExists`, which

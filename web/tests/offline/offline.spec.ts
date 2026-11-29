@@ -920,6 +920,36 @@ test("offers a reload when a new version is deployed, and switches only when ask
   }
 });
 
+test("stays signed in when the server answers startup with an error of its own", async () => {
+  await page.goto("/");
+  await expect(composer()).toBeVisible();
+  // The server is up but not well: it answers the session check with a 500.
+  await context.route(/AuthService\/(GetCurrentUser|RefreshToken)/, (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({ code: "internal", message: "database is locked" }),
+    }),
+  );
+  await page.reload();
+
+  // Not the sign-in page. A 500 says nothing about the session, so the app starts as this
+  // user from what it kept, and nothing is deleted.
+  await expect(accountRow()).toBeVisible();
+  await expect(composer()).toBeVisible();
+  expect(new URL(page.url()).pathname).not.toContain("/auth");
+  expect(await page.evaluate(() => localStorage.getItem("memos_access_token"))).toBeTruthy();
+  expect((await kept()).snapshots).toBeGreaterThan(0);
+
+  // The server is well again, and startup is tried again by itself, with no reload.
+  const answered = page.waitForResponse((response) => /AuthService\/GetCurrentUser/.test(response.url()) && response.ok(), {
+    timeout: 30_000,
+  });
+  await context.unrouteAll({ behavior: "ignoreErrors" });
+  await answered;
+  await expect(accountRow()).toBeVisible();
+});
+
 test("leaves nothing of the account behind after signing out", async () => {
   await accountRow().click();
   // Signing out ends with a fresh load of the sign-in page. The form shows before that load,

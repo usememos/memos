@@ -544,7 +544,7 @@ git diff --check
 ## Implementation progress
 
 Unreleased. Every step is built, and every acceptance criterion above has a test that passes. Verified on 2026-11-29 with
-`pnpm lint`, `pnpm test` (2,063 tests), `pnpm test:offline` (22 tests in Chrome against the built app and a real server) and
+`pnpm lint`, `pnpm test` (2,064 tests), `pnpm test:offline` (23 tests in Chrome against the built app and a real server) and
 `go test -race ./server/...`.
 
 ### Step 0: the three trials
@@ -650,8 +650,10 @@ plain-HTTP address):
   on every page load.
 - The instance snapshot is written only once a user is known, so a visitor who never signs in, and a browser after sign-out,
   hold nothing.
-- A session the server refuses to renew at startup clears the reading copy, like a session refused mid-use. A renewal that
-  fails any other way, such as a server error, clears nothing.
+- A session the server refuses to renew at startup clears the reading copy, like a session refused mid-use. A server error at
+  startup (a 500, a rate limit) is treated like no answer: the session and the copy are kept, the app starts from the copy or
+  shows the retry screen, and startup is tried again with a delay that grows from 2 to 60 seconds. A request repeated after a
+  token refresh signs the user out only when it is answered `Unauthenticated`.
 - A record is settled only by the answer to the request that carried its current text. A memo edited while its create was in
   flight, or after a lost reply, is brought up to date with `UpdateMemo`. A memo discarded while in flight is deleted on the
   server, and shown as an ordinary memo if that fails.

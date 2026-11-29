@@ -80,6 +80,16 @@ const UNAUTHENTICATED_STATE: AuthState = {
 /** The server answered that there is no session, or that it no longer accepts this one. */
 const isRefusal = (error: unknown) => hasConnectCode(error, Code.Unauthenticated, Code.PermissionDenied);
 
+/**
+ * The server could not say whether the session is good: it gave no answer, or it answered
+ * with trouble of its own, such as a 500 or a rate limit. The session is kept and startup is
+ * tried again. Any other error is treated as before, as the end of the session, so that an
+ * error that will not go away cannot hold the user on a retry screen.
+ */
+const isServerTrouble = (error: unknown) =>
+  isTransportFailure(error) ||
+  hasConnectCode(error, Code.Internal, Code.Unknown, Code.Unavailable, Code.DeadlineExceeded, Code.ResourceExhausted, Code.Aborted);
+
 /** Nothing is known yet: startup has not finished. */
 const PENDING_STATE: AuthState = {
   currentUser: undefined,
@@ -154,12 +164,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // consumers cannot render with the new identity and stale/default settings.
     const generation = ++generationRef.current;
     const superseded = () => generation !== generationRef.current;
+    // `isServerUnreachable` is left as it is: while a retry runs, the retry screen stays up.
     setState((prev) => ({
       ...prev,
       isUserSettingsInitialized: false,
       isInitialized: false,
       isLoading: true,
-      isServerUnreachable: false,
     }));
 
     // With no answer from the server, start as the user the app last started as, from the
@@ -194,19 +204,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // This handles PWA isolated storage scenarios (e.g., iOS Safari) where localStorage
     // may be empty but a valid HTTP-only refresh token cookie still exists.
     // getAccessToken() returns a cached token or loads from localStorage if valid.
-    // Whether the server said there is no session. An error of its own, such as a 500, says
-    // nothing about the session: the app still cannot start, but nothing kept is deleted.
-    let refused = true;
     if (!getAccessToken()) {
       try {
         await refreshAccessToken();
       } catch (error) {
-        // No answer is not a refusal: whether a session exists is still unknown.
-        if (isTransportFailure(error)) {
+        // No answer, or a server error, is not a refusal: whether a session exists is still
+        // unknown. Nothing is deleted, and the app starts from the kept copy or waits.
+        if (isServerTrouble(error)) {
           await startWithoutServer();
           return;
         }
-        refused = isRefusal(error);
       }
       if (superseded()) return;
     }
@@ -216,10 +223,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!getAccessToken()) {
       // No session, or one the server no longer accepts. What was kept for a user must not
       // outlive it; for a visitor who never signed in there is nothing to delete.
-      if (refused) {
-        setReadingCopyUser(undefined);
-        void clearReadingCopy();
-      }
+      setReadingCopyUser(undefined);
+      void clearReadingCopy();
       setState(UNAUTHENTICATED_STATE);
       return;
     }
@@ -274,9 +279,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       if (superseded()) return;
       console.error("Failed to initialize auth:", error);
-      // Only a refusal ends the session. With no answer the token is kept, so the app
-      // starts as this user once the server is back.
-      if (isTransportFailure(error)) {
+      // Only a refusal ends the session. With no answer, or a server error, the token is
+      // kept, so the app starts as this user once the server is well again.
+      if (isServerTrouble(error)) {
         await startWithoutServer(verified);
         return;
       }

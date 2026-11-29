@@ -36,6 +36,10 @@ startReachabilityMonitor();
 registerServiceWorker();
 
 // Inner component that initializes contexts
+// How long startup waits before it is tried again while the server answers but is not well.
+const STARTUP_RETRY_MIN_MS = 2_000;
+const STARTUP_RETRY_MAX_MS = 60_000;
+
 function AppInitializer({ children }: { children: React.ReactNode }) {
   const { isIdentityInitialized, isServerUnreachable, isFromSnapshot, initialize: initAuth, currentUser } = useAuth();
   const { isProfileInitialized, initialize: initInstance, refreshProfile } = useInstance();
@@ -56,14 +60,33 @@ function AppInitializer({ children }: { children: React.ReactNode }) {
 
   // Startup got no answer: the retry screen is up, or the app runs from the copy kept at
   // the last start. Either way, start again as soon as the server does answer, with no reload.
+  const waitingForServer = isServerUnreachable || isFromSnapshot;
   useEffect(() => {
-    if (!isServerUnreachable && !isFromSnapshot) return;
+    if (!waitingForServer) return;
+    let stopped = false;
+    let attempt = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const stop = onReachable(() => void init());
-    // The server may have answered between the failed start and this subscription, which
-    // only hears of changes from now on.
-    if (getReachability() === "online") void init();
-    return stop;
-  }, [isServerUnreachable, isFromSnapshot, init]);
+    // The server may be answering and startup still not have worked: it answered with an
+    // error of its own, or its answer came between the failed start and this subscription.
+    // So startup is also tried on a timer, a little later each time, which keeps a server
+    // in trouble from being asked in a tight loop.
+    const tryLater = () => {
+      timer = setTimeout(
+        async () => {
+          if (getReachability() === "online") await init();
+          if (!stopped) tryLater();
+        },
+        Math.min(STARTUP_RETRY_MIN_MS * 2 ** attempt++, STARTUP_RETRY_MAX_MS),
+      );
+    };
+    tryLater();
+    return () => {
+      stopped = true;
+      stop();
+      clearTimeout(timer);
+    };
+  }, [waitingForServer, init]);
 
   // The image cache exists only for a signed-in user with the reading copy on; the service
   // worker fills it while it exists. Old views are dropped once per start. Nothing is decided

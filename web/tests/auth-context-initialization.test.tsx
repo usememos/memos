@@ -209,28 +209,50 @@ describe("AuthProvider initialization", () => {
     expect(screen.getByTestId("user")).toHaveTextContent("none");
   });
 
-  it("keeps what was kept when the server fails without refusing the session", async () => {
-    // A 500 says nothing about the session. The app cannot start, but the reading copy stays.
+  it("waits, signed in, when the server fails without refusing the session", async () => {
+    // A 500 says nothing about the session. The app waits and tries again; nothing is deleted.
     vi.mocked(refreshAccessToken).mockRejectedValueOnce(new ConnectError("database is locked", Code.Internal));
+    readingCopy.loadSnapshot.mockResolvedValue(undefined);
 
     render(<Probe />, { wrapper });
     fireEvent.click(screen.getByRole("button", { name: "initialize" }));
 
-    await waitFor(() => expect(screen.getByTestId("initialized")).toHaveTextContent("yes"));
+    await waitFor(() => expect(screen.getByTestId("unreachable")).toHaveTextContent("yes"));
     expect(readingCopy.clearReadingCopy).not.toHaveBeenCalled();
-    expect(screen.getByTestId("user")).toHaveTextContent("none");
+    expect(clearAccessToken).not.toHaveBeenCalled();
+    expect(screen.getByTestId("initialized")).toHaveTextContent("no");
   });
 
-  it("keeps what was kept when reading the user fails without a refusal", async () => {
+  it("starts from the kept copy, signed in, when reading the user fails with a server error", async () => {
     authState.hasToken = true;
     clients.getCurrentUser.mockRejectedValue(new ConnectError("database is locked", Code.Internal));
+    readingCopy.loadSnapshot.mockResolvedValue({
+      user: "users/alice",
+      value: { currentUser: { name: "users/alice", username: "alice" }, userGeneralSetting: undefined },
+    });
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    render(<Probe />, { wrapper });
+    fireEvent.click(screen.getByRole("button", { name: "initialize" }));
+
+    await waitFor(() => expect(screen.getByTestId("user")).toHaveTextContent("users/alice"));
+    expect(screen.getByTestId("from-snapshot")).toHaveTextContent("yes");
+    expect(readingCopy.clearReadingCopy).not.toHaveBeenCalled();
+    expect(clearAccessToken).not.toHaveBeenCalled();
+  });
+
+  it("still ends the session when the server refuses it", async () => {
+    authState.hasToken = true;
+    clients.getCurrentUser.mockRejectedValue(new ConnectError("session revoked", Code.Unauthenticated));
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     render(<Probe />, { wrapper });
     fireEvent.click(screen.getByRole("button", { name: "initialize" }));
 
     await waitFor(() => expect(screen.getByTestId("initialized")).toHaveTextContent("yes"));
-    expect(readingCopy.clearReadingCopy).not.toHaveBeenCalled();
+    expect(screen.getByTestId("user")).toHaveTextContent("none");
+    expect(readingCopy.clearReadingCopy).toHaveBeenCalled();
+    expect(clearAccessToken).toHaveBeenCalled();
   });
 
   it("does not start as another account from the kept copy", async () => {
