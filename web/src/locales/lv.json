@@ -601,7 +601,12 @@
       "save-media-metadata": "Saglabāt multivides metadatus",
       "save-media-metadata-description": "Turpmākām augšupielādēm saglabājiet pieejamo kameru, uzņemšanas laiku, atrašanās vietu, attēla izmērus un pamata video informāciju. Ikviens, kurš var skatīt pielikumu, var saņemt šos metadatus. Esošie pielikumi netiek mainīti.",
       "uploads-privacy-description": "Kontrolējiet konfidenciālu informāciju, kas iesniegta kopā ar augšupielādēto multividi.",
-      "uploads-privacy-title": "Augšupielādes un konfidencialitāte"
+      "uploads-privacy-title": "Augšupielādes un konfidencialitāte",
+      "theme-system": "Sinhronizēt ar sistēmu",
+      "theme-system-short": "Sistēma",
+      "theme-light": "Gaišs",
+      "theme-dark": "Tumšs",
+      "theme-paper": "Papīrs"
     },
     "memo-view": {
       "create": "Izveidot skatu",

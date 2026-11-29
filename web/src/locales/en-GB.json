@@ -485,7 +485,12 @@
       "save-media-metadata": "Save media metadata",
       "save-media-metadata-description": "For future uploads, save available camera, capture time, location, image dimensions, and basic video details. Anyone who can view the attachment can receive this metadata. Existing attachments are unchanged.",
       "uploads-privacy-description": "Control privacy-sensitive information submitted with uploaded media.",
-      "uploads-privacy-title": "Uploads & privacy"
+      "uploads-privacy-title": "Uploads & privacy",
+      "theme-system": "Sync with system",
+      "theme-system-short": "System",
+      "theme-light": "Light",
+      "theme-dark": "Dark",
+      "theme-paper": "Paper"
     },
     "memo-view": {
       "create": "Create view",

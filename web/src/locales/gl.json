@@ -485,7 +485,12 @@
       "save-media-metadata": "Gardar metadatos multimedia",
       "save-media-metadata-description": "Para futuras cargas, garda a cámara dispoñible, a hora de captura, a localización, as dimensións da imaxe e os detalles básicos do vídeo. Calquera persoa que poida ver o anexo pode recibir estes metadatos. Os anexos existentes non cambian.",
       "uploads-privacy-description": "Controla a información confidencial sobre a privacidade enviada cos medios cargados.",
-      "uploads-privacy-title": "Cargas e privacidade"
+      "uploads-privacy-title": "Cargas e privacidade",
+      "theme-system": "Sincronizar co sistema",
+      "theme-system-short": "Sistema",
+      "theme-light": "Claro",
+      "theme-dark": "Escuro",
+      "theme-paper": "Papel"
     },
     "memo-view": {
       "create": "Crear vista",

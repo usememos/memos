@@ -485,7 +485,12 @@
       "save-media-metadata": "Zapisz metadane multimediów",
       "save-media-metadata-description": "Na potrzeby przyszłych przesyłów zapisz dostępne ustawienia aparatu, czas przechwytywania, lokalizację, wymiary obrazu i podstawowe szczegóły wideo. Każdy, kto może wyświetlić załącznik, może otrzymać te metadane. Istniejące załączniki pozostają niezmienione.",
       "uploads-privacy-description": "Kontroluj informacje wrażliwe dotyczące prywatności przesyłane wraz z przesłanymi multimediami.",
-      "uploads-privacy-title": "Przesyłanie i prywatność"
+      "uploads-privacy-title": "Przesyłanie i prywatność",
+      "theme-system": "Zgodnie z systemem",
+      "theme-system-short": "Systemowy",
+      "theme-light": "Jasny",
+      "theme-dark": "Ciemny",
+      "theme-paper": "Papier"
     },
     "memo-view": {
       "create": "Utwórz widok",

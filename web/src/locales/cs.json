@@ -485,7 +485,12 @@
       "save-media-metadata": "Uložit metadata médií",
       "save-media-metadata-description": "Pro budoucí nahrávání uložit dostupnou kameru, čas pořízení, místo, rozměry obrázku a základní podrobnosti o videu. Tato metadata může obdržet kdokoli, kdo si může přílohu prohlédnout. Stávající přílohy zůstávají nezměněny.",
       "uploads-privacy-description": "Ovládejte informace citlivé na ochranu soukromí odesílané s nahranými médii.",
-      "uploads-privacy-title": "Nahrávání a soukromí"
+      "uploads-privacy-title": "Nahrávání a soukromí",
+      "theme-system": "Podle systému",
+      "theme-system-short": "Systém",
+      "theme-light": "Světlý",
+      "theme-dark": "Tmavý",
+      "theme-paper": "Papír"
     },
     "memo-view": {
       "create": "Vytvořit pohled",

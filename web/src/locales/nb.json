@@ -485,7 +485,12 @@
       "save-media-metadata": "Lagre mediemetadata",
       "save-media-metadata-description": "Lagre tilgjengelig kamera, opptakstidspunkt, sted, bildedimensjoner og grunnleggende videodetaljer for fremtidige opplastinger. Alle som kan se vedlegget kan motta disse metadataene. Eksisterende vedlegg endres ikke.",
       "uploads-privacy-description": "Kontroller personvernsensitiv informasjon som sendes inn med opplastede medier.",
-      "uploads-privacy-title": "Opplastinger og personvern"
+      "uploads-privacy-title": "Opplastinger og personvern",
+      "theme-system": "Følg systemet",
+      "theme-system-short": "System",
+      "theme-light": "Lyst",
+      "theme-dark": "Mørkt",
+      "theme-paper": "Papir"
     },
     "memo-view": {
       "create": "Opprett visning",

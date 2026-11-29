@@ -601,7 +601,12 @@
       "save-media-metadata": "Gem mediemetadata",
       "save-media-metadata-description": "Gem tilgængeligt kamera, optagetidspunkt, placering, billeddimensioner og grundlæggende videooplysninger til fremtidige uploads. Enhver, der kan se den vedhæftede fil, kan modtage disse metadata. Eksisterende vedhæftede filer er uændrede.",
       "uploads-privacy-description": "Kontroller privatlivsfølsomme oplysninger, der indsendes med uploadede medier.",
-      "uploads-privacy-title": "Uploads og privatliv"
+      "uploads-privacy-title": "Uploads og privatliv",
+      "theme-system": "Følg systemet",
+      "theme-system-short": "System",
+      "theme-light": "Lyst",
+      "theme-dark": "Mørkt",
+      "theme-paper": "Papir"
     },
     "memo-view": {
       "create": "Opret visning",

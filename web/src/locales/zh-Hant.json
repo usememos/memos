@@ -642,7 +642,12 @@
       "theme-description": "立即在此裝置上套入選定的主題。",
       "theme": "主題",
       "uploads-privacy-description": "控制上傳媒體時提交的隱私敏感資訊。",
-      "uploads-privacy-title": "上傳與隱私"
+      "uploads-privacy-title": "上傳與隱私",
+      "theme-system": "跟隨系統",
+      "theme-system-short": "系統",
+      "theme-light": "淺色",
+      "theme-dark": "深色",
+      "theme-paper": "紙張"
     },
     "memo-view": {
       "create": "建立檢視",

@@ -804,7 +804,12 @@
       "theme-description": "Applies the selected theme immediately on this device.",
       "theme": "Theme",
       "uploads-privacy-description": "Control privacy-sensitive information submitted with uploaded media.",
-      "uploads-privacy-title": "Uploads & privacy"
+      "uploads-privacy-title": "Uploads & privacy",
+      "theme-system": "Sync with system",
+      "theme-system-short": "System",
+      "theme-light": "Light",
+      "theme-dark": "Dark",
+      "theme-paper": "Paper"
     },
     "memo-view": {
       "create": "Create view",

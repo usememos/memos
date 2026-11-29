@@ -485,7 +485,12 @@
       "save-media-metadata": "メディアメタデータの保存",
       "save-media-metadata-description": "今後のアップロードのために、使用可能なカメラ、撮影時間、場所、画像サイズ、および基本的なビデオの詳細を保存します。添付ファイルを閲覧できるユーザーは誰でもこのメタデータを受け取ることができます。既存の添付ファイルは変更されません。",
       "uploads-privacy-description": "アップロードされたメディアとともに送信されるプライバシーに配慮した情報を管理します。",
-      "uploads-privacy-title": "アップロードとプライバシー"
+      "uploads-privacy-title": "アップロードとプライバシー",
+      "theme-system": "システムに合わせる",
+      "theme-system-short": "システム",
+      "theme-light": "ライト",
+      "theme-dark": "ダーク",
+      "theme-paper": "ペーパー"
     },
     "memo-view": {
       "create": "ビューを作成",

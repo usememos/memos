@@ -601,7 +601,12 @@
       "save-media-metadata": "Tallenna median metatiedot",
       "save-media-metadata-description": "Tallenna käytettävissä oleva kamera, kuvausaika, sijainti, kuvan mitat ja videon perustiedot tulevia latauksia varten. Kuka tahansa, joka voi tarkastella liitettä, voi vastaanottaa nämä metatiedot. Olemassa olevat liitteet pysyvät muuttumattomina.",
       "uploads-privacy-description": "Hallitse ladatun median mukana lähetettyjä yksityisyyttä suojaavia tietoja.",
-      "uploads-privacy-title": "Lataukset ja tietosuoja"
+      "uploads-privacy-title": "Lataukset ja tietosuoja",
+      "theme-system": "Järjestelmän mukaan",
+      "theme-system-short": "Järjestelmä",
+      "theme-light": "Vaalea",
+      "theme-dark": "Tumma",
+      "theme-paper": "Paperi"
     },
     "memo-view": {
       "create": "Luo näkymä",
