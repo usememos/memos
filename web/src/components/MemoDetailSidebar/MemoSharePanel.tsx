@@ -1,5 +1,6 @@
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { ConnectError } from "@connectrpc/connect";
+import copy from "copy-to-clipboard";
 import { CheckIcon, CopyIcon, LinkIcon, Loader2Icon, Trash2Icon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "react-hot-toast";
@@ -39,7 +40,7 @@ function ShareLinkRow({ share, memoName }: ShareLinkRowProps) {
   const url = getShareUrl(share);
 
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(url);
+    if (!(await copy(url))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
