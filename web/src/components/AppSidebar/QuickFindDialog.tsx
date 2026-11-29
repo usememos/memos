@@ -154,7 +154,7 @@ const QuickFindDialog = () => {
       >
         <Dialog.Title className="mu-visually-hidden">{t("common.search")}</Dialog.Title>
         <Dialog.Description className="mu-visually-hidden">
-          {t("common.search")} {scopeLabel}
+          {t("search.search-scope", { scope: scopeLabel })}
         </Dialog.Description>
         <form onSubmit={handleSubmit}>
           <div className="flex items-center justify-between gap-3 border-b border-mu-line/50 px-4 py-2">
@@ -210,8 +210,8 @@ const QuickFindDialog = () => {
               <Input
                 {...fieldProps}
                 prefix={<SearchIcon />}
-                placeholder={`${t("common.search")} ${compactScopeLabel}`}
-                aria-label={`${t("common.search")} ${scopeLabel}`}
+                placeholder={t("search.search-scope", { scope: compactScopeLabel })}
+                aria-label={t("search.search-scope", { scope: scopeLabel })}
                 suffix={
                   <Tooltip.Root>
                     <Tooltip.Trigger

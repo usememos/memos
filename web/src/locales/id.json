@@ -118,7 +118,6 @@
     "type": "Tipe",
     "unpin": "Lepaskan",
     "update": "Perbarui",
-    "user": "Pengguna",
     "username": "Nama pengguna",
     "version": "Versi",
     "visibility": "Visibilitas",
@@ -518,7 +517,9 @@
       "export-memos": "Ekspor memo",
       "username-password-required": "Nama pengguna dan kata sandi tidak boleh kosong",
       "create-success": "Pengguna dibuat",
-      "update-success": "Pengguna diperbarui"
+      "update-success": "Pengguna diperbarui",
+      "create-user": "Buat pengguna",
+      "edit-user": "Edit pengguna"
     },
     "my-account": {
       "label": "Akun Saya"
@@ -1338,7 +1339,8 @@
     "mode": "Mode pencarian",
     "retry": "Coba lagi",
     "syntax-help": "Sintaks pencarian",
-    "text": "Teks"
+    "text": "Teks",
+    "search-scope": "Cari di {{scope}}"
   },
   "space": {
     "icon": {

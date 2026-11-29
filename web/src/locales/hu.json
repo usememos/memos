@@ -118,7 +118,6 @@
     "type": "Típus",
     "unpin": "Feloldás",
     "update": "Frissítés",
-    "user": "Felhasználó",
     "username": "Felhasználónév",
     "version": "Verzió",
     "visibility": "Láthatóság",
@@ -599,7 +598,9 @@
       "export-memos": "Jegyzetek exportálása",
       "username-password-required": "A felhasználónév és a jelszó nem lehet üres",
       "create-success": "Felhasználó létrehozva",
-      "update-success": "Felhasználó frissítve"
+      "update-success": "Felhasználó frissítve",
+      "create-user": "Felhasználó létrehozása",
+      "edit-user": "Felhasználó szerkesztése"
     },
     "my-account": {
       "label": "Fiókom"
@@ -1306,7 +1307,8 @@
     "load-error": "Nem sikerült betölteni a feljegyzéseket",
     "mode": "Keresési mód",
     "syntax-help": "Keresési szintaxis",
-    "text": "Szöveg"
+    "text": "Szöveg",
+    "search-scope": "Keresés: {{scope}}"
   },
   "map": {
     "selection": "Kijelölt feljegyzések",
