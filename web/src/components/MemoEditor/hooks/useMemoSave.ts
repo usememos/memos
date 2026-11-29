@@ -18,6 +18,8 @@ const SAVED_CONFIRMATION_MS = 900;
 interface UseMemoSaveOptions {
   memoName?: string;
   parentMemoName?: string;
+  /** The parent's Space, where a comment shared with a Space is filed. */
+  parentSpace?: string;
   defaultSpace?: string;
   defaultVisibility?: Visibility;
   defaultCreateTime?: Date;
@@ -34,6 +36,7 @@ interface UseMemoSaveOptions {
 export function useMemoSave({
   memoName,
   parentMemoName,
+  parentSpace,
   defaultSpace,
   defaultVisibility,
   defaultCreateTime,
@@ -69,7 +72,7 @@ export function useMemoSave({
             createTime: restampDefaultCreateTime(state.timestamps.createTime, defaultCreateTime, now),
             updateTime: restampDefaultCreateTime(state.timestamps.updateTime, defaultCreateTime, now),
           };
-      const result = await memoService.save({ ...state, timestamps }, { memoName, parentMemoName, space: defaultSpace });
+      const result = await memoService.save({ ...state, timestamps }, { memoName, parentMemoName, parentSpace, space: defaultSpace });
 
       if (!result.hasChanges) {
         toast.error(t("editor.no-changes-detected"));
@@ -144,6 +147,7 @@ export function useMemoSave({
     onCancel,
     onConfirm,
     parentMemoName,
+    parentSpace,
     queryClient,
     t,
   ]);

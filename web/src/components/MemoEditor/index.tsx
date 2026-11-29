@@ -4,8 +4,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
 import { useLocalStorage } from "@/hooks";
 import useCurrentUser from "@/hooks/useCurrentUser";
+import { useMemoRecord } from "@/hooks/useMemoQueries";
 import { cn } from "@/lib/utils";
 import { InstanceSetting_Key } from "@/types/proto/api/instance_service_pb";
+import type { Memo } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import { convertVisibilityFromString } from "@/utils/memo";
 import { canManageMemo } from "@/utils/user";
@@ -14,6 +16,7 @@ import { EditorSuggestions } from "./components/EditorSuggestions";
 import { FOCUS_MODE_STYLES, FORMATTING_TOOLBAR_STORAGE_KEY } from "./constants";
 import type { EditorFileOrigin } from "./Editor/extensions";
 import {
+  defaultVisibilityFor,
   splitInlineLocalFiles,
   toLocalFiles,
   useAttachmentTranscription,
@@ -36,15 +39,23 @@ import type { EditorController } from "./types/editorController";
 // presence is what makes an instance hosted, so focus mode starts on and stays on.
 const MemoEditor = (props: MemoEditorProps) => (
   <EditorProvider initialFocusMode={Boolean(props.onFocusModeExit)}>
-    <MemoEditorImpl {...props} />
+    {props.parentMemoName ? <MemoEditorComment {...props} parentMemoName={props.parentMemoName} /> : <MemoEditorImpl {...props} />}
   </EditorProvider>
 );
 
-const MemoEditorImpl: React.FC<MemoEditorProps> = ({
+/** A comment's session over its parent as any query holds it: the comment starts from the parent's audience and Space. */
+const MemoEditorComment = ({ parentMemoName, ...props }: MemoEditorProps & { parentMemoName: string }) => {
+  const parentMemo = useMemoRecord(parentMemoName) ?? undefined;
+  return <MemoEditorImpl parentMemoName={parentMemoName} parentMemo={parentMemo} {...props} />;
+};
+
+const MemoEditorImpl: React.FC<MemoEditorProps & { parentMemo?: Pick<Memo, "visibility" | "space"> }> = ({
   className,
   cacheKey,
   memo,
   parentMemoName,
+  /** The parent of a new comment, when a query holds it. */
+  parentMemo,
   suggestions = [],
   defaultSpace,
   defaultLocation,
@@ -83,12 +94,14 @@ const MemoEditorImpl: React.FC<MemoEditorProps> = ({
   const [isFormattingToolbarVisible, setFormattingToolbarVisible] = useLocalStorage(FORMATTING_TOOLBAR_STORAGE_KEY, false);
 
   const memoName = memo?.name;
-  // Replies are never placed independently: a comment's Space is its parent's.
-  // An edited top-level memo can change its Space; a new one can unless its
-  // host fixes the target (e.g. composing inside a Space).
+  // Replies are never placed independently: a comment's Space is its parent's,
+  // which also makes the Space audience available to it. An edited top-level memo
+  // can change its Space; a new one can unless its host fixes the target (e.g.
+  // composing inside a Space).
   const draftSpace = useEditorSelector((s) => s.metadata.space);
   const canChooseSpace = memo ? !memo.parent && canManageMemo(memo, currentUser) : !parentMemoName && !defaultSpace;
-  const editorSpace = memo ? draftSpace : parentMemoName ? undefined : (defaultSpace ?? draftSpace);
+  const parentSpace = parentMemo?.space || undefined;
+  const editorSpace = memo ? draftSpace : parentMemoName ? parentSpace : (defaultSpace ?? draftSpace);
   const canTranscribe = useMemo(() => {
     const providerId = aiSetting.transcription?.providerId ?? "";
     if (!providerId) return false;
@@ -96,8 +109,12 @@ const MemoEditorImpl: React.FC<MemoEditorProps> = ({
     return Boolean(provider?.apiKeySet);
   }, [aiSetting.providers, aiSetting.transcription?.providerId]);
 
-  // Get default visibility from user settings
-  const defaultVisibility = userGeneralSetting?.memoVisibility ? convertVisibilityFromString(userGeneralSetting.memoVisibility) : undefined;
+  // A new draft starts with the audience of where it is written; see `defaultVisibilityFor`.
+  const defaultVisibility = defaultVisibilityFor({
+    userDefault: userGeneralSetting?.memoVisibility ? convertVisibilityFromString(userGeneralSetting.memoVisibility) : undefined,
+    space: defaultSpace,
+    parent: parentMemo,
+  });
   const editorCacheKey = cacheService.key(currentUser?.name ?? "", cacheKey);
 
   const { isInitialized } = useMemoInit({
@@ -333,6 +350,7 @@ const MemoEditorImpl: React.FC<MemoEditorProps> = ({
   const handleSave = useMemoSave({
     memoName,
     parentMemoName,
+    parentSpace,
     defaultSpace,
     defaultVisibility,
     defaultCreateTime,
@@ -417,6 +435,7 @@ const MemoEditorImpl: React.FC<MemoEditorProps> = ({
             parentMemoName={parentMemoName}
             space={editorSpace}
             canChooseSpace={canChooseSpace}
+            defaultVisibility={defaultVisibility}
             onAudioRecorderClick={handleAudioRecorderClick}
             viewToggles={viewToggles}
             onInsertImages={handleInsertImages}
