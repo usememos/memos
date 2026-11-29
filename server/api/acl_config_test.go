@@ -136,6 +136,11 @@ func TestAuthBootstrapClassification(t *testing.T) {
 	bootstrap := []string{
 		"/memos.api.AuthService/SignIn",
 		"/memos.api.AuthService/RefreshToken",
+		"/memos.api.AuthService/VerifyTOTPLogin",
+		"/memos.api.AuthService/BeginPasskeyLogin",
+		"/memos.api.AuthService/FinishPasskeyLogin",
+		"/memos.api.AuthService/BeginPasskeySignup",
+		"/memos.api.AuthService/FinishPasskeySignup",
 		"/memos.api.UserService/CreateUser",
 		"/memos.api.InstanceService/GetInstanceProfile",
 		"/memos.api.InstanceService/GetInstanceSetting",
