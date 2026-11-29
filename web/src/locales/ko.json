@@ -155,6 +155,7 @@
     "error-occurred": "오류가 발생했습니다"
   },
   "locale-picker": {
+    "search-language": "언어 검색",
     "no-language-feedback": "언어를 찾을 수 없나요? 피드백 제출"
   },
   "editor": {

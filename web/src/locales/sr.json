@@ -193,6 +193,7 @@
     "error-occurred": "Дошло је до грешке"
   },
   "locale-picker": {
+    "search-language": "Претрага језика",
     "no-language-feedback": "Језик није пронађен? Пошаљите повратне информације"
   },
   "editor": {

@@ -76,7 +76,7 @@ const LocalePicker = ({ value, onChange, className }: LocalePickerProps) => {
         icon={<GlobeIcon />}
         aria-label={t("common.language")}
         triggerLabel={t("common.language")}
-        placeholder={`${t("common.search")} ${t("common.language").toLowerCase()}`}
+        placeholder={t("locale-picker.search-language")}
         className={className}
       />
       <Combobox.Popup>
@@ -94,7 +94,7 @@ export const LocalePickerButton = ({ value, onChange }: Omit<LocalePickerProps, 
   const t = useTranslate();
   const filter = useLocaleFilter();
   const [open, setOpen] = useState(false);
-  const searchLabel = `${t("common.search")} ${t("common.language").toLowerCase()}`;
+  const searchLabel = t("locale-picker.search-language");
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>

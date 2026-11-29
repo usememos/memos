@@ -258,6 +258,7 @@
     "error-occurred": "একটি ত্রুটি হয়েছে"
   },
   "locale-picker": {
+    "search-language": "ভাষা খুঁজুন",
     "no-language-feedback": "ভাষা খুঁজে পাচ্ছেন না? মতামত জানান"
   },
   "editor": {

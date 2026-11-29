@@ -193,6 +193,7 @@
     "error-occurred": "Vyskytla sa chyba"
   },
   "locale-picker": {
+    "search-language": "Vyhľadať jazyk",
     "no-language-feedback": "Jazyk sa nenašiel? Odoslať spätnú väzbu"
   },
   "editor": {

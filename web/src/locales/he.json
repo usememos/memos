@@ -226,6 +226,7 @@
     "error-occurred": "אירעה שגיאה"
   },
   "locale-picker": {
+    "search-language": "חיפוש שפה",
     "no-language-feedback": "לא מצאתם את השפה? שלחו משוב"
   },
   "editor": {

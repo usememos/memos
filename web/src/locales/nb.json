@@ -155,6 +155,7 @@
     "error-occurred": "Det oppstod en feil"
   },
   "locale-picker": {
+    "search-language": "Søk etter et språk",
     "no-language-feedback": "Finner du ikke språket? Send tilbakemelding"
   },
   "editor": {

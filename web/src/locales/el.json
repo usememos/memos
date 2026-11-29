@@ -193,6 +193,7 @@
     "error-occurred": "Παρουσιάστηκε σφάλμα"
   },
   "locale-picker": {
+    "search-language": "Αναζήτηση γλώσσας",
     "no-language-feedback": "Δεν βρέθηκε η γλώσσα; Υποβολή σχολίων"
   },
   "editor": {

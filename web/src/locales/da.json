@@ -193,6 +193,7 @@
     "error-occurred": "Der opstod en fejl"
   },
   "locale-picker": {
+    "search-language": "Søg efter et sprog",
     "no-language-feedback": "Sprog ikke fundet? Send feedback"
   },
   "editor": {
