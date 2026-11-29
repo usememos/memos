@@ -10,6 +10,7 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -86,9 +87,21 @@ func TestServeAttachmentFile_S3(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	e.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, fmt.Sprintf("/file/%s/%s", attachment.Name, attachment.Filename), nil))
 
-	require.Equal(t, http.StatusOK, recorder.Code)
-	require.Equal(t, content, recorder.Body.Bytes())
-	require.Equal(t, "text/plain; charset=utf-8", recorder.Header().Get(echo.HeaderContentType))
+	// S3 files are served through a short-lived presigned URL so downloads
+	// bypass the serverless function response size limit.
+	require.Equal(t, http.StatusFound, recorder.Code)
+	presignedURL := recorder.Header().Get("Location")
+	require.Contains(t, presignedURL, "X-Amz-Signature=")
+	fetched, err := http.Get(presignedURL)
+	require.NoError(t, err)
+	defer fetched.Body.Close()
+	require.Equal(t, http.StatusOK, fetched.StatusCode)
+	fetchedBody, err := io.ReadAll(fetched.Body)
+	require.NoError(t, err)
+	require.Equal(t, content, fetchedBody)
+	// The Content-Type comes from the S3 object's stored metadata now, not
+	// from the fileserver's Echo response writer (which appended a charset).
+	require.Equal(t, "text/plain", fetched.Header.Get(echo.HeaderContentType))
 
 	// S3 cannot produce multipart range responses. The fileserver may ignore a
 	// Range request and send the complete representation instead of forwarding
@@ -97,9 +110,17 @@ func TestServeAttachmentFile_S3(t *testing.T) {
 	multiRangeRequest.Header.Set("Range", "bytes=0-2,5-7")
 	multiRangeRecorder := httptest.NewRecorder()
 	e.ServeHTTP(multiRangeRecorder, multiRangeRequest)
-	require.Equal(t, http.StatusOK, multiRangeRecorder.Code)
-	require.Equal(t, content, multiRangeRecorder.Body.Bytes())
-	require.Empty(t, multiRangeRecorder.Header().Get("Content-Range"))
+	require.Equal(t, http.StatusFound, multiRangeRecorder.Code)
+	multiPresignedURL := multiRangeRecorder.Header().Get("Location")
+	require.Contains(t, multiPresignedURL, "X-Amz-Signature=")
+	multiFetched, err := http.Get(multiPresignedURL)
+	require.NoError(t, err)
+	defer multiFetched.Body.Close()
+	require.Equal(t, http.StatusOK, multiFetched.StatusCode)
+	multiFetchedBody, err := io.ReadAll(multiFetched.Body)
+	require.NoError(t, err)
+	require.Equal(t, content, multiFetchedBody)
+	require.Empty(t, multiFetched.Header.Get("Content-Range"))
 }
 
 func TestServeAttachmentFile_ShareTokenAllowsDirectMemoAttachment(t *testing.T) {

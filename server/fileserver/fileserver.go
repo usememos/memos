@@ -58,6 +58,11 @@ const (
 
 	publicAttachmentCacheControl  = "public, no-cache"
 	privateAttachmentCacheControl = "private, no-store"
+
+	// presignedURLTTL is how long a presigned S3 download URL stays valid.
+	// It must cover a media playback session because players reuse the same
+	// URL for range requests; a URL that expires mid-playback breaks seeking.
+	presignedURLTTL = time.Hour
 )
 
 // xssUnsafeTypes contains MIME types that could execute scripts if served directly.
@@ -251,7 +256,7 @@ func (s *FileServerService) serveMediaStream(c *echo.Context, attachment *store.
 		return nil
 
 	case storepb.AttachmentStorageType_S3:
-		return s.streamS3Object(c, attachment, contentType)
+		return s.streamS3Object(c, attachment, contentType, "")
 
 	default:
 		// Database storage fallback.
@@ -280,8 +285,12 @@ func (s *FileServerService) serveStaticFile(c *echo.Context, attachment *store.A
 	setMediaHeaders(c, contentType, attachment.Type)
 
 	// Force download for non-media files to prevent XSS execution.
+	// The disposition is carried into the presigned S3 URL for S3 files so the
+	// redirect preserves it; local and database files serve it as a header.
+	responseContentDisposition := ""
 	if !strings.HasPrefix(contentType, "image/") && contentType != "application/pdf" {
-		c.Response().Header().Set(echo.HeaderContentDisposition, fmt.Sprintf("attachment; filename=%q", attachment.Filename))
+		responseContentDisposition = fmt.Sprintf("attachment; filename=%q", attachment.Filename)
+		c.Response().Header().Set(echo.HeaderContentDisposition, responseContentDisposition)
 	}
 
 	switch attachment.StorageType {
@@ -289,7 +298,7 @@ func (s *FileServerService) serveStaticFile(c *echo.Context, attachment *store.A
 		http.ServeFile(c.Response(), c.Request(), s.resolveLocalPath(attachment.Reference))
 		return nil
 	case storepb.AttachmentStorageType_S3:
-		return s.streamS3Object(c, attachment, contentType)
+		return s.streamS3Object(c, attachment, contentType, responseContentDisposition)
 	default:
 		return c.Blob(http.StatusOK, contentType, attachment.Blob)
 	}
@@ -352,16 +361,35 @@ func (s *FileServerService) resolveLocalPath(reference string) string {
 	return filePath
 }
 
-// streamS3Object streams S3 content through the server, forwarding a supported
-// single Range so media players and document viewers can seek without a direct
-// S3 URL. Multipart ranges are ignored and served as a complete response
-// because S3 does not support multipart range responses.
-func (s *FileServerService) streamS3Object(c *echo.Context, attachment *store.Attachment, contentType string) error {
+// streamS3Object redirects S3 content through a short-lived presigned URL so
+// downloads bypass the serverless function response size limit (Vercel Go
+// functions cannot stream responses, so proxying a file larger than 4.5 MB
+// fails with FUNCTION_RESPONSE_PAYLOAD_TOO_LARGE). The redirect is issued
+// only after the caller verified read permission. Range requests are forwarded
+// by the browser to the presigned URL directly, so media players and document
+// viewers can still seek. If presigning fails, it falls back to streaming
+// through the server so small files keep working.
+func (s *FileServerService) streamS3Object(c *echo.Context, attachment *store.Attachment, contentType string, responseContentDisposition string) error {
 	ctx := c.Request().Context()
 	driver, s3Object, err := s.Store.ResolveAttachmentS3Driver(ctx, attachment)
 	if err != nil {
 		return echo.NewHTTPError(http.StatusInternalServerError, "failed to resolve S3 attachment driver").Wrap(err)
 	}
+
+	presignedURL, err := driver.PresignGetObject(ctx, s3Object.Key, presignedURLTTL, responseContentDisposition)
+	if err != nil {
+		slog.Warn("failed to presign S3 object URL, falling back to streaming", "error", err, "key", s3Object.Key)
+		return s.streamS3ObjectThroughServer(c, contentType, driver, s3Object)
+	}
+	return c.Redirect(http.StatusFound, presignedURL)
+}
+
+// streamS3ObjectThroughServer streams S3 content through the server,
+// forwarding a supported single Range so media players and document viewers
+// can seek without a direct S3 URL. Multipart ranges are ignored and served
+// as a complete response because S3 does not support multipart range responses.
+func (s *FileServerService) streamS3ObjectThroughServer(c *echo.Context, contentType string, driver storage.Driver, s3Object *storepb.AttachmentPayload_S3Object) error {
+	ctx := c.Request().Context()
 
 	object, err := driver.GetObjectStream(ctx, s3Object.Key, singleRangeHeader(c.Request().Header))
 	if err != nil {

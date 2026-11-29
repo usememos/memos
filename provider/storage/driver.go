@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"io"
+	"time"
 
 	"github.com/pkg/errors"
 
@@ -29,6 +30,10 @@ type Driver interface {
 	// an HTTP Range header and yields a partial object. byteRange must request at
 	// most one range because S3 does not support multipart range responses.
 	GetObjectStream(ctx context.Context, key string, byteRange string) (*ObjectStream, error)
+	// PresignGetObject returns a short-lived presigned URL for downloading the
+	// object. A non-empty responseContentDisposition overrides the
+	// Content-Disposition header in the response.
+	PresignGetObject(ctx context.Context, key string, expires time.Duration, responseContentDisposition string) (string, error)
 	DeleteObject(ctx context.Context, key string) error
 }
 
