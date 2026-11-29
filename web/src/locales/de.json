@@ -485,7 +485,12 @@
       "save-media-metadata": "Medienmetadaten speichern",
       "save-media-metadata-description": "Für zukünftige Uploads werden die verfügbare Kamera, Aufnahmezeitpunkt, Ort, Bildabmessungen und grundlegende Videodetails gespeichert. Jeder, der den Anhang ansehen kann, erhält diese Metadaten. Vorhandene Anhänge bleiben unverändert.",
       "uploads-privacy-description": "Kontrolle über datenschutzrelevante Informationen, die mit hochgeladenen Medien übermittelt werden.",
-      "uploads-privacy-title": "Uploads & Datenschutz"
+      "uploads-privacy-title": "Uploads & Datenschutz",
+      "theme-system": "Mit System synchronisieren",
+      "theme-system-short": "System",
+      "theme-light": "Hell",
+      "theme-dark": "Dunkel",
+      "theme-paper": "Papier"
     },
     "memo-view": {
       "create": "Ansicht erstellen",

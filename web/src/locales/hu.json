@@ -485,7 +485,12 @@
       "save-media-metadata": "Média metaadatok mentése",
       "save-media-metadata-description": "A jövőbeli feltöltésekhez mentse el az elérhető kamerát, a felvétel idejét, a helyszínt, a kép méreteit és az alapvető videóadatokat. Bárki, aki megtekintheti a mellékletet, megkaphatja ezeket a metaadatokat. A meglévő mellékletek változatlanok maradnak.",
       "uploads-privacy-description": "A feltöltött médiával beküldött adatvédelmi szempontból érzékeny információk kezelése.",
-      "uploads-privacy-title": "Feltöltések és adatvédelem"
+      "uploads-privacy-title": "Feltöltések és adatvédelem",
+      "theme-system": "Rendszerbeállítás követése",
+      "theme-system-short": "Rendszer",
+      "theme-light": "Világos",
+      "theme-dark": "Sötét",
+      "theme-paper": "Papír"
     },
     "memo-view": {
       "create": "Nézet létrehozása",

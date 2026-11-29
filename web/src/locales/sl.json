@@ -485,7 +485,12 @@
       "save-media-metadata": "Shranite metapodatke medijev",
       "save-media-metadata-description": "Za prihodnja nalaganja shranite razpoložljivo kamero, čas zajemanja, lokacijo, dimenzije slike in osnovne podrobnosti videoposnetka. Vsakdo, ki si lahko ogleda prilogo, lahko prejme te metapodatke. Obstoječe priloge ostanejo nespremenjene.",
       "uploads-privacy-description": "Nadzorujte podatke, ki so občutljivi na zasebnost in so poslani z naloženimi mediji.",
-      "uploads-privacy-title": "Nalaganja in zasebnost"
+      "uploads-privacy-title": "Nalaganja in zasebnost",
+      "theme-system": "Sledi sistemu",
+      "theme-system-short": "Sistemska",
+      "theme-light": "Svetla",
+      "theme-dark": "Temna",
+      "theme-paper": "Papir"
     },
     "memo-view": {
       "create": "Ustvari pogled",

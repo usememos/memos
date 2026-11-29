@@ -485,7 +485,12 @@
       "save-media-metadata": "Salva i metadati dei media",
       "save-media-metadata-description": "Per i caricamenti futuri, salva la fotocamera disponibile, l'ora di acquisizione, la posizione, le dimensioni dell'immagine e i dettagli video di base. Chiunque possa visualizzare l'allegato può ricevere questi metadati. Gli allegati esistenti rimangono invariati.",
       "uploads-privacy-description": "Controlla le informazioni sensibili alla privacy inviate con i media caricati.",
-      "uploads-privacy-title": "Caricamenti e privacy"
+      "uploads-privacy-title": "Caricamenti e privacy",
+      "theme-system": "Segui il sistema",
+      "theme-system-short": "Sistema",
+      "theme-light": "Chiaro",
+      "theme-dark": "Scuro",
+      "theme-paper": "Carta"
     },
     "memo-view": {
       "create": "Crea vista",

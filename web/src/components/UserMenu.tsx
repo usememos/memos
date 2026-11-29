@@ -118,7 +118,7 @@ const UserPreferenceMenu = () => {
         icon={PaletteIcon}
         label={t("setting.preference.theme")}
         value={currentTheme}
-        options={THEME_OPTIONS}
+        options={THEME_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) }))}
         onChange={handleThemeChange}
       />
       <PreferenceSubmenu

@@ -395,7 +395,12 @@
       "save-media-metadata-description": "Untuk unggahan di masa mendatang, simpan kamera yang tersedia, waktu pengambilan gambar, lokasi, dimensi gambar, dan detail video dasar. Siapa pun yang dapat melihat lampiran dapat menerima metadata ini. Lampiran yang sudah ada tidak berubah.",
       "theme-description": "Menerapkan tema yang dipilih secara instan pada perangkat ini.",
       "uploads-privacy-description": "Mengontrol informasi sensitif privasi yang dikirimkan dengan media yang diunggah.",
-      "uploads-privacy-title": "Unggahan & privasi"
+      "uploads-privacy-title": "Unggahan & privasi",
+      "theme-system": "Ikuti sistem",
+      "theme-system-short": "Sistem",
+      "theme-light": "Terang",
+      "theme-dark": "Gelap",
+      "theme-paper": "Kertas"
     },
     "memo-view": {
       "create": "Buat tampilan",

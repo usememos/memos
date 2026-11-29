@@ -1,3 +1,4 @@
+import type { Translations } from "@/utils/i18n";
 import defaultDarkThemeContent from "../themes/default-dark.css?raw";
 import paperThemeContent from "../themes/paper.css?raw";
 
@@ -12,7 +13,7 @@ export type ResolvedTheme = Exclude<Theme, "system">;
 
 export interface ThemeOption {
   value: string;
-  label: string;
+  labelKey: Translations;
 }
 
 const STORAGE_KEY = "memos-theme";
@@ -31,10 +32,10 @@ const THEME_COLORS: Record<ResolvedTheme, string> = {
 };
 
 export const THEME_OPTIONS: ThemeOption[] = [
-  { value: "system", label: "Sync with system" },
-  { value: "default", label: "Light" },
-  { value: "default-dark", label: "Dark" },
-  { value: "paper", label: "Paper" },
+  { value: "system", labelKey: "setting.preference.theme-system" },
+  { value: "default", labelKey: "setting.preference.theme-light" },
+  { value: "default-dark", labelKey: "setting.preference.theme-dark" },
+  { value: "paper", labelKey: "setting.preference.theme-paper" },
 ];
 
 // ============================================================================

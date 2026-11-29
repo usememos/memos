@@ -634,7 +634,12 @@
       "theme-description": "החל את ערכת הנושא שנבחרה באופן מיידי במכשיר הזה.",
       "theme": "ערכת נושא",
       "uploads-privacy-description": "שליטה במידע רגיש לפרטיות שנשלח עם מדיה שהועלתה.",
-      "uploads-privacy-title": "העלאות ופרטיות"
+      "uploads-privacy-title": "העלאות ופרטיות",
+      "theme-system": "סנכרון עם המערכת",
+      "theme-system-short": "מערכת",
+      "theme-light": "בהיר",
+      "theme-dark": "כהה",
+      "theme-paper": "נייר"
     },
     "memo-view": {
       "create": "יצירת תצוגה",

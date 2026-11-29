@@ -1,6 +1,7 @@
 import { Monitor, Moon, Palette, Sun } from "lucide-react";
 import type { ReactElement } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useTranslate } from "@/utils/i18n";
 import { loadTheme, THEME_OPTIONS } from "@/utils/theme";
 
 interface ThemeSelectProps {
@@ -18,8 +19,11 @@ const THEME_ICONS: Record<string, ReactElement> = {
 };
 
 const ThemeSelect = ({ value, onValueChange, className, compact = false }: ThemeSelectProps = {}) => {
+  const t = useTranslate();
   const currentTheme = value || "system";
-  const triggerLabel = currentTheme === "system" ? "System" : THEME_OPTIONS.find((option) => option.value === currentTheme)?.label;
+  const options = THEME_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) }));
+  const triggerLabel =
+    currentTheme === "system" ? t("setting.preference.theme-system-short") : options.find((option) => option.value === currentTheme)?.label;
 
   const handleThemeChange = (newTheme: string) => {
     // Apply theme globally immediately
@@ -31,7 +35,7 @@ const ThemeSelect = ({ value, onValueChange, className, compact = false }: Theme
   };
 
   return (
-    <Select value={currentTheme} items={THEME_OPTIONS} onValueChange={handleThemeChange}>
+    <Select value={currentTheme} items={options} onValueChange={handleThemeChange}>
       <SelectTrigger className={className}>
         <div className="flex min-w-0 flex-1 items-center gap-2">
           {compact && THEME_ICONS[currentTheme]}
@@ -39,7 +43,7 @@ const ThemeSelect = ({ value, onValueChange, className, compact = false }: Theme
         </div>
       </SelectTrigger>
       <SelectContent>
-        {THEME_OPTIONS.map((option) => (
+        {options.map((option) => (
           <SelectItem key={option.value} value={option.value}>
             <div className="flex items-center gap-2">
               {THEME_ICONS[option.value]}

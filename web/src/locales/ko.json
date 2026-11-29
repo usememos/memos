@@ -395,7 +395,12 @@
       "save-media-metadata-description": "향후 업로드를 위해 사용 가능한 카메라, 촬영 시간, 위치, 이미지 크기 및 기본 비디오 세부 정보를 저장합니다. 첨부 파일을 볼 수 있는 모든 사용자는 이 메타데이터를 받을 수 있습니다. 기존 첨부 파일은 변경되지 않습니다.",
       "theme-description": "선택한 테마를 이 기기에 즉시 적용합니다.",
       "uploads-privacy-description": "업로드된 미디어와 함께 제출되는 개인 정보 보호에 민감한 정보를 관리합니다.",
-      "uploads-privacy-title": "업로드 및 개인 정보 보호"
+      "uploads-privacy-title": "업로드 및 개인 정보 보호",
+      "theme-system": "시스템 설정과 동기화",
+      "theme-system-short": "시스템",
+      "theme-light": "라이트",
+      "theme-dark": "다크",
+      "theme-paper": "페이퍼"
     },
     "memo-view": {
       "create": "뷰 만들기",

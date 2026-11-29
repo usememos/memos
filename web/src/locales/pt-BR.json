@@ -395,7 +395,12 @@
       "save-media-metadata-description": "Para uploads futuros, salve a câmera disponível, a hora da captura, a localização, as dimensões da imagem e detalhes básicos do vídeo. Qualquer pessoa que possa visualizar o anexo poderá receber esses metadados. Os anexos existentes permanecem inalterados.",
       "theme-description": "Aplica o tema selecionado imediatamente neste dispositivo.",
       "uploads-privacy-description": "Controle as informações confidenciais de privacidade enviadas com a mídia carregada.",
-      "uploads-privacy-title": "Uploads e privacidade"
+      "uploads-privacy-title": "Uploads e privacidade",
+      "theme-system": "Seguir o sistema",
+      "theme-system-short": "Sistema",
+      "theme-light": "Claro",
+      "theme-dark": "Escuro",
+      "theme-paper": "Papel"
     },
     "memo-view": {
       "create": "Criar visualização",

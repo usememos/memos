@@ -601,7 +601,12 @@
       "save-media-metadata": "Salvați metadatele media",
       "save-media-metadata-description": "Pentru încărcările viitoare, salvați camera disponibilă, ora capturii, locația, dimensiunile imaginii și detaliile de bază ale videoclipului. Oricine poate vizualiza atașamentul poate primi aceste metadate. Atașamentele existente rămân neschimbate.",
       "uploads-privacy-description": "Controlați informațiile sensibile la confidențialitate trimise odată cu media încărcată.",
-      "uploads-privacy-title": "Încărcări și confidențialitate"
+      "uploads-privacy-title": "Încărcări și confidențialitate",
+      "theme-system": "Sincronizare cu sistemul",
+      "theme-system-short": "Sistem",
+      "theme-light": "Luminos",
+      "theme-dark": "Întunecat",
+      "theme-paper": "Hârtie"
     },
     "memo-view": {
       "create": "Creează o vizualizare",

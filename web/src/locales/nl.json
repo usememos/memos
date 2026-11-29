@@ -485,7 +485,12 @@
       "save-media-metadata": "Mediametadata opslaan",
       "save-media-metadata-description": "Voor toekomstige uploads, sla beschikbare camera, opnametijd, locatie, afmetingen van de afbeelding en basisvideogegevens op. Iedereen die de bijlage kan bekijken, kan deze metadata ontvangen. Bestaande bijlagen blijven ongewijzigd.",
       "uploads-privacy-description": "Beheer privacygevoelige informatie die met geüploade media wordt verzonden.",
-      "uploads-privacy-title": "Uploads en privacy"
+      "uploads-privacy-title": "Uploads en privacy",
+      "theme-system": "Systeem volgen",
+      "theme-system-short": "Systeem",
+      "theme-light": "Licht",
+      "theme-dark": "Donker",
+      "theme-paper": "Papier"
     },
     "memo-view": {
       "create": "Weergave maken",

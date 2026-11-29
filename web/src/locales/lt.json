@@ -601,7 +601,12 @@
       "save-media-metadata": "Išsaugoti medijos metaduomenis",
       "save-media-metadata-description": "Ateities įkėlimams išsaugokite turimą kamerą, filmavimo laiką, vietą, vaizdo matmenis ir pagrindinius vaizdo įrašo duomenis. Šiuos metaduomenis gali gauti visi, kas gali peržiūrėti priedą. Esami priedai lieka nepakitę.",
       "uploads-privacy-description": "Valdykite privatumo požiūriu svarbią informaciją, pateiktą kartu su įkelta medija.",
-      "uploads-privacy-title": "Įkėlimai ir privatumas"
+      "uploads-privacy-title": "Įkėlimai ir privatumas",
+      "theme-system": "Pagal sistemą",
+      "theme-system-short": "Sistema",
+      "theme-light": "Šviesi",
+      "theme-dark": "Tamsi",
+      "theme-paper": "Popierius"
     },
     "memo-view": {
       "create": "Sukurti rodinį",

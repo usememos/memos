@@ -477,7 +477,12 @@
       "theme": "主题",
       "label": "偏好设置",
       "uploads-privacy-description": "控制上传媒体时提交的隐私敏感信息。",
-      "uploads-privacy-title": "上传与隐私"
+      "uploads-privacy-title": "上传与隐私",
+      "theme-system": "跟随系统",
+      "theme-system-short": "系统",
+      "theme-light": "浅色",
+      "theme-dark": "深色",
+      "theme-paper": "纸张"
     },
     "memo-view": {
       "create": "创建视图",

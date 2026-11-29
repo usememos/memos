@@ -655,7 +655,12 @@
       "memo-defaults-title": "Not varsayılanları",
       "save-media-metadata": "Medya meta verilerini kaydet",
       "save-media-metadata-description": "Sonraki yüklemelerde mevcut kamera, çekim zamanı, konum, görsel boyutları ve temel video bilgilerini kaydeder. Eki görüntüleyebilen herkes bu meta verilere ulaşabilir. Mevcut ekler değişmez.",
-      "theme-description": "Seçilen temayı bu cihaza hemen uygular."
+      "theme-description": "Seçilen temayı bu cihaza hemen uygular.",
+      "theme-system": "Sistemle eşleştir",
+      "theme-system-short": "Sistem",
+      "theme-light": "Açık",
+      "theme-dark": "Koyu",
+      "theme-paper": "Kâğıt"
     },
     "memo-view": {
       "create": "Görünüm oluştur",

@@ -791,7 +791,12 @@
       "theme": "Tema",
       "theme-description": "Tek i bruk det valde temaet med ein gong på denne eininga.",
       "uploads-privacy-description": "Styr kva personvernkjenslege opplysningar som vert sende med opplasta medium.",
-      "uploads-privacy-title": "Opplasting og personvern"
+      "uploads-privacy-title": "Opplasting og personvern",
+      "theme-system": "Følg systemet",
+      "theme-system-short": "System",
+      "theme-light": "Lyst",
+      "theme-dark": "Mørkt",
+      "theme-paper": "Papir"
     },
     "resource-stats": {
       "database": {
