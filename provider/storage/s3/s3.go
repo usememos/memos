@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	v4 "github.com/aws/aws-sdk-go-v2/aws/signer/v4" //nolint:revive // goimports insists on aliasing versioned import paths
@@ -212,6 +213,36 @@ func (c *Driver) GetObjectStream(ctx context.Context, key string, byteRange stri
 		stream.ContentRange = *output.ContentRange
 	}
 	return stream, nil
+}
+
+// PresignGetObject returns a short-lived presigned URL for downloading the
+// object. A non-empty responseContentDisposition overrides the
+// Content-Disposition header in the response.
+func (c *Driver) PresignGetObject(ctx context.Context, key string, expires time.Duration, responseContentDisposition string) (string, error) {
+	input := &s3.GetObjectInput{
+		Bucket: c.Bucket,
+		Key:    aws.String(key),
+	}
+	if responseContentDisposition != "" {
+		input.ResponseContentDisposition = aws.String(responseContentDisposition)
+	}
+	// The driver client carries custom signing middlewares (dropping
+	// Accept-Encoding from the signature, forcing a signed payload) that only
+	// resolve on the regular request stack; presigning uses a different stack
+	// where they fail to resolve, so clear them and use the SDK's standard
+	// presigning behavior.
+	presignClient := s3.NewPresignClient(c.Client, func(o *s3.PresignOptions) {
+		o.ClientOptions = []func(*s3.Options){
+			func(o *s3.Options) {
+				o.APIOptions = nil
+			},
+		}
+	})
+	req, err := presignClient.PresignGetObject(ctx, input, s3.WithPresignExpires(expires))
+	if err != nil {
+		return "", errors.Wrap(err, "failed to presign object URL")
+	}
+	return req.URL, nil
 }
 
 // DeleteObject deletes an object in S3.
