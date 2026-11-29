@@ -5,8 +5,10 @@ import TagsSection from "@/components/Settings/TagsSection";
 
 vi.mock("@/connect", () => ({ userServiceClient: { getUserStats: async () => ({ tagCounts: {} }) } }));
 vi.mock("@/utils/i18n", () => ({ useTranslate: () => (key: string) => key }));
+// One object for every call: TagsSection syncs its rows again whenever `tags` is a new object.
+const settings = { tags: {} };
 vi.mock("@/contexts/AuthContext", () => ({
-  useAuth: () => ({ currentUser: { name: "users/test" }, userTagsSetting: { tags: {} } }),
+  useAuth: () => ({ currentUser: { name: "users/test" }, userTagsSetting: settings }),
 }));
 
 it("adds a tag rule on Enter, but not on the Enter that commits an IME composition", () => {
