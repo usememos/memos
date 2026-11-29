@@ -29,6 +29,7 @@ import {
   renewOutboxRecordId,
   sameRequest,
   subscribeOutboxElsewhere,
+  syncOutboxRecord,
 } from "./outbox";
 import { getReachability, isTransportFailure, onReachable } from "./reachability";
 
@@ -187,6 +188,10 @@ async function resolveExisting(record: OutboxRecord, request: CreateMemoRequest)
     }
   }
   if (existing && existing.creator === record.user) {
+    // Looked up once more before the server's copy is touched: a tab that has not yet heard
+    // that another tab sent this memo must not write its older text over what came after.
+    const current = await syncOutboxRecord(record.id);
+    if (!current || !sameRequest(current.request, record.request)) return CONTINUE;
     const wanted = request.memo ?? create(MemoSchema);
     const paths = changedPaths(existing, wanted);
     if (paths.length === 0) return settle(record, existing, request);
@@ -289,8 +294,9 @@ async function sendRecord(record: OutboxRecord): Promise<StepResult> {
   } catch (error) {
     return handleFailure(record, error);
   }
-  // The memo can be edited or discarded while its files upload: what is sent is what is stored now.
-  const sent = getOutboxRecord(record.id);
+  // The memo can be edited or discarded while its files upload, here or in another tab, and
+  // another tab may have sent it: what is sent is what the database holds now.
+  const sent = await syncOutboxRecord(record.id);
   if (!sent || sent.state !== "queued") return CONTINUE;
   // The request goes out with whoever is signed in now. A memo whose author's session ended
   // while its files uploaded is left for that author.

@@ -23,7 +23,7 @@ vi.mock("@/connect", () => ({
   attachmentServiceClient: { getAttachment: clients.getAttachment },
 }));
 
-import { closeOfflineDatabaseForTests } from "@/lib/offline/db";
+import { closeOfflineDatabaseForTests, OUTBOX_STORE, withStore } from "@/lib/offline/db";
 import {
   discardOutboxRecord,
   enqueueMemo,
@@ -369,6 +369,26 @@ describe("outbox drain", () => {
       expect(getOutboxItems()).toEqual([]);
     });
 
+    it("leaves the server's copy alone when another tab sent the memo meanwhile", async () => {
+      await queue("first text");
+      const id = getOutboxItems()[0].record.id;
+      clients.createMemo.mockRejectedValueOnce(new ConnectError("already exists", Code.AlreadyExists));
+      let answer: (memo: Memo) => void = () => undefined;
+      clients.getMemo.mockImplementationOnce(() => new Promise<Memo>((resolve) => (answer = resolve)));
+      const draining = drainOutbox();
+      await vi.waitFor(() => expect(clients.getMemo).toHaveBeenCalledTimes(1));
+      // Another tab confirmed the memo and removed its record; this tab has not heard yet.
+      // Since then the memo was edited on the server.
+      await withStore(OUTBOX_STORE, "readwrite", (store) => store.delete(id));
+      answer(held(id, "edited on the server since"));
+      await draining;
+
+      // The older text this tab still held is not written over that edit.
+      expect(clients.updateMemo).not.toHaveBeenCalled();
+      expect(onSent).not.toHaveBeenCalled();
+      expect(getOutboxItems()).toEqual([]);
+    });
+
     it("deletes a memo that was discarded while its create was in flight", async () => {
       await queue("changed my mind");
       const id = getOutboxItems()[0].record.id;
@@ -582,6 +602,27 @@ describe("outbox drain", () => {
 
       await drainOutbox();
       expect(upload).toHaveBeenCalledTimes(1);
+      expect(getOutboxItems()).toEqual([]);
+    });
+
+    it("does not create a memo another tab sent while its file was uploading", async () => {
+      await queueWithFile("with a file");
+      const id = getOutboxItems()[0].record.id;
+      let finishUpload: () => void = () => undefined;
+      upload.mockImplementationOnce(
+        (spec) =>
+          new Promise((resolve) => {
+            finishUpload = () => resolve(create(AttachmentSchema, { name: `attachments/${spec.attachmentId}`, creator: ALICE }));
+          }),
+      );
+      const draining = drainOutbox();
+      await vi.waitFor(() => expect(upload).toHaveBeenCalledTimes(1));
+      // Another tab, with no lock to hold it back, sent the memo and removed its record.
+      await withStore(OUTBOX_STORE, "readwrite", (store) => store.delete(id));
+      finishUpload();
+      await draining;
+
+      expect(clients.createMemo).not.toHaveBeenCalled();
       expect(getOutboxItems()).toEqual([]);
     });
 

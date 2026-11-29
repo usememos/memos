@@ -700,6 +700,32 @@ export async function removeOutboxRecord(id: string, sent?: Uint8Array): Promise
 }
 
 /**
+ * One record as the database holds it now, taken into memory: gone when another tab has
+ * sent or discarded it, newer when another tab has edited it. For the moment just before a
+ * request is made from it.
+ */
+export async function syncOutboxRecord(id: string): Promise<OutboxRecord | undefined> {
+  const stored = await withStore<OutboxRecord | undefined>(OUTBOX_STORE, "readonly", (store) => store.get(id));
+  const cached = getOutboxRecord(id);
+  if (!stored) {
+    if (cached) {
+      forgetFiles(cached);
+      records = records.filter((existing) => existing.id !== id);
+      memoCache.delete(id);
+      rebuildSnapshot();
+    }
+    return undefined;
+  }
+  if (!cached || !sameRequest(cached.request, stored.request) || cached.state !== stored.state) {
+    const index = records.findIndex((existing) => existing.id === id);
+    records = index < 0 ? [...records, stored] : records.map((existing) => (existing.id === id ? stored : existing));
+    records.sort((a, b) => a.order - b.order);
+    rebuildSnapshot();
+  }
+  return getOutboxRecord(id);
+}
+
+/**
  * Reads the outbox from the database again. For a tab that is about to send: its memory
  * may be a moment behind a record another tab has just sent or edited.
  */

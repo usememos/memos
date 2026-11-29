@@ -114,6 +114,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Counts each start and each sign-out. A start that is still waiting on the server when
   // the user signs out, or when another start begins, must not publish what it then learns.
   const generationRef = useRef(0);
+  // Set from the moment a sign-out starts until its cleanup here has finished. No start
+  // begins in between: it could read the account just before the server ends the session.
+  const signingOutRef = useRef(false);
   // The account as the server last gave it, for the reading copy. Turning "Offline reading"
   // on in the middle of a session keeps it from that moment, not from the next start.
   const accountRef = useRef<AccountSnapshot | undefined>(undefined);
@@ -130,7 +133,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const fetchUserSettings = useCallback(async (userName: string) => {
+  // `overtaken` says the caller's start has been replaced by a later one or by a sign-out,
+  // whose settings must not be written over by this answer.
+  const fetchUserSettings = useCallback(async (userName: string, overtaken?: () => boolean) => {
     const { userSettings: settings } = await userServiceClient.listUserSettings({ parent: userName });
     const generalSetting = settings.find((s) => s.value.case === "generalSetting");
     const webhooksSetting = settings.find((s) => s.value.case === "webhooksSetting");
@@ -146,7 +151,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Tag settings control sensitive-content blurring. Publish them as soon as
     // this request settles; memo views are managed separately by React Query.
     setState((prev) =>
-      prev.currentUser?.name === userName
+      prev.currentUser?.name === userName && !overtaken?.()
         ? {
             ...prev,
             ...userSettings,
@@ -162,6 +167,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // `initialize` also runs after sign-in, when the previous unauthenticated
     // state is already marked initialized. Reset the full-readiness flag so
     // consumers cannot render with the new identity and stale/default settings.
+    if (signingOutRef.current) return;
     const generation = ++generationRef.current;
     const superseded = () => generation !== generationRef.current;
     // `isServerUnreachable` is left as it is: while a retry runs, the retry screen stays up.
@@ -255,7 +261,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queryClient.setQueryData(userKeys.currentUser(), currentUser);
       queryClient.setQueryData(userKeys.detail(currentUser.name), currentUser);
 
-      const settings = await fetchUserSettings(currentUser.name);
+      const settings = await fetchUserSettings(currentUser.name, superseded);
       if (superseded()) return;
 
       setState({
@@ -296,6 +302,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [fetchUserSettings, queryClient]);
 
   const logout = useCallback(async () => {
+    signingOutRef.current = true;
     generationRef.current++;
     accountRef.current = undefined;
     try {
@@ -306,12 +313,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Once more, as the sign-out takes effect here: a start that began while the server
       // was being told must not publish the account after this.
       generationRef.current++;
+      // Again: a start that was already under way may have filled it in since.
+      accountRef.current = undefined;
       clearAccessToken();
       setState(UNAUTHENTICATED_STATE);
       queryClient.clear();
       // Signing out leaves nothing of the account in this browser.
       setReadingCopyUser(undefined);
-      await clearReadingCopy();
+      try {
+        await clearReadingCopy();
+      } finally {
+        signingOutRef.current = false;
+      }
     }
   }, [queryClient]);
 

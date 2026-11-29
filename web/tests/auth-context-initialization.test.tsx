@@ -7,6 +7,7 @@ const authState = vi.hoisted(() => ({ hasToken: false }));
 const clients = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
   listUserSettings: vi.fn(),
+  signOut: vi.fn(),
 }));
 
 vi.mock("@/auth-state", () => ({
@@ -26,7 +27,7 @@ vi.mock("@/lib/offline/reading-copy", () => readingCopy);
 vi.mock("@/connect", () => ({
   authServiceClient: {
     getCurrentUser: clients.getCurrentUser,
-    signOut: vi.fn(),
+    signOut: clients.signOut,
   },
   refreshAccessToken: vi.fn(async () => undefined),
   userServiceClient: {
@@ -41,7 +42,16 @@ import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { TransportError } from "@/lib/offline/reachability";
 
 const Probe = () => {
-  const { currentUser, initialize, isFromSnapshot, isInitialized, isServerUnreachable, isUserSettingsInitialized } = useAuth();
+  const {
+    currentUser,
+    initialize,
+    isFromSnapshot,
+    isInitialized,
+    isServerUnreachable,
+    isUserSettingsInitialized,
+    logout,
+    userGeneralSetting,
+  } = useAuth();
   return (
     <div>
       <span data-testid="initialized">{isInitialized ? "yes" : "no"}</span>
@@ -49,8 +59,12 @@ const Probe = () => {
       <span data-testid="from-snapshot">{isFromSnapshot ? "yes" : "no"}</span>
       <span data-testid="user-settings-initialized">{isUserSettingsInitialized ? "yes" : "no"}</span>
       <span data-testid="user">{currentUser?.name ?? "none"}</span>
+      <span data-testid="locale">{userGeneralSetting?.locale ?? "none"}</span>
       <button type="button" onClick={() => void initialize()}>
         initialize
+      </button>
+      <button type="button" onClick={() => void logout()}>
+        sign out
       </button>
     </div>
   );
@@ -67,6 +81,7 @@ describe("AuthProvider initialization", () => {
     authState.hasToken = false;
     clients.getCurrentUser.mockReset();
     clients.listUserSettings.mockReset();
+    clients.signOut.mockReset();
     readingCopy.loadSnapshot.mockReset().mockResolvedValue(undefined);
     readingCopy.saveSnapshot.mockReset().mockResolvedValue(undefined);
     readingCopy.clearReadingCopy.mockReset().mockResolvedValue(undefined);
@@ -272,5 +287,54 @@ describe("AuthProvider initialization", () => {
     await waitFor(() => expect(screen.getByTestId("unreachable")).toHaveTextContent("yes"));
     expect(screen.getByTestId("user")).not.toHaveTextContent("users/alice");
     expect(screen.getByTestId("from-snapshot")).toHaveTextContent("no");
+  });
+
+  it("does not let an older start write its settings over a newer one's", async () => {
+    authState.hasToken = true;
+    clients.getCurrentUser.mockResolvedValue({ user: { name: "users/alice", username: "alice" } });
+    const settingsWith = (locale: string) => ({ userSettings: [{ value: { case: "generalSetting", value: { locale } } }] });
+    let answerFirst: (value: unknown) => void = () => undefined;
+    clients.listUserSettings
+      .mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)))
+      .mockResolvedValueOnce(settingsWith("fr"));
+
+    render(<Probe />, { wrapper });
+    fireEvent.click(screen.getByRole("button", { name: "initialize" }));
+    await waitFor(() => expect(clients.listUserSettings).toHaveBeenCalledTimes(1));
+    // A second start for the same user, whose settings arrive first.
+    fireEvent.click(screen.getByRole("button", { name: "initialize" }));
+    await waitFor(() => expect(screen.getByTestId("locale")).toHaveTextContent("fr"));
+
+    // The first start's answer comes late, with what the settings were before.
+    answerFirst(settingsWith("de"));
+    await waitFor(() => expect(clients.listUserSettings).toHaveBeenCalledTimes(2));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(screen.getByTestId("locale")).toHaveTextContent("fr");
+    expect(screen.getByTestId("initialized")).toHaveTextContent("yes");
+  });
+
+  it("starts nothing while a sign-out is under way, and keeps nothing of the account after it", async () => {
+    authState.hasToken = true;
+    clients.getCurrentUser.mockResolvedValue({ user: { name: "users/alice", username: "alice" } });
+    clients.listUserSettings.mockResolvedValue({ userSettings: [] });
+    let finishSignOut: () => void = () => undefined;
+    clients.signOut.mockImplementation(() => new Promise<void>((resolve) => (finishSignOut = resolve)));
+
+    render(<Probe />, { wrapper });
+    fireEvent.click(screen.getByRole("button", { name: "initialize" }));
+    await waitFor(() => expect(screen.getByTestId("user")).toHaveTextContent("users/alice"));
+    readingCopy.saveSnapshot.mockClear();
+
+    fireEvent.click(screen.getByRole("button", { name: "sign out" }));
+    // The server has not answered the sign-out yet, and something asks for a start.
+    fireEvent.click(screen.getByRole("button", { name: "initialize" }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(clients.getCurrentUser).toHaveBeenCalledTimes(1);
+
+    finishSignOut();
+    await waitFor(() => expect(screen.getByTestId("user")).toHaveTextContent("none"));
+    expect(readingCopy.saveSnapshot).not.toHaveBeenCalled();
+    expect(readingCopy.clearReadingCopy).toHaveBeenCalled();
   });
 });
