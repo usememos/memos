@@ -235,6 +235,9 @@ test("starts with no network and shows the timeline and a memo opened earlier", 
   const [{ name }] = await serverMemos("Written online, first");
   await page.goto(`/${name}`);
   await expect(page.locator("main").getByText("Written online, first").first()).toBeVisible();
+  // The page is kept a moment after it is drawn. Leaving it at once, as only a script does,
+  // would cut that write short, so the test waits until the copy has it.
+  await expect.poll(async () => (await readingCopy()).keys.some((key) => key.startsWith('["memos","detail"'))).toBe(true);
   await page.goto("/");
   await expect(card("Written online, first")).toBeVisible();
   await expect.poll(async () => (await readingCopy()).keys.some((key) => key.startsWith('["memos","list"'))).toBe(true);
