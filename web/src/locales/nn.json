@@ -452,6 +452,7 @@
     "disconnected": "Sanntidsoppdateringar er ikkje tilgjengelege"
   },
   "locale-picker": {
+    "search-language": "Søk etter eit språk",
     "no-language-feedback": "Fann du ikkje språket ditt? Send ei tilbakemelding"
   },
   "map": {
@@ -583,7 +584,7 @@
     "add-reaction": "Legg til reaksjon",
     "remove-reaction": "Fjern reaksjon",
     "full-width": "Full breidd",
-    "full-width-hint": "Bruk heile breidda på tidslina for notata.",
+    "full-width-auto-hint": "Automatisk oppsett brukar alltid heile breidda.",
     "include-comments": "Inkluder kommentarar",
     "include-comments-hint": "Vis kommentarar saman med notat i lister."
   },

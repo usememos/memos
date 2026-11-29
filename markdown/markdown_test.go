@@ -77,7 +77,7 @@ func TestGenerateSnippet(t *testing.T) {
 			name:      "truncate long text",
 			content:   "This is a very long piece of text that should be truncated at a word boundary.",
 			maxLength: 30,
-			expected:  "This is a very long piece of ...",
+			expected:  "This is a very long piece of…",
 		},
 		{
 			name:      "heading and paragraph",
@@ -137,7 +137,7 @@ func TestGenerateSnippet(t *testing.T) {
 			name:      "truncate multi-byte text across paragraphs",
 			content:   strings.Repeat("日", 50) + "\n\n" + strings.Repeat("本", 20),
 			maxLength: 64,
-			expected:  strings.Repeat("日", 50) + " ...",
+			expected:  strings.Repeat("日", 50) + "…",
 		},
 		{
 			name:      "inline code preserved",
@@ -264,6 +264,48 @@ func TestGenerateSnippet(t *testing.T) {
 			content:   "Saved in C:\\Users\\me",
 			maxLength: 100,
 			expected:  "Saved in C:\\Users\\me",
+		},
+		{
+			name:      "line ending inside a code span",
+			content:   "Run `a\nb` now",
+			maxLength: 100,
+			expected:  "Run a b now",
+		},
+		{
+			name:      "code span over three lines",
+			content:   "Run `a\nb\nc` now",
+			maxLength: 100,
+			expected:  "Run a b c now",
+		},
+		{
+			name:      "CRLF line ending inside a code span",
+			content:   "Run `a\r\nb` now",
+			maxLength: 100,
+			expected:  "Run a b now",
+		},
+		{
+			name:      "code span on its own lines",
+			content:   "Run `\ncode\n` now",
+			maxLength: 100,
+			expected:  "Run code now",
+		},
+		{
+			name:      "code span on its own lines with CRLF line endings",
+			content:   "Run `\r\ncode\r\n` now",
+			maxLength: 100,
+			expected:  "Run code now",
+		},
+		{
+			name:      "CRLF line ending at the end of a code span",
+			content:   "Run ` a\r\n` now",
+			maxLength: 100,
+			expected:  "Run a now",
+		},
+		{
+			name:      "code span keeps spaces beyond one at each end",
+			content:   "Run `  a  ` now",
+			maxLength: 100,
+			expected:  "Run  a  now",
 		},
 		{
 			name:      "code span keeps backslashes and entities",
@@ -570,6 +612,16 @@ func TestExtractAllTitle(t *testing.T) {
 			name:    "h1 with entity reference",
 			content: "# Fish &amp; chips\n\nBody.",
 			title:   "Fish & chips",
+		},
+		{
+			name:    "setext h1 with a code span over two lines",
+			content: "Use `a\nb` here\n===\n\nBody.",
+			title:   "Use a b here",
+		},
+		{
+			name:    "setext h1 with CRLF line endings in a code span",
+			content: "Use ` a\r\nb\r\n` here\r\n===\r\n\r\nBody.",
+			title:   "Use a b here",
 		},
 		{
 			name:    "h1 with code span",
@@ -1238,25 +1290,25 @@ func TestTruncateAtWord(t *testing.T) {
 			name:      "truncate at word",
 			input:     "this is a long sentence",
 			maxLength: 10,
-			expected:  "this is a ...",
+			expected:  "this is a…",
 		},
 		{
 			name:      "truncate very long word",
 			input:     "supercalifragilisticexpialidocious",
 			maxLength: 10,
-			expected:  "supercalif ...",
+			expected:  "supercalif…",
 		},
 		{
 			name:      "CJK characters without spaces",
 			input:     "这是一个很长的中文句子没有空格的情况下也要正确处理",
 			maxLength: 15,
-			expected:  "这是一个很长的中文句子没有空格 ...",
+			expected:  "这是一个很长的中文句子没有空格…",
 		},
 		{
 			name:      "mixed CJK and Latin",
 			input:     "这是中文mixed with English文字",
 			maxLength: 10,
-			expected:  "这是中文mixed ...",
+			expected:  "这是中文mixed…",
 		},
 	}
 

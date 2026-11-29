@@ -193,6 +193,7 @@
     "error-occurred": "Der opstod en fejl"
   },
   "locale-picker": {
+    "search-language": "Søg efter et sprog",
     "no-language-feedback": "Sprog ikke fundet? Send feedback"
   },
   "editor": {
@@ -518,7 +519,7 @@
     "add-reaction": "Tilføj reaktion",
     "remove-reaction": "Fjern reaktion",
     "full-width": "Fuld bredde",
-    "full-width-hint": "Brug hele bredden af memoernes tidslinje.",
+    "full-width-auto-hint": "Automatisk layout bruger altid hele bredden.",
     "include-comments": "Medtag kommentarer",
     "include-comments-hint": "Vis kommentarer sammen med memoer i lister."
   },

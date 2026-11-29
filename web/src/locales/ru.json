@@ -155,6 +155,7 @@
     "error-occurred": "Произошла ошибка"
   },
   "locale-picker": {
+    "search-language": "Поиск языка",
     "no-language-feedback": "Язык не найден? Отправить отзыв"
   },
   "editor": {
@@ -482,7 +483,7 @@
     "add-reaction": "Добавить реакцию",
     "remove-reaction": "Удалить реакцию",
     "full-width": "Во всю ширину",
-    "full-width-hint": "Использовать всю ширину хронологии заметок.",
+    "full-width-auto-hint": "Автоматический макет всегда использует всю ширину.",
     "include-comments": "Включать комментарии",
     "include-comments-hint": "Показывать комментарии вместе с заметками в списках."
   },

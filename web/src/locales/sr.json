@@ -193,6 +193,7 @@
     "error-occurred": "Дошло је до грешке"
   },
   "locale-picker": {
+    "search-language": "Претрага језика",
     "no-language-feedback": "Језик није пронађен? Пошаљите повратне информације"
   },
   "editor": {
@@ -519,7 +520,7 @@
     "add-reaction": "Додајте реакцију",
     "remove-reaction": "Уклоните реакцију",
     "full-width": "Пуна ширина",
-    "full-width-hint": "Користи целу ширину временске линије мемоа.",
+    "full-width-auto-hint": "Аутоматски распоред увек користи целу ширину.",
     "include-comments": "Укључи коментаре",
     "include-comments-hint": "Прикажи коментаре уз мемое на листама."
   },

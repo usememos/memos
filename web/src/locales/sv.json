@@ -155,6 +155,7 @@
     "error-occurred": "Ett fel uppstod"
   },
   "locale-picker": {
+    "search-language": "Sök efter språk",
     "no-language-feedback": "Språket hittades inte? Skicka feedback"
   },
   "editor": {
@@ -480,7 +481,7 @@
     "add-reaction": "Lägg till reaktion",
     "remove-reaction": "Ta bort reaktionen",
     "full-width": "Full bredd",
-    "full-width-hint": "Använd hela bredden på anteckningarnas tidslinje.",
+    "full-width-auto-hint": "Automatisk layout använder alltid hela bredden.",
     "include-comments": "Inkludera kommentarer",
     "include-comments-hint": "Visa kommentarer tillsammans med anteckningar i listor."
   },

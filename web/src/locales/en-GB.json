@@ -155,6 +155,7 @@
     "error-occurred": "An error occurred"
   },
   "locale-picker": {
+    "search-language": "Search language",
     "no-language-feedback": "Language not found? Submit feedback"
   },
   "editor": {
@@ -480,7 +481,7 @@
     "add-reaction": "Add reaction",
     "remove-reaction": "Remove reaction",
     "full-width": "Full width",
-    "full-width-hint": "Use entire width of the memo timeline.",
+    "full-width-auto-hint": "The Auto layout always uses the full width.",
     "include-comments": "Include comments",
     "include-comments-hint": "Show comments alongside memos in lists."
   },

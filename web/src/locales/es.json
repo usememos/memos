@@ -155,6 +155,7 @@
     "error-occurred": "Se produjo un error"
   },
   "locale-picker": {
+    "search-language": "Buscar idioma",
     "no-language-feedback": "¿Idioma no encontrado? Enviar comentarios"
   },
   "editor": {
@@ -481,7 +482,7 @@
     "add-reaction": "Añadir reacción",
     "remove-reaction": "Eliminar reacción",
     "full-width": "Ancho completo",
-    "full-width-hint": "Usar todo el ancho de la cronología de memos.",
+    "full-width-auto-hint": "El diseño automático siempre usa todo el ancho.",
     "include-comments": "Incluir comentarios",
     "include-comments-hint": "Mostrar los comentarios junto a los memos en las listas."
   },

@@ -193,6 +193,7 @@
     "error-occurred": "Radās kļūda"
   },
   "locale-picker": {
+    "search-language": "Meklēt valodu",
     "no-language-feedback": "Valoda nav atrasta? Iesniedziet atsauksmes"
   },
   "editor": {
@@ -519,7 +520,7 @@
     "add-reaction": "Pievienojiet reakciju",
     "remove-reaction": "Noņemiet reakciju",
     "full-width": "Pilns platums",
-    "full-width-hint": "Izmantot visu piezīmju laika skalas platumu.",
+    "full-width-auto-hint": "Automātiskais izkārtojums vienmēr izmanto visu platumu.",
     "include-comments": "Iekļaut komentārus",
     "include-comments-hint": "Sarakstos rādīt komentārus kopā ar piezīmēm."
   },

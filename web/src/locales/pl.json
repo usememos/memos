@@ -155,6 +155,7 @@
     "error-occurred": "Wystąpił błąd"
   },
   "locale-picker": {
+    "search-language": "Szukaj języka",
     "no-language-feedback": "Nie znaleziono języka? Prześlij opinię"
   },
   "editor": {
@@ -482,7 +483,7 @@
     "add-reaction": "Dodaj reakcję",
     "remove-reaction": "Usuń reakcję",
     "full-width": "Pełna szerokość",
-    "full-width-hint": "Używaj całej szerokości osi czasu notatek.",
+    "full-width-auto-hint": "Układ automatyczny zawsze używa całej szerokości.",
     "include-comments": "Uwzględnij komentarze",
     "include-comments-hint": "Pokazuj komentarze razem z notatkami na listach."
   },

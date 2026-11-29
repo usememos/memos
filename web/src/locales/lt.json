@@ -193,6 +193,7 @@
     "error-occurred": "Įvyko klaida"
   },
   "locale-picker": {
+    "search-language": "Ieškoti kalbos",
     "no-language-feedback": "Kalba nerasta? Pateikite atsiliepimą"
   },
   "editor": {
@@ -520,7 +521,7 @@
     "add-reaction": "Pridėti reakciją",
     "remove-reaction": "Pašalinti reakciją",
     "full-width": "Visas plotis",
-    "full-width-hint": "Naudoti visą atmintinių laiko juostos plotį.",
+    "full-width-auto-hint": "Automatinis išdėstymas visada naudoja visą plotį.",
     "include-comments": "Įtraukti komentarus",
     "include-comments-hint": "Sąrašuose rodyti komentarus kartu su atmintinėmis."
   },

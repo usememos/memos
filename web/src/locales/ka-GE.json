@@ -155,6 +155,7 @@
     "error-occurred": "მოხდა შეცდომა"
   },
   "locale-picker": {
+    "search-language": "ენის ძიება",
     "no-language-feedback": "ენა ვერ მოიძებნა? გამოხმაურება"
   },
   "editor": {
@@ -480,7 +481,7 @@
     "add-reaction": "დაამატეთ რეაქცია",
     "remove-reaction": "რეაქციის ამოღება",
     "full-width": "სრული სიგანე",
-    "full-width-hint": "მემოების დროის ხაზის სრული სიგანის გამოყენება.",
+    "full-width-auto-hint": "ავტომატური განლაგება ყოველთვის სრულ სიგანეს იყენებს.",
     "include-comments": "კომენტარების ჩართვა",
     "include-comments-hint": "სიებში კომენტარების ჩვენება მემოებთან ერთად."
   },

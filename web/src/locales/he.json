@@ -226,6 +226,7 @@
     "error-occurred": "אירעה שגיאה"
   },
   "locale-picker": {
+    "search-language": "חיפוש שפה",
     "no-language-feedback": "לא מצאתם את השפה? שלחו משוב"
   },
   "editor": {
@@ -552,7 +553,7 @@
     "add-reaction": "הוסף תגובה",
     "remove-reaction": "הסר תגובה",
     "full-width": "רוחב מלא",
-    "full-width-hint": "שימוש בכל הרוחב של ציר הזמן של הפתקים.",
+    "full-width-auto-hint": "הפריסה האוטומטית משתמשת תמיד בכל הרוחב.",
     "include-comments": "הכללת תגובות",
     "include-comments-hint": "הצגת תגובות לצד פתקים ברשימות."
   },
