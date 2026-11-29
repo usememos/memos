@@ -544,7 +544,7 @@ git diff --check
 ## Implementation progress
 
 Unreleased. Every step is built, and every acceptance criterion above has a test that passes. Verified on 2026-11-29 with
-`pnpm lint`, `pnpm test` (2,066 tests), `pnpm test:offline` (23 tests in Chrome against the built app and a real server) and
+`pnpm lint`, `pnpm test` (2,070 tests), `pnpm test:offline` (23 tests in Chrome against the built app and a real server) and
 `go test -race ./server/...`.
 
 ### Step 0: the three trials
@@ -680,6 +680,9 @@ plain-HTTP address):
 - Turning "Offline reading" on keeps the account and the instance at once, not from the next start.
 - A read or a write of the reading copy that began before the copy was cleared does not bring anything back, and a session
   redirect waits, up to two seconds, for the copy to be cleared before it leaves the page.
+- A clearing of the reading copy leaves a mark in the browser until every part of it is gone. A page that finds the mark
+  finishes the clearing before it reads or writes the copy, so a clearing cut short by leaving the page, or one whose
+  deletion failed, is not left undone. A clearing is also announced to the other tabs.
 - A start that is still waiting on the server when the user signs out publishes nothing, and a start that falls back to the
   kept copy uses it only for the account the server confirmed.
 - The reload offer is a status row, not a toast, and reads "Memos was updated": "a new version" did not say of what.

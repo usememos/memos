@@ -13,6 +13,7 @@ import {
   isReadingCopyEnabled,
   isStoredQuery,
   loadSnapshot,
+  noteClearingElsewhere,
   READING_COPY_MAX_AGE_MS,
   resetReadingCopyForTests,
   saveSnapshot,
@@ -279,6 +280,49 @@ describe("reading copy", () => {
       expect(await reading).toBeUndefined();
       await clearing;
       expect(await loadSnapshot("account")).toBeUndefined();
+    });
+
+    it("is not handed out when another tab cleared the copy while it was being read", async () => {
+      await saveSnapshot("account", ALICE, { currentUser: { name: ALICE } });
+
+      const reading = loadSnapshot("account");
+      // What this tab does when another tab says it has cleared the copy.
+      noteClearingElsewhere();
+
+      expect(await reading).toBeUndefined();
+    });
+
+    it("tells the other tabs when it clears the copy", async () => {
+      const otherTab = new BroadcastChannel("memos-reading-copy");
+      const heard = new Promise<unknown>((resolve) => {
+        otherTab.onmessage = (event) => resolve(event.data);
+      });
+
+      await clearReadingCopy();
+
+      expect(await heard).toBe("cleared");
+      otherTab.close();
+    });
+
+    it("finishes a clearing that an earlier page was taken away from", async () => {
+      await saveSnapshot("account", ALICE, { currentUser: { name: ALICE } });
+      // The page was left, for the sign-in page, before the deletion ended: the mark is still set.
+      localStorage.setItem("memos-reading-copy-clearing", "1");
+      resetReadingCopyForTests();
+      setReadingCopyUser(ALICE);
+
+      expect(await loadSnapshot("account")).toBeUndefined();
+
+      expect(localStorage.getItem("memos-reading-copy-clearing")).toBeNull();
+      resetReadingCopyForTests();
+      setReadingCopyUser(ALICE);
+      expect(await loadSnapshot("account")).toBeUndefined();
+    });
+
+    it("takes the mark off once a clearing has finished", async () => {
+      await clearReadingCopy();
+
+      expect(localStorage.getItem("memos-reading-copy-clearing")).toBeNull();
     });
 
     it("is not used once it is older than the retention time", async () => {

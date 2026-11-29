@@ -88,6 +88,46 @@ let clearings = 0;
 /** Whether the copy is on and has not been cleared since `since`. */
 const isStill = (since: number) => clearings === since && isReadingCopyEnabled();
 
+/**
+ * Another tab cleared the copy. This tab's count moves with it, so a read or a write that
+ * is under way here does not bring back what that tab removed. Exported for tests.
+ */
+export function noteClearingElsewhere() {
+  clearings++;
+  for (const { timer } of pendingWrites.values()) clearTimeout(timer);
+  pendingWrites.clear();
+}
+
+// Set while a clearing has started and not yet finished in full. It outlives the page, so a
+// clearing cut short by leaving the page, or one whose deletion failed, is finished by the
+// next page before that page reads anything from the copy.
+const CLEARING_KEY = "memos-reading-copy-clearing";
+
+function markClearing(pending: boolean) {
+  try {
+    if (pending) localStorage.setItem(CLEARING_KEY, "1");
+    else localStorage.removeItem(CLEARING_KEY);
+  } catch {
+    // No storage for the mark: the clearing itself is still tried.
+  }
+}
+
+function isClearingUnfinished(): boolean {
+  try {
+    return localStorage.getItem(CLEARING_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+let resumedClearing: Promise<void> | undefined;
+
+/** Finishes a clearing that an earlier page did not. Every read and write of the copy waits for it. */
+function finishUnfinishedClearing(): Promise<void> {
+  resumedClearing ??= isClearingUnfinished() ? clearReadingCopy() : Promise.resolve();
+  return resumedClearing;
+}
+
 const CLEARING_CHANNEL = "memos-reading-copy";
 let clearingChannel: BroadcastChannel | null | undefined;
 
@@ -96,11 +136,7 @@ function getClearingChannel(): BroadcastChannel | null {
   if (clearingChannel !== undefined) return clearingChannel;
   try {
     clearingChannel = new BroadcastChannel(CLEARING_CHANNEL);
-    clearingChannel.onmessage = () => {
-      clearings++;
-      for (const { timer } of pendingWrites.values()) clearTimeout(timer);
-      pendingWrites.clear();
-    };
+    clearingChannel.onmessage = noteClearingElsewhere;
   } catch {
     clearingChannel = null;
   }
@@ -131,8 +167,9 @@ export async function saveSnapshot(kind: SnapshotKind, user: string, value: unkn
     heldInstance = { value };
     return;
   }
-  // Taken before anything is awaited: a sign-out that clears the copy while the stored
-  // account is being read must stop this write.
+  await finishUnfinishedClearing();
+  // Taken before the stored account is read: a sign-out that clears the copy while it is
+  // being read must stop this write.
   let since = clearings;
   try {
     if (kind === "account") {
@@ -158,7 +195,9 @@ export async function saveSnapshot(kind: SnapshotKind, user: string, value: unkn
 /** The snapshot to start from, or undefined when there is none worth showing. */
 export async function loadSnapshot<T>(kind: SnapshotKind): Promise<{ user: string; value: T } | undefined> {
   if (!isReadingCopyEnabled()) return undefined;
+  // Taken first: any clearing from here on, this page's or another tab's, voids the read.
   const since = clearings;
+  await finishUnfinishedClearing();
   try {
     const snapshot = await withStore<StoredSnapshot | undefined>(SNAPSHOT_STORE, "readonly", (store) => store.get(kind));
     // The copy may have been turned off or cleared while it was being read.
@@ -211,6 +250,7 @@ async function writeView(query: Query) {
     build: BUILD,
     schema: SCHEMA,
   };
+  await finishUnfinishedClearing();
   const since = clearings;
   try {
     await withTransaction(VIEWS_STORE, "readwrite", (transaction) => {
@@ -266,7 +306,9 @@ function flushWrites() {
 async function restoreView(queryClient: QueryClient, query: Query) {
   const user = viewUser;
   if (!user || query.state.data !== undefined || !isReadingCopyEnabled()) return;
+  // Taken first: any clearing from here on, this page's or another tab's, voids the read.
   const since = clearings;
+  await finishUnfinishedClearing();
   try {
     const record = await withStore<StoredView | undefined>(VIEWS_STORE, "readonly", (store) => store.get(query.queryHash));
     // The copy may have been turned off or cleared while it was being read.
@@ -373,25 +415,26 @@ export async function syncImageCache(signedIn: boolean): Promise<void> {
  */
 export async function clearReadingCopy(): Promise<void> {
   clearings++;
+  markClearing(true);
   // The other tabs hold the same copy. Their reads and writes under way must not bring it back.
   getClearingChannel()?.postMessage("cleared");
   for (const { timer } of pendingWrites.values()) clearTimeout(timer);
   pendingWrites.clear();
-  // Each store by itself: one that cannot be cleared must not keep the other from being
-  // cleared. With no database at all, nothing was kept.
-  await Promise.allSettled([
-    withStore(VIEWS_STORE, "readwrite", (store) => store.clear()),
-    withStore(SNAPSHOT_STORE, "readwrite", (store) => store.clear()),
+  // Each part by itself: one that cannot be cleared must not keep the others from being
+  // cleared. Where there is no database or no cache storage, nothing was kept there.
+  const hasDatabase = typeof indexedDB !== "undefined";
+  const results = await Promise.allSettled([
+    hasDatabase ? withStore(VIEWS_STORE, "readwrite", (store) => store.clear()) : undefined,
+    hasDatabase ? withStore(SNAPSHOT_STORE, "readwrite", (store) => store.clear()) : undefined,
+    typeof caches !== "undefined" ? caches.delete(IMAGE_CACHE) : undefined,
   ]);
-  try {
-    if (typeof caches !== "undefined") await caches.delete(IMAGE_CACHE);
-  } catch {
-    // No Cache Storage: nothing was kept.
-  }
+  // The mark comes off only when every part is gone. Otherwise the next page tries again.
+  if (results.every((result) => result.status === "fulfilled")) markClearing(false);
 }
 
 /** Test seam: forgets everything held in memory, as a fresh page load would. */
 export function resetReadingCopyForTests() {
+  resumedClearing = undefined;
   writesSinceTrim = 0;
   viewUser = undefined;
   heldInstance = undefined;
