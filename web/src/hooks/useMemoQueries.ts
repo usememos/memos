@@ -19,9 +19,11 @@ import { memoShareKeys } from "@/hooks/useMemoShareQueries";
 import { userKeys } from "@/hooks/useUserQueries";
 import { buildMemoCommentsFilter, buildMemoNamesFilter } from "@/lib/cel-filter";
 import { DEFAULT_LIST_MEMOS_PAGE_SIZE } from "@/lib/constants";
+import { canQueueMemo, enqueueMemo, getOutboxUser, getPendingMemo, type QueuedFile, subscribeOutbox } from "@/lib/offline/outbox";
+import { requestOutboxDrain } from "@/lib/offline/outbox-drain";
 import { shouldRetry } from "@/lib/query-client";
 import type { ListMemosRequest, ListMemosResponse, Memo, Reaction } from "@/types/proto/api/memo_service_pb";
-import { ListMemosRequestSchema, MemoSchema } from "@/types/proto/api/memo_service_pb";
+import { CreateMemoRequestSchema, ListMemosRequestSchema, MemoSchema } from "@/types/proto/api/memo_service_pb";
 
 // Query keys factory for consistent cache management
 export const memoKeys = {
@@ -39,6 +41,10 @@ export const memoDetailQueryOptions = (name: string) =>
   queryOptions({
     queryKey: memoKeys.detail(name),
     queryFn: async ({ client, signal }) => {
+      // A memo still in the outbox does not exist on the server yet. Asking for it would
+      // answer NotFound, and the code below would then strip it from every cached view.
+      const pending = getPendingMemo(name);
+      if (pending) return pending;
       try {
         return await memoServiceClient.getMemo({ name }, { signal });
       } catch (error) {
@@ -174,6 +180,10 @@ export function findMemoInCollectionQueries(queryClient: QueryClient, name: stri
  */
 export function findMemoRecord(queryClient: QueryClient, name: string): Memo | null | undefined {
   if (queryClient.getQueryData(memoKeys.detail(name)) === null) return null;
+  // A memo still in the outbox is in no query: it is read from the outbox itself, at once,
+  // with no request. That matters most while the server is unreachable and queries are paused.
+  const pending = getPendingMemo(name);
+  if (pending) return pending;
   let found: Memo | undefined;
   let foundAt = -1;
   for (const root of MEMO_QUERY_ROOTS) {
@@ -217,11 +227,18 @@ export function updateMemoReactions(queryClient: QueryClient, name: string, upda
 export function useMemoRecord(name: string): Memo | null | undefined {
   const queryClient = useQueryClient();
   const subscribe = useCallback(
-    (onChange: () => void) =>
-      queryClient.getQueryCache().subscribe((event) => {
+    (onChange: () => void) => {
+      const unsubscribeCache = queryClient.getQueryCache().subscribe((event) => {
         const root = event.query.queryKey[0];
         if (MEMO_QUERY_ROOTS.some((key) => key[0] === root)) onChange();
-      }),
+      });
+      // An unsent memo appears, changes and leaves through the outbox, not through a query.
+      const unsubscribeOutbox = subscribeOutbox(onChange);
+      return () => {
+        unsubscribeCache();
+        unsubscribeOutbox();
+      };
+    },
     [queryClient],
   );
   const getSnapshot = useCallback(() => findMemoRecord(queryClient, name), [queryClient, name]);
@@ -392,25 +409,54 @@ export function useLinkMetadata(url: string, options?: { enabled?: boolean }) {
   });
 }
 
-/** Creates a memo, or a comment on `parent`: a memo created with that parent. */
+/**
+ * Takes a memo the server has just created into the caches: its detail, and every list,
+ * count and attachment list it changes. Resolves once the memo lists on screen have
+ * refetched, so a caller can keep showing a placeholder until the real memo is there.
+ */
+export async function applyCreatedMemo(queryClient: QueryClient, newMemo: Memo, parent?: string): Promise<void> {
+  queryClient.setQueryData(memoKeys.detail(newMemo.name), newMemo);
+  if (parent) {
+    // The parent's comment list and its comment count.
+    void queryClient.invalidateQueries({ queryKey: memoKeys.comments(parent) });
+    void queryClient.invalidateQueries({ queryKey: memoKeys.detail(parent) });
+  }
+  void queryClient.invalidateQueries({ queryKey: userKeys.stats() });
+  // Creating a memo can bind previously unlinked attachments.
+  void queryClient.invalidateQueries({ queryKey: attachmentKeys.lists() });
+  await queryClient.invalidateQueries({ queryKey: memoKeys.lists() });
+}
+
+/**
+ * Creates a memo, or a comment on `parent`: a memo created with that parent.
+ *
+ * A new memo or comment goes to the outbox first and is sent from there, so it is never
+ * lost to a dead connection or a reload. The mutation then resolves at once with the memo
+ * as it will look, under the name it will have; the outbox takes it into the caches once
+ * the server confirms it. Only while the browser cannot keep an outbox does a create go
+ * straight to the server.
+ */
 export function useCreateMemo() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ memo, parent }: { memo: Memo; parent?: string }) => {
+    mutationFn: async ({ memo, parent, files }: { memo: Memo; parent?: string; files?: QueuedFile[] }) => {
+      const user = getOutboxUser();
+      if (user && canQueueMemo()) {
+        const request = create(CreateMemoRequestSchema, { memo: parent ? { ...memo, parent } : memo });
+        const pending = await enqueueMemo(request, user, files);
+        requestOutboxDrain();
+        return pending;
+      }
+      // Files are only handed over for the outbox. Without it they were never uploaded, and
+      // creating the memo now would silently drop them.
+      if (files && files.length > 0) throw new Error("This browser cannot keep unsent files");
       return await memoServiceClient.createMemo({ memo: parent ? { ...memo, parent } : memo });
     },
     onSuccess: (newMemo, { parent }) => {
-      queryClient.setQueryData(memoKeys.detail(newMemo.name), newMemo);
-      queryClient.invalidateQueries({ queryKey: memoKeys.lists() });
-      if (parent) {
-        // The parent's comment list and its comment count.
-        queryClient.invalidateQueries({ queryKey: memoKeys.comments(parent) });
-        queryClient.invalidateQueries({ queryKey: memoKeys.detail(parent) });
-      }
-      queryClient.invalidateQueries({ queryKey: userKeys.stats() });
-      // Creating a memo can bind previously unlinked attachments.
-      queryClient.invalidateQueries({ queryKey: attachmentKeys.lists() });
+      // Still in the outbox: nothing changed on the server yet.
+      if (getPendingMemo(newMemo.name)) return;
+      void applyCreatedMemo(queryClient, newMemo, parent);
     },
   });
 }

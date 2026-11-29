@@ -1,63 +1,47 @@
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { attachmentServiceClient } from "@/connect";
-import type { Attachment, UploadAttachmentRequest } from "@/types/proto/api/attachment_service_pb";
+import { uploadWithSpec } from "@/lib/attachment-upload";
+import type { Attachment, UploadAttachmentSpec } from "@/types/proto/api/attachment_service_pb";
 import { AttachmentSchema, MotionMediaSchema, UploadAttachmentSpecSchema } from "@/types/proto/api/attachment_service_pb";
 import type { LocalFile } from "../types/attachment";
 
-const DEFAULT_CHUNK_SIZE = 2 * 1024 * 1024;
 // The server allows eight unfinished uploads per user; stay well under it.
 const MAX_CONCURRENT_UPLOADS = 4;
 
+/**
+ * What an upload starts with: the file's name, type and metadata. `attachmentId` names the
+ * attachment ahead of time, so an upload repeated after a lost reply is recognised by the
+ * server instead of creating a second file.
+ */
+export async function buildUploadSpec(localFile: LocalFile, attachmentId = localFile.attachmentId ?? ""): Promise<UploadAttachmentSpec> {
+  const { file, motionMedia } = localFile;
+  const mediaMetadata = await localFile.mediaMetadata;
+  return create(UploadAttachmentSpecSchema, {
+    attachment: create(AttachmentSchema, {
+      filename: file.name,
+      type: file.type,
+      motionMedia: motionMedia ? create(MotionMediaSchema, motionMedia) : undefined,
+      mediaMetadata,
+    }),
+    attachmentId,
+    totalSize: BigInt(file.size),
+    replaceAttachment: localFile.replaces ?? "",
+  });
+}
+
 export const uploadService = {
   async uploadFile(localFile: LocalFile, signal?: AbortSignal): Promise<Attachment> {
-    const { file, motionMedia } = localFile;
-    const mediaMetadata = await localFile.mediaMetadata;
-    const spec = create(UploadAttachmentSpecSchema, {
-      attachment: create(AttachmentSchema, {
-        filename: file.name,
-        type: file.type,
-        motionMedia: motionMedia ? create(MotionMediaSchema, motionMedia) : undefined,
-        mediaMetadata,
-      }),
-      totalSize: BigInt(file.size),
-      replaceAttachment: localFile.replaces ?? "",
-    });
-    // The spec call carries no data so that retrying it after a lost response
-    // can at worst orphan an upload, never create a duplicate attachment.
-    const initial = await attachmentServiceClient.uploadAttachment({ upload: { case: "spec", value: spec } }, { signal });
-    if (!initial.uploadId || initial.committedSize !== 0n || initial.maxChunkSize <= 0) {
-      throw new Error("Invalid upload initialization response");
-    }
-    const chunkSize = Math.min(initial.maxChunkSize, DEFAULT_CHUNK_SIZE);
-    for (let offset = 0; ; ) {
-      signal?.throwIfAborted();
-      const end = Math.min(offset + chunkSize, file.size);
-      const request: Pick<UploadAttachmentRequest, "upload" | "writeOffset" | "data" | "finishWrite"> = {
-        upload: { case: "uploadId", value: initial.uploadId },
-        writeOffset: BigInt(offset),
-        data: new Uint8Array(await file.slice(offset, end).arrayBuffer()),
-        finishWrite: end === file.size,
-      };
-      // Retrying the identical last write is safe even if its response was lost
-      // after the server finalized the attachment.
-      let response;
-      for (let attempt = 0; ; attempt++) {
-        try {
-          response = await attachmentServiceClient.uploadAttachment(request, { signal });
-          break;
-        } catch (error) {
-          if (signal?.aborted || ConnectError.from(error).code !== Code.Unavailable || attempt >= 2) throw error;
-        }
+    const spec = await buildUploadSpec(localFile);
+    try {
+      return await uploadWithSpec(spec, localFile.file, signal);
+    } catch (error) {
+      // A file with a chosen ID that the server already has: an earlier upload finished and
+      // only its answer was lost. That attachment is the result.
+      if (spec.attachmentId && ConnectError.from(error).code === Code.AlreadyExists) {
+        return attachmentServiceClient.getAttachment({ name: `attachments/${spec.attachmentId}` }, { signal });
       }
-      if (response.committedSize !== BigInt(end)) {
-        throw new Error("Unexpected upload offset");
-      }
-      if (request.finishWrite) {
-        if (!response.attachment) throw new Error("Upload completed without an attachment");
-        return response.attachment;
-      }
-      offset = end;
+      throw error;
     }
   },
 

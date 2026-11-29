@@ -418,13 +418,17 @@ const AttachmentListEditor: FC<AttachmentListEditorProps> = ({
   // edit is removed.
   const isReplaced = (item: AttachmentItem) =>
     !item.isLocal && collectMembers(attachmentsByName, item.memberIds).some((attachment) => replacedAttachmentNames.has(attachment.name));
+  // The same holds for a file that waits to upload under an ID the text already refers to.
   const isHiddenItem = (item: AttachmentItem) =>
     isReplaced(item) ||
-    (!item.isLocal &&
-      collectMembers(attachmentsByName, item.memberIds).some((attachment) => {
-        const uid = extractAttachmentUIDFromName(attachment.name);
-        return uid ? inlineAttachmentUIDs.has(uid) : false;
-      }));
+    (item.isLocal
+      ? collectMembers(localFilesByPreviewUrl, item.memberIds).some(
+          (localFile) => localFile.attachmentId !== undefined && inlineAttachmentUIDs.has(localFile.attachmentId),
+        )
+      : collectMembers(attachmentsByName, item.memberIds).some((attachment) => {
+          const uid = extractAttachmentUIDFromName(attachment.name);
+          return uid ? inlineAttachmentUIDs.has(uid) : false;
+        }));
   const { media: visualItems, docs: rowItems } = separateMediaAndDocs(allItems.filter((item) => !isHiddenItem(item)));
 
   const previewItems = useMemo<PreviewMediaItem[]>(

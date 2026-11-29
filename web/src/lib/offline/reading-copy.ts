@@ -1,0 +1,334 @@
+import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
+import { getDevicePreferences } from "@/lib/device-preferences";
+import { memoNamePrefix } from "@/lib/resource-names";
+import { SNAPSHOT_STORE, VIEWS_STORE, withStore } from "./db";
+import { getPendingMemo } from "./outbox";
+
+/**
+ * The reading copy: what the app last showed, kept in the browser so it can be shown again
+ * when the server does not answer. It has three parts: a snapshot of the account and the
+ * instance the app last started with, the data of the views that were opened, and the
+ * attachment images that were displayed (kept by the service worker).
+ *
+ * It is a copy, never a source: the server is asked first whenever it answers, and the
+ * whole copy can be deleted at any time and downloaded again.
+ */
+
+/** A copy older than this is not shown: it may come from a session that was revoked since. */
+export const READING_COPY_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+/** The most views kept. Beyond it the ones refreshed longest ago are dropped. */
+const READING_COPY_MAX_VIEWS = 200;
+/** The cache of attachment images, filled by the service worker while it exists. */
+const IMAGE_CACHE = "memos-images";
+/** Bumped when the shape of what is stored changes. */
+const SCHEMA = 1;
+const WRITE_DELAY_MS = 250;
+
+declare const __MEMOS_BUILD_ID__: string | undefined;
+/** Changes with every build, so data written by another version of the app is never read. */
+const BUILD = typeof __MEMOS_BUILD_ID__ === "string" ? __MEMOS_BUILD_ID__ : "dev";
+
+interface StoredView {
+  hash: string;
+  key: QueryKey;
+  data: unknown;
+  updatedAt: number;
+  user: string;
+  build: string;
+  schema: number;
+}
+
+export type SnapshotKind = "account" | "instance";
+
+interface StoredSnapshot {
+  kind: SnapshotKind;
+  /** The user it was taken for. Empty for the instance snapshot, which is kept only while a user is known. */
+  user: string;
+  savedAt: number;
+  build: string;
+  schema: number;
+  value: unknown;
+}
+
+/**
+ * Whether a query's data belongs in the reading copy. This names what is kept, so that a
+ * query added later is left out until someone decides it belongs. Kept is what a signed-in
+ * user reads: memos, attachments, people's public profiles and counts, the user's own
+ * Spaces and their members. Left out is what only an administrator or a Space manager sees
+ * (the member list of the instance, counts across every user, invitations), and what is not
+ * content (settings, notifications).
+ */
+export function isStoredQuery(key: QueryKey): boolean {
+  const [root, kind, ...rest] = key;
+  switch (root) {
+    case "memos":
+    case "attachments":
+      return true;
+    case "users":
+      if (kind === "stats") return rest[0] !== "all";
+      return kind === "detail" || kind === "current" || kind === "memoViews" || kind === "byNames" || kind === "byUsernames";
+    case "spaces":
+      // ["spaces", "space", viewer, space] and its "members"; never its "invitations".
+      return kind === "list" || (kind === "space" && rest[2] !== "invitations");
+    default:
+      return false;
+  }
+}
+
+/** Whether this browser can keep a reading copy at all: a secure context with a database. */
+export const canKeepReadingCopy = (): boolean =>
+  typeof window !== "undefined" && window.isSecureContext === true && typeof indexedDB !== "undefined";
+
+/** Whether the reading copy is on: possible here, and not turned off on this device. */
+export const isReadingCopyEnabled = (): boolean => canKeepReadingCopy() && getDevicePreferences().keepOnDevice;
+
+const isCurrent = (record: { build: string; schema: number }) => record.build === BUILD && record.schema === SCHEMA;
+const isFresh = (time: number) => Date.now() - time <= READING_COPY_MAX_AGE_MS;
+
+// ---------------------------------------------------------------------------
+// Snapshots
+// ---------------------------------------------------------------------------
+
+/**
+ * Keeps what the app started with, for a later start with no server. A snapshot for a
+ * different user than the one stored means someone else signed in: everything kept for the
+ * previous user is deleted first.
+ */
+export async function saveSnapshot(kind: SnapshotKind, user: string, value: unknown): Promise<void> {
+  if (!isReadingCopyEnabled()) return;
+  if (kind === "instance" && viewUser === undefined) {
+    // The instance is known before the user is. Nothing is written for a visitor who is
+    // not signed in, so it waits in memory until a user is known.
+    heldInstance = { value };
+    return;
+  }
+  try {
+    if (kind === "account") {
+      const previous = await withStore<StoredSnapshot | undefined>(SNAPSHOT_STORE, "readonly", (store) => store.get("account"));
+      if (previous && previous.user !== user) await clearReadingCopy();
+    }
+    const snapshot: StoredSnapshot = { kind, user, savedAt: Date.now(), build: BUILD, schema: SCHEMA, value };
+    await withStore(SNAPSHOT_STORE, "readwrite", (store) => store.put(snapshot));
+  } catch (error) {
+    console.warn("Could not keep the reading copy snapshot:", error);
+  }
+}
+
+/** The snapshot to start from, or undefined when there is none worth showing. */
+export async function loadSnapshot<T>(kind: SnapshotKind): Promise<{ user: string; value: T } | undefined> {
+  if (!isReadingCopyEnabled()) return undefined;
+  try {
+    const snapshot = await withStore<StoredSnapshot | undefined>(SNAPSHOT_STORE, "readonly", (store) => store.get(kind));
+    if (!snapshot || !isCurrent(snapshot) || !isFresh(snapshot.savedAt)) return undefined;
+    return { user: snapshot.user, value: snapshot.value as T };
+  } catch {
+    return undefined;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Views
+// ---------------------------------------------------------------------------
+
+let viewUser: string | undefined;
+/** The instance snapshot of this start, held until a user is known. */
+let heldInstance: { value: unknown } | undefined;
+let restoring = 0;
+/** Views written a moment ago. `dirty` says the view changed again since and is written once more. */
+const pendingWrites = new Map<string, { timer: ReturnType<typeof setTimeout>; query: Query; dirty: boolean }>();
+
+/** Whose views are kept and restored. Set as soon as the identity is known, before any view mounts. */
+export function setReadingCopyUser(user: string | undefined) {
+  viewUser = user;
+  if (user !== undefined && heldInstance) {
+    const { value } = heldInstance;
+    heldInstance = undefined;
+    void saveSnapshot("instance", "", value);
+  }
+}
+
+const isPendingMemoData = (data: unknown) => {
+  const name = (data as { name?: unknown } | null)?.name;
+  return typeof name === "string" && name.startsWith(memoNamePrefix) && getPendingMemo(name) !== undefined;
+};
+
+async function writeView(query: Query) {
+  const user = viewUser;
+  const { data, dataUpdatedAt } = query.state;
+  if (!user || data === undefined || !isReadingCopyEnabled()) return;
+  // A memo still in the outbox is not something the server has shown; it is kept there.
+  if (isPendingMemoData(data)) return;
+  const record: StoredView = {
+    hash: query.queryHash,
+    key: query.queryKey,
+    data,
+    updatedAt: dataUpdatedAt || Date.now(),
+    user,
+    build: BUILD,
+    schema: SCHEMA,
+  };
+  try {
+    await withStore(VIEWS_STORE, "readwrite", (store) => store.put(record));
+  } catch {
+    // Data that cannot be stored, or a full disk: the view is simply not kept.
+  }
+}
+
+/**
+ * Writes a view as soon as it has data, then at most once per delay while it keeps
+ * changing. The first write is not held back: a view that has just loaded is the one a
+ * reload a moment later needs.
+ */
+function scheduleWrite(query: Query) {
+  const pending = pendingWrites.get(query.queryHash);
+  if (pending) {
+    pending.dirty = true;
+    return;
+  }
+  void writeView(query);
+  const entry = {
+    query,
+    dirty: false,
+    timer: setTimeout(() => {
+      pendingWrites.delete(query.queryHash);
+      if (entry.dirty) scheduleWrite(query);
+    }, WRITE_DELAY_MS),
+  };
+  pendingWrites.set(query.queryHash, entry);
+}
+
+/**
+ * Writes at once what changed since its last write. Called when the page is hidden or
+ * closed, so nothing waits on a timer that will never fire.
+ */
+function flushWrites() {
+  for (const { timer, query, dirty } of pendingWrites.values()) {
+    clearTimeout(timer);
+    if (dirty) void writeView(query);
+  }
+  pendingWrites.clear();
+}
+
+/**
+ * Gives a view that has just been asked for the data it had last time, if it has none yet.
+ * Online this shows the last version at once while the fresh one loads; with no server it
+ * is all there is. The data keeps the time it was fetched, so it is refreshed as soon as it can be.
+ */
+async function restoreView(queryClient: QueryClient, query: Query) {
+  const user = viewUser;
+  if (!user || query.state.data !== undefined || !isReadingCopyEnabled()) return;
+  try {
+    const record = await withStore<StoredView | undefined>(VIEWS_STORE, "readonly", (store) => store.get(query.queryHash));
+    if (!record || record.user !== user || user !== viewUser || !isCurrent(record) || !isFresh(record.updatedAt)) return;
+    // The server may have answered while the copy was being read.
+    if (query.state.data !== undefined) return;
+    restoring++;
+    try {
+      queryClient.setQueryData(query.queryKey, record.data, { updatedAt: record.updatedAt });
+    } finally {
+      restoring--;
+    }
+  } catch {
+    // No copy of this view.
+  }
+}
+
+/** Drops views that are out of date, belong to another user or another build, and the oldest beyond the cap. */
+export async function trimViews(): Promise<void> {
+  try {
+    const all = (await withStore<StoredView[]>(VIEWS_STORE, "readonly", (store) => store.getAll())) ?? [];
+    const keep = all
+      .filter((record) => isCurrent(record) && isFresh(record.updatedAt) && (!viewUser || record.user === viewUser))
+      .sort((a, b) => b.updatedAt - a.updatedAt)
+      .slice(0, READING_COPY_MAX_VIEWS);
+    const kept = new Set(keep.map((record) => record.hash));
+    for (const record of all) {
+      if (!kept.has(record.hash)) await withStore(VIEWS_STORE, "readwrite", (store) => store.delete(record.hash));
+    }
+  } catch {
+    // Trimming is best effort.
+  }
+}
+
+/**
+ * Keeps the reading copy's views in step with the query cache: every view that gets data
+ * is written, and every view that is created is given its last data. Started once, with
+ * the app's query client.
+ *
+ * A view that leaves the cache is not deleted from the copy. The cache drops a view a few
+ * minutes after its screen is left, and that is exactly a view worth keeping; what is kept
+ * is bounded by age and count instead (see `trimViews`).
+ */
+export function startViewStore(queryClient: QueryClient): () => void {
+  const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
+    const { query } = event;
+    if (!isStoredQuery(query.queryKey)) return;
+    if (event.type === "added") {
+      void restoreView(queryClient, query);
+    } else if (event.type === "updated" && event.action.type === "success") {
+      // Data just read back from the copy does not need writing again.
+      if (restoring === 0) scheduleWrite(query);
+    }
+  });
+  const handleVisibility = () => {
+    if (document.visibilityState === "hidden") flushWrites();
+  };
+  if (typeof window !== "undefined") {
+    window.addEventListener("pagehide", flushWrites);
+    document.addEventListener("visibilitychange", handleVisibility);
+  }
+  return () => {
+    unsubscribe();
+    if (typeof window !== "undefined") {
+      window.removeEventListener("pagehide", flushWrites);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    }
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Images and clearing
+// ---------------------------------------------------------------------------
+
+/**
+ * Turns the image cache on or off to match the reading copy. The service worker fills the
+ * cache only while it exists, so creating and deleting it here is the whole switch.
+ */
+export async function syncImageCache(signedIn: boolean): Promise<void> {
+  if (typeof caches === "undefined") return;
+  try {
+    if (signedIn && isReadingCopyEnabled()) await caches.open(IMAGE_CACHE);
+    else await caches.delete(IMAGE_CACHE);
+  } catch {
+    // No Cache Storage here.
+  }
+}
+
+/**
+ * Deletes the whole reading copy: the snapshots, the views and the images. The app shell,
+ * which holds no user data, and the outbox, which holds what the server does not have, stay.
+ */
+export async function clearReadingCopy(): Promise<void> {
+  for (const { timer } of pendingWrites.values()) clearTimeout(timer);
+  pendingWrites.clear();
+  try {
+    await withStore(VIEWS_STORE, "readwrite", (store) => store.clear());
+    await withStore(SNAPSHOT_STORE, "readwrite", (store) => store.clear());
+  } catch {
+    // No database: nothing was kept.
+  }
+  try {
+    if (typeof caches !== "undefined") await caches.delete(IMAGE_CACHE);
+  } catch {
+    // No Cache Storage: nothing was kept.
+  }
+}
+
+/** Test seam: forgets everything held in memory, as a fresh page load would. */
+export function resetReadingCopyForTests() {
+  viewUser = undefined;
+  heldInstance = undefined;
+  restoring = 0;
+  for (const { timer } of pendingWrites.values()) clearTimeout(timer);
+  pendingWrites.clear();
+}

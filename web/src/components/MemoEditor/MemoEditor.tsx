@@ -214,8 +214,23 @@ interface EditingSessionProps extends MemoEditingProps {
   defaultCreateTime?: Date;
 }
 
-/** One session over one identity: the draft store is created once, so a new identity is a new key. */
-const EditingSession = ({
+/**
+ * One session over one identity. A restored draft can be given up for the memo as it is
+ * now: the draft is dropped and the session starts again, which a new key does.
+ */
+const EditingSession = (props: EditingSessionProps) => {
+  const currentUser = useCurrentUser();
+  const [generation, setGeneration] = useState(0);
+  const draftKey = cacheService.key(currentUser?.name ?? "", draftKeyFor(props.identity));
+  const useCurrentMemo = () => {
+    cacheService.clear(draftKey);
+    setGeneration((value) => value + 1);
+  };
+  return <EditingSessionBody key={generation} {...props} draftKey={draftKey} onUseCurrentMemo={props.memo ? useCurrentMemo : undefined} />;
+};
+
+/** The draft store is created once per mount, so a new identity or a restart is a new key. */
+const EditingSessionBody = ({
   identity,
   memo,
   parentMemoName,
@@ -223,12 +238,13 @@ const EditingSession = ({
   defaultSpace,
   defaultLocation,
   defaultCreateTime,
+  draftKey,
+  onUseCurrentMemo,
   ...editing
-}: EditingSessionProps) => {
+}: EditingSessionProps & { draftKey: string; onUseCurrentMemo?: () => void }) => {
   const currentUser = useCurrentUser();
   const { userGeneralSetting } = useAuth();
   const username = currentUser?.name ?? "";
-  const draftKey = cacheService.key(username, draftKeyFor(identity));
   const defaultVisibility = defaultVisibilityFor({
     userDefault: userGeneralSetting?.memoVisibility ? convertVisibilityFromString(userGeneralSetting.memoVisibility) : undefined,
     space: defaultSpace,
@@ -258,6 +274,7 @@ const EditingSession = ({
         defaultVisibility={defaultVisibility}
         defaultCreateTime={defaultCreateTime}
         draftKey={draftKey}
+        onUseCurrentMemo={onUseCurrentMemo}
         {...editing}
       />
     </EditorProvider>

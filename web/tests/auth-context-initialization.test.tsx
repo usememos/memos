@@ -14,6 +14,15 @@ vi.mock("@/auth-state", () => ({
   getAccessToken: () => (authState.hasToken ? "token" : undefined),
 }));
 
+const readingCopy = vi.hoisted(() => ({
+  loadSnapshot: vi.fn(),
+  saveSnapshot: vi.fn(),
+  clearReadingCopy: vi.fn(),
+  setReadingCopyUser: vi.fn(),
+}));
+
+vi.mock("@/lib/offline/reading-copy", () => readingCopy);
+
 vi.mock("@/connect", () => ({
   authServiceClient: {
     getCurrentUser: clients.getCurrentUser,
@@ -25,13 +34,19 @@ vi.mock("@/connect", () => ({
   },
 }));
 
+import { Code, ConnectError } from "@connectrpc/connect";
+import { clearAccessToken } from "@/auth-state";
+import { refreshAccessToken } from "@/connect";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { TransportError } from "@/lib/offline/reachability";
 
 const Probe = () => {
-  const { currentUser, initialize, isInitialized, isUserSettingsInitialized } = useAuth();
+  const { currentUser, initialize, isFromSnapshot, isInitialized, isServerUnreachable, isUserSettingsInitialized } = useAuth();
   return (
     <div>
       <span data-testid="initialized">{isInitialized ? "yes" : "no"}</span>
+      <span data-testid="unreachable">{isServerUnreachable ? "yes" : "no"}</span>
+      <span data-testid="from-snapshot">{isFromSnapshot ? "yes" : "no"}</span>
       <span data-testid="user-settings-initialized">{isUserSettingsInitialized ? "yes" : "no"}</span>
       <span data-testid="user">{currentUser?.name ?? "none"}</span>
       <button type="button" onClick={() => void initialize()}>
@@ -52,6 +67,10 @@ describe("AuthProvider initialization", () => {
     authState.hasToken = false;
     clients.getCurrentUser.mockReset();
     clients.listUserSettings.mockReset();
+    readingCopy.loadSnapshot.mockReset().mockResolvedValue(undefined);
+    readingCopy.saveSnapshot.mockReset().mockResolvedValue(undefined);
+    readingCopy.clearReadingCopy.mockReset().mockResolvedValue(undefined);
+    readingCopy.setReadingCopyUser.mockReset();
   });
 
   it("resets full readiness while post-sign-in settings are pending", async () => {
@@ -75,5 +94,142 @@ describe("AuthProvider initialization", () => {
     resolveSettings({ userSettings: [] });
     await waitFor(() => expect(screen.getByTestId("user-settings-initialized")).toHaveTextContent("yes"));
     expect(screen.getByTestId("initialized")).toHaveTextContent("yes");
+  });
+
+  it("keeps the session when startup gets no answer from the server", async () => {
+    authState.hasToken = true;
+    // What a failed fetch looks like once Connect has wrapped it.
+    const noAnswer = new ConnectError(
+      "Failed to fetch",
+      Code.Unknown,
+      undefined,
+      undefined,
+      new TransportError(new TypeError("Failed to fetch")),
+    );
+    clients.getCurrentUser.mockRejectedValue(noAnswer);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    render(<Probe />, { wrapper });
+    fireEvent.click(screen.getByRole("button", { name: "initialize" }));
+
+    await waitFor(() => expect(screen.getByTestId("unreachable")).toHaveTextContent("yes"));
+    expect(clearAccessToken).not.toHaveBeenCalled();
+    // The identity is unsettled, not "signed out": nothing may route to sign-in on it.
+    expect(screen.getByTestId("initialized")).toHaveTextContent("no");
+    expect(screen.getByTestId("user")).toHaveTextContent("none");
+  });
+
+  it("starts as the user once the server answers again", async () => {
+    authState.hasToken = true;
+    clients.getCurrentUser.mockRejectedValueOnce(new TransportError(new TypeError("Failed to fetch")));
+    clients.getCurrentUser.mockResolvedValue({ user: { name: "users/alice", username: "alice" } });
+    clients.listUserSettings.mockResolvedValue({ userSettings: [] });
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    render(<Probe />, { wrapper });
+    fireEvent.click(screen.getByRole("button", { name: "initialize" }));
+    await waitFor(() => expect(screen.getByTestId("unreachable")).toHaveTextContent("yes"));
+
+    fireEvent.click(screen.getByRole("button", { name: "initialize" }));
+
+    await waitFor(() => expect(screen.getByTestId("user")).toHaveTextContent("users/alice"));
+    expect(screen.getByTestId("unreachable")).toHaveTextContent("no");
+    expect(clearAccessToken).not.toHaveBeenCalled();
+  });
+
+  it("starts as the user from the kept copy when the server gives no answer", async () => {
+    authState.hasToken = true;
+    clients.getCurrentUser.mockRejectedValue(new TransportError(new TypeError("Failed to fetch")));
+    readingCopy.loadSnapshot.mockResolvedValue({
+      user: "users/alice",
+      value: { currentUser: { name: "users/alice", username: "alice" }, userGeneralSetting: undefined },
+    });
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    render(<Probe />, { wrapper });
+    fireEvent.click(screen.getByRole("button", { name: "initialize" }));
+
+    await waitFor(() => expect(screen.getByTestId("user")).toHaveTextContent("users/alice"));
+    expect(screen.getByTestId("from-snapshot")).toHaveTextContent("yes");
+    expect(screen.getByTestId("initialized")).toHaveTextContent("yes");
+    expect(screen.getByTestId("unreachable")).toHaveTextContent("no");
+    expect(clearAccessToken).not.toHaveBeenCalled();
+    // Known before any view mounts, so views find their last data.
+    expect(readingCopy.setReadingCopyUser).toHaveBeenCalledWith("users/alice");
+  });
+
+  it("keeps a copy of the account after a successful start, without the webhook settings", async () => {
+    authState.hasToken = true;
+    clients.getCurrentUser.mockResolvedValue({ user: { name: "users/alice", username: "alice" } });
+    clients.listUserSettings.mockResolvedValue({
+      userSettings: [
+        { value: { case: "generalSetting", value: { locale: "en" } } },
+        { value: { case: "webhooksSetting", value: { webhooks: [{ url: "https://example.com/hook" }] } } },
+      ],
+    });
+
+    render(<Probe />, { wrapper });
+    fireEvent.click(screen.getByRole("button", { name: "initialize" }));
+
+    await waitFor(() => expect(readingCopy.saveSnapshot).toHaveBeenCalled());
+    const [kind, user, value] = readingCopy.saveSnapshot.mock.calls[0];
+    expect(kind).toBe("account");
+    expect(user).toBe("users/alice");
+    expect(value.userGeneralSetting).toEqual({ locale: "en" });
+    expect(JSON.stringify(value)).not.toContain("example.com/hook");
+    expect(screen.getByTestId("from-snapshot")).toHaveTextContent("no");
+  });
+
+  it("signs out when the server refuses the session", async () => {
+    authState.hasToken = true;
+    clients.getCurrentUser.mockRejectedValue(new ConnectError("session revoked", Code.Unauthenticated));
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    render(<Probe />, { wrapper });
+    fireEvent.click(screen.getByRole("button", { name: "initialize" }));
+
+    await waitFor(() => expect(screen.getByTestId("initialized")).toHaveTextContent("yes"));
+    expect(clearAccessToken).toHaveBeenCalled();
+    // What was kept for the session goes with it.
+    expect(readingCopy.clearReadingCopy).toHaveBeenCalled();
+    expect(screen.getByTestId("unreachable")).toHaveTextContent("no");
+    expect(screen.getByTestId("user")).toHaveTextContent("none");
+  });
+
+  it("deletes what was kept when the session cannot be renewed", async () => {
+    // The short-lived token has run out and the server refuses to issue another: the session was revoked.
+    vi.mocked(refreshAccessToken).mockRejectedValueOnce(new ConnectError("session revoked", Code.Unauthenticated));
+
+    render(<Probe />, { wrapper });
+    fireEvent.click(screen.getByRole("button", { name: "initialize" }));
+
+    await waitFor(() => expect(screen.getByTestId("initialized")).toHaveTextContent("yes"));
+    expect(readingCopy.clearReadingCopy).toHaveBeenCalled();
+    expect(readingCopy.loadSnapshot).not.toHaveBeenCalled();
+    expect(screen.getByTestId("user")).toHaveTextContent("none");
+  });
+
+  it("keeps what was kept when the server fails without refusing the session", async () => {
+    // A 500 says nothing about the session. The app cannot start, but the reading copy stays.
+    vi.mocked(refreshAccessToken).mockRejectedValueOnce(new ConnectError("database is locked", Code.Internal));
+
+    render(<Probe />, { wrapper });
+    fireEvent.click(screen.getByRole("button", { name: "initialize" }));
+
+    await waitFor(() => expect(screen.getByTestId("initialized")).toHaveTextContent("yes"));
+    expect(readingCopy.clearReadingCopy).not.toHaveBeenCalled();
+    expect(screen.getByTestId("user")).toHaveTextContent("none");
+  });
+
+  it("keeps what was kept when reading the user fails without a refusal", async () => {
+    authState.hasToken = true;
+    clients.getCurrentUser.mockRejectedValue(new ConnectError("database is locked", Code.Internal));
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    render(<Probe />, { wrapper });
+    fireEvent.click(screen.getByRole("button", { name: "initialize" }));
+
+    await waitFor(() => expect(screen.getByTestId("initialized")).toHaveTextContent("yes"));
+    expect(readingCopy.clearReadingCopy).not.toHaveBeenCalled();
   });
 });

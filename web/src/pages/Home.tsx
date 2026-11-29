@@ -64,6 +64,8 @@ const Home = () => {
           orderBy={orderBy}
           filter={memoFilter}
           contextFilter={contextFilter}
+          showPending={canComposeInScope}
+          pendingSpace={selectedSpaceName}
           emptyState={
             <EmptyLine
               message={t("memo.no-memos-yet")}

@@ -114,6 +114,9 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     case "SET_TAG_SUGGESTIONS":
       return { ...state, tagSuggestions: action.payload };
 
+    case "SET_RESTORED_EDIT_DRAFT":
+      return { ...state, restoredEditDraft: action.payload };
+
     case "RESET":
       return createInitialState();
 

@@ -1,4 +1,5 @@
 import { clearAccessToken } from "@/auth-state";
+import { clearReadingCopy } from "@/lib/offline/reading-copy";
 import { ROUTES } from "@/router/routes";
 import { buildAuthRoute, isPublicRoute } from "./redirect-safety";
 
@@ -46,6 +47,9 @@ export function redirectOnAuthFailure(
     return;
   }
 
+  // The session ended. What the browser kept for it goes with it; the unsent memos stay
+  // for this user's next sign-in.
+  void clearReadingCopy();
   clearAccessToken();
   window.location.replace(
     buildAuthRoute({

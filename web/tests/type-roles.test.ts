@@ -29,6 +29,8 @@ describe("type roles", () => {
       "components/IdentityLabel.tsx",
       "components/MemoActionMenu/MemoShareImagePreview.tsx",
       "components/MemoPanel/MemoPanel.tsx",
+      // An empty-state title: the screen shown when the app starts and the server does not answer.
+      "components/ServerUnreachable.tsx",
       "components/WelcomeGuide/WelcomeGuideDialog.tsx",
     ]);
   });

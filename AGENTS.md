@@ -56,6 +56,7 @@ cd web && pnpm install             # Install dependencies
 cd web && pnpm dev                 # Dev server on :3001, proxying API to :8081 (or $DEV_PROXY_SERVER)
 cd web && pnpm lint                # Type check + Biome lint
 cd web && pnpm test                # Vitest unit tests
+cd web && pnpm test:offline        # Build, then offline mode in a real browser (needs Go; Playwright Chromium)
 cd web && pnpm build               # Production build
 cd web && pnpm release             # Build SPA into server/frontend/dist
 
@@ -111,6 +112,7 @@ Black-box service tests live in `server/api/test/`, unit tests next to the code.
 | Internal package logic | Relevant `internal/` package tests | `go test -v -race ./internal/...` |
 | Frontend behavior | Components/hooks/contexts under `web/src/` | `cd web && pnpm lint && pnpm test` |
 | Frontend production output | Vite config or release-sensitive UI | `cd web && pnpm build` or `pnpm release` |
+| Offline behavior or the service worker | `web/src/lib/offline/`, `web/src/sw/`, `web/vite/service-worker.ts` | `cd web && pnpm test && pnpm test:offline` |
 | Proto API | `.proto` source, generated outputs, `proto/api/CHANGELOG.md` for breaks | `cd proto && buf generate && buf lint` |
 | Public unauthenticated route | `server/api/acl_config.go` | Targeted server test or manual route check |
 
@@ -128,6 +130,9 @@ Black-box service tests live in `server/api/test/`, unit tests next to the code.
 - Follow Biome formatting: 2-space indent, double quotes, semicolons, 140-character line width.
 - Put server data in React Query hooks under `web/src/hooks/`; keep UI-only state in contexts or component state.
 - Show, edit and compose memos through `web/src/components/MemoEditor` (a name or draft seed plus a mode); see its `README.md`.
+- Offline behavior lives in `web/src/lib/offline`; read its `README.md`. Judge the connection with `useReachability`, never
+  `navigator.onLine`; tell a request that got no answer from a refusal with `isTransportFailure`; create memos through
+  `useCreateMemo`, which writes to the outbox first.
 - Keep generated proto TypeScript under `web/src/types/proto/` out of manual edits and Biome rewrites.
 - UI work reads `web/node_modules/@usememos/ui/llms.txt` first: `@usememos/ui` is the design system (tokens, type classes,
   components). Controls come from the package; build a part it lacks on Base UI as its `custom-components.md` describes.
@@ -182,6 +187,6 @@ Black-box service tests live in `server/api/test/`, unit tests next to the code.
   (pnpm from `web/package.json`, Node 24, `pnpm install`); change versions there, not per workflow.
 - Backend CI: Go 1.27.4, `go mod tidy`, `go fix -diff ./...`, golangci-lint v2.14.0 (including goimports), test groups
   `store`, `server`, `internal`, `other` (`cmd`, `core`, `markdown`, `filter`, `provider`, `proto`).
-- Frontend CI: Node 24, pnpm 11.0.1, `pnpm lint`, `pnpm test`, `pnpm build`.
+- Frontend CI: Node 24, pnpm 11.0.1, `pnpm lint`, `pnpm test`, `pnpm build`, and `pnpm test:offline` on Playwright Chromium.
 - Proto CI: `buf lint` and `buf format` check.
 - Docker: `scripts/Dockerfile`, Alpine 3.21 runtime, non-root user, port 5230, multi-arch amd64/arm64/arm/v7.
