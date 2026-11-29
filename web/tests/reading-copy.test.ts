@@ -319,6 +319,57 @@ describe("reading copy", () => {
       expect(await loadSnapshot("account")).toBeUndefined();
     });
 
+    it("stays closed while an unfinished clearing cannot be finished, and opens once it can", async () => {
+      await saveSnapshot("account", ALICE, { currentUser: { name: ALICE } });
+      localStorage.setItem("memos-reading-copy-clearing", "1");
+      resetReadingCopyForTests();
+      setReadingCopyUser(ALICE);
+      // The image cache cannot be deleted for now, so the clearing cannot finish.
+      const deleteCache = vi.fn(() => Promise.reject(new Error("storage is busy")));
+      vi.stubGlobal("caches", { delete: deleteCache });
+
+      expect(await loadSnapshot("account")).toBeUndefined();
+      // Nothing is added to a copy that is still waiting to be cleared.
+      await saveSnapshot("account", ALICE, { currentUser: { name: ALICE } });
+      expect(await loadSnapshot("account")).toBeUndefined();
+      expect(localStorage.getItem("memos-reading-copy-clearing")).not.toBeNull();
+
+      // The next try can finish it. From then on the copy works as usual.
+      deleteCache.mockImplementation(() => Promise.resolve(true) as never);
+      expect(await loadSnapshot("account")).toBeUndefined();
+      expect(localStorage.getItem("memos-reading-copy-clearing")).toBeNull();
+      await saveSnapshot("account", ALICE, { currentUser: { name: ALICE } });
+      expect(await loadSnapshot("account")).toBeDefined();
+    });
+
+    it("lets a write that waited for an unfinished clearing go ahead afterwards", async () => {
+      localStorage.setItem("memos-reading-copy-clearing", "1");
+      resetReadingCopyForTests();
+      setReadingCopyUser(ALICE);
+
+      await saveSnapshot("account", ALICE, { currentUser: { name: ALICE } });
+
+      expect((await loadSnapshot<{ currentUser: { name: string } }>("account"))?.value.currentUser.name).toBe(ALICE);
+    });
+
+    it("keeps the mark when one of two overlapping clearings fails", async () => {
+      let finishFirst: () => void = () => undefined;
+      const deleteCache = vi
+        .fn()
+        .mockImplementationOnce(() => new Promise<boolean>((resolve) => (finishFirst = () => resolve(true))))
+        .mockImplementationOnce(() => Promise.reject(new Error("storage is busy")));
+      vi.stubGlobal("caches", { delete: deleteCache });
+
+      const first = clearReadingCopy();
+      const second = clearReadingCopy();
+      await second;
+      // The first one succeeds, after the second one has failed.
+      finishFirst();
+      await first;
+
+      expect(localStorage.getItem("memos-reading-copy-clearing")).not.toBeNull();
+    });
+
     it("takes the mark off once a clearing has finished", async () => {
       await clearReadingCopy();
 
