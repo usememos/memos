@@ -303,6 +303,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error("[AuthContext] Failed to sign out:", error);
     } finally {
+      // Once more, as the sign-out takes effect here: a start that began while the server
+      // was being told must not publish the account after this.
+      generationRef.current++;
       clearAccessToken();
       setState(UNAUTHENTICATED_STATE);
       queryClient.clear();

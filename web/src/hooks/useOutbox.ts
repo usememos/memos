@@ -176,7 +176,11 @@ export function useOutboxRuntime(user: string | undefined) {
   useEffect(() => {
     if (!user) return;
     const retry = () => {
-      if (document.visibilityState === "visible" && !isOutboxAvailable()) void loadOutbox();
+      if (document.visibilityState !== "visible" || isOutboxAvailable()) return;
+      // What it finds is sent: the drain's own look, at this same moment, came too early.
+      void loadOutbox().then(() => {
+        if (isOutboxAvailable()) requestOutboxDrain();
+      });
     };
     document.addEventListener("visibilitychange", retry);
     return () => document.removeEventListener("visibilitychange", retry);

@@ -88,6 +88,25 @@ let clearings = 0;
 /** Whether the copy is on and has not been cleared since `since`. */
 const isStill = (since: number) => clearings === since && isReadingCopyEnabled();
 
+const CLEARING_CHANNEL = "memos-reading-copy";
+let clearingChannel: BroadcastChannel | null | undefined;
+
+/** Tells the other tabs of a clearing, and hears of theirs. */
+function getClearingChannel(): BroadcastChannel | null {
+  if (clearingChannel !== undefined) return clearingChannel;
+  try {
+    clearingChannel = new BroadcastChannel(CLEARING_CHANNEL);
+    clearingChannel.onmessage = () => {
+      clearings++;
+      for (const { timer } of pendingWrites.values()) clearTimeout(timer);
+      pendingWrites.clear();
+    };
+  } catch {
+    clearingChannel = null;
+  }
+  return clearingChannel;
+}
+
 // Views written since the last trim, so a long-lived tab keeps to the cap too.
 let writesSinceTrim = 0;
 const TRIM_AFTER_WRITES = 25;
@@ -112,12 +131,19 @@ export async function saveSnapshot(kind: SnapshotKind, user: string, value: unkn
     heldInstance = { value };
     return;
   }
+  // Taken before anything is awaited: a sign-out that clears the copy while the stored
+  // account is being read must stop this write.
+  let since = clearings;
   try {
     if (kind === "account") {
       const previous = await withStore<StoredSnapshot | undefined>(SNAPSHOT_STORE, "readonly", (store) => store.get("account"));
-      if (previous && previous.user !== user) await clearReadingCopy();
+      if (!isStill(since)) return;
+      if (previous && previous.user !== user) {
+        // Another account's copy goes first. That clearing is this write's own.
+        await clearReadingCopy();
+        since = clearings;
+      }
     }
-    const since = clearings;
     const snapshot: StoredSnapshot = { kind, user, savedAt: Date.now(), build: BUILD, schema: SCHEMA, value };
     await withTransaction(SNAPSHOT_STORE, "readwrite", (transaction) => {
       // Decided as the transaction is made: a clearing that began earlier has already been
@@ -295,6 +321,8 @@ export async function trimViews(): Promise<void> {
  * is bounded by age and count instead (see `trimViews`).
  */
 export function startViewStore(queryClient: QueryClient): () => void {
+  // Listening from the start, so a sign-out in another tab is heard here.
+  getClearingChannel();
   const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
     const { query } = event;
     if (!isStoredQuery(query.queryKey)) return;
@@ -345,6 +373,8 @@ export async function syncImageCache(signedIn: boolean): Promise<void> {
  */
 export async function clearReadingCopy(): Promise<void> {
   clearings++;
+  // The other tabs hold the same copy. Their reads and writes under way must not bring it back.
+  getClearingChannel()?.postMessage("cleared");
   for (const { timer } of pendingWrites.values()) clearTimeout(timer);
   pendingWrites.clear();
   // Each store by itself: one that cannot be cleared must not keep the other from being

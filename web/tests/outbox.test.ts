@@ -385,6 +385,32 @@ describe("outbox", () => {
       expect(getOutboxItems()[0].memo.content).toBe("edited in another tab");
     });
 
+    it("applies an edit to the text another tab saved, changing only what the edit names", async () => {
+      const memo = await enqueueMemo(requestFor("first text"), "users/alice");
+      const id = memo.name.slice("memos/".length);
+      await editElsewhere(id, "edited in another tab");
+
+      // This tab has not heard of that edit, and changes the audience only.
+      const edited = await updateQueuedMemo(id, { visibility: Visibility.PUBLIC }, ["visibility"]);
+
+      expect(edited?.content).toBe("edited in another tab");
+      expect(edited?.visibility).toBe(Visibility.PUBLIC);
+      await reload();
+      expect(getOutboxItems()[0].memo.content).toBe("edited in another tab");
+    });
+
+    it("does not bring back a memo that was sent elsewhere while it was being edited", async () => {
+      const memo = await enqueueMemo(requestFor("already sent"), "users/alice");
+      const id = memo.name.slice("memos/".length);
+      // Another tab sent it and removed it; this tab's memory still has it.
+      await withStore(OUTBOX_STORE, "readwrite", (store) => store.delete(id));
+
+      expect(await updateQueuedMemo(id, { content: "too late" }, ["content"])).toBeUndefined();
+
+      await reload();
+      expect(getOutboxItems()).toEqual([]);
+    });
+
     it("does not set a memo aside for a request it has moved on from", async () => {
       const memo = await enqueueMemo(requestFor("refused as written"), "users/alice");
       const id = memo.name.slice("memos/".length);

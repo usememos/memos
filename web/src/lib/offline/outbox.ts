@@ -471,47 +471,66 @@ export async function updateQueuedMemo(
   paths: string[],
   files: QueuedFile[] = [],
 ): Promise<Memo | undefined> {
-  const record = getOutboxRecord(id);
-  if (!record) return undefined;
-  const request = decodeOutboxRequest(record);
-  const memo: Memo = { ...(request.memo ?? create(MemoSchema)) };
-  const fields = memo as unknown as Record<string, unknown>;
-  for (const path of paths) {
-    const field = FIELD_OF_PATH[path];
-    if (!field) continue;
-    const value = (update as Record<string, unknown>)[field];
-    // A cleared text field is the empty string in a message, never undefined.
-    fields[field] = value === undefined && typeof fields[field] === "string" ? "" : value;
-  }
-
-  const listed = new Set(memo.attachments.map((attachment) => attachment.name));
-  const kept = (record.files ?? []).filter((file) => listed.has(attachmentNameOf(file.id)));
-  const dropped = (record.files ?? []).filter((file) => !listed.has(attachmentNameOf(file.id)));
+  const cached = getOutboxRecord(id);
+  if (!cached) return undefined;
   const added = await storeFiles(files, Date.now());
-  const nextFiles = [...kept, ...added];
 
-  const next: OutboxRecord = {
-    ...record,
-    request: toBinary(CreateMemoRequestSchema, create(CreateMemoRequestSchema, { ...request, memo })),
-    state: "queued",
-    attempts: 0,
-    lastError: undefined,
-    files: nextFiles.length > 0 ? nextFiles : undefined,
+  /** The record after the edit, and the files the edit drops. Worked out from the record as stored. */
+  const edit = (stored: OutboxRecord) => {
+    const request = decodeOutboxRequest(stored);
+    const memo: Memo = { ...(request.memo ?? create(MemoSchema)) };
+    const fields = memo as unknown as Record<string, unknown>;
+    for (const path of paths) {
+      const field = FIELD_OF_PATH[path];
+      if (!field) continue;
+      const value = (update as Record<string, unknown>)[field];
+      // A cleared text field is the empty string in a message, never undefined.
+      fields[field] = value === undefined && typeof fields[field] === "string" ? "" : value;
+    }
+    const listed = new Set(memo.attachments.map((attachment) => attachment.name));
+    const kept = (stored.files ?? []).filter((file) => listed.has(attachmentNameOf(file.id)));
+    const dropped = (stored.files ?? []).filter((file) => !listed.has(attachmentNameOf(file.id)));
+    const nextFiles = [...kept, ...added];
+    const next: OutboxRecord = {
+      ...stored,
+      request: toBinary(CreateMemoRequestSchema, create(CreateMemoRequestSchema, { ...request, memo })),
+      state: "queued",
+      attempts: 0,
+      lastError: undefined,
+      files: nextFiles.length > 0 ? nextFiles : undefined,
+    };
+    return { next, dropped };
   };
+
+  let result: ReturnType<typeof edit> | undefined;
   try {
+    // The edit is applied to the record as the database holds it, which another tab may have
+    // changed since this tab last read it: only the fields named in `paths` are this edit's.
     // The new record and the removal of the bytes it no longer lists commit together. Until
     // then the stored memo is the old one, and its files are all still there to send.
-    await withTransaction([OUTBOX_STORE, OUTBOX_FILES_STORE], "readwrite", (transaction) => {
-      transaction.objectStore(OUTBOX_STORE).put(next);
-      for (const file of dropped) transaction.objectStore(OUTBOX_FILES_STORE).delete(file.id);
+    result = await withTransaction<ReturnType<typeof edit>>([OUTBOX_STORE, OUTBOX_FILES_STORE], "readwrite", (transaction, done) => {
+      const store = transaction.objectStore(OUTBOX_STORE);
+      const read = store.get(id);
+      read.onsuccess = () => {
+        // Sent or discarded elsewhere meanwhile: there is nothing to edit, and it is not made again.
+        if (read.result === undefined) return;
+        const edited = edit(read.result as OutboxRecord);
+        store.put(edited.next);
+        for (const file of edited.dropped) transaction.objectStore(OUTBOX_FILES_STORE).delete(file.id);
+        done(edited);
+      };
     });
   } catch (error) {
-    forgetFiles({ ...record, files: added });
+    forgetFiles({ ...cached, files: added });
     throw error;
   }
-  forgetFiles({ ...record, files: dropped });
-  adoptRecord(next);
-  return buildPendingMemo(next);
+  if (!result) {
+    forgetFiles({ ...cached, files: added });
+    return undefined;
+  }
+  forgetFiles({ ...cached, files: result.dropped });
+  adoptRecord(result.next);
+  return buildPendingMemo(result.next);
 }
 
 /**
@@ -577,24 +596,34 @@ export async function renewOutboxRecordId(id: string): Promise<void> {
     id: nextId,
     request: toBinary(CreateMemoRequestSchema, create(CreateMemoRequestSchema, { ...request, memoId: nextId })),
   };
-  // Comments queued on it follow it to its new name.
+  // Comments queued on it follow it to its new name. They are read inside the transaction:
+  // another tab may have edited one, or added one, since this tab last read the outbox.
   const parent = memoNameOf(nextId);
-  const children = records
-    .filter((existing) => existing.parent === memoNameOf(id))
-    .map((child): OutboxRecord => {
-      const childRequest = decodeOutboxRequest(child);
-      const memo = { ...(childRequest.memo ?? create(MemoSchema)), parent };
-      return { ...child, parent, request: toBinary(CreateMemoRequestSchema, create(CreateMemoRequestSchema, { ...childRequest, memo })) };
-    });
   // Only the record moves to the new ID. Its files keep theirs, and their bytes stay. The
   // move and the comments' new parent commit together: a failure leaves the memo queued
   // under its old ID, never under neither.
-  await withTransaction(OUTBOX_STORE, "readwrite", (transaction) => {
-    const store = transaction.objectStore(OUTBOX_STORE);
-    store.delete(id);
-    store.put(renewed);
-    for (const child of children) store.put(child);
-  });
+  const children =
+    (await withTransaction<OutboxRecord[]>(OUTBOX_STORE, "readwrite", (transaction, done) => {
+      const store = transaction.objectStore(OUTBOX_STORE);
+      const read = store.getAll();
+      read.onsuccess = () => {
+        const moved = (read.result as OutboxRecord[])
+          .filter((stored) => stored.parent === memoNameOf(id))
+          .map((child): OutboxRecord => {
+            const childRequest = decodeOutboxRequest(child);
+            const memo = { ...(childRequest.memo ?? create(MemoSchema)), parent };
+            return {
+              ...child,
+              parent,
+              request: toBinary(CreateMemoRequestSchema, create(CreateMemoRequestSchema, { ...childRequest, memo })),
+            };
+          });
+        store.delete(id);
+        store.put(renewed);
+        for (const child of moved) store.put(child);
+        done(moved);
+      };
+    })) ?? [];
   const moved = new Set([id, ...children.map((child) => child.id)]);
   records = [...records.filter((existing) => !moved.has(existing.id)), renewed, ...children].sort((a, b) => a.order - b.order);
   memoCache.delete(id);
