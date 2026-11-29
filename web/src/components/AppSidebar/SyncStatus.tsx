@@ -1,6 +1,6 @@
 import { Button, Popover, popoverClasses } from "@usememos/ui";
 import { CircleAlertIcon, CircleArrowUpIcon, CloudOffIcon, CloudUploadIcon, type LucideIcon, RotateCwIcon, Trash2Icon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import OutboxDiscardDialog from "@/components/OutboxDiscardDialog";
 import RelativeTime from "@/components/RelativeTime";
@@ -152,6 +152,28 @@ const SyncList = ({ status, onNavigate }: ListProps) => {
   );
 };
 
+/**
+ * Whether a status has a list behind it, closing `open` when it stops having one. Without
+ * that, a list left open as its last memo synced would open by itself for the next one.
+ */
+function useListBehind(status: Status, setOpen: (open: boolean) => void): boolean {
+  const hasList = status.items.length > 0;
+  useEffect(() => {
+    if (!hasList) setOpen(false);
+  }, [hasList, setOpen]);
+  return hasList;
+}
+
+/**
+ * Says a status aloud when it changes. The row that shows it is a button, which is not
+ * announced on change, and a memo can stop syncing while the user is typing elsewhere.
+ */
+const Announcement = ({ children }: { children: string }) => (
+  <span role="status" className="mu-visually-hidden">
+    {children}
+  </span>
+);
+
 const StatusIcon = ({ icon: Icon, attention, className }: { icon: LucideIcon; attention: boolean; className: string }) => (
   <Icon aria-hidden="true" className={cn(className, attention && "text-mu-danger")} />
 );
@@ -168,6 +190,7 @@ export const SidebarSyncStatus = () => {
   const rowRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [width, setWidth] = useState<number>();
+  const hasList = useListBehind(status, setOpen);
 
   if (status.kind === "synced") return null;
 
@@ -186,7 +209,7 @@ export const SidebarSyncStatus = () => {
   );
 
   // Offline with nothing behind it is only a fact, not a control.
-  if (status.items.length === 0) {
+  if (!hasList) {
     return (
       <div role="status" data-sync-status={status.kind} className={cn(SIDEBAR_ROW_CLASSES, "mb-0.5 text-mu-text-secondary")}>
         {content}
@@ -200,30 +223,33 @@ export const SidebarSyncStatus = () => {
   };
 
   return (
-    <Popover.Root open={open} onOpenChange={handleOpenChange}>
-      <Popover.Trigger
-        ref={rowRef}
-        data-sync-status={status.kind}
-        className={cn(SIDEBAR_ROW_CLASSES, "mb-0.5", sidebarRowStateClasses(open ? "current" : "idle"))}
-      >
-        {content}
-      </Popover.Trigger>
-      <Popover.Popup
-        side="top"
-        align="start"
-        positionMethod="fixed"
-        className="mu-compact w-[min(15rem,calc(100vw-1rem))] max-h-[calc(100dvh-6rem)] overflow-y-auto"
-        style={width ? { width: `${width}px` } : undefined}
-      >
-        <SyncList
-          status={status}
-          onNavigate={() => {
-            setOpen(false);
-            setMobileOpen(false);
-          }}
-        />
-      </Popover.Popup>
-    </Popover.Root>
+    <>
+      <Announcement>{[words.label, words.detail].filter(Boolean).join(", ")}</Announcement>
+      <Popover.Root open={open} onOpenChange={handleOpenChange}>
+        <Popover.Trigger
+          ref={rowRef}
+          data-sync-status={status.kind}
+          className={cn(SIDEBAR_ROW_CLASSES, "mb-0.5", sidebarRowStateClasses(open ? "current" : "idle"))}
+        >
+          {content}
+        </Popover.Trigger>
+        <Popover.Popup
+          side="top"
+          align="start"
+          positionMethod="fixed"
+          className="mu-compact w-[min(15rem,calc(100vw-1rem))] max-h-[calc(100dvh-6rem)] overflow-y-auto"
+          style={width ? { width: `${width}px` } : undefined}
+        >
+          <SyncList
+            status={status}
+            onNavigate={() => {
+              setOpen(false);
+              setMobileOpen(false);
+            }}
+          />
+        </Popover.Popup>
+      </Popover.Root>
+    </>
   );
 };
 
@@ -288,6 +314,7 @@ export const HeaderSyncStatus = () => {
   const status = useSyncStatus();
   const words = useStatusWords(status);
   const [open, setOpen] = useState(false);
+  const hasList = useListBehind(status, setOpen);
 
   // With nothing to say about syncing, the one slot goes to a waiting update.
   if (status.kind === "synced") return <HeaderUpdateNotice />;
@@ -318,7 +345,7 @@ export const HeaderSyncStatus = () => {
     </>
   );
 
-  if (status.items.length === 0) {
+  if (!hasList) {
     return (
       <div role="status" data-sync-status={status.kind} className={classes}>
         {content}
@@ -327,17 +354,20 @@ export const HeaderSyncStatus = () => {
   }
 
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger data-sync-status={status.kind} className={cn(classes, HEADER_STATUS_CONTROL_CLASSES)}>
-        {content}
-      </Popover.Trigger>
-      <Popover.Popup
-        side="bottom"
-        align="end"
-        className="mu-compact w-[min(18rem,calc(100vw-1rem))] max-h-[calc(100dvh-5rem)] overflow-y-auto"
-      >
-        <SyncList status={status} onNavigate={() => setOpen(false)} />
-      </Popover.Popup>
-    </Popover.Root>
+    <>
+      <Announcement>{status.kind === "offline" && behind ? `${words.label}, ${behind}` : (behind ?? words.label)}</Announcement>
+      <Popover.Root open={open} onOpenChange={setOpen}>
+        <Popover.Trigger data-sync-status={status.kind} className={cn(classes, HEADER_STATUS_CONTROL_CLASSES)}>
+          {content}
+        </Popover.Trigger>
+        <Popover.Popup
+          side="bottom"
+          align="end"
+          className="mu-compact w-[min(18rem,calc(100vw-1rem))] max-h-[calc(100dvh-5rem)] overflow-y-auto"
+        >
+          <SyncList status={status} onNavigate={() => setOpen(false)} />
+        </Popover.Popup>
+      </Popover.Root>
+    </>
   );
 };

@@ -389,7 +389,7 @@
     "trying-again": "A tentar de novo…",
     "try-now": "Tentar agora",
     "not-available": "Indisponível offline",
-    "not-available-description": "Ainda não abriu esta vista neste dispositivo. Será carregada quando voltar a estar online.",
+    "not-available-description": "Esta vista não está guardada neste dispositivo. Será carregada quando voltar a estar online.",
     "update-ready": "O Memos foi atualizado",
     "reload-to-update": "Recarregue para atualizar",
     "reload": "Recarregar",

@@ -533,10 +533,10 @@ Both were approved on 2026-11-29 and are in: the dependency, and the `Offline` j
 Commands, from the repository root:
 
 ```bash
-cd web && pnpm lint
-cd web && pnpm test
-cd web && pnpm build
-cd web && pnpm test:offline
+(cd web && pnpm lint)
+(cd web && pnpm test)
+(cd web && pnpm build)
+(cd web && pnpm test:offline)
 go test -v -race ./server/...
 git diff --check
 ```
@@ -544,7 +544,7 @@ git diff --check
 ## Implementation progress
 
 Unreleased. Every step is built, and every acceptance criterion above has a test that passes. Verified on 2026-11-29 with
-`pnpm lint`, `pnpm test` (2,051 tests), `pnpm test:offline` (22 tests in Chrome against the built app and a real server) and
+`pnpm lint`, `pnpm test` (2,061 tests), `pnpm test:offline` (22 tests in Chrome against the built app and a real server) and
 `go test -race ./server/...`.
 
 ### Step 0: the three trials
@@ -669,6 +669,13 @@ plain-HTTP address):
   them as two groups. Under one "Waiting to sync" heading a refused memo was promised a sync it would never get.
 - A request that gets no answer is reported in the app's own words, not the browser's ("Failed to fetch"). Loads nobody asked
   for, such as the identity lists in Settings, say nothing while the status already shows the app is offline.
+- Outbox writes that belong together commit together: an edit with the bytes it drops, a new ID with the comments that
+  follow it, a removal with its files. A status (a file's progress, a refusal, an attempt) is written from what the database
+  holds, not from a tab's copy, and a refusal of a request the memo has moved on from does not set the memo aside.
+- A read or a write of the reading copy that began before the copy was cleared does not bring anything back, and a session
+  redirect waits, up to two seconds, for the copy to be cleared before it leaves the page.
+- A start that is still waiting on the server when the user signs out publishes nothing, and a start that falls back to the
+  kept copy uses it only for the account the server confirmed.
 - The reload offer is a status row, not a toast, and reads "Memos was updated": "a new version" did not say of what.
 - The reload offer works in every open tab. A tab whose new worker another tab already put in charge reloads directly.
 - The status wording and marks were redesigned after a review from the user's side: see Interface. The first version said

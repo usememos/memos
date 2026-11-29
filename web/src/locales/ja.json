@@ -389,7 +389,7 @@
     "trying-again": "再試行中…",
     "try-now": "今すぐ試す",
     "not-available": "オフラインでは利用できません",
-    "not-available-description": "この画面は、このデバイスでまだ開いていません。オンラインに戻ると読み込まれます。",
+    "not-available-description": "この画面は、このデバイスに保存されていません。オンラインに戻ると読み込まれます。",
     "update-ready": "Memos が更新されました",
     "reload-to-update": "再読み込みして更新",
     "reload": "再読み込み",

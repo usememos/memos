@@ -23,6 +23,7 @@ function openOfflineDatabase(): Promise<IDBDatabase> {
       return;
     }
     const request = indexedDB.open(DB_NAME, DB_VERSION);
+    let blocked = false;
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains(OUTBOX_STORE)) db.createObjectStore(OUTBOX_STORE, { keyPath: "id" });
@@ -32,6 +33,12 @@ function openOfflineDatabase(): Promise<IDBDatabase> {
     };
     request.onsuccess = () => {
       const db = request.result;
+      // Being blocked does not cancel the request: it can still succeed once the other tab
+      // lets go. Nobody is waiting for that connection any more, so it is closed.
+      if (blocked) {
+        db.close();
+        return;
+      }
       // Another tab wants to upgrade: let it, and open again on the next use.
       db.onversionchange = () => {
         db.close();
@@ -40,7 +47,10 @@ function openOfflineDatabase(): Promise<IDBDatabase> {
       resolve(db);
     };
     request.onerror = () => reject(request.error ?? new Error("Could not open the offline database"));
-    request.onblocked = () => reject(new Error("The offline database is blocked by another tab"));
+    request.onblocked = () => {
+      blocked = true;
+      reject(new Error("The offline database is blocked by another tab"));
+    };
   });
   opening.catch(() => {
     opening = undefined;
@@ -54,27 +64,64 @@ export function closeOfflineDatabaseForTests() {
   opening = undefined;
 }
 
+// What waits in the outbox exists nowhere else, so a write to it is flushed to disk before
+// it counts as saved. The reading copy can always be fetched again and keeps the default.
+const STRICT_STORES = new Set([OUTBOX_STORE, OUTBOX_FILES_STORE]);
+
+/**
+ * Runs `run` in one transaction over the named stores and resolves only once the transaction
+ * has completed, which is when a write is durable. Everything `run` does commits together or
+ * not at all. `done` sets the value the promise resolves with.
+ */
+export async function withTransaction<T>(
+  storeNames: string | string[],
+  mode: IDBTransactionMode,
+  run: (transaction: IDBTransaction, done: (value: T) => void) => void,
+): Promise<T | undefined> {
+  const db = await openOfflineDatabase();
+  const strict = mode === "readwrite" && [storeNames].flat().some((name) => STRICT_STORES.has(name));
+  return new Promise<T | undefined>((resolve, reject) => {
+    const transaction = db.transaction(storeNames, mode, strict ? { durability: "strict" } : undefined);
+    let result: T | undefined;
+    transaction.oncomplete = () => resolve(result);
+    transaction.onerror = () => reject(transaction.error ?? new Error("The offline database write failed"));
+    transaction.onabort = () => reject(transaction.error ?? new Error("The offline database write was aborted"));
+    run(transaction, (value) => {
+      result = value;
+    });
+  });
+}
+
 /**
  * Runs one request in its own transaction and resolves only once the transaction has
  * completed, which is when a write is durable. A caller may then tell the user it is saved.
  */
-export async function withStore<T>(
+export function withStore<T>(
   storeName: string,
   mode: IDBTransactionMode,
   run: (store: IDBObjectStore) => IDBRequest<T> | undefined,
 ): Promise<T | undefined> {
-  const db = await openOfflineDatabase();
-  return new Promise<T | undefined>((resolve, reject) => {
-    const transaction = db.transaction(storeName, mode);
-    let result: T | undefined;
+  return withTransaction<T>(storeName, mode, (transaction, done) => {
     const request = run(transaction.objectStore(storeName));
-    if (request) {
-      request.onsuccess = () => {
-        result = request.result;
-      };
-    }
-    transaction.oncomplete = () => resolve(result);
-    transaction.onerror = () => reject(transaction.error ?? new Error("The offline database write failed"));
-    transaction.onabort = () => reject(transaction.error ?? new Error("The offline database write was aborted"));
+    if (request) request.onsuccess = () => done(request.result);
+  });
+}
+
+/**
+ * Changes one stored value in a single transaction, starting from what the database holds
+ * now. `patch` returns the new value, or undefined to leave it as it is. Resolves with what
+ * was written, or undefined when nothing was: the value is gone, or `patch` declined.
+ */
+export function patchInStore<T>(storeName: string, key: IDBValidKey, patch: (stored: T) => T | undefined): Promise<T | undefined> {
+  return withTransaction<T>(storeName, "readwrite", (transaction, done) => {
+    const store = transaction.objectStore(storeName);
+    const read = store.get(key);
+    read.onsuccess = () => {
+      if (read.result === undefined) return;
+      const next = patch(read.result as T);
+      if (next === undefined) return;
+      store.put(next);
+      done(next);
+    };
   });
 }

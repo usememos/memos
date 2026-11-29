@@ -1,7 +1,7 @@
 import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
 import { getDevicePreferences } from "@/lib/device-preferences";
 import { memoNamePrefix } from "@/lib/resource-names";
-import { SNAPSHOT_STORE, VIEWS_STORE, withStore } from "./db";
+import { SNAPSHOT_STORE, VIEWS_STORE, withStore, withTransaction } from "./db";
 import { getPendingMemo } from "./outbox";
 
 /**
@@ -82,6 +82,16 @@ export const canKeepReadingCopy = (): boolean =>
 /** Whether the reading copy is on: possible here, and not turned off on this device. */
 export const isReadingCopyEnabled = (): boolean => canKeepReadingCopy() && getDevicePreferences().keepOnDevice;
 
+// Counts each clearing of the copy. A read or a write that began before a clearing must not
+// bring back what the clearing removed, however quickly the copy is turned on again.
+let clearings = 0;
+/** Whether the copy is on and has not been cleared since `since`. */
+const isStill = (since: number) => clearings === since && isReadingCopyEnabled();
+
+// Views written since the last trim, so a long-lived tab keeps to the cap too.
+let writesSinceTrim = 0;
+const TRIM_AFTER_WRITES = 25;
+
 const isCurrent = (record: { build: string; schema: number }) => record.build === BUILD && record.schema === SCHEMA;
 const isFresh = (time: number) => Date.now() - time <= READING_COPY_MAX_AGE_MS;
 
@@ -107,8 +117,13 @@ export async function saveSnapshot(kind: SnapshotKind, user: string, value: unkn
       const previous = await withStore<StoredSnapshot | undefined>(SNAPSHOT_STORE, "readonly", (store) => store.get("account"));
       if (previous && previous.user !== user) await clearReadingCopy();
     }
+    const since = clearings;
     const snapshot: StoredSnapshot = { kind, user, savedAt: Date.now(), build: BUILD, schema: SCHEMA, value };
-    await withStore(SNAPSHOT_STORE, "readwrite", (store) => store.put(snapshot));
+    await withTransaction(SNAPSHOT_STORE, "readwrite", (transaction) => {
+      // Decided as the transaction is made: a clearing that began earlier has already been
+      // seen here, and one that begins later runs after this write and removes it.
+      if (isStill(since)) transaction.objectStore(SNAPSHOT_STORE).put(snapshot);
+    });
   } catch (error) {
     console.warn("Could not keep the reading copy snapshot:", error);
   }
@@ -117,8 +132,11 @@ export async function saveSnapshot(kind: SnapshotKind, user: string, value: unkn
 /** The snapshot to start from, or undefined when there is none worth showing. */
 export async function loadSnapshot<T>(kind: SnapshotKind): Promise<{ user: string; value: T } | undefined> {
   if (!isReadingCopyEnabled()) return undefined;
+  const since = clearings;
   try {
     const snapshot = await withStore<StoredSnapshot | undefined>(SNAPSHOT_STORE, "readonly", (store) => store.get(kind));
+    // The copy may have been turned off or cleared while it was being read.
+    if (!isStill(since)) return undefined;
     if (!snapshot || !isCurrent(snapshot) || !isFresh(snapshot.savedAt)) return undefined;
     return { user: snapshot.user, value: snapshot.value as T };
   } catch {
@@ -167,11 +185,16 @@ async function writeView(query: Query) {
     build: BUILD,
     schema: SCHEMA,
   };
+  const since = clearings;
   try {
-    await withStore(VIEWS_STORE, "readwrite", (store) => store.put(record));
+    await withTransaction(VIEWS_STORE, "readwrite", (transaction) => {
+      if (isStill(since)) transaction.objectStore(VIEWS_STORE).put(record);
+    });
   } catch {
     // Data that cannot be stored, or a full disk: the view is simply not kept.
+    return;
   }
+  if (++writesSinceTrim >= TRIM_AFTER_WRITES) void trimViews();
 }
 
 /**
@@ -217,8 +240,11 @@ function flushWrites() {
 async function restoreView(queryClient: QueryClient, query: Query) {
   const user = viewUser;
   if (!user || query.state.data !== undefined || !isReadingCopyEnabled()) return;
+  const since = clearings;
   try {
     const record = await withStore<StoredView | undefined>(VIEWS_STORE, "readonly", (store) => store.get(query.queryHash));
+    // The copy may have been turned off or cleared while it was being read.
+    if (!isStill(since)) return;
     if (!record || record.user !== user || user !== viewUser || !isCurrent(record) || !isFresh(record.updatedAt)) return;
     // The server may have answered while the copy was being read.
     if (query.state.data !== undefined) return;
@@ -235,6 +261,7 @@ async function restoreView(queryClient: QueryClient, query: Query) {
 
 /** Drops views that are out of date, belong to another user or another build, and the oldest beyond the cap. */
 export async function trimViews(): Promise<void> {
+  writesSinceTrim = 0;
   try {
     const all = (await withStore<StoredView[]>(VIEWS_STORE, "readonly", (store) => store.getAll())) ?? [];
     const keep = all
@@ -243,7 +270,15 @@ export async function trimViews(): Promise<void> {
       .slice(0, READING_COPY_MAX_VIEWS);
     const kept = new Set(keep.map((record) => record.hash));
     for (const record of all) {
-      if (!kept.has(record.hash)) await withStore(VIEWS_STORE, "readwrite", (store) => store.delete(record.hash));
+      if (kept.has(record.hash)) continue;
+      await withTransaction(VIEWS_STORE, "readwrite", (transaction) => {
+        const store = transaction.objectStore(VIEWS_STORE);
+        const read = store.get(record.hash);
+        read.onsuccess = () => {
+          // A view fetched again since the scan is a new record under the same key, and stays.
+          if ((read.result as StoredView | undefined)?.updatedAt === record.updatedAt) store.delete(record.hash);
+        };
+      });
     }
   } catch {
     // Trimming is best effort.
@@ -309,14 +344,15 @@ export async function syncImageCache(signedIn: boolean): Promise<void> {
  * which holds no user data, and the outbox, which holds what the server does not have, stay.
  */
 export async function clearReadingCopy(): Promise<void> {
+  clearings++;
   for (const { timer } of pendingWrites.values()) clearTimeout(timer);
   pendingWrites.clear();
-  try {
-    await withStore(VIEWS_STORE, "readwrite", (store) => store.clear());
-    await withStore(SNAPSHOT_STORE, "readwrite", (store) => store.clear());
-  } catch {
-    // No database: nothing was kept.
-  }
+  // Each store by itself: one that cannot be cleared must not keep the other from being
+  // cleared. With no database at all, nothing was kept.
+  await Promise.allSettled([
+    withStore(VIEWS_STORE, "readwrite", (store) => store.clear()),
+    withStore(SNAPSHOT_STORE, "readwrite", (store) => store.clear()),
+  ]);
   try {
     if (typeof caches !== "undefined") await caches.delete(IMAGE_CACHE);
   } catch {
@@ -326,6 +362,7 @@ export async function clearReadingCopy(): Promise<void> {
 
 /** Test seam: forgets everything held in memory, as a fresh page load would. */
 export function resetReadingCopyForTests() {
+  writesSinceTrim = 0;
   viewUser = undefined;
   heldInstance = undefined;
   restoring = 0;

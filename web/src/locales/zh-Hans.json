@@ -1288,7 +1288,7 @@
     "trying-again": "正在重试…",
     "try-now": "立即重试",
     "not-available": "离线时不可用",
-    "not-available-description": "你还没有在此设备上打开过此视图。恢复联网后会加载。",
+    "not-available-description": "此视图未保存在此设备上。恢复联网后会加载。",
     "update-ready": "Memos 已更新",
     "reload-to-update": "重新加载以更新",
     "reload": "重新加载",

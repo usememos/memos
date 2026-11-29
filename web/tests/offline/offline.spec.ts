@@ -825,9 +825,11 @@ test("recovers when the browser throws the site's storage away", async () => {
   // First while the page is open: the database goes, as it can under storage pressure.
   await page.evaluate(
     () =>
-      new Promise<void>((done) => {
+      new Promise<void>((done, fail) => {
+        // Only a finished deletion counts. While it is blocked it is still under way.
         const request = indexedDB.deleteDatabase("memos-offline");
-        request.onsuccess = request.onerror = request.onblocked = () => done();
+        request.onsuccess = () => done();
+        request.onerror = () => fail(request.error);
       }),
   );
   await stopServer();
@@ -843,9 +845,10 @@ test("recovers when the browser throws the site's storage away", async () => {
   await page.evaluate(async () => {
     for (const registration of await navigator.serviceWorker.getRegistrations()) await registration.unregister();
     for (const name of await caches.keys()) await caches.delete(name);
-    await new Promise<void>((done) => {
+    await new Promise<void>((done, fail) => {
       const request = indexedDB.deleteDatabase("memos-offline");
-      request.onsuccess = request.onerror = request.onblocked = () => done();
+      request.onsuccess = () => done();
+      request.onerror = () => fail(request.error);
     });
     localStorage.clear();
   });

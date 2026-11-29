@@ -4,7 +4,7 @@ import { memoNamePrefix } from "@/lib/resource-names";
 import { type UploadAttachmentSpec, UploadAttachmentSpecSchema } from "@/types/proto/api/attachment_service_pb";
 import { State } from "@/types/proto/api/common_pb";
 import { type CreateMemoRequest, CreateMemoRequestSchema, type Memo, MemoSchema } from "@/types/proto/api/memo_service_pb";
-import { OUTBOX_FILES_STORE, OUTBOX_STORE, withStore } from "./db";
+import { OUTBOX_FILES_STORE, OUTBOX_STORE, patchInStore, withStore, withTransaction } from "./db";
 import { newResourceId } from "./ids";
 import { releaseAllPendingFiles, releasePendingFile, setPendingFile } from "./pending-files";
 
@@ -234,8 +234,11 @@ async function showCurrentUserFiles() {
       if (shownFiles.has(file.id)) continue;
       try {
         const blob = await readOutboxFile(file.id);
-        // The record may have been sent or discarded while the bytes were being read.
-        if (!blob || !getOutboxRecord(record.id) || shownFiles.has(file.id)) continue;
+        // The record may have been sent, discarded or edited while the bytes were being read,
+        // and an edit may have dropped this very file.
+        const current = getOutboxRecord(record.id);
+        const stillListed = current !== undefined && current.user === currentUser && current.files?.some((listed) => listed.id === file.id);
+        if (!blob || !stillListed || shownFiles.has(file.id)) continue;
         setPendingFile(attachmentNameOf(file.id), blob);
         shownFiles.add(file.id);
         memoCache.delete(record.id);
@@ -255,8 +258,8 @@ function forgetFiles(record: OutboxRecord) {
   }
 }
 
-async function writeRecord(record: OutboxRecord) {
-  await withStore(OUTBOX_STORE, "readwrite", (store) => store.put(record));
+/** Takes a record that is now stored into memory, redraws, and tells the other tabs. */
+function adoptRecord(record: OutboxRecord) {
   const index = records.findIndex((existing) => existing.id === record.id);
   records = index < 0 ? [...records, record] : records.map((existing) => (existing.id === record.id ? record : existing));
   records.sort((a, b) => a.order - b.order);
@@ -264,10 +267,36 @@ async function writeRecord(record: OutboxRecord) {
   getChannel()?.postMessage("changed");
 }
 
-/** Reads the outbox from the database. Until it resolves, the outbox counts as unavailable. */
+async function writeRecord(record: OutboxRecord) {
+  await withStore(OUTBOX_STORE, "readwrite", (store) => store.put(record));
+  adoptRecord(record);
+}
+
+/**
+ * Changes a stored record in one transaction, starting from what the database holds and not
+ * from this tab's copy. Another tab may have edited the memo since this tab last read it,
+ * and a status written over that edit would undo it. `patch` returns undefined to leave the
+ * record alone. Resolves with the record as written, or undefined when nothing was.
+ */
+async function patchRecord(id: string, patch: (stored: OutboxRecord) => OutboxRecord | undefined): Promise<OutboxRecord | undefined> {
+  const next = await patchInStore<OutboxRecord>(OUTBOX_STORE, id, patch);
+  if (next) adoptRecord(next);
+  return next;
+}
+
+/** Whether two stored requests are the same bytes, which is to say the same revision of a memo. */
+export const sameRequest = (left: Uint8Array, right: Uint8Array) =>
+  left.length === right.length && left.every((byte, index) => byte === right[index]);
+
+/**
+ * Reads the outbox from the database. Until it resolves, the outbox counts as unavailable.
+ * A load that could not read the database, because another tab blocked it for a moment, is
+ * not remembered: the next call reads again.
+ */
 export function loadOutbox(): Promise<void> {
   loading ??= reloadOutbox().then(() => {
     getChannel();
+    if (!available) loading = undefined;
   });
   return loading;
 }
@@ -359,7 +388,13 @@ export async function enqueueMemo(request: CreateMemoRequest, user: string, file
   };
   if (memo.parent) record.parent = memo.parent;
   if (files.length > 0) record.files = await storeFiles(files, now);
-  await writeRecord(record);
+  try {
+    await writeRecord(record);
+  } catch (error) {
+    // No memo owns the files: stop showing them. Their bytes are removed as left behind.
+    forgetFiles(record);
+    throw error;
+  }
   requestPersistentStorage();
   return buildPendingMemo(record);
 }
@@ -370,11 +405,21 @@ export async function enqueueMemo(request: CreateMemoRequest, user: string, file
  * to, which a later load removes.
  */
 async function storeFiles(files: QueuedFile[], now: number): Promise<OutboxFile[]> {
-  for (const file of files) {
-    const stored: StoredFileBytes = { id: file.id, data: await readBytes(file.blob), type: file.blob.type, storedAt: now };
-    await withStore(OUTBOX_FILES_STORE, "readwrite", (store) => store.put(stored));
-    setPendingFile(attachmentNameOf(file.id), file.blob);
-    shownFiles.add(file.id);
+  try {
+    for (const file of files) {
+      const stored: StoredFileBytes = { id: file.id, data: await readBytes(file.blob), type: file.blob.type, storedAt: now };
+      await withStore(OUTBOX_FILES_STORE, "readwrite", (store) => store.put(stored));
+      // Shown before the record is written, so the card that record brings never draws without them.
+      setPendingFile(attachmentNameOf(file.id), file.blob);
+      shownFiles.add(file.id);
+    }
+  } catch (error) {
+    // One file could not be stored, so the memo will not be: take back the ones already shown.
+    for (const file of files) {
+      releasePendingFile(attachmentNameOf(file.id));
+      shownFiles.delete(file.id);
+    }
+    throw error;
   }
   return files.map((file) => ({
     id: file.id,
@@ -440,17 +485,10 @@ export async function updateQueuedMemo(
   }
 
   const listed = new Set(memo.attachments.map((attachment) => attachment.name));
-  const kept: OutboxFile[] = [];
-  for (const file of record.files ?? []) {
-    if (listed.has(attachmentNameOf(file.id))) {
-      kept.push(file);
-      continue;
-    }
-    await withStore(OUTBOX_FILES_STORE, "readwrite", (store) => store.delete(file.id));
-    releasePendingFile(attachmentNameOf(file.id));
-    shownFiles.delete(file.id);
-  }
-  const nextFiles = [...kept, ...(await storeFiles(files, Date.now()))];
+  const kept = (record.files ?? []).filter((file) => listed.has(attachmentNameOf(file.id)));
+  const dropped = (record.files ?? []).filter((file) => !listed.has(attachmentNameOf(file.id)));
+  const added = await storeFiles(files, Date.now());
+  const nextFiles = [...kept, ...added];
 
   const next: OutboxRecord = {
     ...record,
@@ -460,7 +498,19 @@ export async function updateQueuedMemo(
     lastError: undefined,
     files: nextFiles.length > 0 ? nextFiles : undefined,
   };
-  await writeRecord(next);
+  try {
+    // The new record and the removal of the bytes it no longer lists commit together. Until
+    // then the stored memo is the old one, and its files are all still there to send.
+    await withTransaction([OUTBOX_STORE, OUTBOX_FILES_STORE], "readwrite", (transaction) => {
+      transaction.objectStore(OUTBOX_STORE).put(next);
+      for (const file of dropped) transaction.objectStore(OUTBOX_FILES_STORE).delete(file.id);
+    });
+  } catch (error) {
+    forgetFiles({ ...record, files: added });
+    throw error;
+  }
+  forgetFiles({ ...record, files: dropped });
+  adoptRecord(next);
   return buildPendingMemo(next);
 }
 
@@ -477,32 +527,40 @@ export function releaseOutboxFiles(id: string) {
 /** The record with this ID as it is now. Its files' states change while it is being sent. */
 export const getOutboxRecord = (id: string): OutboxRecord | undefined => records.find((record) => record.id === id);
 
-/** Records how far one of a record's files has got. */
+/** Records how far one of a record's files has got. Nothing is written when the memo no longer has the file. */
 export async function markOutboxFile(recordId: string, fileId: string, state: OutboxFileState) {
-  const record = getOutboxRecord(recordId);
-  if (!record?.files) return;
-  await writeRecord({ ...record, files: record.files.map((file) => (file.id === fileId ? { ...file, state } : file)) });
+  await patchRecord(recordId, (stored) =>
+    stored.files?.some((file) => file.id === fileId)
+      ? { ...stored, files: stored.files.map((file) => (file.id === fileId ? { ...file, state } : file)) }
+      : undefined,
+  );
 }
 
-/** The server will not accept this memo. It stays, with the reason, until the user acts. */
-export async function rejectOutboxRecord(id: string, error: OutboxError) {
-  const record = getOutboxRecord(id);
-  if (record) await writeRecord({ ...record, state: "rejected", lastError: error });
+/** Whether a stored record is still the revision a request was made from. Without `sent`, any revision is. */
+const isRevision = (stored: OutboxRecord, sent?: Uint8Array) => !sent || sameRequest(stored.request, sent);
+
+/**
+ * The server will not accept this memo. It stays, with the reason, until the user acts.
+ * `sent` is the request that was refused: a memo edited since is another memo, and stays queued.
+ */
+export async function rejectOutboxRecord(id: string, error: OutboxError, sent?: Uint8Array) {
+  await patchRecord(id, (stored) => (isRevision(stored, sent) ? { ...stored, state: "rejected", lastError: error } : undefined));
 }
 
-/** Counts an attempt that ended in an unclear failure, and returns the new count. */
-export async function countOutboxAttempt(id: string, error: OutboxError): Promise<number> {
-  const record = getOutboxRecord(id);
-  if (!record) return 0;
-  const attempts = record.attempts + 1;
-  await writeRecord({ ...record, attempts, lastError: error });
-  return attempts;
+/**
+ * Counts an attempt that ended in an unclear failure, and returns the new count. An attempt
+ * made with a request the memo has moved on from, given as `sent`, is not counted.
+ */
+export async function countOutboxAttempt(id: string, error: OutboxError, sent?: Uint8Array): Promise<number> {
+  const next = await patchRecord(id, (stored) =>
+    isRevision(stored, sent) ? { ...stored, attempts: stored.attempts + 1, lastError: error } : undefined,
+  );
+  return next?.attempts ?? 0;
 }
 
 /** Puts a rejected record back in the queue, at its original place. */
 export async function retryOutboxRecord(id: string) {
-  const record = getOutboxRecord(id);
-  if (record) await writeRecord({ ...record, state: "queued", attempts: 0, lastError: undefined });
+  await patchRecord(id, (stored) => ({ ...stored, state: "queued", attempts: 0, lastError: undefined }));
 }
 
 /**
@@ -519,24 +577,29 @@ export async function renewOutboxRecordId(id: string): Promise<void> {
     id: nextId,
     request: toBinary(CreateMemoRequestSchema, create(CreateMemoRequestSchema, { ...request, memoId: nextId })),
   };
-  // Only the record moves to the new ID. Its files keep theirs, and their bytes stay.
-  await withStore(OUTBOX_STORE, "readwrite", (store) => store.delete(id));
-  records = records.filter((existing) => existing.id !== id);
-  memoCache.delete(id);
-  await writeRecord(renewed);
   // Comments queued on it follow it to its new name.
-  for (const child of records.filter((existing) => existing.parent === memoNameOf(id))) {
-    const childRequest = decodeOutboxRequest(child);
-    const parent = memoNameOf(nextId);
-    await writeRecord({
-      ...child,
-      parent,
-      request: toBinary(
-        CreateMemoRequestSchema,
-        create(CreateMemoRequestSchema, { ...childRequest, memo: { ...(childRequest.memo ?? create(MemoSchema)), parent } }),
-      ),
+  const parent = memoNameOf(nextId);
+  const children = records
+    .filter((existing) => existing.parent === memoNameOf(id))
+    .map((child): OutboxRecord => {
+      const childRequest = decodeOutboxRequest(child);
+      const memo = { ...(childRequest.memo ?? create(MemoSchema)), parent };
+      return { ...child, parent, request: toBinary(CreateMemoRequestSchema, create(CreateMemoRequestSchema, { ...childRequest, memo })) };
     });
-  }
+  // Only the record moves to the new ID. Its files keep theirs, and their bytes stay. The
+  // move and the comments' new parent commit together: a failure leaves the memo queued
+  // under its old ID, never under neither.
+  await withTransaction(OUTBOX_STORE, "readwrite", (transaction) => {
+    const store = transaction.objectStore(OUTBOX_STORE);
+    store.delete(id);
+    store.put(renewed);
+    for (const child of children) store.put(child);
+  });
+  const moved = new Set([id, ...children.map((child) => child.id)]);
+  records = [...records.filter((existing) => !moved.has(existing.id)), renewed, ...children].sort((a, b) => a.order - b.order);
+  memoCache.delete(id);
+  rebuildSnapshot();
+  getChannel()?.postMessage("changed");
 }
 
 /**
@@ -574,10 +637,12 @@ async function purgeOtherUsers() {
 /** Removes a record once the server has confirmed it. Its bytes go with it. */
 export async function removeOutboxRecord(id: string) {
   const record = getOutboxRecord(id);
-  await withStore(OUTBOX_STORE, "readwrite", (store) => store.delete(id));
-  for (const file of record?.files ?? []) {
-    await withStore(OUTBOX_FILES_STORE, "readwrite", (store) => store.delete(file.id));
-  }
+  // The record and its bytes go in one transaction, so a failure leaves the memo stored and
+  // queued here as well, and never half removed.
+  await withTransaction([OUTBOX_STORE, OUTBOX_FILES_STORE], "readwrite", (transaction) => {
+    transaction.objectStore(OUTBOX_STORE).delete(id);
+    for (const file of record?.files ?? []) transaction.objectStore(OUTBOX_FILES_STORE).delete(file.id);
+  });
   if (record) forgetFiles(record);
   records = records.filter((existing) => existing.id !== id);
   memoCache.delete(id);

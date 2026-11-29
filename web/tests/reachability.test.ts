@@ -139,6 +139,39 @@ describe("reachability", () => {
     expect(listener).toHaveBeenCalledTimes(2);
   });
 
+  it("learns nothing from a request whose own Request was aborted, whatever the reason", async () => {
+    const controller = new AbortController();
+    const request = new Request("http://localhost/api/sse", { signal: controller.signal });
+    const reason = new Error("cancelled");
+    controller.abort(reason);
+    stubFetch(async () => {
+      throw reason;
+    });
+
+    const error = await reachabilityFetch(request).catch((thrown: unknown) => thrown);
+
+    expect(error).toBe(reason);
+    expect(getReachability()).toBe("online");
+  });
+
+  it("drops a probe's late verdict when a request was answered while it waited", async () => {
+    reportUnreachable();
+    let failProbe: () => void = () => undefined;
+    stubFetch(
+      () =>
+        new Promise<Response>((_resolve, reject) => {
+          failProbe = () => reject(new DOMException("timed out", "TimeoutError"));
+        }),
+    );
+    const probing = checkReachability();
+    // The probe is still waiting when an ordinary request gets its answer.
+    reportReachable();
+    failProbe();
+
+    expect(await probing).toBe(true);
+    expect(getReachability()).toBe("online");
+  });
+
   it("counts any reply to the probe but a gateway error", async () => {
     stubFetch(async () => new Response(null, { status: 404 }));
     reportUnreachable();

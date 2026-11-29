@@ -3,6 +3,7 @@ import { create } from "@bufbuild/protobuf";
 import { timestampDate, timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { OUTBOX_STORE, withStore } from "@/lib/offline/db";
 import { newResourceId } from "@/lib/offline/ids";
 import {
   decodeOutboxRequest,
@@ -13,6 +14,7 @@ import {
   getPendingMemo,
   isOutboxAvailable,
   loadOutbox,
+  markOutboxFile,
   nextQueuedRecord,
   OTHER_USER_RETENTION_MS,
   readOutboxFile,
@@ -345,6 +347,92 @@ describe("outbox", () => {
     expect(getOutboxItems()).toEqual([]);
     await reload();
     expect(getOutboxItems()).toEqual([]);
+  });
+
+  describe("a status written while the memo changed elsewhere", () => {
+    const blob = new Blob(["bytes"], { type: "text/plain" });
+    const fileSpec = (id: string) => create(UploadAttachmentSpecSchema, { attachmentId: id, totalSize: BigInt(blob.size) });
+    const withFile = (content: string, fileId: string) =>
+      enqueueMemo(
+        create(CreateMemoRequestSchema, {
+          memo: create(MemoSchema, { content, attachments: [create(AttachmentSchema, { name: `attachments/${fileId}` })] }),
+        }),
+        "users/alice",
+        [{ id: fileId, spec: fileSpec(fileId), blob }],
+      );
+    /** What another tab does when it saves an edit: the database changes, this tab's memory does not. */
+    const editElsewhere = async (id: string, content: string) => {
+      const stored = getOutboxItems().find((item) => item.record.id === id)?.record;
+      const request = create(CreateMemoRequestSchema, {
+        ...decodeOutboxRequest(stored!),
+        memo: { ...decodeOutboxRequest(stored!).memo!, content },
+      });
+      const { toBinary } = await import("@bufbuild/protobuf");
+      await withStore(OUTBOX_STORE, "readwrite", (store) => store.put({ ...stored, request: toBinary(CreateMemoRequestSchema, request) }));
+    };
+
+    it("keeps the newer text when a file's progress is recorded", async () => {
+      const memo = await withFile("first text", "file00000000000000000a");
+      const id = memo.name.slice("memos/".length);
+      await editElsewhere(id, "edited in another tab");
+
+      await markOutboxFile(id, "file00000000000000000a", "uploaded");
+
+      const [item] = getOutboxItems();
+      expect(item.memo.content).toBe("edited in another tab");
+      expect(item.record.files?.[0].state).toBe("uploaded");
+      await reload();
+      expect(getOutboxItems()[0].memo.content).toBe("edited in another tab");
+    });
+
+    it("does not set a memo aside for a request it has moved on from", async () => {
+      const memo = await enqueueMemo(requestFor("refused as written"), "users/alice");
+      const id = memo.name.slice("memos/".length);
+      const sent = getOutboxItems()[0].record.request;
+      await updateQueuedMemo(id, { content: "fixed since" }, ["content"]);
+
+      await rejectOutboxRecord(id, { code: 3, message: "content is not acceptable" }, sent);
+
+      expect(getOutboxItems()[0].record.state).toBe("queued");
+      expect(getOutboxItems()[0].memo.content).toBe("fixed since");
+    });
+
+    it("keeps a memo's file when the file meant to replace it cannot be stored", async () => {
+      const memo = await withFile("with a file", "file00000000000000000a");
+      const id = memo.name.slice("memos/".length);
+      const unreadable = { size: 3, type: "text/plain", arrayBuffer: () => Promise.reject(new Error("disk full")) } as unknown as Blob;
+      const replacement = create(AttachmentSchema, { name: "attachments/file00000000000000000b" });
+
+      await expect(
+        updateQueuedMemo(
+          id,
+          { attachments: [replacement] },
+          ["attachments"],
+          [{ id: "file00000000000000000b", spec: fileSpec("file00000000000000000b"), blob: unreadable }],
+        ),
+      ).rejects.toThrow("disk full");
+
+      // The stored memo is the one from before the edit, and its file is still there to send.
+      expect(getOutboxItems()[0].record.files?.map((file) => file.id)).toEqual(["file00000000000000000a"]);
+      expect((await readOutboxFile("file00000000000000000a"))?.size).toBe(blob.size);
+    });
+  });
+
+  it("reads the database again after a start that could not", async () => {
+    const working = indexedDB;
+    await enqueueMemo(requestFor("written before"), "users/alice");
+    vi.stubGlobal("indexedDB", undefined);
+    const { closeOfflineDatabaseForTests } = await import("@/lib/offline/db");
+    closeOfflineDatabaseForTests();
+    await reload();
+    expect(isOutboxAvailable()).toBe(false);
+
+    // The database can be opened again, as when the tab that blocked it has closed.
+    vi.stubGlobal("indexedDB", working);
+    await loadOutbox();
+
+    expect(isOutboxAvailable()).toBe(true);
+    expect(getOutboxItems().map((item) => item.memo.content)).toEqual(["written before"]);
   });
 
   it("counts as unavailable when the browser has no database", async () => {

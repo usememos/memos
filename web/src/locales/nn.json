@@ -465,7 +465,7 @@
     "trying-again": "Prøver på nytt…",
     "try-now": "Prøv no",
     "not-available": "Ikkje tilgjengeleg fråkopla",
-    "not-available-description": "Du har ikkje opna denne visinga på denne eininga enno. Ho vert lasta inn når du er tilkopla att.",
+    "not-available-description": "Denne visinga er ikkje lagra på denne eininga. Ho vert lasta inn når du er tilkopla att.",
     "update-ready": "Memos er oppdatert",
     "reload-to-update": "Last inn på nytt for å oppdatere",
     "reload": "Last inn på nytt",

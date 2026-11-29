@@ -389,7 +389,7 @@
     "trying-again": "Reintentando…",
     "try-now": "Intentar ahora",
     "not-available": "No disponible sin conexión",
-    "not-available-description": "Aún no has abierto esta vista en este dispositivo. Se cargará cuando vuelvas a tener conexión.",
+    "not-available-description": "Esta vista no está guardada en este dispositivo. Se cargará cuando vuelvas a tener conexión.",
     "update-ready": "Memos se ha actualizado",
     "reload-to-update": "Recarga para actualizar",
     "reload": "Recargar",

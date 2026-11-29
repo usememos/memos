@@ -1251,7 +1251,7 @@
     "trying-again": "다시 시도하는 중…",
     "try-now": "지금 시도",
     "not-available": "오프라인에서 사용할 수 없음",
-    "not-available-description": "이 기기에서 아직 이 화면을 열어 본 적이 없습니다. 다시 온라인 상태가 되면 불러옵니다.",
+    "not-available-description": "이 화면은 이 기기에 저장되어 있지 않습니다. 다시 온라인 상태가 되면 불러옵니다.",
     "update-ready": "Memos가 업데이트되었습니다",
     "reload-to-update": "새로 고쳐 업데이트",
     "reload": "새로고침",

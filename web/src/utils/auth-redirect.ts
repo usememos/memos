@@ -19,6 +19,9 @@ export {
   shouldGatePrivateInstance,
 } from "./redirect-safety";
 
+/** The longest the redirect waits for the reading copy to be cleared. */
+const CLEAR_BEFORE_REDIRECT_MS = 2_000;
+
 /**
  * Imperatively redirects the current document to the auth entry page, preserving
  * the current URL as the `redirect` target. Intended for hard-fail auth paths
@@ -49,12 +52,14 @@ export function redirectOnAuthFailure(
 
   // The session ended. What the browser kept for it goes with it; the unsent memos stay
   // for this user's next sign-in.
-  void clearReadingCopy();
   clearAccessToken();
-  window.location.replace(
-    buildAuthRoute({
-      ...options,
-      redirect: options?.redirect ?? currentRedirectPath,
-    }),
-  );
+  const target = buildAuthRoute({
+    ...options,
+    redirect: options?.redirect ?? currentRedirectPath,
+  });
+  // Leaving the page ends any database work still under way, so the copy is cleared before
+  // the page is left. A database that never answers must not hold the user here.
+  const cleared = clearReadingCopy().catch(() => undefined);
+  const waitedEnough = new Promise<void>((resolve) => setTimeout(resolve, CLEAR_BEFORE_REDIRECT_MS));
+  void Promise.race([cleared, waitedEnough]).then(() => window.location.replace(target));
 }

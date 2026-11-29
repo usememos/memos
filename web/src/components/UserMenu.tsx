@@ -22,7 +22,7 @@ import { useOutboxItems } from "@/hooks/useOutbox";
 import { useUnreadInbox } from "@/hooks/useUnreadInbox";
 import { useUpdateUserGeneralSetting } from "@/hooks/useUserQueries";
 import { locales } from "@/i18n";
-import { discardOutboxForUser } from "@/lib/offline/outbox";
+import { discardOutboxForUser, getOutboxItems, loadOutbox } from "@/lib/offline/outbox";
 import { cn } from "@/lib/utils";
 import { Routes } from "@/router";
 import { buildAuthRoute } from "@/utils/auth-redirect";
@@ -175,7 +175,15 @@ const UserMenu = ({ onClose }: { onClose: () => void }) => {
   const unsentCount = useOutboxItems().length;
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
 
+  // What is unsent is only known once the outbox has been read, which a quick click can beat.
+  const askOrSignOut = async () => {
+    await loadOutbox();
+    if (getOutboxItems().length > 0) setConfirmingSignOut(true);
+    else await handleSignOut();
+  };
+
   const handleSignOut = async () => {
+    await loadOutbox();
     if (currentUser) await discardOutboxForUser(currentUser.name);
     await logout();
     try {
@@ -225,11 +233,7 @@ const UserMenu = ({ onClose }: { onClose: () => void }) => {
         </NavRow>
         {currentUser && (
           // Leaving is secondary to the pages above it, so it reads quieter.
-          <button
-            type="button"
-            className={cn(SCOPE_PANEL_ROW_CLASSES, "text-mu-text-secondary")}
-            onClick={() => (unsentCount > 0 ? setConfirmingSignOut(true) : void handleSignOut())}
-          >
+          <button type="button" className={cn(SCOPE_PANEL_ROW_CLASSES, "text-mu-text-secondary")} onClick={() => void askOrSignOut()}>
             <ScopePanelRowIcon icon={LogOutIcon} />
             <span className="min-w-0 flex-1 truncate">{t("common.sign-out")}</span>
           </button>

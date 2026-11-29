@@ -90,6 +90,17 @@ export const useAutoSave = (key: string, enabled = true, edit?: EditDraftBase) =
     });
   }, [store, key, enabled]);
 
+  // "Keep draft" moves an edit onto the memo's newer version without changing a word of it.
+  // The stored draft still carries the older stamp, and would raise the same question again
+  // in the next editor, so it is written again at once.
+  const baseTime = edit?.baseUpdateTime;
+  const writtenBaseRef = useRef(baseTime);
+  useEffect(() => {
+    if (!enabled || baseTime === writtenBaseRef.current) return;
+    writtenBaseRef.current = baseTime;
+    writeDraft(key, latestDraftRef.current, editRef.current, cacheService.saveNow);
+  }, [key, enabled, baseTime]);
+
   useEffect(() => {
     if (!enabled) return;
 

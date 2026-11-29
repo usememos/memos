@@ -389,7 +389,7 @@
     "trying-again": "Trying again…",
     "try-now": "Try now",
     "not-available": "Not available offline",
-    "not-available-description": "You haven't opened this view on this device yet. It loads when you're back online.",
+    "not-available-description": "This view isn't saved on this device. It loads when you're back online.",
     "update-ready": "Memos was updated",
     "reload-to-update": "Reload to update",
     "reload": "Reload",

@@ -61,6 +61,15 @@ const serverCreates = (request: CreateMemoRequest): Memo =>
 const noAnswer = () =>
   new ConnectError("Failed to fetch", Code.Unknown, undefined, undefined, new TransportError(new TypeError("Failed to fetch")));
 
+/** The memo as the server holds it after a create whose reply was lost: the queued one, with the given text. */
+const held = (id: string, content: string) =>
+  create(MemoSchema, {
+    name: `memos/${id}`,
+    creator: ALICE,
+    content,
+    createTime: getOutboxItems().find((item) => item.record.id === id)?.memo.createTime,
+  });
+
 /** google.rpc.ErrorInfo, as the server attaches it to a refusal. */
 const errorInfo = (reason: string, metadata: Record<string, string>) => {
   const writer = new BinaryWriter().tag(1, WireType.LengthDelimited).string(reason);
@@ -204,7 +213,7 @@ describe("outbox drain", () => {
     const id = getOutboxItems()[0].record.id;
 
     clients.createMemo.mockRejectedValueOnce(new ConnectError(`memo with ID "${id}" already exists`, Code.AlreadyExists));
-    clients.getMemo.mockResolvedValueOnce(create(MemoSchema, { name: `memos/${id}`, creator: ALICE, content: "reply was lost" }));
+    clients.getMemo.mockResolvedValueOnce(held(id, "reply was lost"));
     await drainOutbox();
 
     expect(clients.getMemo).toHaveBeenCalledWith({ name: `memos/${id}` });
@@ -228,7 +237,7 @@ describe("outbox drain", () => {
       await updateQueuedMemo(id, { content: "edited while it waited" }, ["content"]);
 
       clients.createMemo.mockRejectedValueOnce(new ConnectError("already exists", Code.AlreadyExists));
-      clients.getMemo.mockResolvedValueOnce(create(MemoSchema, { name: `memos/${id}`, creator: ALICE, content: "first text" }));
+      clients.getMemo.mockResolvedValueOnce(held(id, "first text"));
       serverUpdates();
       await drainOutbox();
 
@@ -257,7 +266,7 @@ describe("outbox drain", () => {
       // The request is out; the user edits the memo before the server answers.
       await updateQueuedMemo(id, { content: "edited in the meantime" }, ["content"]);
       clients.createMemo.mockRejectedValueOnce(new ConnectError("already exists", Code.AlreadyExists));
-      clients.getMemo.mockResolvedValueOnce(create(MemoSchema, { name: `memos/${id}`, creator: ALICE, content: "sent as written" }));
+      clients.getMemo.mockResolvedValueOnce(held(id, "sent as written"));
       serverUpdates();
       answer(create(MemoSchema));
       await draining;
@@ -272,7 +281,7 @@ describe("outbox drain", () => {
     it("keeps an edit made while the update that brings the server's copy up to date was in flight", async () => {
       await queue("first text");
       const id = getOutboxItems()[0].record.id;
-      const onServer = () => create(MemoSchema, { name: `memos/${id}`, creator: ALICE, content: "first text" });
+      const onServer = () => held(id, "first text");
       clients.createMemo.mockRejectedValue(new ConnectError("already exists", Code.AlreadyExists));
       clients.getMemo.mockResolvedValueOnce(onServer());
       await updateQueuedMemo(id, { content: "second text" }, ["content"]);
@@ -287,7 +296,7 @@ describe("outbox drain", () => {
       await vi.waitFor(() => expect(clients.updateMemo).toHaveBeenCalledTimes(1));
       // The second text is on its way; the user edits once more before the server answers.
       await updateQueuedMemo(id, { content: "third text" }, ["content"]);
-      clients.getMemo.mockResolvedValueOnce(create(MemoSchema, { name: `memos/${id}`, creator: ALICE, content: "second text" }));
+      clients.getMemo.mockResolvedValueOnce(held(id, "second text"));
       serverUpdates();
       answer();
       await draining;
@@ -295,6 +304,46 @@ describe("outbox drain", () => {
       expect(clients.updateMemo).toHaveBeenCalledTimes(2);
       expect(onSent).toHaveBeenCalledTimes(1);
       expect((onSent.mock.calls[0][0] as Memo).content).toBe("third text");
+      expect(getOutboxItems()).toEqual([]);
+    });
+
+    it("sends a changed writing time to the server's copy", async () => {
+      await queue("written on another day");
+      const id = getOutboxItems()[0].record.id;
+      const onServer = held(id, "written on another day");
+      // The time was changed after the create whose reply was lost.
+      const moved = { ...onServer.createTime!, seconds: onServer.createTime!.seconds - 86_400n };
+      await updateQueuedMemo(id, { createTime: moved }, ["create_time"]);
+      clients.createMemo.mockRejectedValueOnce(new ConnectError("already exists", Code.AlreadyExists));
+      clients.getMemo.mockResolvedValueOnce(onServer);
+      serverUpdates();
+      await drainOutbox();
+
+      const [{ memo, updateMask }] = clients.updateMemo.mock.calls[0] as [{ memo: Memo; updateMask: { paths: string[] } }];
+      expect(updateMask.paths).toEqual(["create_time"]);
+      expect(memo.createTime?.seconds).toBe(moved.seconds);
+      expect(getOutboxItems()).toEqual([]);
+    });
+
+    it("does not set aside a memo that was fixed while its refused request was in flight", async () => {
+      await queue("not acceptable");
+      const id = getOutboxItems()[0].record.id;
+      let refuse: () => void = () => undefined;
+      clients.createMemo.mockImplementationOnce(
+        () =>
+          new Promise<Memo>((_resolve, reject) => {
+            refuse = () => reject(new ConnectError("content is not acceptable", Code.InvalidArgument));
+          }),
+      );
+      const draining = drainOutbox();
+      await vi.waitFor(() => expect(clients.createMemo).toHaveBeenCalledTimes(1));
+      await updateQueuedMemo(id, { content: "acceptable now" }, ["content"]);
+      refuse();
+      await draining;
+
+      // The refusal was of the old text. The memo as it is now went out and was accepted.
+      expect(clients.createMemo).toHaveBeenCalledTimes(2);
+      expect((onSent.mock.calls[0][0] as Memo).content).toBe("acceptable now");
       expect(getOutboxItems()).toEqual([]);
     });
 

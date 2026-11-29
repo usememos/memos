@@ -4,9 +4,11 @@ import { applyCreatedMemo, memoKeys } from "@/hooks/useMemoQueries";
 import { useReachability } from "@/hooks/useReachability";
 import { userKeys, userUsageQueryOptions } from "@/hooks/useUserQueries";
 import { uploadWithSpec } from "@/lib/attachment-upload";
+import { getErrorMessage } from "@/lib/error";
 import {
   discardOutboxRecord,
   getOutboxItems,
+  isOutboxAvailable,
   loadOutbox,
   memoNameOf,
   type OutboxItem,
@@ -17,7 +19,7 @@ import {
 } from "@/lib/offline/outbox";
 import { requestOutboxDrain, startOutboxDrain } from "@/lib/offline/outbox-drain";
 import { getReachability, subscribeReachability } from "@/lib/offline/reachability";
-import { toast } from "@/lib/toast";
+import { showErrorToast, toast } from "@/lib/toast";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
 import { translate } from "@/utils/i18n";
 
@@ -103,7 +105,13 @@ export function useOutboxActions() {
     /** Removes an unsent memo for good, with the comments queued on it. It was never on the server. */
     discard: useCallback(
       async (id: string) => {
-        await discardOutboxRecord(id);
+        try {
+          await discardOutboxRecord(id);
+        } catch (error) {
+          // The dialog that asked stays open to try again, and says why it is still there.
+          showErrorToast(getErrorMessage(error));
+          throw error;
+        }
         // Its page may have read it from the outbox into the detail cache.
         queryClient.removeQueries({ queryKey: memoKeys.detail(memoNameOf(id)), exact: true });
       },
@@ -162,6 +170,17 @@ export function useOutboxRuntime(user: string | undefined) {
       void queryClient.invalidateQueries({ queryKey: userKeys.stats() });
     });
   }, [user, queryClient]);
+
+  // The outbox could not be read at the start, when another tab held the database for a
+  // moment. Each time the tab is shown again it is read once more, until it can be.
+  useEffect(() => {
+    if (!user) return;
+    const retry = () => {
+      if (document.visibilityState === "visible" && !isOutboxAvailable()) void loadOutbox();
+    };
+    document.addEventListener("visibilitychange", retry);
+    return () => document.removeEventListener("visibilitychange", retry);
+  }, [user]);
 
   useEffect(() => {
     if (!user) return;

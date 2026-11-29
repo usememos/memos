@@ -1,6 +1,6 @@
 import { Code } from "@connectrpc/connect";
 import { useQueryClient } from "@tanstack/react-query";
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { clearAccessToken, getAccessToken } from "@/auth-state";
 import { authServiceClient, refreshAccessToken, userServiceClient } from "@/connect";
 import { userKeys } from "@/hooks/useUserQueries";
@@ -100,6 +100,9 @@ const UNREACHABLE_STATE: AuthState = { ...PENDING_STATE, isLoading: false, isSer
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [state, setState] = useState<AuthState>(PENDING_STATE);
+  // Counts each start and each sign-out. A start that is still waiting on the server when
+  // the user signs out, or when another start begins, must not publish what it then learns.
+  const generationRef = useRef(0);
 
   const fetchUserSettings = useCallback(async (userName: string) => {
     const { userSettings: settings } = await userServiceClient.listUserSettings({ parent: userName });
@@ -133,6 +136,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // `initialize` also runs after sign-in, when the previous unauthenticated
     // state is already marked initialized. Reset the full-readiness flag so
     // consumers cannot render with the new identity and stale/default settings.
+    const generation = ++generationRef.current;
+    const superseded = () => generation !== generationRef.current;
     setState((prev) => ({
       ...prev,
       isUserSettingsInitialized: false,
@@ -143,9 +148,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // With no answer from the server, start as the user the app last started as, from the
     // copy kept then. Without a copy the identity stays unknown and the retry screen shows.
-    const startWithoutServer = async () => {
+    // `verified` is the account the server has just confirmed, when it got that far: a copy
+    // kept for anyone else is not this session's to show.
+    const startWithoutServer = async (verified?: string) => {
       const snapshot = await loadSnapshot<AccountSnapshot>("account");
-      if (!snapshot) {
+      if (superseded()) return;
+      if (!snapshot || (verified !== undefined && snapshot.value.currentUser.name !== verified)) {
         setState(UNREACHABLE_STATE);
         return;
       }
@@ -184,6 +192,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         refused = isRefusal(error);
       }
+      if (superseded()) return;
     }
 
     // If we still don't have a token after refresh attempt, skip getCurrentUser call
@@ -199,8 +208,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    let verified: string | undefined;
     try {
       const { user: currentUser } = await authServiceClient.getCurrentUser({});
+      if (superseded()) return;
 
       if (!currentUser) {
         clearAccessToken();
@@ -208,6 +219,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
+      verified = currentUser.name;
       // Known before any view mounts, so each view finds its last data in the reading copy.
       setReadingCopyUser(currentUser.name);
 
@@ -223,6 +235,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queryClient.setQueryData(userKeys.detail(currentUser.name), currentUser);
 
       const settings = await fetchUserSettings(currentUser.name);
+      if (superseded()) return;
 
       setState({
         currentUser,
@@ -242,11 +255,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       };
       void saveSnapshot("account", currentUser.name, snapshot);
     } catch (error) {
+      if (superseded()) return;
       console.error("Failed to initialize auth:", error);
       // Only a refusal ends the session. With no answer the token is kept, so the app
       // starts as this user once the server is back.
       if (isTransportFailure(error)) {
-        await startWithoutServer();
+        await startWithoutServer(verified);
         return;
       }
       // When the server refused the session, what was kept for it must not outlive it.
@@ -260,6 +274,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [fetchUserSettings, queryClient]);
 
   const logout = useCallback(async () => {
+    generationRef.current++;
     try {
       await authServiceClient.signOut({});
     } catch (error) {

@@ -16,7 +16,7 @@ import { useImageRetryOnReconnect } from "@/hooks/useImageRetryOnReconnect";
 import { useLiveMemoRefresh } from "@/hooks/useLiveMemoRefresh";
 import { useOutboxRuntime } from "@/hooks/useOutbox";
 import { useTokenRefreshOnFocus } from "@/hooks/useTokenRefreshOnFocus";
-import { onReachable, startReachabilityMonitor } from "@/lib/offline/reachability";
+import { getReachability, onReachable, startReachabilityMonitor } from "@/lib/offline/reachability";
 import { syncImageCache, trimViews } from "@/lib/offline/reading-copy";
 import { registerServiceWorker } from "@/lib/offline/register-sw";
 import { queryClient } from "@/lib/query-client";
@@ -58,7 +58,11 @@ function AppInitializer({ children }: { children: React.ReactNode }) {
   // the last start. Either way, start again as soon as the server does answer, with no reload.
   useEffect(() => {
     if (!isServerUnreachable && !isFromSnapshot) return;
-    return onReachable(() => void init());
+    const stop = onReachable(() => void init());
+    // The server may have answered between the failed start and this subscription, which
+    // only hears of changes from now on.
+    if (getReachability() === "online") void init();
+    return stop;
   }, [isServerUnreachable, isFromSnapshot, init]);
 
   // The image cache exists only for a signed-in user with the reading copy on; the service

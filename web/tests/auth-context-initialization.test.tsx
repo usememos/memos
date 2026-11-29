@@ -232,4 +232,23 @@ describe("AuthProvider initialization", () => {
     await waitFor(() => expect(screen.getByTestId("initialized")).toHaveTextContent("yes"));
     expect(readingCopy.clearReadingCopy).not.toHaveBeenCalled();
   });
+
+  it("does not start as another account from the kept copy", async () => {
+    // The server confirmed bob and then stopped answering. What is kept is alice's.
+    authState.hasToken = true;
+    clients.getCurrentUser.mockResolvedValue({ user: { name: "users/bob", username: "bob" } });
+    clients.listUserSettings.mockRejectedValue(new TransportError(new TypeError("Failed to fetch")));
+    readingCopy.loadSnapshot.mockResolvedValue({
+      user: "users/alice",
+      value: { currentUser: { name: "users/alice", username: "alice" }, userGeneralSetting: undefined },
+    });
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    render(<Probe />, { wrapper });
+    fireEvent.click(screen.getByRole("button", { name: "initialize" }));
+
+    await waitFor(() => expect(screen.getByTestId("unreachable")).toHaveTextContent("yes"));
+    expect(screen.getByTestId("user")).not.toHaveTextContent("users/alice");
+    expect(screen.getByTestId("from-snapshot")).toHaveTextContent("no");
+  });
 });

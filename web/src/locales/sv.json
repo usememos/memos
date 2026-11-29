@@ -389,7 +389,7 @@
     "trying-again": "Försöker igen…",
     "try-now": "Försök nu",
     "not-available": "Inte tillgängligt offline",
-    "not-available-description": "Du har inte öppnat den här vyn på den här enheten ännu. Den läses in när du är online igen.",
+    "not-available-description": "Den här vyn är inte sparad på den här enheten. Den läses in när du är online igen.",
     "update-ready": "Memos har uppdaterats",
     "reload-to-update": "Läs in igen för att uppdatera",
     "reload": "Läs in igen",

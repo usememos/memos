@@ -30,6 +30,9 @@ const listeners = new Set<() => void>();
 let probeTimer: ReturnType<typeof setTimeout> | undefined;
 let probeDelay = PROBE_MIN_DELAY_MS;
 let probing: Promise<boolean> | undefined;
+// Counts every outcome a request reported, so a slow probe can tell that a newer answer
+// arrived while it was waiting.
+let observations = 0;
 
 export const getReachability = (): Reachability => state;
 
@@ -84,10 +87,16 @@ function setReachability(next: Reachability) {
 }
 
 /** The server answered, with a result or a refusal. */
-export const reportReachable = () => setReachability("online");
+export const reportReachable = () => {
+  observations++;
+  setReachability("online");
+};
 
 /** A request got no answer. */
-export const reportUnreachable = () => setReachability("unreachable");
+export const reportUnreachable = () => {
+  observations++;
+  setReachability("unreachable");
+};
 
 // Read by name: an abort is a DOMException, which is not an Error in every environment.
 const isAbort = (error: unknown) => {
@@ -128,7 +137,9 @@ export const reachabilityFetch: typeof globalThis.fetch = async (input, init) =>
   try {
     response = await globalThis.fetch(input, init);
   } catch (error) {
-    if (isAbort(error) || init?.signal?.aborted) throw error;
+    // The signal may come with a Request and not with `init`, and may be aborted with any reason.
+    const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
+    if (isAbort(error) || signal?.aborted) throw error;
     reportUnreachable();
     throw new TransportError(error);
   }
@@ -165,19 +176,24 @@ async function isGatewayAnswer(response: Response): Promise<boolean> {
  */
 export function checkReachability(): Promise<boolean> {
   probing ??= (async () => {
+    const since = observations;
+    // A probe that failed says the server was away when it was asked. A request that got an
+    // answer since then knows better, and the probe's late verdict is dropped.
+    const fail = () => {
+      if (observations === since) reportUnreachable();
+      return state === "online";
+    };
     try {
       const response = await globalThis.fetch(PROBE_PATH, {
         cache: "no-store",
         credentials: "omit",
         signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
       });
-      const reachable = !GATEWAY_STATUSES.has(response.status);
-      if (reachable) reportReachable();
-      else reportUnreachable();
-      return reachable;
+      if (GATEWAY_STATUSES.has(response.status)) return fail();
+      reportReachable();
+      return true;
     } catch {
-      reportUnreachable();
-      return false;
+      return fail();
     } finally {
       probing = undefined;
     }

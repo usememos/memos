@@ -180,8 +180,12 @@ export function InstanceProvider({ children }: { children: ReactNode }) {
         setState((prev) => ({ ...prev, settings: settingsResponse.instanceSettings }));
         return settingsResponse.instanceSettings;
       })
-      .catch((error) => {
+      .catch(async (error) => {
         console.error("Failed to initialize instance settings:", error);
+        // The settings alone got no answer: use the ones kept at the last start, so the
+        // instance's own title and policies do not fall back to the defaults.
+        const snapshot = isTransportFailure(error) ? await loadSnapshot<InstanceSnapshot>("instance") : undefined;
+        if (snapshot) setState((prev) => (prev.settings.length > 0 ? prev : { ...prev, settings: snapshot.value.settings }));
         return undefined;
       });
 

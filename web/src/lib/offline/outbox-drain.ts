@@ -15,6 +15,7 @@ import {
   countOutboxAttempt,
   decodeOutboxRequest,
   getOutboxRecord,
+  getOutboxUser,
   markOutboxFile,
   memoNameOf,
   nextQueuedRecord,
@@ -25,6 +26,7 @@ import {
   releaseOutboxFiles,
   removeOutboxRecord,
   renewOutboxRecordId,
+  sameRequest,
   subscribeOutboxElsewhere,
 } from "./outbox";
 import { getReachability, isTransportFailure, onReachable } from "./reachability";
@@ -122,6 +124,11 @@ let sink: OutboxSink = () => undefined;
 let uploader: OutboxUploader = NO_UPLOADER;
 let draining = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
+// Counts each start and each stop of the drain, so work that outlives one can tell.
+let registration = 0;
+// Drains in a row that ended in an error of the browser's storage, not of the server.
+let drainFailures = 0;
+const MAX_DRAIN_RETRIES = 5;
 
 const toOutboxError = (error: unknown) => ({
   code: error instanceof ConnectError ? error.code : Code.Unknown,
@@ -152,8 +159,10 @@ async function confirmSent(record: OutboxRecord, memo: Memo, request: CreateMemo
   // The server has the files now: stop showing them from local bytes before any view draws
   // the created memo, or it would keep a local URL that is about to go away.
   releaseOutboxFiles(record.id);
-  // Caches first, the record last: the card never disappears between the two.
-  await sink(memo, request);
+  // Caches first, the record last: the card never disappears between the two. The caches
+  // are the signed-in account's: a send that outlived its own account's session is
+  // confirmed without them.
+  if (record.user === getOutboxUser()) await sink(memo, request);
   await removeOutboxRecord(record.id);
   return CONTINUE;
 }
@@ -185,6 +194,7 @@ async function resolveExisting(record: OutboxRecord, request: CreateMemoRequest)
         memo: create(MemoSchema, {
           name: existing.name,
           content: wanted.content,
+          createTime: wanted.createTime,
           visibility: wanted.visibility,
           space: wanted.space,
           location: wanted.location,
@@ -215,11 +225,10 @@ function changedPaths(existing: Memo, wanted: Memo): string[] {
       ? equals(LocationSchema, existing.location, wanted.location)
       : !existing.location && !wanted.location;
   if (!sameLocation) paths.add("location");
+  // The server keeps the time a memo was written to the second.
+  if (wanted.createTime && wanted.createTime.seconds !== existing.createTime?.seconds) paths.add("create_time");
   return [...paths];
 }
-
-const sameBytes = (left: Uint8Array, right: Uint8Array) =>
-  left.length === right.length && left.every((byte, index) => byte === right[index]);
 
 /**
  * Whether the server already has this file from an earlier attempt whose reply was lost.
@@ -278,6 +287,9 @@ async function sendRecord(record: OutboxRecord): Promise<StepResult> {
   // The memo can be edited or discarded while its files upload: what is sent is what is stored now.
   const sent = getOutboxRecord(record.id);
   if (!sent || sent.state !== "queued") return CONTINUE;
+  // An edit may have added a file since the uploads began. The memo is not created before
+  // every file it names is on the server; the next pass uploads what is left.
+  if (sent.files?.some((file) => file.state !== "uploaded")) return CONTINUE;
   const request = decodeOutboxRequest(sent);
   try {
     const memo = await memoServiceClient.createMemo(toServerRequest(request));
@@ -301,13 +313,13 @@ async function settle(sent: OutboxRecord, memo: Memo, request: CreateMemoRequest
     try {
       await memoServiceClient.deleteMemo({ name: memo.name });
     } catch {
-      await sink(memo, request);
+      if (sent.user === getOutboxUser()) await sink(memo, request);
     }
     return CONTINUE;
   }
   // Edited meanwhile: the server holds the older text. The record stays in the queue, and
   // the next pass finds the memo on the server and brings it up to date.
-  if (!sameBytes(now.request, sent.request)) return CONTINUE;
+  if (!sameRequest(now.request, sent.request)) return CONTINUE;
   return confirmSent(now, memo, request);
 }
 
@@ -322,12 +334,15 @@ async function handleFailure(record: OutboxRecord, error: unknown): Promise<Step
     case "wait":
       return { stop: true, retryInMs: verdict.delayMs };
     case "rejected":
-      await rejectOutboxRecord(record.id, toOutboxError(error));
+      // The verdict is on the request that was sent. A memo edited since stays queued.
+      await rejectOutboxRecord(record.id, toOutboxError(error), record.request);
       return CONTINUE;
     case "unclear": {
-      const attempts = await countOutboxAttempt(record.id, toOutboxError(error));
+      const attempts = await countOutboxAttempt(record.id, toOutboxError(error), record.request);
+      // Not counted: the memo was edited or discarded meanwhile, and is looked at afresh.
+      if (attempts === 0) return CONTINUE;
       if (attempts >= MAX_UNCLEAR_ATTEMPTS) {
-        await rejectOutboxRecord(record.id, toOutboxError(error));
+        await rejectOutboxRecord(record.id, toOutboxError(error), record.request);
         return CONTINUE;
       }
       return { stop: true, retryInMs: backoffDelay(attempts) };
@@ -377,7 +392,20 @@ export function requestOutboxDrain(delayMs = 0) {
   clearTimeout(timer);
   timer = setTimeout(() => {
     timer = undefined;
-    void drainOutbox();
+    const started = registration;
+    drainOutbox().then(
+      () => {
+        drainFailures = 0;
+      },
+      () => {
+        // The browser's storage failed in the middle of a drain. Whatever was written is in
+        // the database, so a few later tries pick up from there; without one, what still
+        // waits would sit until some unrelated event.
+        if (started !== registration || drainFailures >= MAX_DRAIN_RETRIES) return;
+        drainFailures++;
+        requestOutboxDrain(backoffDelay(drainFailures));
+      },
+    );
   }, delayMs);
 }
 
@@ -388,6 +416,8 @@ export function requestOutboxDrain(delayMs = 0) {
 export function startOutboxDrain(handlers: OutboxHandlers): () => void {
   sink = handlers.onSent;
   uploader = handlers.upload;
+  registration++;
+  drainFailures = 0;
   const unsubscribe = onReachable(() => requestOutboxDrain());
   // A memo queued in another tab is sent from here when that tab does not send it itself.
   const stopElsewhere = subscribeOutboxElsewhere(() => {
@@ -404,6 +434,7 @@ export function startOutboxDrain(handlers: OutboxHandlers): () => void {
     document.removeEventListener("visibilitychange", handleVisibility);
     clearTimeout(timer);
     timer = undefined;
+    registration++;
     sink = () => undefined;
     uploader = NO_UPLOADER;
   };

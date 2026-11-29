@@ -427,7 +427,7 @@
     "trying-again": "Yritetään uudelleen…",
     "try-now": "Yritä nyt",
     "not-available": "Ei käytettävissä offline-tilassa",
-    "not-available-description": "Et ole vielä avannut tätä näkymää tällä laitteella. Se latautuu, kun olet taas verkossa.",
+    "not-available-description": "Tätä näkymää ei ole tallennettu tälle laitteelle. Se latautuu, kun olet taas verkossa.",
     "update-ready": "Memos on päivitetty",
     "reload-to-update": "Päivitä lataamalla uudelleen",
     "reload": "Lataa uudelleen",

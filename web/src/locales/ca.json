@@ -389,7 +389,7 @@
     "trying-again": "S'està tornant a provar…",
     "try-now": "Prova-ho ara",
     "not-available": "No disponible sense connexió",
-    "not-available-description": "Encara no heu obert aquesta vista en aquest dispositiu. Es carregarà quan torneu a tenir connexió.",
+    "not-available-description": "Aquesta vista no està desada en aquest dispositiu. Es carregarà quan torneu a tenir connexió.",
     "update-ready": "Memos s'ha actualitzat",
     "reload-to-update": "Recarrega per actualitzar",
     "reload": "Torna a carregar",

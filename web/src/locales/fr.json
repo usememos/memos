@@ -389,7 +389,7 @@
     "trying-again": "Nouvelle tentative…",
     "try-now": "Essayer maintenant",
     "not-available": "Indisponible hors ligne",
-    "not-available-description": "Vous n'avez pas encore ouvert cette vue sur cet appareil. Elle se chargera dès que vous serez de nouveau en ligne.",
+    "not-available-description": "Cette vue n'est pas enregistrée sur cet appareil. Elle se chargera dès que vous serez de nouveau en ligne.",
     "update-ready": "Memos a été mis à jour",
     "reload-to-update": "Recharger pour mettre à jour",
     "reload": "Recharger",

@@ -113,7 +113,7 @@ worker.addEventListener("fetch", (event) => {
     return;
   }
   if (url.pathname.startsWith("/assets/")) {
-    event.respondWith(serveAsset(request, url.pathname));
+    event.respondWith(serveAsset(event, request, url.pathname));
     return;
   }
   if (url.pathname.startsWith("/file/attachments/")) {
@@ -135,12 +135,14 @@ async function serveShell(): Promise<Response> {
 }
 
 /** Built files carry a content hash in their name, so a cached one is never stale. */
-async function serveAsset(request: Request, pathname: string): Promise<Response> {
+async function serveAsset(event: FetchEventLike, request: Request, pathname: string): Promise<Response> {
   const cache = await caches.open(SHELL_CACHE);
   const cached = await cache.match(pathname);
   if (cached) return cached;
   const response = await fetch(request);
-  if (response.ok) void cache.put(pathname, response.clone());
+  // The worker may be stopped once the response is handed over. The write is tied to the
+  // event so it finishes first; a file that cannot be stored is still served.
+  if (response.ok) event.waitUntil(cache.put(pathname, response.clone()).catch(() => undefined));
   return response;
 }
 
@@ -153,13 +155,18 @@ async function serveImage(event: FetchEventLike, request: Request): Promise<Resp
   const cache = await caches.open(IMAGE_CACHE);
   const cached = await cache.match(request.url);
   const refresh = fetch(request).then(async (response) => {
-    if (await isStorableImage(response)) {
-      await cache.put(request.url, response.clone());
-      // Only a new address adds an entry; refreshing a stored one leaves the count as it was.
-      if (!cached) event.waitUntil(trimImages(cache));
-    } else if (cached && GONE_STATUSES.has(response.status)) {
-      // The server no longer serves it to this user: deleted, or no longer theirs to see.
-      await cache.delete(request.url);
+    try {
+      if (await isStorableImage(response)) {
+        await cache.put(request.url, response.clone());
+        // Only a new address adds an entry; refreshing a stored one leaves the count as it was.
+        if (!cached) event.waitUntil(trimImages(cache));
+      } else if (cached && GONE_STATUSES.has(response.status)) {
+        // The server no longer serves it to this user: deleted, or no longer theirs to see.
+        await cache.delete(request.url);
+      }
+    } catch {
+      // A full disk, most likely. The image the server sent is shown all the same; it is
+      // only not kept.
     }
     return response;
   });

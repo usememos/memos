@@ -147,9 +147,11 @@
       // Start clean, whatever an earlier walk left in this browser.
       for (const registration of await navigator.serviceWorker.getRegistrations()) await registration.unregister();
       for (const name of await caches.keys()) await caches.delete(name);
-      await new Promise((done) => {
+      // Only a finished deletion counts. While it is blocked it is still under way.
+      await new Promise((done, fail) => {
         const request = indexedDB.deleteDatabase("memos-offline");
-        request.onsuccess = request.onerror = request.onblocked = done;
+        request.onsuccess = done;
+        request.onerror = () => fail(request.error);
       });
       localStorage.clear();
       localStorage.setItem("memos-locale", "en");
@@ -280,9 +282,11 @@
       // unvisited for days: the worker, its caches, the database and local storage.
       for (const registration of await navigator.serviceWorker.getRegistrations()) await registration.unregister();
       for (const name of await caches.keys()) await caches.delete(name);
-      await new Promise((done) => {
+      // Only a finished deletion counts. While it is blocked it is still under way.
+      await new Promise((done, fail) => {
         const request = indexedDB.deleteDatabase("memos-offline");
-        request.onsuccess = request.onerror = request.onblocked = done;
+        request.onsuccess = done;
+        request.onerror = () => fail(request.error);
       });
       localStorage.clear();
       // The walk's own two settings, which are not the app's to keep.

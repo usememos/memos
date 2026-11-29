@@ -469,7 +469,7 @@
     "trying-again": "正在重試…",
     "try-now": "立即重試",
     "not-available": "離線時無法使用",
-    "not-available-description": "你尚未在此裝置上開啟過此檢視。恢復連線後會載入。",
+    "not-available-description": "此檢視未儲存在此裝置上。恢復連線後會載入。",
     "update-ready": "Memos 已更新",
     "reload-to-update": "重新載入以更新",
     "reload": "重新載入",

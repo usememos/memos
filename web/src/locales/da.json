@@ -427,7 +427,7 @@
     "trying-again": "Prøver igen…",
     "try-now": "Prøv nu",
     "not-available": "Ikke tilgængelig offline",
-    "not-available-description": "Du har ikke åbnet denne visning på denne enhed endnu. Den indlæses, når du er online igen.",
+    "not-available-description": "Denne visning er ikke gemt på denne enhed. Den indlæses, når du er online igen.",
     "update-ready": "Memos er blevet opdateret",
     "reload-to-update": "Genindlæs for at opdatere",
     "reload": "Genindlæs",

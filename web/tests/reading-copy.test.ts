@@ -269,6 +269,18 @@ describe("reading copy", () => {
       expect(snapshot?.value.currentUser.name).toBe(ALICE);
     });
 
+    it("is not handed out when the copy was cleared while it was being read", async () => {
+      await saveSnapshot("account", ALICE, { currentUser: { name: ALICE } });
+
+      const reading = loadSnapshot("account");
+      // Turned off, or the session ended, before the database answered.
+      const clearing = clearReadingCopy();
+
+      expect(await reading).toBeUndefined();
+      await clearing;
+      expect(await loadSnapshot("account")).toBeUndefined();
+    });
+
     it("is not used once it is older than the retention time", async () => {
       await saveSnapshot("account", ALICE, { currentUser: { name: ALICE } });
       vi.setSystemTime(new Date(Date.now() + READING_COPY_MAX_AGE_MS + 60_000));
