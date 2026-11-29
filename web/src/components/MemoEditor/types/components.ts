@@ -11,10 +11,14 @@ export interface MemoEditorProps {
   placeholder?: string;
   /** Existing memo to edit. When provided, the editor initializes from it without fetching. */
   memo?: Memo;
+  /**
+   * The memo this draft comments on. A comment has no scope or timestamps of its own; it
+   * starts with its parent's audience, and one shared with a Space is filed in the parent's.
+   */
   parentMemoName?: string;
   /** Context-derived suggestions for a new top-level memo. */
   suggestions?: readonly MemoSuggestion[];
-  /** Assigns a newly created top-level memo to this Space. Ignored for edits and comments. */
+  /** Assigns a newly created top-level memo to this Space. Ignored for edits and comments; the memo starts shared with the Space's members. */
   defaultSpace?: string;
   /** Seeds a new memo once; restored draft metadata takes precedence. */
   defaultLocation?: Location;
@@ -76,6 +80,8 @@ export interface EditorToolbarProps {
   space?: string;
   /** Only unscoped, new top-level memos can choose a destination. */
   canChooseSpace?: boolean;
+  /** The audience the draft started with: a new memo placed in a Space leaves it for the Space's members, and returns to it. */
+  defaultVisibility?: Visibility;
   onAudioRecorderClick: () => void;
   viewToggles?: EditorViewToggles;
   onInsertImages: (files: File[]) => void;
