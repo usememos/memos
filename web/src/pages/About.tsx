@@ -114,7 +114,11 @@ const About = () => {
               </div>
             </div>
             <p className="mt-6 text-balance text-xl leading-7 font-medium wrap-anywhere text-foreground">
-              {customProfile?.description || "Simple note-taking for your everyday thoughts."}
+              {customProfile?.description || (
+                <>
+                  Simple note-taking for your <span className="text-primary">everyday thoughts.</span>
+                </>
+              )}
             </p>
             <p className="mt-6 max-w-md text-base leading-relaxed text-muted-foreground @min-[60rem]:text-lg">{t("about.description")}</p>
 
