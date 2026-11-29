@@ -72,6 +72,13 @@ export function useUserStats(username?: string, options?: { enabled?: boolean; f
   });
 }
 
+/** The usage query of one user, for code that reads the limits outside React. It shares `useUserUsage`'s cache key. */
+export const userUsageQueryOptions = (username: string) =>
+  queryOptions({
+    queryKey: userKeys.usage(username),
+    queryFn: () => userServiceClient.getUserUsage({ name: `${username}/usage` }),
+  });
+
 /** A user's memo count and stored bytes, and the usage limits in effect for the user. */
 export function useUserUsage(username?: string, options?: { enabled?: boolean }) {
   return useQuery({

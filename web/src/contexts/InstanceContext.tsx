@@ -1,7 +1,10 @@
 import { create } from "@bufbuild/protobuf";
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { instanceServiceClient } from "@/connect";
 import { useAccessSetting, useUpdateInstanceSetting } from "@/hooks/useInstanceQueries";
+import { getDevicePreferences, subscribeDevicePreferences } from "@/lib/device-preferences";
+import { isTransportFailure } from "@/lib/offline/reachability";
+import { loadSnapshot, saveSnapshot } from "@/lib/offline/reading-copy";
 import {
   InstanceProfile,
   InstanceProfile_AIFeaturesSchema,
@@ -55,6 +58,12 @@ interface InstanceContextValue extends InstanceState {
   updateSetting: (setting: InstanceSetting) => Promise<void>;
 }
 
+/** What is kept of the instance for a start with no server. */
+interface InstanceSnapshot {
+  profile: InstanceProfile;
+  settings: InstanceSetting[];
+}
+
 const InstanceContext = createContext<InstanceContextValue | null>(null);
 
 export function InstanceProvider({ children }: { children: ReactNode }) {
@@ -68,6 +77,20 @@ export function InstanceProvider({ children }: { children: ReactNode }) {
   });
 
   const fetchedSettingsRef = useRef<Set<string>>(new Set());
+  // The instance as the server last gave it, for the reading copy. Turning "Offline reading"
+  // on in the middle of a session keeps it from that moment, not from the next start.
+  const instanceRef = useRef<InstanceSnapshot | undefined>(undefined);
+  useEffect(() => {
+    let kept = getDevicePreferences().keepOnDevice;
+    const stop = subscribeDevicePreferences(() => {
+      const keep = getDevicePreferences().keepOnDevice;
+      if (keep && !kept && instanceRef.current) void saveSnapshot("instance", "", instanceRef.current);
+      kept = keep;
+    });
+    return () => {
+      stop();
+    };
+  }, []);
   const { data: queriedAccessSetting } = useAccessSetting();
   const { mutateAsync: updateAccessSetting } = useUpdateInstanceSetting();
 
@@ -113,7 +136,7 @@ export function InstanceProvider({ children }: { children: ReactNode }) {
 
   // The profile differs by caller: the admin and the AI features are only sent to a signed-in
   // user, so it is loaded again when the identity changes.
-  const refreshProfile = useCallback(
+  const loadProfile = useCallback(
     () =>
       instanceServiceClient
         .getInstanceProfile({})
@@ -128,18 +151,38 @@ export function InstanceProvider({ children }: { children: ReactNode }) {
             isProfileInitialized: true,
             profileLoaded: true,
           }));
+          return profile;
         })
-        .catch((error) => {
+        .catch(async (error) => {
           console.error("Failed to initialize instance profile:", error);
+          // With no answer from the server, use what was kept at the last start. It counts
+          // as loaded: an instance that had an admin then still has one.
+          const snapshot = isTransportFailure(error) ? await loadSnapshot<InstanceSnapshot>("instance") : undefined;
+          if (snapshot) {
+            setManagedAttachmentInstanceUrl(snapshot.value.profile.instanceUrl);
+            setState((prev) => ({
+              ...prev,
+              profile: snapshot.value.profile,
+              settings: prev.settings.length > 0 ? prev.settings : snapshot.value.settings,
+              isProfileInitialized: true,
+              profileLoaded: true,
+            }));
+            return undefined;
+          }
           setState((prev) => ({ ...prev, isProfileInitialized: true }));
+          return undefined;
         }),
     [],
   );
 
+  const refreshProfile = useCallback(async () => {
+    await loadProfile();
+  }, [loadProfile]);
+
   const initialize = useCallback(async () => {
     setState((prev) => ({ ...prev, isLoading: true }));
 
-    const profileRequest = refreshProfile();
+    const profileRequest = loadProfile();
 
     const settingsRequest = instanceServiceClient
       .batchGetInstanceSettings({
@@ -150,20 +193,32 @@ export function InstanceProvider({ children }: { children: ReactNode }) {
           fetchedSettingsRef.current.add(setting.name);
         }
         setState((prev) => ({ ...prev, settings: settingsResponse.instanceSettings }));
+        return settingsResponse.instanceSettings;
       })
-      .catch((error) => {
+      .catch(async (error) => {
         console.error("Failed to initialize instance settings:", error);
+        // The settings alone got no answer: use the ones kept at the last start, so the
+        // instance's own title and policies do not fall back to the defaults.
+        const snapshot = isTransportFailure(error) ? await loadSnapshot<InstanceSnapshot>("instance") : undefined;
+        if (snapshot) setState((prev) => (prev.settings.length > 0 ? prev : { ...prev, settings: snapshot.value.settings }));
+        return undefined;
       });
 
     // Profile and settings are independent. Starting both together removes one
     // network round trip; the profile can unlock routing before settings settle.
-    await Promise.all([profileRequest, settingsRequest]);
+    const [profile, settings] = await Promise.all([profileRequest, settingsRequest]);
+    // Kept for a start with no server. Only the general setting is here, which every visitor may read.
+    if (profile && settings) {
+      const snapshot: InstanceSnapshot = { profile, settings };
+      instanceRef.current = snapshot;
+      void saveSnapshot("instance", "", snapshot);
+    }
     setState((prev) => ({
       ...prev,
       isInitialized: true,
       isLoading: false,
     }));
-  }, [refreshProfile]);
+  }, [loadProfile]);
 
   const fetchSettings = useCallback(async (keys: InstanceSetting_Key[]) => {
     const names = keys

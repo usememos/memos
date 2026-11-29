@@ -4,12 +4,13 @@ import { useColumnGridUntrapped } from "@/components/ColumnGrid/ColumnGridContex
 import { useAuth } from "@/contexts/AuthContext";
 import { useResolvedUser } from "@/contexts/MentionResolutionContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
+import { usePendingMemo } from "@/hooks/useOutbox";
 import { isMemoBlurred } from "@/lib/tag";
 import { cn } from "@/lib/utils";
 import { State } from "@/types/proto/api/common_pb";
 import { lazyWithReload } from "@/utils/lazy";
 import { canManageMemo } from "@/utils/user";
-import { MemoBody, MemoCommentListView, MemoHeader, MemoParentStripView } from "./components";
+import { MemoBody, MemoCommentListView, MemoHeader, MemoParentStripView, SyncFailureNotice } from "./components";
 import MemoPinnedMark from "./components/MemoPinnedMark";
 import { MEMO_CARD_BASE_CLASSES } from "./constants";
 import { useImagePreview } from "./hooks";
@@ -40,7 +41,9 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
   const { userTagsSetting } = useAuth();
   const creator = useResolvedUser(memoData.creator, { enabled: Boolean(showCreator || props.shareImageDialogOpen) });
   const isArchived = memoData.state === State.ARCHIVED;
-  const readonly = !canManageMemo(memoData, currentUser);
+  // A memo still in the outbox does not exist on the server, so nothing can be changed on it yet.
+  const pending = usePendingMemo(memoData.name);
+  const readonly = !canManageMemo(memoData, currentUser) || Boolean(pending);
   const location = useLocation();
   const parentPage = resolveMemoParentPage({
     explicitParentPage: parentPageProp,
@@ -155,6 +158,7 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
       cardWidth,
       isArchived,
       readonly,
+      pending,
       showBlurredContent,
       blurred,
       isEditing,
@@ -172,6 +176,7 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
       cardWidth,
       isArchived,
       readonly,
+      pending,
       showBlurredContent,
       blurred,
       isEditing,
@@ -205,6 +210,8 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
         showVisibility={showVisibility}
         showSpace={showSpace}
       />
+
+      {pending && !isEditing && <SyncFailureNotice item={pending} />}
 
       <MemoBody compact={compact} showCreator={showCreator} />
 

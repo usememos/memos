@@ -14,6 +14,7 @@
     "format": "biome format --write src tests",
     "test": "vitest run",
     "test:drawings": "playwright test --config tests/browser/playwright.config.ts",
+    "test:offline": "vite build && playwright test --config tests/offline/playwright.config.ts",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"
   },
@@ -71,6 +72,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "babel-plugin-react-compiler": "1.0.0",
+    "fake-indexeddb": "^6.2.8",
     "jsdom": "^31.0.1",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",

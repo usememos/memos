@@ -53,6 +53,7 @@ vi.mock("@/components/MemoView/MemoViewContext", () => ({
     parentPage: "/explore?filter=tagSearch%3Awork",
     isArchived: false,
     readonly: false,
+    pending: undefined,
     isEditing: state.isEditing,
     openEditor: vi.fn(),
   }),

@@ -1,3 +1,4 @@
+import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { type Location, type Memo, Visibility } from "@/types/proto/api/memo_service_pb";
 import type { User } from "@/types/proto/api/user_service_pb";
 import { canManageMemo } from "@/utils/user";
@@ -58,6 +59,10 @@ export interface InitialEditorStateOptions {
   canChooseSpace?: boolean;
 }
 
+/** A memo's update time as the string an edit draft is stamped with. */
+export const memoUpdateTimeKey = (memo: Pick<Memo, "updateTime">): string =>
+  memo.updateTime ? timestampDate(memo.updateTime).toISOString() : "";
+
 /**
  * The draft store's first state, computed once when editing starts: the memo's own
  * fields for an edit, otherwise the persisted draft under `draftKey` over the host's
@@ -75,8 +80,28 @@ export function initialEditorState({
 }: InitialEditorStateOptions): EditorState {
   const base = createInitialState(initialFocusMode);
   if (memo) {
-    cacheService.clear(draftKey);
-    return { ...base, ...memoService.fromMemo(memo) };
+    const fromMemo = memoService.fromMemo(memo);
+    // An edit that was not finished, because the page reloaded or the server went away, left
+    // its draft behind. It is restored over the memo; a draft with no base time is not one
+    // of these and is dropped.
+    const draft = cacheService.has(draftKey) ? cacheService.loadDraft(draftKey) : undefined;
+    if (draft?.baseUpdateTime === undefined) {
+      cacheService.clear(draftKey);
+      return { ...base, ...fromMemo };
+    }
+    return {
+      ...base,
+      ...fromMemo,
+      content: draft.content,
+      metadata: {
+        ...fromMemo.metadata,
+        attachments: draft.attachments,
+        location: draft.location === null ? undefined : (draft.location ?? fromMemo.metadata.location),
+        visibility: draft.visibility ?? fromMemo.metadata.visibility,
+        space: draft.space,
+      },
+      restoredEditDraft: { memoChanged: draft.baseUpdateTime !== memoUpdateTimeKey(memo), baseUpdateTime: draft.baseUpdateTime },
+    };
   }
   const draft = cacheService.loadDraft(draftKey);
   const visibility = draft.visibility ?? defaultVisibility ?? base.metadata.visibility;

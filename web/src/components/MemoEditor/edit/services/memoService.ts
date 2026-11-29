@@ -2,6 +2,8 @@ import { create } from "@bufbuild/protobuf";
 import { timestampDate, timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { isEqual } from "lodash-es";
 import { getEditorReferenceRelations } from "@/components/MemoMetadata/Relation/relationHelpers";
+import { newResourceId } from "@/lib/offline/ids";
+import type { QueuedFile } from "@/lib/offline/outbox";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
 import { AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
@@ -9,7 +11,7 @@ import { MemoSchema, Visibility } from "@/types/proto/api/memo_service_pb";
 import type { EditorState } from "../state";
 import type { LocalFile } from "../types/attachment";
 import { orderAttachments } from "../utils/attachmentOrder";
-import { uploadService } from "./uploadService";
+import { buildUploadSpec, uploadService } from "./uploadService";
 
 /**
  * Converts attachments to reference format for API requests.
@@ -120,8 +122,25 @@ export interface MemoSaveOperations {
   /** The memo as the server has it now, to diff the draft against. */
   getMemo: (name: string) => Promise<Memo>;
   updateMemo: (update: Partial<Memo>, updateMask: string[]) => Promise<Memo>;
-  /** Creates a memo, or a comment on `parent`. */
-  createMemo: (memo: Memo, parent?: string) => Promise<Memo>;
+  /**
+   * Creates a memo, or a comment on `parent`. `files` are new files handed over with a memo
+   * that will wait in the outbox: they upload from there, before the memo is created.
+   */
+  createMemo: (memo: Memo, parent?: string, files?: QueuedFile[]) => Promise<Memo>;
+  /**
+   * Whether a new memo will wait in the outbox. Its files are then kept with it and not
+   * uploaded first, so it can be saved with the server unreachable.
+   */
+  canQueueMemo?: () => boolean;
+  /** Whether this memo is itself still waiting in the outbox, so an edit rewrites it there. */
+  isQueuedMemo?: (name: string) => boolean;
+  /** Edits a memo that waits in the outbox, with any new files it gains. Nothing is sent. */
+  updateQueuedMemo?: (update: Partial<Memo>, updateMask: string[], files: QueuedFile[]) => Promise<Memo>;
+}
+
+/** The attachment a queued file will become, named ahead of its upload so the memo can list it. */
+function attachmentOf(file: QueuedFile): Attachment {
+  return { ...(file.spec.attachment ?? create(AttachmentSchema)), name: `attachments/${file.id}`, size: file.spec.totalSize };
 }
 
 export const memoService = {
@@ -143,7 +162,21 @@ export const memoService = {
     // itself is saved: a refused save then leaves every saved drawing as it was.
     const additions = state.localFiles.filter((file) => !file.replaces);
     const replacements = state.localFiles.filter((file) => file.replaces);
-    const newAttachments = await uploadService.uploadFiles(additions, options.onFileUploaded);
+    // A new memo or comment goes to the outbox and takes its new files along; they upload
+    // from there. So does an edit of a memo that is itself still waiting there. An edit of a
+    // saved memo, and a draft that replaces a saved drawing, still need the server now.
+    const editsQueued = Boolean(options.memoName && operations.updateQueuedMemo && operations.isQueuedMemo?.(options.memoName));
+    const queues = (editsQueued || !options.memoName) && replacements.length === 0 && (operations.canQueueMemo?.() ?? false);
+    const queuedFiles: QueuedFile[] = queues
+      ? await Promise.all(
+          additions.map(async (file) => {
+            // An image the text already refers to keeps the ID it was given there.
+            const id = file.attachmentId ?? newResourceId();
+            return { id, spec: await buildUploadSpec(file, id), blob: file.file };
+          }),
+        )
+      : [];
+    const newAttachments = queues ? queuedFiles.map(attachmentOf) : await uploadService.uploadFiles(additions, options.onFileUploaded);
     // New files take the places the draft gave them among the saved ones.
     const uploadedByPreviewUrl = new Map(additions.map((file, index) => [file.previewUrl, newAttachments[index]]));
     let allAttachments = orderAttachments(
@@ -156,6 +189,15 @@ export const memoService = {
     if (options.memoName) {
       const prevMemo = await operations.getMemo(options.memoName);
       const { mask, patch } = buildUpdateMask(prevMemo, state, allAttachments);
+
+      // A memo still in the outbox is rewritten there. It keeps each attachment's details,
+      // which its card shows until the server has the memo.
+      if (editsQueued && queues && operations.updateQueuedMemo) {
+        if (mask.size === 0) return { memoName: prevMemo.name, hasChanges: false };
+        if (mask.has("attachments")) patch.attachments = allAttachments;
+        const memo = await operations.updateQueuedMemo(patch, Array.from(mask), queuedFiles);
+        return { memoName: memo.name, hasChanges: true };
+      }
 
       if (mask.size === 0 && replacements.length === 0) {
         return { memoName: prevMemo.name, hasChanges: false };
@@ -190,7 +232,9 @@ export const memoService = {
     const memoData = create(MemoSchema, {
       content: state.content,
       visibility: state.metadata.visibility,
-      attachments: toAttachmentReferences(allAttachments),
+      // A queued memo keeps each attachment's name, type and size so its card can show them
+      // before the server has it; the outbox sends names only.
+      attachments: queues ? allAttachments : toAttachmentReferences(allAttachments),
       relations: state.metadata.relations,
       location: state.metadata.location,
       createTime: state.timestamps.createTime ? timestampFromDate(state.timestamps.createTime) : undefined,
@@ -203,7 +247,7 @@ export const memoService = {
         : (options.space ?? state.metadata.space),
     });
 
-    const memo = await operations.createMemo(memoData, options.parentMemoName);
+    const memo = await operations.createMemo(memoData, options.parentMemoName, queuedFiles);
     return { memoName: memo.name, hasChanges: true };
   },
 

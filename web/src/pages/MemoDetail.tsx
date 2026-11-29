@@ -6,13 +6,15 @@ import MemoCommentSection, { type MemoCommentSectionHandle } from "@/components/
 import MemoParentPlaceholder, { type MemoParentStatus } from "@/components/MemoParentPlaceholder";
 import MemoView, { type MemoViewHandle } from "@/components/MemoView";
 import { createMemoNavigationState, resolveMemoDetailOrigin } from "@/components/MemoView/navigation";
+import OfflineUnavailable from "@/components/OfflineUnavailable";
 import { useAppSidebar } from "@/contexts/AppSidebarContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
 import { MentionResolutionProvider } from "@/contexts/MentionResolutionContext";
 import useMemoDetailError from "@/hooks/useMemoDetailError";
-import { useInfiniteMemoComments, useMemo } from "@/hooks/useMemoQueries";
+import { useInfiniteMemoComments, useMemo, useMemoRecord } from "@/hooks/useMemoQueries";
 import { useSharedMemo, withShareAttachmentLinks } from "@/hooks/useMemoShareQueries";
+import { usePendingComments } from "@/hooks/useOutbox";
 import { LEGACY_MEMO_COMMENTS_ANCHOR_ID, MEMO_COMMENTS_ANCHOR_ID } from "@/lib/memo-comments";
 import { memoNamePrefix } from "@/lib/resource-names";
 import { isMemoBlurred } from "@/lib/tag";
@@ -116,7 +118,10 @@ const MemoDetail = () => {
   } = useMemo(memoNameFromParams, { enabled: !isShareMode && !!memoNameFromParams });
   const { data: memoFromShare, error: shareError, isLoading: shareLoading } = useSharedMemo(shareToken ?? "", { enabled: isShareMode });
 
-  const memo = isShareMode ? memoFromShare : memoFromDirect;
+  // With no server, the memo's own request cannot run. A list that showed the memo holds a
+  // copy of it, and so does the outbox for a memo that was not sent yet: show that.
+  const heldCopy = useMemoRecord(memoNameFromParams);
+  const memo = isShareMode ? memoFromShare : (memoFromDirect ?? heldCopy ?? undefined);
   const error = isShareMode ? shareError : directError;
   const isLoading = isShareMode ? shareLoading : directLoading;
   const hasExplicitOrigin =
@@ -168,13 +173,21 @@ const MemoDetail = () => {
   }, [refetchParent]);
 
   const {
-    data: comments = [],
+    data: fetchedComments = [],
     fetchNextPage: fetchNextComments,
     hasNextPage: hasNextComments,
     isFetchingNextPage: isFetchingNextComments,
   } = useInfiniteMemoComments(memoName, {
     enabled: !isShareMode && !!memo,
   });
+  // Comments still in the outbox follow the ones the server has. One the server has just
+  // confirmed can be in both for a moment; the fetched copy wins.
+  const pendingComments = usePendingComments(isShareMode ? undefined : memoName);
+  const comments = useReactMemo(() => {
+    if (pendingComments.length === 0) return fetchedComments;
+    const fetchedNames = new Set(fetchedComments.map((comment) => comment.name));
+    return [...fetchedComments, ...pendingComments.filter((comment) => !fetchedNames.has(comment.name))];
+  }, [fetchedComments, pendingComments]);
   const commentCount = memo ? Math.max(memo.commentCount, comments.length) : 0;
 
   const handleCommentsOpen = useCallback(() => {
@@ -220,6 +233,15 @@ const MemoDetail = () => {
     if (isNotFound || (!isLoading && !memo)) {
       return <Navigate to="/404" replace />;
     }
+  }
+
+  // The server does not answer and nothing here holds this memo.
+  if (!isShareMode && !memo && directFetchStatus === "paused") {
+    return (
+      <div className="mx-auto w-full max-w-2xl">
+        <OfflineUnavailable />
+      </div>
+    );
   }
 
   // Start the permitted requests as soon as routing is unlocked, but do not

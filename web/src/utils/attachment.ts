@@ -1,8 +1,14 @@
+import { getPendingFileUrl } from "@/lib/offline/pending-files";
 import { Attachment, MotionMediaFamily, MotionMediaRole } from "@/types/proto/api/attachment_service_pb";
 
 export const getAttachmentUrl = (attachment: Attachment) => {
   if (attachment.externalLink) {
     return attachment.externalLink;
+  }
+  // A file of an unsent memo has its final name but is not on the server yet: show the local bytes.
+  const pending = getPendingFileUrl(attachment.name);
+  if (pending) {
+    return pending;
   }
 
   return `${window.location.origin}/file/${attachment.name}/${encodeURIComponent(attachment.filename)}`;
@@ -36,6 +42,10 @@ export const getAttachmentThumbnailUrl = (attachment: Attachment) => {
   if (shareUrl) {
     return shareUrl;
   }
+  const pending = getPendingFileUrl(attachment.name);
+  if (pending) {
+    return pending;
+  }
 
   return `${window.location.origin}/file/${attachment.name}/${encodeURIComponent(attachment.filename)}?thumbnail=true`;
 };
@@ -44,6 +54,10 @@ export const getAttachmentMotionClipUrl = (attachment: Attachment) => {
   const shareUrl = withShareTokenParam(attachment.externalLink, "motion");
   if (shareUrl) {
     return shareUrl;
+  }
+  const pending = getPendingFileUrl(attachment.name);
+  if (pending) {
+    return pending;
   }
 
   return `${window.location.origin}/file/${attachment.name}/${encodeURIComponent(attachment.filename)}?motion=true`;

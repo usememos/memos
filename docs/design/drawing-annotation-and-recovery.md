@@ -115,3 +115,11 @@ Browser emulation does not establish real-device pen, keyboard or mobile suspens
 A later Memos integration can use Canvas `getCheckpoint()`, `restoreCheckpoint()` and `onCheckpoint`. It needs a separate product
 decision for discovering unfinished work, retaining companion text/files and upload progress, account/session identity, conflicts,
 storage failures and cleanup. Do not reintroduce that UI as part of this first release.
+
+## Amendments
+
+### 2026-11-29, Unreleased: text drafts of edits
+
+An edit of a saved memo now keeps its text as a draft, stamped with the memo's `update_time`, and restores it when the memo is
+edited again; see [Offline mode](offline-mode.md). The body above said an edit persists no draft. Markup recovery stays
+deferred: the draft holds text only, and an unsaved drawing or file is still lost with the page.

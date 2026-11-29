@@ -16,8 +16,13 @@ export interface EditSessionProps {
   /** Leads the timestamp row, before the time: the card's creator while it edits in place. */
   timestampLead?: ReactNode;
   placeholder?: string;
-  /** Existing memo to edit; the session starts from it and persists no draft. */
+  /**
+   * Existing memo to edit. The session starts from it, or from the draft of an earlier edit
+   * that was not finished, and keeps a draft while the edit differs from the memo.
+   */
   memo?: Memo;
+  /** Drops a restored draft and starts the edit again from the memo as it is now. */
+  onUseCurrentMemo?: () => void;
   parentMemoName?: string;
   /** The parent's Space, when the commenter is given it: a comment shared with a Space is filed there. */
   parentSpace?: string;

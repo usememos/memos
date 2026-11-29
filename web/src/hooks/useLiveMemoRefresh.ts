@@ -6,6 +6,7 @@ import { attachmentKeys } from "@/hooks/useAttachmentQueries";
 import { memoKeys } from "@/hooks/useMemoQueries";
 import { spaceKeys } from "@/hooks/useSpaceQueries";
 import { userKeys } from "@/hooks/useUserQueries";
+import { reachabilityFetch } from "@/lib/offline/reachability";
 
 /**
  * Reconnection parameters for SSE connection.
@@ -398,8 +399,9 @@ async function cancelResponseBody(response: Response): Promise<void> {
   }
 }
 
+// The stream reports its outcome like every API call: reconnecting is a sign the server is back.
 function fetchSSEStream(token: string, signal: AbortSignal): Promise<Response> {
-  return fetch("/api/sse", {
+  return reachabilityFetch("/api/sse", {
     headers: {
       Accept: "text/event-stream",
       Authorization: `Bearer ${token}`,

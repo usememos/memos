@@ -1,3 +1,4 @@
+import { Button } from "@usememos/ui";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { DrawingSheet } from "@/components/DrawingSheet";
 import { useAuth } from "@/contexts/AuthContext";
@@ -14,6 +15,7 @@ import { EditorSuggestions } from "./components/EditorSuggestions";
 import { FOCUS_MODE_STYLES } from "./constants";
 import type { EditorFileOrigin } from "./extensions";
 import {
+  editDraftBaseOf,
   splitInlineLocalFiles,
   toLocalFiles,
   useAttachmentTranscription,
@@ -62,6 +64,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
   onConfirm,
   onCancel,
   onSavingChange,
+  onUseCurrentMemo,
 }) => {
   const t = useTranslate();
   const currentUser = useCurrentUser();
@@ -111,15 +114,29 @@ export const EditSession: React.FC<EditSessionProps> = ({
   const canSuggestTags = Boolean(currentUser && !memo && !parentMemoName && isInitialized && profile.aiFeatures?.tagSuggestions);
   const requestTags = useTagSuggestions();
   const suggestTags = canSuggestTags && !isSaving ? requestTags : undefined;
-  // An edit starts from the memo and never persists a draft; only new memos and comments do.
-  const isDraftCacheEnabled = !memo;
+  // An edit keeps a draft too, stamped with the memo's update time when the edit began, so
+  // text typed into it survives a reload. The base is taken once: the memo may be saved
+  // elsewhere while this session is open, and the draft still belongs to the version it started from.
+  // A draft restored over a memo that was saved again since keeps the stamp it had, until
+  // the user chooses: stamping it with the memo's new time would hide the choice after a reload.
+  const [editDraftBase, setEditDraftBase] = useState(() => {
+    if (!memo) return undefined;
+    const base = editDraftBaseOf(memo);
+    const restored = getState().restoredEditDraft;
+    return restored?.memoChanged ? { ...base, baseUpdateTime: restored.baseUpdateTime } : base;
+  });
+  const keepRestoredDraft = () => {
+    if (memo) setEditDraftBase(editDraftBaseOf(memo));
+    dispatch(actions.setRestoredEditDraft(undefined));
+  };
+  const restoredDraftConflicts = useEditorSelector((s) => Boolean(s.restoredEditDraft?.memoChanged));
 
   useEffect(() => {
     onSavingChange?.(isSaving);
   }, [isSaving, onSavingChange]);
 
   // Auto-save content to localStorage (subscribes to the store internally).
-  const { discardDraft } = useAutoSave(draftKey, isInitialized && isDraftCacheEnabled);
+  const { discardDraft } = useAutoSave(draftKey, isInitialized, editDraftBase);
 
   const { containerRef: editorContainerRef, placeholderHeight, animateFocusMode } = useFocusMode(isFocusMode);
 
@@ -238,8 +255,10 @@ export const EditSession: React.FC<EditSessionProps> = ({
   const handleCancel = useCallback(() => {
     rememberCursor();
     dispatch({ type: "SET_TAG_SUGGESTIONS", payload: undefined });
+    // Cancelling an edit gives it up, so its draft goes too. A new memo's draft stays.
+    if (memo) discardDraft();
     onCancel?.();
-  }, [dispatch, onCancel, rememberCursor]);
+  }, [discardDraft, dispatch, memo, onCancel, rememberCursor]);
 
   const handleStartAudioRecording = async () => {
     setIsAudioRecorderOpen(true);
@@ -360,6 +379,20 @@ export const EditSession: React.FC<EditSessionProps> = ({
               <div className="ms-auto -me-2">
                 <FocusModeExitButton action={onFocusModeExit ? "close" : "minimize"} onExit={handleToggleFocusMode} />
               </div>
+            )}
+          </div>
+        )}
+
+        {restoredDraftConflicts && (
+          <div role="status" className="flex w-full flex-wrap items-center gap-2 rounded-mu-md bg-mu-warning-soft px-3 py-2">
+            <span className="min-w-0 flex-1 mu-caption text-mu-text">{t("offline.draft-changed")}</span>
+            <Button size="sm" variant="ghost" onClick={keepRestoredDraft}>
+              {t("offline.keep-draft")}
+            </Button>
+            {onUseCurrentMemo && (
+              <Button size="sm" onClick={onUseCurrentMemo}>
+                {t("offline.use-current")}
+              </Button>
             )}
           </div>
         )}

@@ -1,8 +1,13 @@
+import { Code } from "@connectrpc/connect";
 import { useQueryClient } from "@tanstack/react-query";
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { clearAccessToken, getAccessToken } from "@/auth-state";
 import { authServiceClient, refreshAccessToken, userServiceClient } from "@/connect";
 import { userKeys } from "@/hooks/useUserQueries";
+import { getDevicePreferences, subscribeDevicePreferences } from "@/lib/device-preferences";
+import { hasConnectCode } from "@/lib/error";
+import { isTransportFailure } from "@/lib/offline/reachability";
+import { clearReadingCopy, loadSnapshot, saveSnapshot, setReadingCopyUser } from "@/lib/offline/reading-copy";
 import type {
   User,
   UserSetting_EditorSetting,
@@ -24,6 +29,26 @@ interface AuthState {
   isUserSettingsInitialized: boolean;
   isInitialized: boolean;
   isLoading: boolean;
+  /**
+   * Startup got no answer from the server, so the identity is unknown: the session may be
+   * perfectly good. Nothing is signed out and no token is cleared; initialize runs again
+   * when the server answers.
+   */
+  isServerUnreachable: boolean;
+  /**
+   * The identity comes from the copy kept at the last successful start, because the server
+   * did not answer. The app runs as that user; initialize runs again when the server
+   * answers, and only then can the session turn out to have ended.
+   */
+  isFromSnapshot: boolean;
+}
+
+/** What is kept of the account for a start with no server. Webhook settings stay out: they hold addresses and secrets. */
+interface AccountSnapshot {
+  currentUser: User;
+  userGeneralSetting: UserSetting_GeneralSetting | undefined;
+  userTagsSetting: UserSetting_TagsSetting | undefined;
+  userEditorSetting: UserSetting_EditorSetting | undefined;
 }
 
 interface AuthContextValue extends AuthState {
@@ -48,23 +73,71 @@ const UNAUTHENTICATED_STATE: AuthState = {
   isUserSettingsInitialized: true,
   isInitialized: true,
   isLoading: false,
+  isServerUnreachable: false,
+  isFromSnapshot: false,
 };
+
+/** The server answered that there is no session, or that it no longer accepts this one. */
+const isRefusal = (error: unknown) => hasConnectCode(error, Code.Unauthenticated, Code.PermissionDenied);
+
+/**
+ * The server could not say whether the session is good: it gave no answer, or it answered
+ * with trouble of its own, such as a 500 or a rate limit. The session is kept and startup is
+ * tried again. Any other error is treated as before, as the end of the session, so that an
+ * error that will not go away cannot hold the user on a retry screen.
+ */
+const isServerTrouble = (error: unknown) =>
+  isTransportFailure(error) ||
+  hasConnectCode(error, Code.Internal, Code.Unknown, Code.Unavailable, Code.DeadlineExceeded, Code.ResourceExhausted, Code.Aborted);
+
+/** Nothing is known yet: startup has not finished. */
+const PENDING_STATE: AuthState = {
+  currentUser: undefined,
+  userGeneralSetting: undefined,
+  userWebhooksSetting: undefined,
+  userTagsSetting: undefined,
+  userEditorSetting: undefined,
+  isIdentityInitialized: false,
+  isUserSettingsInitialized: false,
+  isInitialized: false,
+  isLoading: true,
+  isServerUnreachable: false,
+  isFromSnapshot: false,
+};
+
+/** Startup stopped because the server did not answer. The identity stays unsettled. */
+const UNREACHABLE_STATE: AuthState = { ...PENDING_STATE, isLoading: false, isServerUnreachable: true };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
-  const [state, setState] = useState<AuthState>({
-    currentUser: undefined,
-    userGeneralSetting: undefined,
-    userWebhooksSetting: undefined,
-    userTagsSetting: undefined,
-    userEditorSetting: undefined,
-    isIdentityInitialized: false,
-    isUserSettingsInitialized: false,
-    isInitialized: false,
-    isLoading: true,
-  });
+  const [state, setState] = useState<AuthState>(PENDING_STATE);
+  // Counts each start and each sign-out. A start that is still waiting on the server when
+  // the user signs out, or when another start begins, must not publish what it then learns.
+  const generationRef = useRef(0);
+  // Set from the moment a sign-out starts until its cleanup here has finished. No start
+  // begins in between: it could read the account just before the server ends the session.
+  const signingOutRef = useRef(false);
+  // The account as the server last gave it, for the reading copy. Turning "Offline reading"
+  // on in the middle of a session keeps it from that moment, not from the next start.
+  // It is forgotten wherever the session is found to be gone, so the switch cannot keep an
+  // account whose session the server has ended.
+  const accountRef = useRef<AccountSnapshot | undefined>(undefined);
+  useEffect(() => {
+    let kept = getDevicePreferences().keepOnDevice;
+    const stop = subscribeDevicePreferences(() => {
+      const keep = getDevicePreferences().keepOnDevice;
+      const account = accountRef.current;
+      if (keep && !kept && account) void saveSnapshot("account", account.currentUser.name, account);
+      kept = keep;
+    });
+    return () => {
+      stop();
+    };
+  }, []);
 
-  const fetchUserSettings = useCallback(async (userName: string) => {
+  // `overtaken` says the caller's start has been replaced by a later one or by a sign-out,
+  // whose settings must not be written over by this answer.
+  const fetchUserSettings = useCallback(async (userName: string, overtaken?: () => boolean) => {
     const { userSettings: settings } = await userServiceClient.listUserSettings({ parent: userName });
     const generalSetting = settings.find((s) => s.value.case === "generalSetting");
     const webhooksSetting = settings.find((s) => s.value.case === "webhooksSetting");
@@ -80,7 +153,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Tag settings control sensitive-content blurring. Publish them as soon as
     // this request settles; memo views are managed separately by React Query.
     setState((prev) =>
-      prev.currentUser?.name === userName
+      prev.currentUser?.name === userName && !overtaken?.()
         ? {
             ...prev,
             ...userSettings,
@@ -96,7 +169,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // `initialize` also runs after sign-in, when the previous unauthenticated
     // state is already marked initialized. Reset the full-readiness flag so
     // consumers cannot render with the new identity and stale/default settings.
-    setState((prev) => ({ ...prev, isUserSettingsInitialized: false, isInitialized: false, isLoading: true }));
+    if (signingOutRef.current) return;
+    const generation = ++generationRef.current;
+    const superseded = () => generation !== generationRef.current;
+    // `isServerUnreachable` is left as it is: while a retry runs, the retry screen stays up.
+    setState((prev) => ({
+      ...prev,
+      isUserSettingsInitialized: false,
+      isInitialized: false,
+      isLoading: true,
+    }));
+
+    // With no answer from the server, start as the user the app last started as, from the
+    // copy kept then. Without a copy the identity stays unknown and the retry screen shows.
+    // `verified` is the account the server has just confirmed, when it got that far: a copy
+    // kept for anyone else is not this session's to show.
+    const startWithoutServer = async (verified?: string) => {
+      const snapshot = await loadSnapshot<AccountSnapshot>("account");
+      if (superseded()) return;
+      if (!snapshot || (verified !== undefined && snapshot.value.currentUser.name !== verified)) {
+        setState(UNREACHABLE_STATE);
+        return;
+      }
+      const { currentUser, ...settings } = snapshot.value;
+      setReadingCopyUser(currentUser.name);
+      queryClient.setQueryData(userKeys.currentUser(), currentUser);
+      queryClient.setQueryData(userKeys.detail(currentUser.name), currentUser);
+      setState({
+        currentUser,
+        ...settings,
+        userWebhooksSetting: undefined,
+        isIdentityInitialized: true,
+        isUserSettingsInitialized: true,
+        isInitialized: true,
+        isLoading: false,
+        isServerUnreachable: false,
+        isFromSnapshot: true,
+      });
+    };
 
     // Try to get or refresh the access token.
     // This handles PWA isolated storage scenarios (e.g., iOS Safari) where localStorage
@@ -105,26 +215,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!getAccessToken()) {
       try {
         await refreshAccessToken();
-      } catch {
-        // Refresh failed - no valid session
+      } catch (error) {
+        // No answer, or a server error, is not a refusal: whether a session exists is still
+        // unknown. Nothing is deleted, and the app starts from the kept copy or waits.
+        if (isServerTrouble(error)) {
+          await startWithoutServer();
+          return;
+        }
       }
+      if (superseded()) return;
     }
 
     // If we still don't have a token after refresh attempt, skip getCurrentUser call
     // to avoid unnecessary network request for unauthenticated users.
     if (!getAccessToken()) {
+      // No session, or one the server no longer accepts. What was kept for a user must not
+      // outlive it; for a visitor who never signed in there is nothing to delete.
+      setReadingCopyUser(undefined);
+      void clearReadingCopy();
+      accountRef.current = undefined;
       setState(UNAUTHENTICATED_STATE);
       return;
     }
 
+    let verified: string | undefined;
     try {
       const { user: currentUser } = await authServiceClient.getCurrentUser({});
+      if (superseded()) return;
 
       if (!currentUser) {
         clearAccessToken();
+        accountRef.current = undefined;
         setState(UNAUTHENTICATED_STATE);
         return;
       }
+
+      verified = currentUser.name;
+      // Known before any view mounts, so each view finds its last data in the reading copy.
+      setReadingCopyUser(currentUser.name);
 
       // Publish the verified identity immediately so route modules and their
       // data queries can start while display-sensitive settings are loading.
@@ -137,7 +265,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queryClient.setQueryData(userKeys.currentUser(), currentUser);
       queryClient.setQueryData(userKeys.detail(currentUser.name), currentUser);
 
-      const settings = await fetchUserSettings(currentUser.name);
+      const settings = await fetchUserSettings(currentUser.name, superseded);
+      if (superseded()) return;
 
       setState({
         currentUser,
@@ -146,23 +275,61 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isUserSettingsInitialized: true,
         isInitialized: true,
         isLoading: false,
+        isServerUnreachable: false,
+        isFromSnapshot: false,
       });
+      const snapshot: AccountSnapshot = {
+        currentUser,
+        userGeneralSetting: settings.userGeneralSetting,
+        userTagsSetting: settings.userTagsSetting,
+        userEditorSetting: settings.userEditorSetting,
+      };
+      accountRef.current = snapshot;
+      void saveSnapshot("account", currentUser.name, snapshot);
     } catch (error) {
+      if (superseded()) return;
       console.error("Failed to initialize auth:", error);
+      // Only a refusal ends the session. With no answer, or a server error, the token is
+      // kept, so the app starts as this user once the server is well again.
+      if (isServerTrouble(error)) {
+        await startWithoutServer(verified);
+        return;
+      }
+      // When the server refused the session, what was kept for it must not outlive it.
+      if (isRefusal(error)) {
+        setReadingCopyUser(undefined);
+        void clearReadingCopy();
+      }
       clearAccessToken();
+      accountRef.current = undefined;
       setState(UNAUTHENTICATED_STATE);
     }
   }, [fetchUserSettings, queryClient]);
 
   const logout = useCallback(async () => {
+    signingOutRef.current = true;
+    generationRef.current++;
+    accountRef.current = undefined;
     try {
       await authServiceClient.signOut({});
     } catch (error) {
       console.error("[AuthContext] Failed to sign out:", error);
     } finally {
+      // Once more, as the sign-out takes effect here: a start that began while the server
+      // was being told must not publish the account after this.
+      generationRef.current++;
+      // Again: a start that was already under way may have filled it in since.
+      accountRef.current = undefined;
       clearAccessToken();
       setState(UNAUTHENTICATED_STATE);
       queryClient.clear();
+      // Signing out leaves nothing of the account in this browser.
+      setReadingCopyUser(undefined);
+      try {
+        await clearReadingCopy();
+      } finally {
+        signingOutRef.current = false;
+      }
     }
   }, [queryClient]);
 

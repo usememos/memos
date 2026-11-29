@@ -1,6 +1,16 @@
 import { Code } from "@connectrpc/connect";
-import { QueryClient } from "@tanstack/react-query";
+import { onlineManager, QueryClient } from "@tanstack/react-query";
 import { hasConnectCode } from "@/lib/error";
+import { getReachability, subscribeReachability } from "@/lib/offline/reachability";
+import { startViewStore } from "@/lib/offline/reading-copy";
+
+// "Online" for queries means the memos server answers, not what the browser reports. While it
+// does not, queries pause instead of failing over and over, and refetch when it answers again.
+onlineManager.setEventListener((setOnline) => {
+  const sync = () => setOnline(getReachability() === "online");
+  sync();
+  return subscribeReachability(sync);
+});
 
 // Don't retry requests whose outcome is deterministic: a rejected request (bad filter
 // expression) or a denied one fails identically on every attempt.
@@ -27,6 +37,13 @@ export const queryClient = new QueryClient({
     },
     mutations: {
       retry: shouldRetry,
+      // A write always runs, so a save made while the server is unreachable fails at once and
+      // the editor keeps the draft. A paused mutation would hang the save and be lost on reload.
+      networkMode: "always",
     },
   },
 });
+
+// The reading copy follows this cache: what a view fetched is kept, and a view that is
+// opened again gets its last data back, with or without the server.
+startViewStore(queryClient);
