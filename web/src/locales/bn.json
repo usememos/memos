@@ -303,7 +303,8 @@
       "link-memo": "মেমো লিংক করুন",
       "retry-image-upload": "আবার চেষ্টা করুন",
       "uploading-inline-image": "কনটেন্টে আপলোড হচ্ছে",
-      "uploading-images": "ছবি আপলোড হচ্ছে {{completed}}/{{total}}"
+      "uploading-images": "ছবি আপলোড হচ্ছে {{completed}}/{{total}}",
+      "excalidraw": "Excalidraw"
     },
     "drawing": {
       "edit": "ড্রয়িং সম্পাদনা করুন",
@@ -440,7 +441,19 @@
     "remove-location": "লোকেশন সরান",
     "recording-unsupported": "এই ব্রাউজারে অডিও রেকর্ডিং সমর্থিত নয়।",
     "microphone-denied": "মাইক্রোফোনের অনুমতি দেওয়া হয়নি।",
-    "recording-failed": "অডিও রেকর্ডিং শুরু করা যায়নি।"
+    "recording-failed": "অডিও রেকর্ডিং শুরু করা যায়নি।",
+    "excalidraw": {
+      "new": "নতুন Excalidraw অঙ্কন",
+      "edit": "অঙ্কন সম্পাদনা করুন",
+      "edit-name": "{{name}} সম্পাদনা করুন",
+      "open-file": "ফাইল খুলুন",
+      "open-failed": "অঙ্কনটি খোলা যায়নি। আবার চেষ্টা করুন।",
+      "invalid-file": "এটি কোনো Excalidraw ফাইল নয়।",
+      "save-failed": "অঙ্কনটি সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
+      "preview-failed": "অঙ্কনটি সংরক্ষিত হয়েছে, কিন্তু এর প্রিভিউ হয়নি। আবার চেষ্টা করতে আবার সংরক্ষণ করুন।",
+      "bind-failed": "অঙ্কনটি আপলোড হয়েছে, কিন্তু মেমোতে যোগ হয়নি। আবার চেষ্টা করতে আবার সংরক্ষণ করুন।",
+      "unavailable": "মেমো বা অঙ্কনটি আর উপলব্ধ নেই।"
+    }
   },
   "inbox": {
     "failed-to-load": "ইনবক্সের আইটেম লোড করা যায়নি",
