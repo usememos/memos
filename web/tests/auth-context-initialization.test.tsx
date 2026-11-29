@@ -361,4 +361,35 @@ describe("AuthProvider initialization", () => {
 
     expect(readingCopy.saveSnapshot).not.toHaveBeenCalled();
   });
+
+  it("saves nothing when offline reading is turned on while a sign-out is still clearing the copy", async () => {
+    const { updateDevicePreferences } = await import("@/lib/device-preferences");
+    updateDevicePreferences({ keepOnDevice: false });
+    authState.hasToken = true;
+    clients.getCurrentUser.mockResolvedValue({ user: { name: "users/alice", username: "alice" } });
+    clients.listUserSettings.mockResolvedValue({ userSettings: [] });
+    clients.signOut.mockResolvedValue({});
+    let finishClearing: () => void = () => undefined;
+    readingCopy.clearReadingCopy.mockImplementationOnce(() => new Promise<void>((resolve) => (finishClearing = resolve)));
+
+    render(<Probe />, { wrapper });
+    fireEvent.click(screen.getByRole("button", { name: "initialize" }));
+    await waitFor(() => expect(screen.getByTestId("user")).toHaveTextContent("users/alice"));
+    readingCopy.saveSnapshot.mockClear();
+
+    fireEvent.click(screen.getByRole("button", { name: "sign out" }));
+    await waitFor(() => expect(readingCopy.clearReadingCopy).toHaveBeenCalled());
+    // The copy is still being cleared when the switch is turned on, here or in another tab,
+    // and something asks for a start.
+    updateDevicePreferences({ keepOnDevice: true });
+    fireEvent.click(screen.getByRole("button", { name: "initialize" }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(readingCopy.saveSnapshot).not.toHaveBeenCalled();
+    expect(clients.getCurrentUser).toHaveBeenCalledTimes(1);
+
+    finishClearing();
+    await waitFor(() => expect(screen.getByTestId("user")).toHaveTextContent("none"));
+    expect(readingCopy.saveSnapshot).not.toHaveBeenCalled();
+  });
 });
