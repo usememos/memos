@@ -22,6 +22,7 @@ import {
   type OutboxFile,
   type OutboxRecord,
   readOutboxFile,
+  refreshOutbox,
   rejectOutboxRecord,
   releaseOutboxFiles,
   removeOutboxRecord,
@@ -163,7 +164,9 @@ async function confirmSent(record: OutboxRecord, memo: Memo, request: CreateMemo
   // are the signed-in account's: a send that outlived its own account's session is
   // confirmed without them.
   if (record.user === getOutboxUser()) await sink(memo, request);
-  await removeOutboxRecord(record.id);
+  // Only the revision the server confirmed is removed. A memo edited while the caches were
+  // being brought up to date stays queued, and the next pass sends the edit as an update.
+  await removeOutboxRecord(record.id, record.request);
   return CONTINUE;
 }
 
@@ -231,13 +234,15 @@ function changedPaths(existing: Memo, wanted: Memo): string[] {
 }
 
 /**
- * Whether the server already has this file from an earlier attempt whose reply was lost.
- * It must be this user's and the same size; anything else is not this file.
+ * Whether the server already has this file from an earlier attempt whose reply was lost. It
+ * must be this user's: the ID was made in this browser, so an attachment of theirs under it
+ * is this file. The size is not compared, because the server strips a photo's metadata and
+ * keeps the smaller result.
  */
 async function alreadyUploaded(record: OutboxRecord, file: OutboxFile): Promise<boolean> {
   try {
     const existing = await attachmentServiceClient.getAttachment({ name: attachmentNameOf(file.id) });
-    return existing.creator === record.user && existing.size === BigInt(file.size);
+    return existing.creator === record.user;
   } catch (error) {
     if (hasConnectCode(error, Code.NotFound, Code.PermissionDenied)) return false;
     throw error;
@@ -287,6 +292,9 @@ async function sendRecord(record: OutboxRecord): Promise<StepResult> {
   // The memo can be edited or discarded while its files upload: what is sent is what is stored now.
   const sent = getOutboxRecord(record.id);
   if (!sent || sent.state !== "queued") return CONTINUE;
+  // The request goes out with whoever is signed in now. A memo whose author's session ended
+  // while its files uploaded is left for that author.
+  if (sent.user !== getOutboxUser()) return CONTINUE;
   // An edit may have added a file since the uploads began. The memo is not created before
   // every file it names is on the server; the next pass uploads what is left.
   if (sent.files?.some((file) => file.state !== "uploaded")) return CONTINUE;
@@ -364,6 +372,15 @@ async function drainQueue() {
 }
 
 /**
+ * Sends what waits, as the database has it. Another tab may have sent or edited a record a
+ * moment ago, and sending this tab's older copy of it would put the old text back.
+ */
+async function drainFromStorage() {
+  await refreshOutbox();
+  await drainQueue();
+}
+
+/**
  * Drains the outbox now. One tab drains at a time; where the browser has no Web Locks every
  * tab may, which is harmless because a repeated create is answered with AlreadyExists.
  */
@@ -374,13 +391,13 @@ export async function drainOutbox(): Promise<void> {
     const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
     if (locks) {
       await locks.request(LOCK_NAME, { ifAvailable: true }, async (lock) => {
-        if (lock) await drainQueue();
+        if (lock) await drainFromStorage();
         // Another tab is sending. It may stop before it learns of what waits here, so this
         // tab looks again shortly for as long as it has something queued.
         else if (nextQueuedRecord()) requestOutboxDrain(LOCK_RETRY_MS);
       });
     } else {
-      await drainQueue();
+      await drainFromStorage();
     }
   } finally {
     draining = false;

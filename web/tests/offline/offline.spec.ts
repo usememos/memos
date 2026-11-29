@@ -411,6 +411,8 @@ test("turning the device switch off deletes the kept copy and keeps unsent memos
   await page.goto("/setting#preference");
   await page.getByRole("switch", { name: "Offline reading" }).click();
   await expect(page.getByRole("switch", { name: "Offline reading" })).toBeChecked();
+  // The account and the instance are kept from this moment, not from the next start.
+  await expect.poll(async () => (await kept()).snapshots).toBe(2);
   await page.goto("/");
   await expect(card("Written online, first")).toBeVisible();
   await expect.poll(async () => (await kept()).snapshots).toBeGreaterThan(0);

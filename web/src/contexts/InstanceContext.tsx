@@ -1,7 +1,8 @@
 import { create } from "@bufbuild/protobuf";
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { instanceServiceClient } from "@/connect";
 import { useAccessSetting, useUpdateInstanceSetting } from "@/hooks/useInstanceQueries";
+import { getDevicePreferences, subscribeDevicePreferences } from "@/lib/device-preferences";
 import { isTransportFailure } from "@/lib/offline/reachability";
 import { loadSnapshot, saveSnapshot } from "@/lib/offline/reading-copy";
 import {
@@ -76,6 +77,20 @@ export function InstanceProvider({ children }: { children: ReactNode }) {
   });
 
   const fetchedSettingsRef = useRef<Set<string>>(new Set());
+  // The instance as the server last gave it, for the reading copy. Turning "Offline reading"
+  // on in the middle of a session keeps it from that moment, not from the next start.
+  const instanceRef = useRef<InstanceSnapshot | undefined>(undefined);
+  useEffect(() => {
+    let kept = getDevicePreferences().keepOnDevice;
+    const stop = subscribeDevicePreferences(() => {
+      const keep = getDevicePreferences().keepOnDevice;
+      if (keep && !kept && instanceRef.current) void saveSnapshot("instance", "", instanceRef.current);
+      kept = keep;
+    });
+    return () => {
+      stop();
+    };
+  }, []);
   const { data: queriedAccessSetting } = useAccessSetting();
   const { mutateAsync: updateAccessSetting } = useUpdateInstanceSetting();
 
@@ -195,6 +210,7 @@ export function InstanceProvider({ children }: { children: ReactNode }) {
     // Kept for a start with no server. Only the general setting is here, which every visitor may read.
     if (profile && settings) {
       const snapshot: InstanceSnapshot = { profile, settings };
+      instanceRef.current = snapshot;
       void saveSnapshot("instance", "", snapshot);
     }
     setState((prev) => ({

@@ -634,21 +634,47 @@ async function purgeOtherUsers() {
   }
 }
 
-/** Removes a record once the server has confirmed it. Its bytes go with it. */
-export async function removeOutboxRecord(id: string) {
+/**
+ * Removes a record, with its bytes. `sent` is the request the server confirmed: a record
+ * edited since then is another revision, which stays queued and is sent as an update.
+ * Resolves with whether the record was removed.
+ */
+export async function removeOutboxRecord(id: string, sent?: Uint8Array): Promise<boolean> {
   const record = getOutboxRecord(id);
   // The record and its bytes go in one transaction, so a failure leaves the memo stored and
   // queued here as well, and never half removed.
-  await withTransaction([OUTBOX_STORE, OUTBOX_FILES_STORE], "readwrite", (transaction) => {
-    transaction.objectStore(OUTBOX_STORE).delete(id);
-    for (const file of record?.files ?? []) transaction.objectStore(OUTBOX_FILES_STORE).delete(file.id);
+  const kept = await withTransaction<OutboxRecord>([OUTBOX_STORE, OUTBOX_FILES_STORE], "readwrite", (transaction, done) => {
+    const store = transaction.objectStore(OUTBOX_STORE);
+    const read = store.get(id);
+    read.onsuccess = () => {
+      const stored = read.result as OutboxRecord | undefined;
+      if (stored && !isRevision(stored, sent)) {
+        done(stored);
+        return;
+      }
+      store.delete(id);
+      const fileIds = new Set([...(stored?.files ?? []), ...(record?.files ?? [])].map((file) => file.id));
+      for (const fileId of fileIds) transaction.objectStore(OUTBOX_FILES_STORE).delete(fileId);
+    };
   });
+  if (kept) {
+    // This tab may not have heard of the edit yet, when another tab made it.
+    adoptRecord(kept);
+    return false;
+  }
   if (record) forgetFiles(record);
   records = records.filter((existing) => existing.id !== id);
   memoCache.delete(id);
   rebuildSnapshot();
   getChannel()?.postMessage("changed");
+  return true;
 }
+
+/**
+ * Reads the outbox from the database again. For a tab that is about to send: its memory
+ * may be a moment behind a record another tab has just sent or edited.
+ */
+export const refreshOutbox = (): Promise<void> => reloadOutbox(true);
 
 /** Test seam: forgets everything held in memory, as a fresh page load would. */
 export function resetOutboxForTests() {

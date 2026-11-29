@@ -29,6 +29,7 @@ import {
   enqueueMemo,
   getOutboxItems,
   loadOutbox,
+  markOutboxFile,
   readOutboxFile,
   resetOutboxForTests,
   retryOutboxRecord,
@@ -347,6 +348,27 @@ describe("outbox drain", () => {
       expect(getOutboxItems()).toEqual([]);
     });
 
+    it("keeps an edit made while the caches were being brought up to date", async () => {
+      await queue("first text");
+      const id = getOutboxItems()[0].record.id;
+      // The app's part of a confirmation takes a moment: it refetches the lists.
+      let finish: () => void = () => undefined;
+      onSent.mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)));
+      const draining = drainOutbox();
+      await vi.waitFor(() => expect(onSent).toHaveBeenCalledTimes(1));
+      await updateQueuedMemo(id, { content: "edited just then" }, ["content"]);
+      clients.createMemo.mockRejectedValueOnce(new ConnectError("already exists", Code.AlreadyExists));
+      clients.getMemo.mockResolvedValueOnce(held(id, "first text"));
+      serverUpdates();
+      finish();
+      await draining;
+
+      // The record was not removed with the older text's confirmation; the edit went out.
+      expect(clients.updateMemo).toHaveBeenCalledTimes(1);
+      expect((onSent.mock.calls[1][0] as Memo).content).toBe("edited just then");
+      expect(getOutboxItems()).toEqual([]);
+    });
+
     it("deletes a memo that was discarded while its create was in flight", async () => {
       await queue("changed my mind");
       const id = getOutboxItems()[0].record.id;
@@ -560,6 +582,19 @@ describe("outbox drain", () => {
 
       await drainOutbox();
       expect(upload).toHaveBeenCalledTimes(1);
+      expect(getOutboxItems()).toEqual([]);
+    });
+
+    it("takes a photo the server made smaller as the file it already has", async () => {
+      await queueWithFile("a photo");
+      const id = getOutboxItems()[0].record.id;
+      await markOutboxFile(id, FILE_ID, "started");
+      // The server strips a photo's metadata, so its copy is not the size that was sent.
+      clients.getAttachment.mockResolvedValueOnce({ ...onServer(), size: BigInt(TEXT.length - 5) });
+
+      await drainOutbox();
+
+      expect(upload).not.toHaveBeenCalled();
       expect(getOutboxItems()).toEqual([]);
     });
 

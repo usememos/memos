@@ -1,9 +1,10 @@
 import { Code } from "@connectrpc/connect";
 import { useQueryClient } from "@tanstack/react-query";
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { clearAccessToken, getAccessToken } from "@/auth-state";
 import { authServiceClient, refreshAccessToken, userServiceClient } from "@/connect";
 import { userKeys } from "@/hooks/useUserQueries";
+import { getDevicePreferences, subscribeDevicePreferences } from "@/lib/device-preferences";
 import { hasConnectCode } from "@/lib/error";
 import { isTransportFailure } from "@/lib/offline/reachability";
 import { clearReadingCopy, loadSnapshot, saveSnapshot, setReadingCopyUser } from "@/lib/offline/reading-copy";
@@ -103,6 +104,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Counts each start and each sign-out. A start that is still waiting on the server when
   // the user signs out, or when another start begins, must not publish what it then learns.
   const generationRef = useRef(0);
+  // The account as the server last gave it, for the reading copy. Turning "Offline reading"
+  // on in the middle of a session keeps it from that moment, not from the next start.
+  const accountRef = useRef<AccountSnapshot | undefined>(undefined);
+  useEffect(() => {
+    let kept = getDevicePreferences().keepOnDevice;
+    const stop = subscribeDevicePreferences(() => {
+      const keep = getDevicePreferences().keepOnDevice;
+      const account = accountRef.current;
+      if (keep && !kept && account) void saveSnapshot("account", account.currentUser.name, account);
+      kept = keep;
+    });
+    return () => {
+      stop();
+    };
+  }, []);
 
   const fetchUserSettings = useCallback(async (userName: string) => {
     const { userSettings: settings } = await userServiceClient.listUserSettings({ parent: userName });
@@ -253,6 +269,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         userTagsSetting: settings.userTagsSetting,
         userEditorSetting: settings.userEditorSetting,
       };
+      accountRef.current = snapshot;
       void saveSnapshot("account", currentUser.name, snapshot);
     } catch (error) {
       if (superseded()) return;
@@ -275,6 +292,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     generationRef.current++;
+    accountRef.current = undefined;
     try {
       await authServiceClient.signOut({});
     } catch (error) {

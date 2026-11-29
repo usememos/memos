@@ -544,7 +544,7 @@ git diff --check
 ## Implementation progress
 
 Unreleased. Every step is built, and every acceptance criterion above has a test that passes. Verified on 2026-11-29 with
-`pnpm lint`, `pnpm test` (2,061 tests), `pnpm test:offline` (22 tests in Chrome against the built app and a real server) and
+`pnpm lint`, `pnpm test` (2,063 tests), `pnpm test:offline` (22 tests in Chrome against the built app and a real server) and
 `go test -race ./server/...`.
 
 ### Step 0: the three trials
@@ -672,6 +672,10 @@ plain-HTTP address):
 - Outbox writes that belong together commit together: an edit with the bytes it drops, a new ID with the comments that
   follow it, a removal with its files. A status (a file's progress, a refusal, an attempt) is written from what the database
   holds, not from a tab's copy, and a refusal of a request the memo has moved on from does not set the memo aside.
+- A confirmed memo is removed from the outbox only as the revision that was confirmed; one edited while the caches were
+  updated stays and goes out as an update. A tab reads the outbox from the database before it sends, and a file the server
+  already holds is recognised by its owner alone, because the server makes a photo smaller when it strips its metadata.
+- Turning "Offline reading" on keeps the account and the instance at once, not from the next start.
 - A read or a write of the reading copy that began before the copy was cleared does not bring anything back, and a session
   redirect waits, up to two seconds, for the copy to be cleared before it leaves the page.
 - A start that is still waiting on the server when the user signs out publishes nothing, and a start that falls back to the
