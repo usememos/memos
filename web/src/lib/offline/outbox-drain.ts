@@ -132,6 +132,8 @@ let registration = 0;
 // Drains in a row that ended in an error of the browser's storage, not of the server.
 let drainFailures = 0;
 const MAX_DRAIN_RETRIES = 5;
+// Whether this page has ever read the outbox. Only then is a failed read worth another try.
+let outboxWasRead = false;
 
 const toOutboxError = (error: unknown) => ({
   code: error instanceof ConnectError ? error.code : Code.Unknown,
@@ -388,11 +390,13 @@ async function drainQueue() {
  * moment ago, and sending this tab's older copy of it would put the old text back.
  */
 async function drainFromStorage() {
-  const couldRead = isOutboxAvailable();
-  await refreshOutbox();
+  if (isOutboxAvailable()) outboxWasRead = true;
+  const read = await refreshOutbox();
   // The read failed. Finding "nothing to send" in an outbox that could not be read is not a
-  // finished drain: it is reported, so the drain is tried again.
-  if (couldRead && !isOutboxAvailable()) throw new Error("The outbox could not be read");
+  // finished drain: it is reported, so the drain is tried again, and again if the next read
+  // fails too. A browser that never had a database is not reported.
+  if (!read && outboxWasRead) throw new Error("The outbox could not be read");
+  if (read) outboxWasRead = true;
   await drainQueue();
 }
 

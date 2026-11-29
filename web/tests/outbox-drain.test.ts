@@ -202,6 +202,25 @@ describe("outbox drain", () => {
     expect(clients.createMemo).not.toHaveBeenCalled();
   });
 
+  it("keeps reporting an outbox it cannot read, and sends once it can", async () => {
+    await queue("still stored");
+    const working = indexedDB;
+    vi.stubGlobal("indexedDB", undefined);
+    closeOfflineDatabaseForTests();
+
+    // The first failure, and the retry that fails as well.
+    await expect(drainOutbox()).rejects.toThrow("The outbox could not be read");
+    await expect(drainOutbox()).rejects.toThrow("The outbox could not be read");
+    expect(clients.createMemo).not.toHaveBeenCalled();
+
+    // The database can be opened again.
+    vi.stubGlobal("indexedDB", working);
+    await drainOutbox();
+
+    expect(clients.createMemo).toHaveBeenCalledTimes(1);
+    expect(getOutboxItems()).toEqual([]);
+  });
+
   it("tries again by itself when the server answers that it is unavailable", async () => {
     await queue("server restarting");
     // The server's own answer, as it gives while shutting down: it is reachable, so no

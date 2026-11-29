@@ -411,6 +411,30 @@ describe("outbox", () => {
       expect(getOutboxItems()).toEqual([]);
     });
 
+    it("gives a memo a new ID from the text another tab saved", async () => {
+      const memo = await enqueueMemo(requestFor("first text"), "users/alice");
+      const id = memo.name.slice("memos/".length);
+      await editElsewhere(id, "edited in another tab");
+
+      await renewOutboxRecordId(id);
+
+      const [item] = getOutboxItems();
+      expect(item.record.id).not.toBe(id);
+      expect(item.memo.content).toBe("edited in another tab");
+    });
+
+    it("does not bring back a memo that was discarded elsewhere when its ID is renewed", async () => {
+      const memo = await enqueueMemo(requestFor("discarded elsewhere"), "users/alice");
+      const id = memo.name.slice("memos/".length);
+      await withStore(OUTBOX_STORE, "readwrite", (store) => store.delete(id));
+
+      await renewOutboxRecordId(id);
+
+      expect(getOutboxItems()).toEqual([]);
+      await reload();
+      expect(getOutboxItems()).toEqual([]);
+    });
+
     it("does not set a memo aside for a request it has moved on from", async () => {
       const memo = await enqueueMemo(requestFor("refused as written"), "users/alice");
       const id = memo.name.slice("memos/".length);

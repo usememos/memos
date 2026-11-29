@@ -544,7 +544,7 @@ git diff --check
 ## Implementation progress
 
 Unreleased. Every step is built, and every acceptance criterion above has a test that passes. Verified on 2026-11-29 with
-`pnpm lint`, `pnpm test` (2,082 tests), `pnpm test:offline` (23 tests in Chrome against the built app and a real server) and
+`pnpm lint`, `pnpm test` (2,085 tests), `pnpm test:offline` (23 tests in Chrome against the built app and a real server) and
 `go test -race ./server/...`.
 
 ### Step 0: the three trials

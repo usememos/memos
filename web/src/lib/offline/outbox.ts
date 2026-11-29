@@ -587,28 +587,31 @@ export async function retryOutboxRecord(id: string) {
  * one, which only a collision can cause.
  */
 export async function renewOutboxRecordId(id: string): Promise<void> {
-  const record = getOutboxRecord(id);
-  if (!record) return;
-  const request = decodeOutboxRequest(record);
   const nextId = newResourceId();
-  const renewed: OutboxRecord = {
-    ...record,
-    id: nextId,
-    request: toBinary(CreateMemoRequestSchema, create(CreateMemoRequestSchema, { ...request, memoId: nextId })),
-  };
-  // Comments queued on it follow it to its new name. They are read inside the transaction:
-  // another tab may have edited one, or added one, since this tab last read the outbox.
   const parent = memoNameOf(nextId);
-  // Only the record moves to the new ID. Its files keep theirs, and their bytes stay. The
-  // move and the comments' new parent commit together: a failure leaves the memo queued
-  // under its old ID, never under neither.
-  const children =
-    (await withTransaction<OutboxRecord[]>(OUTBOX_STORE, "readwrite", (transaction, done) => {
+  // The memo and the comments queued on it are read inside the transaction: another tab may
+  // have edited or discarded any of them since this tab last read the outbox. Only the
+  // record moves to the new ID; its files keep theirs, and their bytes stay. The move and
+  // the comments' new parent commit together, so a failure leaves the memo queued under its
+  // old ID, never under neither. A memo that is gone is not made again.
+  const moved = await withTransaction<{ renewed: OutboxRecord; children: OutboxRecord[] }>(
+    OUTBOX_STORE,
+    "readwrite",
+    (transaction, done) => {
       const store = transaction.objectStore(OUTBOX_STORE);
       const read = store.getAll();
       read.onsuccess = () => {
-        const moved = (read.result as OutboxRecord[])
-          .filter((stored) => stored.parent === memoNameOf(id))
+        const all = read.result as OutboxRecord[];
+        const stored = all.find((candidate) => candidate.id === id);
+        if (!stored) return;
+        const request = decodeOutboxRequest(stored);
+        const renewed: OutboxRecord = {
+          ...stored,
+          id: nextId,
+          request: toBinary(CreateMemoRequestSchema, create(CreateMemoRequestSchema, { ...request, memoId: nextId })),
+        };
+        const children = all
+          .filter((candidate) => candidate.parent === memoNameOf(id))
           .map((child): OutboxRecord => {
             const childRequest = decodeOutboxRequest(child);
             const memo = { ...(childRequest.memo ?? create(MemoSchema)), parent };
@@ -620,12 +623,20 @@ export async function renewOutboxRecordId(id: string): Promise<void> {
           });
         store.delete(id);
         store.put(renewed);
-        for (const child of moved) store.put(child);
-        done(moved);
+        for (const child of children) store.put(child);
+        done({ renewed, children });
       };
-    })) ?? [];
-  const moved = new Set([id, ...children.map((child) => child.id)]);
-  records = [...records.filter((existing) => !moved.has(existing.id)), renewed, ...children].sort((a, b) => a.order - b.order);
+    },
+  );
+  if (!moved) {
+    // Sent or discarded in another tab meanwhile: it leaves this tab's memory too.
+    await syncOutboxRecord(id);
+    return;
+  }
+  const replaced = new Set([id, ...moved.children.map((child) => child.id)]);
+  records = [...records.filter((existing) => !replaced.has(existing.id)), moved.renewed, ...moved.children].sort(
+    (a, b) => a.order - b.order,
+  );
   memoCache.delete(id);
   rebuildSnapshot();
   getChannel()?.postMessage("changed");
@@ -727,9 +738,10 @@ export async function syncOutboxRecord(id: string): Promise<OutboxRecord | undef
 
 /**
  * Reads the outbox from the database again. For a tab that is about to send: its memory
- * may be a moment behind a record another tab has just sent or edited.
+ * may be a moment behind a record another tab has just sent or edited. Resolves with
+ * whether the database could be read.
  */
-export const refreshOutbox = (): Promise<void> => reloadOutbox(true);
+export const refreshOutbox = (): Promise<boolean> => reloadOutbox(true).then(() => available);
 
 /** Test seam: forgets everything held in memory, as a fresh page load would. */
 export function resetOutboxForTests() {
