@@ -6,10 +6,13 @@ import { EditorProvider, useEditorContext } from "@/components/MemoEditor/edit/s
 import type { LocalFile } from "@/components/MemoEditor/edit/types/attachment";
 import { AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
 
+const drawingFile = vi.hoisted(() => ({ hasScene: true }));
+
 vi.mock("@/components/DrawingSheet", () => ({
-  readDrawing: async () => ({
-    scene: { elements: [], files: {}, appState: { viewBackgroundColor: "#ffffff", handDrawn: false } },
-  }),
+  readDrawing: async () =>
+    drawingFile.hasScene
+      ? { scene: { elements: [], files: {}, appState: { viewBackgroundColor: "#ffffff", handDrawn: false } } }
+      : { background: new Blob() },
   fetchDrawingFile: async () => new Blob(),
 }));
 
@@ -39,6 +42,7 @@ const attachment = (name: string) => create(AttachmentSchema, { name, creator: "
 describe("useDrawing adoption", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    drawingFile.hasScene = true;
   });
 
   it("follows a local target that a save adopted, instead of losing it", async () => {
@@ -67,6 +71,32 @@ describe("useDrawing adoption", () => {
 
     expect(() => act(() => drawing.done(new File(["markup"], "markup.canvas.png", { type: "image/png" })))).not.toThrow();
     expect(api.getState().localFiles.map((file) => file.previewUrl)).toEqual(["blob:markup.canvas.png"]);
+  });
+
+  it("follows an ordinary image opened for annotation when a save adopts it", async () => {
+    drawingFile.hasScene = false;
+    renderProbe();
+    const localFile: LocalFile = {
+      file: new File(["image"], "photo.png", { type: "image/png" }),
+      previewUrl: "blob:photo.png",
+    };
+    act(() => api.dispatch(api.actions.addLocalFile(localFile)));
+    await act(async () => {
+      await drawing.openExisting({ kind: "local", localFile });
+    });
+    expect(drawing.session?.target).toEqual({ kind: "new", after: "blob:photo.png" });
+
+    const adopted = attachment("attachments/photo");
+    act(() => {
+      drawing.adoptFiles(new Map([[localFile.previewUrl, adopted]]), { canReplace: false });
+      api.dispatch(api.actions.setLocalFiles([]));
+      api.dispatch(api.actions.setMetadata({ attachments: [adopted] }));
+      api.dispatch(api.actions.setAttachmentOrder([adopted.name]));
+    });
+    expect(drawing.session?.target).toEqual({ kind: "new", after: "attachments/photo" });
+
+    expect(() => act(() => drawing.done(new File(["markup"], "markup.png", { type: "image/png" })))).not.toThrow();
+    expect(api.getState().localFiles.map((file) => file.previewUrl)).toEqual(["blob:markup.png"]);
   });
 
   it("replaces an uploaded target the save adopted", async () => {
