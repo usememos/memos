@@ -24,6 +24,8 @@ const (
 	MemoService_GetMemo_FullMethodName              = "/memos.api.MemoService/GetMemo"
 	MemoService_CreateMemo_FullMethodName           = "/memos.api.MemoService/CreateMemo"
 	MemoService_UpdateMemo_FullMethodName           = "/memos.api.MemoService/UpdateMemo"
+	MemoService_AcquireMemoEditLock_FullMethodName  = "/memos.api.MemoService/AcquireMemoEditLock"
+	MemoService_ReleaseMemoEditLock_FullMethodName  = "/memos.api.MemoService/ReleaseMemoEditLock"
 	MemoService_DeleteMemo_FullMethodName           = "/memos.api.MemoService/DeleteMemo"
 	MemoService_ListMemoAttachments_FullMethodName  = "/memos.api.MemoService/ListMemoAttachments"
 	MemoService_SetMemoAttachments_FullMethodName   = "/memos.api.MemoService/SetMemoAttachments"
@@ -58,9 +60,15 @@ type MemoServiceClient interface {
 	// Set memo.parent to create a comment on that memo, which must be readable by
 	// the caller and not archived. Requires authentication.
 	CreateMemo(ctx context.Context, in *CreateMemoRequest, opts ...grpc.CallOption) (*Memo, error)
-	// UpdateMemo updates the memo fields listed in update_mask. Requires the memo
-	// creator or an instance administrator.
+	// UpdateMemo updates the memo fields listed in update_mask. Space admins may
+	// update content on readable memos in their Space. A live edit lock requires
+	// the editor's session ID.
 	UpdateMemo(ctx context.Context, in *UpdateMemoRequest, opts ...grpc.CallOption) (*Memo, error)
+	// AcquireMemoEditLock reserves a memo for an editing session. An editor
+	// renews the lock with the same session ID while the editor is open.
+	AcquireMemoEditLock(ctx context.Context, in *AcquireMemoEditLockRequest, opts ...grpc.CallOption) (*MemoEditLock, error)
+	// ReleaseMemoEditLock releases a memo's lock if the caller owns the session.
+	ReleaseMemoEditLock(ctx context.Context, in *ReleaseMemoEditLockRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// DeleteMemo deletes the named memo and its comment subtree, including nested
 	// replies and their owned resources. It removes incident relations for all
 	// deleted memos. Requires the memo creator or an instance administrator.
@@ -150,6 +158,26 @@ func (c *memoServiceClient) UpdateMemo(ctx context.Context, in *UpdateMemoReques
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Memo)
 	err := c.cc.Invoke(ctx, MemoService_UpdateMemo_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *memoServiceClient) AcquireMemoEditLock(ctx context.Context, in *AcquireMemoEditLockRequest, opts ...grpc.CallOption) (*MemoEditLock, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MemoEditLock)
+	err := c.cc.Invoke(ctx, MemoService_AcquireMemoEditLock_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *memoServiceClient) ReleaseMemoEditLock(ctx context.Context, in *ReleaseMemoEditLockRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, MemoService_ReleaseMemoEditLock_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -314,9 +342,15 @@ type MemoServiceServer interface {
 	// Set memo.parent to create a comment on that memo, which must be readable by
 	// the caller and not archived. Requires authentication.
 	CreateMemo(context.Context, *CreateMemoRequest) (*Memo, error)
-	// UpdateMemo updates the memo fields listed in update_mask. Requires the memo
-	// creator or an instance administrator.
+	// UpdateMemo updates the memo fields listed in update_mask. Space admins may
+	// update content on readable memos in their Space. A live edit lock requires
+	// the editor's session ID.
 	UpdateMemo(context.Context, *UpdateMemoRequest) (*Memo, error)
+	// AcquireMemoEditLock reserves a memo for an editing session. An editor
+	// renews the lock with the same session ID while the editor is open.
+	AcquireMemoEditLock(context.Context, *AcquireMemoEditLockRequest) (*MemoEditLock, error)
+	// ReleaseMemoEditLock releases a memo's lock if the caller owns the session.
+	ReleaseMemoEditLock(context.Context, *ReleaseMemoEditLockRequest) (*emptypb.Empty, error)
 	// DeleteMemo deletes the named memo and its comment subtree, including nested
 	// replies and their owned resources. It removes incident relations for all
 	// deleted memos. Requires the memo creator or an instance administrator.
@@ -383,6 +417,12 @@ func (UnimplementedMemoServiceServer) CreateMemo(context.Context, *CreateMemoReq
 }
 func (UnimplementedMemoServiceServer) UpdateMemo(context.Context, *UpdateMemoRequest) (*Memo, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateMemo not implemented")
+}
+func (UnimplementedMemoServiceServer) AcquireMemoEditLock(context.Context, *AcquireMemoEditLockRequest) (*MemoEditLock, error) {
+	return nil, status.Error(codes.Unimplemented, "method AcquireMemoEditLock not implemented")
+}
+func (UnimplementedMemoServiceServer) ReleaseMemoEditLock(context.Context, *ReleaseMemoEditLockRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReleaseMemoEditLock not implemented")
 }
 func (UnimplementedMemoServiceServer) DeleteMemo(context.Context, *DeleteMemoRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteMemo not implemented")
@@ -515,6 +555,42 @@ func _MemoService_UpdateMemo_Handler(srv interface{}, ctx context.Context, dec f
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(MemoServiceServer).UpdateMemo(ctx, req.(*UpdateMemoRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MemoService_AcquireMemoEditLock_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AcquireMemoEditLockRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MemoServiceServer).AcquireMemoEditLock(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MemoService_AcquireMemoEditLock_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MemoServiceServer).AcquireMemoEditLock(ctx, req.(*AcquireMemoEditLockRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MemoService_ReleaseMemoEditLock_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReleaseMemoEditLockRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MemoServiceServer).ReleaseMemoEditLock(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MemoService_ReleaseMemoEditLock_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MemoServiceServer).ReleaseMemoEditLock(ctx, req.(*ReleaseMemoEditLockRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -793,6 +869,14 @@ var MemoService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateMemo",
 			Handler:    _MemoService_UpdateMemo_Handler,
+		},
+		{
+			MethodName: "AcquireMemoEditLock",
+			Handler:    _MemoService_AcquireMemoEditLock_Handler,
+		},
+		{
+			MethodName: "ReleaseMemoEditLock",
+			Handler:    _MemoService_ReleaseMemoEditLock_Handler,
 		},
 		{
 			MethodName: "DeleteMemo",

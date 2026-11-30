@@ -401,6 +401,8 @@
     "use-current": "Använd det aktuella memot"
   },
   "memo": {
+    "edit-locked": "Den här anteckningen redigeras i en annan session.",
+    "edit-lock-lost": "Redigeringssessionen har gått ut. Öppna redigeraren igen för att fortsätta.",
     "no-memos-yet": "Inga anteckningar ännu",
     "no-matching-memos": "Inga matchande PM",
     "clear-filters": "Rensa filter",

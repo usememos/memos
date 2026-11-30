@@ -401,6 +401,8 @@
     "use-current": "Usa il memo attuale"
   },
   "memo": {
+    "edit-locked": "Questa nota è in corso di modifica in un’altra sessione.",
+    "edit-lock-lost": "La sessione di modifica è scaduta. Riapri l’editor per continuare.",
     "no-memos-yet": "Ancora nessuna nota",
     "no-matching-memos": "Nessuna nota corrispondente",
     "clear-filters": "Cancella filtri",

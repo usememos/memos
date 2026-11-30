@@ -3,7 +3,9 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { uploadService } from "@/components/MemoEditor/edit/services/uploadService";
 import { memoServiceClient } from "@/connect";
 import useCurrentUser from "@/hooks/useCurrentUser";
+import { useMemoEditLock } from "@/hooks/useMemoEditLock";
 import { useUpdateMemo } from "@/hooks/useMemoQueries";
+import { getMemoEditLockMessage } from "@/lib/error";
 import { showErrorToast } from "@/lib/toast";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
@@ -29,6 +31,10 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
   const [scene, setScene] = useState<Scene>();
   const [background, setBackground] = useState<Blob>();
   const [isEditing, setIsEditing] = useState(false);
+  const lock = useMemoEditLock(isEditing ? memo.name : undefined, () => {
+    if (background) onClose();
+    else setIsEditing(false);
+  });
   const [forceCopy, setForceCopy] = useState(false);
   const [submissionPending, setSubmissionPending] = useState(false);
   const receipt = useRef<Attachment>(undefined);
@@ -68,6 +74,7 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
   }, [initialAttachment, annotate]);
 
   const saveEdit = async (file: File) => {
+    if (!lock) throw new DrawingActionError("memo.edit-lock-lost");
     checkAccount();
     const current = await memoServiceClient.getMemo({ name: memo.name });
     checkAccount();
@@ -91,8 +98,9 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
     }
     checkAccount();
     try {
-      if (saved.name === source.name) await updateMemo({ update: { name: current.name }, updateMask: ["update_time"] });
-      else {
+      if (saved.name === source.name) {
+        await updateMemo({ update: { name: current.name }, updateMask: ["update_time"], editSessionId: lock.sessionId });
+      } else {
         const fresh = await memoServiceClient.getMemo({ name: memo.name });
         checkAccount();
         if (!canManageMemo(fresh, currentUser) || !fresh.attachments.some((item) => item.name === source.name))
@@ -100,9 +108,10 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
         const attachments = fresh.attachments.some((item) => item.name === saved.name)
           ? fresh.attachments
           : fresh.attachments.flatMap((item) => (item.name === source.name ? [item, saved] : [item]));
-        await updateMemo({ update: { name: fresh.name, attachments }, updateMask: ["attachments"] });
+        await updateMemo({ update: { name: fresh.name, attachments }, updateMask: ["attachments"], editSessionId: lock.sessionId });
       }
     } catch (error) {
+      if (getMemoEditLockMessage(error)) throw new DrawingActionError("memo.edit-lock-lost");
       if (error instanceof DrawingActionError) throw error;
       throw new DrawingActionError(saved.name === source.name ? "editor.drawing.saved-needs-update" : "editor.drawing.bind-failed");
     }
@@ -120,7 +129,7 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
   if (account.current !== currentUser?.name) return null;
   return (
     <DrawingSheet
-      mode={isEditing ? (background ? "new" : "edit") : "view"}
+      mode={lock ? (background ? "new" : "edit") : "view"}
       loading={!scene && !background}
       onEdit={canEdit ? () => setIsEditing(true) : undefined}
       initialScene={scene}

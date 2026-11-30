@@ -51,6 +51,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
   frameless,
   timestampLead,
   memo,
+  editSessionId,
   contentOnly = false,
   parentMemoName,
   parentSpace,
@@ -332,6 +333,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
 
   const handleSave = useMemoSave({
     memoName,
+    editSessionId,
     contentOnly,
     parentMemoName,
     parentSpace,

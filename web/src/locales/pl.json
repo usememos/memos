@@ -401,6 +401,8 @@
     "use-current": "Użyj bieżącej notatki"
   },
   "memo": {
+    "edit-locked": "Ta notatka jest obecnie edytowana w innej sesji.",
+    "edit-lock-lost": "Sesja edycji wygasła. Otwórz ponownie edytor, aby kontynuować.",
     "no-memos-yet": "Nie ma jeszcze notatek",
     "no-matching-memos": "Brak pasujących notatek",
     "clear-filters": "Wyczyść filtry",

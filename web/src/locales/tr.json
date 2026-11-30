@@ -433,6 +433,8 @@
     "use-current": "Güncel notu kullan"
   },
   "memo": {
+    "edit-locked": "Bu not şu anda başka bir oturumda düzenleniyor.",
+    "edit-lock-lost": "Düzenleme oturumunuzun süresi doldu. Devam etmek için düzenleyiciyi yeniden açın.",
     "no-memos-yet": "Henüz not yok",
     "no-matching-memos": "Eşleşen not yok",
     "clear-filters": "Filtreleri temizle",

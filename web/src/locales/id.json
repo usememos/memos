@@ -358,6 +358,8 @@
     "empty-comment": "Komentar kosong"
   },
   "memo": {
+    "edit-locked": "Memo ini sedang diedit di sesi lain.",
+    "edit-lock-lost": "Sesi pengeditan Anda telah berakhir. Buka kembali editor untuk melanjutkan.",
     "no-memos-yet": "Belum ada memo",
     "no-matching-memos": "Tidak ada memo yang cocok",
     "clear-filters": "Hapus filter",

@@ -22,7 +22,14 @@ vi.mock("@/contexts/InstanceContext", () => ({
   }),
 }));
 vi.mock("@/contexts/NewMemoContext", () => ({ useNewMemo: () => ({ markNewMemo: vi.fn() }) }));
-const clients = vi.hoisted(() => ({ getMemo: vi.fn(), updateMemo: vi.fn(), listMemoAttachments: vi.fn() }));
+vi.mock("@/components/MemoEditor/view/MemoContentView", () => ({ MemoContentView: () => null }));
+const clients = vi.hoisted(() => ({
+  getMemo: vi.fn(),
+  updateMemo: vi.fn(),
+  listMemoAttachments: vi.fn(),
+  acquireMemoEditLock: vi.fn(),
+  releaseMemoEditLock: vi.fn(),
+}));
 vi.mock("@/connect", () => ({ attachmentServiceClient: {}, memoServiceClient: clients, userServiceClient: {} }));
 vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 vi.stubGlobal(
@@ -48,6 +55,8 @@ describe("existing memo audio transcription", () => {
       attachments: [attachment],
     });
     clients.getMemo.mockResolvedValue(memo);
+    clients.acquireMemoEditLock.mockResolvedValue({ expiresInSeconds: 90 });
+    clients.releaseMemoEditLock.mockResolvedValue({});
     clients.updateMemo.mockImplementation(async ({ memo: update }) => create(MemoSchema, { ...memo, ...update }));
     const pending = Promise.withResolvers<string>();
     vi.spyOn(transcriptionService, "transcribeAttachment").mockReturnValue(pending.promise);
@@ -77,5 +86,6 @@ describe("existing memo audio transcription", () => {
     expect(request.memo.content).toContain("Recognized meeting discussion");
     expect(request.memo.content).toContain(memo.content);
     expect(request.updateMask.paths).not.toContain("attachments");
+    expect(request.editSessionId).toBe(clients.acquireMemoEditLock.mock.calls[0][0].sessionId);
   });
 });

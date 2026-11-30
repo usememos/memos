@@ -481,6 +481,8 @@
     "use-current": "使用目前的備忘錄"
   },
   "memo": {
+    "edit-locked": "這則備忘錄正在另一個工作階段中編輯。",
+    "edit-lock-lost": "編輯工作階段已過期。請重新開啟編輯器以繼續。",
     "no-memos-yet": "還沒有備忘錄",
     "no-matching-memos": "沒有符合的備忘錄",
     "clear-filters": "清除篩選條件",

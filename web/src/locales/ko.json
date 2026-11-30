@@ -358,6 +358,8 @@
     "empty-comment": "빈 댓글"
   },
   "memo": {
+    "edit-locked": "이 메모는 현재 다른 세션에서 편집 중입니다.",
+    "edit-lock-lost": "편집 세션이 만료되었습니다. 계속하려면 편집기를 다시 여세요.",
     "no-memos-yet": "아직 메모가 없습니다",
     "no-matching-memos": "일치하는 메모가 없습니다",
     "clear-filters": "필터 지우기",

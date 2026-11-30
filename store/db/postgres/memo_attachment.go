@@ -72,7 +72,10 @@ func (d *DB) ApplyMemoMutation(ctx context.Context, mutation *store.MemoMutation
 
 	var creatorID int32
 	var content string
-	if err := tx.QueryRowContext(ctx, `SELECT creator_id, content FROM memo WHERE id = $1 FOR UPDATE`, mutation.MemoID).Scan(&creatorID, &content); err != nil {
+	var editLock store.MemoEditLockState
+	if err := tx.QueryRowContext(ctx, "SELECT creator_id, content, "+memoEditLockColumns+
+		" FROM memo WHERE id = $1 FOR UPDATE", mutation.MemoID).
+		Scan(&creatorID, &content, &editLock.SessionHash, &editLock.ExpiresTs, &editLock.NowTs); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return errors.Wrap(store.ErrMemoMutationConflict, "memo no longer exists")
 		}
@@ -80,6 +83,11 @@ func (d *DB) ApplyMemoMutation(ctx context.Context, mutation *store.MemoMutation
 	}
 	if creatorID != mutation.MemoCreatorID || content != mutation.ExpectedMemoContent {
 		return errors.Wrap(store.ErrMemoMutationConflict, "memo changed while applying mutation")
+	}
+	if policy != nil {
+		if err := editLock.Validate(policy.EditSessionHash); err != nil {
+			return err
+		}
 	}
 	removedAttachments, err := listPostgresAttachmentSnapshots(ctx, tx, mutation.RemovedAttachmentIDs)
 	if err != nil {

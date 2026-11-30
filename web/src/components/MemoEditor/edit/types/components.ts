@@ -21,6 +21,8 @@ export interface EditSessionProps {
    * that was not finished, and keeps a draft while the edit differs from the memo.
    */
   memo?: Memo;
+  /** The live server reservation for editing an existing saved memo. */
+  editSessionId?: string;
   /** The editor can save the Markdown content of a memo they do not manage. */
   contentOnly?: boolean;
   /** Drops a restored draft and starts the edit again from the memo as it is now. */

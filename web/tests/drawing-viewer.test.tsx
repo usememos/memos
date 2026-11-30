@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { create } from "@bufbuild/protobuf";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render as renderUI, screen, waitFor } from "@testing-library/react";
 import { insertSceneChunk, type Scene } from "@usememos/canvas";
-import { forwardRef, useImperativeHandle } from "react";
+import { forwardRef, type ReactElement, type ReactNode, useImperativeHandle } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import DrawingViewer from "@/components/DrawingSheet/DrawingViewer";
 import { AttachmentGallery } from "@/components/MemoMetadata/Attachment/AttachmentListView";
@@ -16,6 +17,8 @@ const mocks = vi.hoisted(() => ({
   uploadFile: vi.fn(),
   updateMemo: vi.fn(),
   getMemo: vi.fn(),
+  acquireMemoEditLock: vi.fn(),
+  releaseMemoEditLock: vi.fn(),
   currentUser: undefined as unknown,
 }));
 
@@ -45,8 +48,17 @@ vi.mock("@usememos/canvas/react", () => ({
   }),
 }));
 vi.mock("@/components/MemoEditor/edit/services/uploadService", () => ({ uploadService: { uploadFile: mocks.uploadFile } }));
-vi.mock("@/hooks/useMemoQueries", () => ({ useUpdateMemo: () => ({ mutateAsync: mocks.updateMemo }) }));
-vi.mock("@/connect", () => ({ memoServiceClient: { getMemo: mocks.getMemo } }));
+vi.mock("@/hooks/useMemoQueries", () => ({
+  memoKeys: { detail: (name: string) => ["memos", "detail", name] },
+  useUpdateMemo: () => ({ mutateAsync: mocks.updateMemo }),
+}));
+vi.mock("@/connect", () => ({
+  memoServiceClient: {
+    getMemo: mocks.getMemo,
+    acquireMemoEditLock: mocks.acquireMemoEditLock,
+    releaseMemoEditLock: mocks.releaseMemoEditLock,
+  },
+}));
 vi.mock("@/hooks/useCurrentUser", () => ({ default: () => mocks.currentUser }));
 vi.mock("@/utils/i18n", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/utils/i18n")>()),
@@ -92,11 +104,19 @@ const drawing = create(AttachmentSchema, {
 const memo = create(MemoSchema, { name: "memos/m1", creator: author.name, attachments: [drawing] });
 const withScene = async (value = scene) => new Uint8Array(await insertSceneChunk(fixturePng, value));
 
+function render(ui: ReactElement) {
+  const client = new QueryClient();
+  return renderUI(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+  });
+}
+
 /** Edit stays disabled until the drawing's scene has loaded. */
 const startEditing = async () => {
   const edit = await screen.findByRole("button", { name: "common.edit" });
   await waitFor(() => expect(edit).toBeEnabled());
   fireEvent.click(edit);
+  await screen.findByRole("button", { name: /^(common\.save|editor\.drawing\.save-copy)$/ });
 };
 
 beforeAll(() => {
@@ -111,6 +131,8 @@ beforeEach(async () => {
   mocks.canvasProps.length = 0;
   mocks.currentUser = author;
   mocks.getMemo.mockResolvedValue(memo);
+  mocks.acquireMemoEditLock.mockResolvedValue({ expiresInSeconds: 90 });
+  mocks.releaseMemoEditLock.mockResolvedValue({});
   handle.getScene.mockReturnValue(scene);
   const bytes = await withScene();
   vi.stubGlobal(
@@ -141,7 +163,7 @@ describe("DrawingViewer", () => {
     render(<DrawingViewer attachment={drawing} memo={memo} canEdit onClose={vi.fn()} onNoScene={vi.fn()} />);
     handle.canUndo.mockReturnValue(true);
     await startEditing();
-    expect(screen.getByRole("button", { name: "editor.drawing.undo" })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole("button", { name: "editor.drawing.undo" })).toBeEnabled());
   });
 
   it.each(["replacement", "copy"])("returns to the accepted scene after abandoning a failed %s update", async (kind) => {
@@ -220,7 +242,13 @@ describe("DrawingViewer", () => {
     const surface = screen.getByRole("img");
     fireEvent.click(await screen.findByRole("button", { name: "common.save" }));
 
-    await waitFor(() => expect(mocks.updateMemo).toHaveBeenCalledWith({ update: { name: memo.name }, updateMask: ["update_time"] }));
+    await waitFor(() =>
+      expect(mocks.updateMemo).toHaveBeenCalledWith({
+        update: { name: memo.name },
+        updateMask: ["update_time"],
+        editSessionId: mocks.acquireMemoEditLock.mock.calls[0][0].sessionId,
+      }),
+    );
     expect(mocks.uploadFile.mock.calls[0][0].replaces).toBe(drawing.name);
     // Back in the viewer, read-only again.
     await waitFor(() => expect(screen.getByRole("button", { name: "common.edit" })).toHaveFocus());

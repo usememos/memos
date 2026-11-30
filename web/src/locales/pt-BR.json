@@ -358,6 +358,8 @@
     "empty-comment": "Comentário vazio"
   },
   "memo": {
+    "edit-locked": "Esta nota está sendo editada em outra sessão.",
+    "edit-lock-lost": "Sua sessão de edição expirou. Abra o editor novamente para continuar.",
     "no-memos-yet": "Nenhum memorando ainda",
     "no-matching-memos": "Nenhum memorando correspondente",
     "clear-filters": "Limpar filtros",

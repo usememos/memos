@@ -439,6 +439,8 @@
     "use-current": "Kasuta praegust märget"
   },
   "memo": {
+    "edit-locked": "Seda märget muudetakse praegu teises seansis.",
+    "edit-lock-lost": "Muutmisseanss aegus. Jätkamiseks ava redaktor uuesti.",
     "no-memos-yet": "Memosid veel pole",
     "no-matching-memos": "Vastavaid memosid pole",
     "clear-filters": "Tühjenda filtrid",

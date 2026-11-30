@@ -401,6 +401,8 @@
     "use-current": "Bruk det gjeldende notatet"
   },
   "memo": {
+    "edit-locked": "Dette notatet redigeres nå i en annen økt.",
+    "edit-lock-lost": "Redigeringsøkten er utløpt. Åpne redigereren på nytt for å fortsette.",
     "no-memos-yet": "Ingen notater ennå",
     "no-matching-memos": "Ingen samsvarende notater",
     "clear-filters": "Tøm filtre",

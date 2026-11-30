@@ -439,6 +439,8 @@
     "use-current": "Folosește memoul actual"
   },
   "memo": {
+    "edit-locked": "Această notiță este editată în altă sesiune.",
+    "edit-lock-lost": "Sesiunea de editare a expirat. Redeschide editorul pentru a continua.",
     "no-memos-yet": "Niciun memo încă",
     "no-matching-memos": "Nu există memo-uri potrivite",
     "clear-filters": "Ștergeți filtrele",

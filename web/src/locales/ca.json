@@ -401,6 +401,8 @@
     "use-current": "Usa la nota actual"
   },
   "memo": {
+    "edit-locked": "Aquesta nota s’està editant en una altra sessió.",
+    "edit-lock-lost": "La sessió d’edició ha caducat. Torna a obrir l’editor per continuar.",
     "no-memos-yet": "Encara no hi ha notes",
     "no-matching-memos": "No hi ha notes coincidents",
     "clear-filters": "Esborra els filtres",

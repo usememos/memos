@@ -42,6 +42,12 @@ const (
 	MemoServiceCreateMemoProcedure = "/memos.api.MemoService/CreateMemo"
 	// MemoServiceUpdateMemoProcedure is the fully-qualified name of the MemoService's UpdateMemo RPC.
 	MemoServiceUpdateMemoProcedure = "/memos.api.MemoService/UpdateMemo"
+	// MemoServiceAcquireMemoEditLockProcedure is the fully-qualified name of the MemoService's
+	// AcquireMemoEditLock RPC.
+	MemoServiceAcquireMemoEditLockProcedure = "/memos.api.MemoService/AcquireMemoEditLock"
+	// MemoServiceReleaseMemoEditLockProcedure is the fully-qualified name of the MemoService's
+	// ReleaseMemoEditLock RPC.
+	MemoServiceReleaseMemoEditLockProcedure = "/memos.api.MemoService/ReleaseMemoEditLock"
 	// MemoServiceDeleteMemoProcedure is the fully-qualified name of the MemoService's DeleteMemo RPC.
 	MemoServiceDeleteMemoProcedure = "/memos.api.MemoService/DeleteMemo"
 	// MemoServiceListMemoAttachmentsProcedure is the fully-qualified name of the MemoService's
@@ -98,9 +104,15 @@ type MemoServiceClient interface {
 	// Set memo.parent to create a comment on that memo, which must be readable by
 	// the caller and not archived. Requires authentication.
 	CreateMemo(context.Context, *connect.Request[api.CreateMemoRequest]) (*connect.Response[api.Memo], error)
-	// UpdateMemo updates the memo fields listed in update_mask. Requires the memo
-	// creator or an instance administrator.
+	// UpdateMemo updates the memo fields listed in update_mask. Space admins may
+	// update content on readable memos in their Space. A live edit lock requires
+	// the editor's session ID.
 	UpdateMemo(context.Context, *connect.Request[api.UpdateMemoRequest]) (*connect.Response[api.Memo], error)
+	// AcquireMemoEditLock reserves a memo for an editing session. An editor
+	// renews the lock with the same session ID while the editor is open.
+	AcquireMemoEditLock(context.Context, *connect.Request[api.AcquireMemoEditLockRequest]) (*connect.Response[api.MemoEditLock], error)
+	// ReleaseMemoEditLock releases a memo's lock if the caller owns the session.
+	ReleaseMemoEditLock(context.Context, *connect.Request[api.ReleaseMemoEditLockRequest]) (*connect.Response[emptypb.Empty], error)
 	// DeleteMemo deletes the named memo and its comment subtree, including nested
 	// replies and their owned resources. It removes incident relations for all
 	// deleted memos. Requires the memo creator or an instance administrator.
@@ -181,6 +193,18 @@ func NewMemoServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			httpClient,
 			baseURL+MemoServiceUpdateMemoProcedure,
 			connect.WithSchema(memoServiceMethods.ByName("UpdateMemo")),
+			connect.WithClientOptions(opts...),
+		),
+		acquireMemoEditLock: connect.NewClient[api.AcquireMemoEditLockRequest, api.MemoEditLock](
+			httpClient,
+			baseURL+MemoServiceAcquireMemoEditLockProcedure,
+			connect.WithSchema(memoServiceMethods.ByName("AcquireMemoEditLock")),
+			connect.WithClientOptions(opts...),
+		),
+		releaseMemoEditLock: connect.NewClient[api.ReleaseMemoEditLockRequest, emptypb.Empty](
+			httpClient,
+			baseURL+MemoServiceReleaseMemoEditLockProcedure,
+			connect.WithSchema(memoServiceMethods.ByName("ReleaseMemoEditLock")),
 			connect.WithClientOptions(opts...),
 		),
 		deleteMemo: connect.NewClient[api.DeleteMemoRequest, emptypb.Empty](
@@ -276,6 +300,8 @@ type memoServiceClient struct {
 	getMemo              *connect.Client[api.GetMemoRequest, api.Memo]
 	createMemo           *connect.Client[api.CreateMemoRequest, api.Memo]
 	updateMemo           *connect.Client[api.UpdateMemoRequest, api.Memo]
+	acquireMemoEditLock  *connect.Client[api.AcquireMemoEditLockRequest, api.MemoEditLock]
+	releaseMemoEditLock  *connect.Client[api.ReleaseMemoEditLockRequest, emptypb.Empty]
 	deleteMemo           *connect.Client[api.DeleteMemoRequest, emptypb.Empty]
 	listMemoAttachments  *connect.Client[api.ListMemoAttachmentsRequest, api.ListMemoAttachmentsResponse]
 	setMemoAttachments   *connect.Client[api.SetMemoAttachmentsRequest, emptypb.Empty]
@@ -310,6 +336,16 @@ func (c *memoServiceClient) CreateMemo(ctx context.Context, req *connect.Request
 // UpdateMemo calls memos.api.MemoService.UpdateMemo.
 func (c *memoServiceClient) UpdateMemo(ctx context.Context, req *connect.Request[api.UpdateMemoRequest]) (*connect.Response[api.Memo], error) {
 	return c.updateMemo.CallUnary(ctx, req)
+}
+
+// AcquireMemoEditLock calls memos.api.MemoService.AcquireMemoEditLock.
+func (c *memoServiceClient) AcquireMemoEditLock(ctx context.Context, req *connect.Request[api.AcquireMemoEditLockRequest]) (*connect.Response[api.MemoEditLock], error) {
+	return c.acquireMemoEditLock.CallUnary(ctx, req)
+}
+
+// ReleaseMemoEditLock calls memos.api.MemoService.ReleaseMemoEditLock.
+func (c *memoServiceClient) ReleaseMemoEditLock(ctx context.Context, req *connect.Request[api.ReleaseMemoEditLockRequest]) (*connect.Response[emptypb.Empty], error) {
+	return c.releaseMemoEditLock.CallUnary(ctx, req)
 }
 
 // DeleteMemo calls memos.api.MemoService.DeleteMemo.
@@ -395,9 +431,15 @@ type MemoServiceHandler interface {
 	// Set memo.parent to create a comment on that memo, which must be readable by
 	// the caller and not archived. Requires authentication.
 	CreateMemo(context.Context, *connect.Request[api.CreateMemoRequest]) (*connect.Response[api.Memo], error)
-	// UpdateMemo updates the memo fields listed in update_mask. Requires the memo
-	// creator or an instance administrator.
+	// UpdateMemo updates the memo fields listed in update_mask. Space admins may
+	// update content on readable memos in their Space. A live edit lock requires
+	// the editor's session ID.
 	UpdateMemo(context.Context, *connect.Request[api.UpdateMemoRequest]) (*connect.Response[api.Memo], error)
+	// AcquireMemoEditLock reserves a memo for an editing session. An editor
+	// renews the lock with the same session ID while the editor is open.
+	AcquireMemoEditLock(context.Context, *connect.Request[api.AcquireMemoEditLockRequest]) (*connect.Response[api.MemoEditLock], error)
+	// ReleaseMemoEditLock releases a memo's lock if the caller owns the session.
+	ReleaseMemoEditLock(context.Context, *connect.Request[api.ReleaseMemoEditLockRequest]) (*connect.Response[emptypb.Empty], error)
 	// DeleteMemo deletes the named memo and its comment subtree, including nested
 	// replies and their owned resources. It removes incident relations for all
 	// deleted memos. Requires the memo creator or an instance administrator.
@@ -474,6 +516,18 @@ func NewMemoServiceHandler(svc MemoServiceHandler, opts ...connect.HandlerOption
 		MemoServiceUpdateMemoProcedure,
 		svc.UpdateMemo,
 		connect.WithSchema(memoServiceMethods.ByName("UpdateMemo")),
+		connect.WithHandlerOptions(opts...),
+	)
+	memoServiceAcquireMemoEditLockHandler := connect.NewUnaryHandler(
+		MemoServiceAcquireMemoEditLockProcedure,
+		svc.AcquireMemoEditLock,
+		connect.WithSchema(memoServiceMethods.ByName("AcquireMemoEditLock")),
+		connect.WithHandlerOptions(opts...),
+	)
+	memoServiceReleaseMemoEditLockHandler := connect.NewUnaryHandler(
+		MemoServiceReleaseMemoEditLockProcedure,
+		svc.ReleaseMemoEditLock,
+		connect.WithSchema(memoServiceMethods.ByName("ReleaseMemoEditLock")),
 		connect.WithHandlerOptions(opts...),
 	)
 	memoServiceDeleteMemoHandler := connect.NewUnaryHandler(
@@ -570,6 +624,10 @@ func NewMemoServiceHandler(svc MemoServiceHandler, opts ...connect.HandlerOption
 			memoServiceCreateMemoHandler.ServeHTTP(w, r)
 		case MemoServiceUpdateMemoProcedure:
 			memoServiceUpdateMemoHandler.ServeHTTP(w, r)
+		case MemoServiceAcquireMemoEditLockProcedure:
+			memoServiceAcquireMemoEditLockHandler.ServeHTTP(w, r)
+		case MemoServiceReleaseMemoEditLockProcedure:
+			memoServiceReleaseMemoEditLockHandler.ServeHTTP(w, r)
 		case MemoServiceDeleteMemoProcedure:
 			memoServiceDeleteMemoHandler.ServeHTTP(w, r)
 		case MemoServiceListMemoAttachmentsProcedure:
@@ -621,6 +679,14 @@ func (UnimplementedMemoServiceHandler) CreateMemo(context.Context, *connect.Requ
 
 func (UnimplementedMemoServiceHandler) UpdateMemo(context.Context, *connect.Request[api.UpdateMemoRequest]) (*connect.Response[api.Memo], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.MemoService.UpdateMemo is not implemented"))
+}
+
+func (UnimplementedMemoServiceHandler) AcquireMemoEditLock(context.Context, *connect.Request[api.AcquireMemoEditLockRequest]) (*connect.Response[api.MemoEditLock], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.MemoService.AcquireMemoEditLock is not implemented"))
+}
+
+func (UnimplementedMemoServiceHandler) ReleaseMemoEditLock(context.Context, *connect.Request[api.ReleaseMemoEditLockRequest]) (*connect.Response[emptypb.Empty], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.MemoService.ReleaseMemoEditLock is not implemented"))
 }
 
 func (UnimplementedMemoServiceHandler) DeleteMemo(context.Context, *connect.Request[api.DeleteMemoRequest]) (*connect.Response[emptypb.Empty], error) {

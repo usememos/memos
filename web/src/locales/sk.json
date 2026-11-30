@@ -439,6 +439,8 @@
     "use-current": "Použiť aktuálnu poznámku"
   },
   "memo": {
+    "edit-locked": "Táto poznámka sa práve upravuje v inej relácii.",
+    "edit-lock-lost": "Relácia úprav vypršala. Ak chcete pokračovať, znova otvorte editor.",
     "no-memos-yet": "Zatiaľ žiadne poznámky",
     "no-matching-memos": "Žiadne zodpovedajúce poznámky",
     "clear-filters": "Vymazať filtre",

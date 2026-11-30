@@ -439,6 +439,8 @@
     "use-current": "Izmantot pašreizējo piezīmi"
   },
   "memo": {
+    "edit-locked": "Šī piezīme pašlaik tiek rediģēta citā sesijā.",
+    "edit-lock-lost": "Rediģēšanas sesijas derīgums ir beidzies. Lai turpinātu, atkārtoti atveriet redaktoru.",
     "no-memos-yet": "Vēl nav piezīmju",
     "no-matching-memos": "Nav atbilstošu piezīmju",
     "clear-filters": "Notīrīt filtrus",

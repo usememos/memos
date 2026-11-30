@@ -184,6 +184,8 @@ type MemoWritePolicy struct {
 	// SpaceAdminEditSpaceID permits a content edit by an active administrator
 	// of the Space where the memo was when the request was authorized.
 	SpaceAdminEditSpaceID *int32
+	// EditSessionHash is the user's editing session, when the update carries one.
+	EditSessionHash string
 }
 
 // MemoActorState is the actor's user row state as read inside a mutation
