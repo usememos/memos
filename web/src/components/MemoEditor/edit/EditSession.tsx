@@ -20,7 +20,6 @@ import { draftKeyFor } from "./draftKey";
 import type { EditorFileOrigin } from "./extensions";
 import {
   editDraftBaseOf,
-  editorDraftFromState,
   splitInlineLocalFiles,
   toLocalFiles,
   useAttachmentTranscription,
@@ -36,7 +35,7 @@ import {
 } from "./hooks";
 import { useTagSuggestions } from "./hooks/useTagSuggestions";
 import { canChooseSpaceFor, memoUpdateTimeKey } from "./initialState";
-import { cacheService, errorService, transcriptionService } from "./services";
+import { cacheService, type EditorDraft, errorService, transcriptionService } from "./services";
 import { useEditorContext, useEditorSelector } from "./state";
 import { EditorToolbar } from "./Toolbar";
 import type { EditorViewToggles, EditSessionProps } from "./types";
@@ -159,14 +158,26 @@ export const EditSession: React.FC<EditSessionProps> = ({
   // After a background save, keep the recovery draft in step with the memo the server now
   // holds: a stale stamp would look like a conflict on reload, and a `new:` key would
   // rebuild a fresh draft that a later save would duplicate.
-  const handleAutoSaved = useCallback(
-    (savedName: string, updateTime?: Memo["updateTime"]) => {
-      setAutoSavedName(savedName);
-      setAutoSaved(true);
-      const stamp = updateTime ? timestampDate(updateTime).toISOString() : memoUpdateTimeKey({ updateTime });
-      setEditDraftBase({ baseUpdateTime: stamp, pristine: editorDraftFromState(getState()) });
+  const handleAutoSaved = useCallback((savedName: string, updateTime: Memo["updateTime"] | undefined, submitted: EditorDraft) => {
+    setAutoSavedName(savedName);
+    setAutoSaved(true);
+    const stamp = updateTime ? timestampDate(updateTime).toISOString() : memoUpdateTimeKey({ updateTime });
+    // The submitted draft, not the current store: text typed while the save was in flight
+    // must still differ from the base, or its recovery copy would be dropped.
+    setEditDraftBase({ baseUpdateTime: stamp, pristine: submitted });
+  }, []);
+  // An explicit save commits the memo. The inline composer stays mounted for the next memo,
+  // so forget the identity it just saved; otherwise the next save would overwrite that memo.
+  const handleConfirm = useCallback(
+    (savedName: string) => {
+      if (!memo) {
+        setAutoSavedName(undefined);
+        setAutoSaved(false);
+        setEditDraftBase(undefined);
+      }
+      onConfirm?.(savedName);
     },
-    [getState],
+    [memo, onConfirm],
   );
   useEffect(() => {
     // useAutoSave flushes its old key when the key changes; clear it again afterwards so
@@ -376,7 +387,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
     defaultVisibility,
     defaultCreateTime,
     discardDraft,
-    onConfirm,
+    onConfirm: handleConfirm,
     onCancel: onCancel ? handleCancel : undefined,
     alreadySaved: autoSaved,
   });

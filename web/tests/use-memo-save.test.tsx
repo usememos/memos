@@ -1,3 +1,4 @@
+import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
 import type { PropsWithChildren } from "react";
@@ -10,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   memoSave: vi.fn(),
   createMemo: vi.fn(),
   newMemoName: null as string | null,
+  content: "",
+  localFiles: [] as Array<{ previewUrl: string }>,
   timestamps: {} as { createTime?: Date; updateTime?: Date },
   saving: false,
 }));
@@ -29,11 +32,20 @@ vi.mock("@/components/MemoEditor/edit/state", () => ({
     actions: {
       reset: () => ({ type: "reset" }),
       setLoading: (key: string, value: boolean) => ({ type: "set-loading", key, value }),
-      setMetadata: () => ({ type: "set-metadata" }),
-      setTimestamps: () => ({ type: "set-timestamps" }),
+      setMetadata: (payload: unknown) => ({ type: "set-metadata", payload }),
+      setLocalFiles: (payload: unknown) => ({ type: "set-local-files", payload }),
+      setAttachmentOrder: (payload: unknown) => ({ type: "set-attachment-order", payload }),
+      setTimestamps: (payload: unknown) => ({ type: "set-timestamps", payload }),
     },
     dispatch: mocks.dispatch,
-    getState: () => ({ ui: { isLoading: { saving: mocks.saving } }, timestamps: mocks.timestamps }),
+    getState: () => ({
+      content: mocks.content,
+      metadata: { attachments: [], relations: [], location: undefined, space: undefined, visibility: undefined },
+      localFiles: mocks.localFiles,
+      attachmentOrder: [],
+      ui: { isLoading: { saving: mocks.saving } },
+      timestamps: mocks.timestamps,
+    }),
   }),
 }));
 
@@ -51,6 +63,8 @@ describe("useMemoSave", () => {
     mocks.markNewMemo.mockReset();
     mocks.memoSave.mockReset();
     mocks.newMemoName = null;
+    mocks.content = "";
+    mocks.localFiles = [];
     mocks.timestamps = {};
     mocks.saving = false;
     mocks.dispatch.mockImplementation((action) => {
@@ -134,12 +148,68 @@ describe("useMemoSave", () => {
 
     await act(async () => result.current());
 
-    expect(onBackgroundSaved).toHaveBeenCalledWith("memos/saved", undefined);
+    expect(onBackgroundSaved).toHaveBeenCalledWith("memos/saved", undefined, expect.objectContaining({ content: "" }));
     expect(onConfirm).not.toHaveBeenCalled();
     expect(discardDraft).not.toHaveBeenCalled();
     expect(mocks.markNewMemo).not.toHaveBeenCalled();
     expect(mocks.dispatch).not.toHaveBeenCalledWith({ type: "reset" });
     expect(mocks.saving).toBe(false);
+  });
+
+  it("reports the submitted draft, not text typed while the background save ran", async () => {
+    mocks.content = "sent";
+    mocks.memoSave.mockImplementation(async () => {
+      mocks.content = "typed while saving";
+      return { hasChanges: true, memoName: "memos/saved" };
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+    const onBackgroundSaved = vi.fn();
+    const { result } = renderHook(() => useMemoSave({ discardDraft: vi.fn(), background: true, onBackgroundSaved }), { wrapper });
+
+    await act(async () => result.current());
+
+    expect(onBackgroundSaved).toHaveBeenCalledWith("memos/saved", undefined, expect.objectContaining({ content: "sent" }));
+  });
+
+  it("follows the server's timestamps after a background save", async () => {
+    const submitted = new Date(2026, 10, 30, 10, 0, 0);
+    const saved = new Date(2026, 10, 30, 10, 5, 0);
+    mocks.timestamps = { createTime: submitted, updateTime: submitted };
+    mocks.memoSave.mockResolvedValue({
+      hasChanges: true,
+      memoName: "memos/saved",
+      createTime: timestampFromDate(saved),
+      updateTime: timestampFromDate(saved),
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+    const { result } = renderHook(() => useMemoSave({ discardDraft: vi.fn(), background: true, onBackgroundSaved: vi.fn() }), { wrapper });
+
+    await act(async () => result.current());
+
+    expect(mocks.dispatch).toHaveBeenCalledWith({
+      type: "set-timestamps",
+      payload: { createTime: saved, updateTime: saved },
+    });
+  });
+
+  it("adopts files a background save queued instead of uploading", async () => {
+    const localFile = { previewUrl: "blob:queued" };
+    const attachment = { name: "attachments/queued" };
+    mocks.localFiles = [localFile];
+    mocks.memoSave.mockImplementation(async (_state, options) => {
+      options.onFileQueued(localFile, attachment);
+      return { hasChanges: true, memoName: "memos/new" };
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+    const { result } = renderHook(() => useMemoSave({ discardDraft: vi.fn(), background: true, onBackgroundSaved: vi.fn() }), { wrapper });
+
+    await act(async () => result.current());
+
+    expect(mocks.dispatch).toHaveBeenCalledWith({ type: "set-metadata", payload: { attachments: [attachment] } });
+    expect(mocks.dispatch).toHaveBeenCalledWith({ type: "set-local-files", payload: [] });
   });
 
   it("blocks another save while pending and preserves the draft for a failed save's retry", async () => {
