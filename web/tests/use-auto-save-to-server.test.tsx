@@ -1,6 +1,6 @@
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
-import { useAutoSaveToServer } from "@/components/MemoEditor/edit/hooks/useAutoSaveToServer";
+import { AUTO_SAVE_DELAY, useAutoSaveToServer } from "@/components/MemoEditor/edit/hooks/useAutoSaveToServer";
 import { EditorProvider, useEditorContext } from "@/components/MemoEditor/edit/state";
 
 let api: { dispatch: ReturnType<typeof useEditorContext>["dispatch"]; actions: ReturnType<typeof useEditorContext>["actions"] };
@@ -41,7 +41,7 @@ describe("useAutoSaveToServer", () => {
     });
     expect(save).not.toHaveBeenCalled();
     await act(async () => {
-      vi.advanceTimersByTime(1500);
+      vi.advanceTimersByTime(AUTO_SAVE_DELAY);
     });
     expect(save).toHaveBeenCalledTimes(1);
   });
@@ -52,7 +52,7 @@ describe("useAutoSaveToServer", () => {
       api.dispatch(api.actions.updateContent("hello world"));
     });
     await act(async () => {
-      vi.advanceTimersByTime(2000);
+      vi.advanceTimersByTime(AUTO_SAVE_DELAY + 1_000);
     });
     expect(save).not.toHaveBeenCalled();
   });
