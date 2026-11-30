@@ -118,7 +118,6 @@
     "type": "Tipus",
     "unpin": "Desenganxa",
     "update": "Actualitza",
-    "user": "Usuari",
     "username": "Nom d'usuari",
     "version": "Versió",
     "visibility": "Visibilitat",
@@ -639,7 +638,9 @@
       "export-memos": "Exportar notes",
       "username-password-required": "El nom d'usuari i la contrasenya no poden estar buits",
       "create-success": "S'ha creat l'usuari",
-      "update-success": "S'ha actualitzat l'usuari"
+      "update-success": "S'ha actualitzat l'usuari",
+      "create-user": "Crea un usuari",
+      "edit-user": "Edita l'usuari"
     },
     "my-account": {
       "label": "El meu compte"
@@ -1346,7 +1347,8 @@
     "load-error": "No s'han pogut carregar els memoràndums",
     "mode": "Mode de cerca",
     "syntax-help": "Sintaxi de cerca",
-    "text": "Text"
+    "text": "Text",
+    "search-scope": "Cerca a {{scope}}"
   },
   "map": {
     "selection": "Notes seleccionades",

@@ -118,7 +118,6 @@
     "type": "Tip",
     "unpin": "Odpni",
     "update": "Posodobi",
-    "user": "Uporabnik",
     "username": "Uporabniško ime",
     "version": "Verzija",
     "visibility": "Vidnost",
@@ -640,7 +639,9 @@
       "export-memos": "Izvozi zapiske",
       "username-password-required": "Uporabniško ime in geslo ne smeta biti prazna",
       "create-success": "Uporabnik ustvarjen",
-      "update-success": "Uporabnik posodobljen"
+      "update-success": "Uporabnik posodobljen",
+      "create-user": "Ustvari uporabnika",
+      "edit-user": "Uredi uporabnika"
     },
     "my-account": {
       "label": "Moj račun"
@@ -1349,7 +1350,8 @@
     "load-error": "Zapiskov ni bilo mogoče naložiti",
     "mode": "Način iskanja",
     "syntax-help": "Sintaksa iskanja",
-    "text": "Besedilo"
+    "text": "Besedilo",
+    "search-scope": "Iskanje: {{scope}}"
   },
   "map": {
     "selection": "Izbrani zapiski",

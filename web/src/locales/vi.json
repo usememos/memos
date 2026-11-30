@@ -118,7 +118,6 @@
     "type": "Loại",
     "unpin": "Bỏ ghim",
     "update": "Cập nhật",
-    "user": "Người dùng",
     "username": "Tên người dùng",
     "version": "Phiên bản",
     "visibility": "Quyền xem",
@@ -519,7 +518,9 @@
       "export-memos": "Xuất ghi chú",
       "username-password-required": "Tên người dùng và mật khẩu không được để trống",
       "create-success": "Đã tạo người dùng",
-      "update-success": "Đã cập nhật người dùng"
+      "update-success": "Đã cập nhật người dùng",
+      "create-user": "Tạo người dùng",
+      "edit-user": "Chỉnh sửa người dùng"
     },
     "my-account": {
       "label": "Tài khoản của tôi"
@@ -1377,7 +1378,8 @@
     "mode": "Chế độ tìm kiếm",
     "retry": "Thử lại",
     "syntax-help": "Cú pháp tìm kiếm",
-    "text": "Văn bản"
+    "text": "Văn bản",
+    "search-scope": "Tìm kiếm trong {{scope}}"
   },
   "space": {
     "icon": {

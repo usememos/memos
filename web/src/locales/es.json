@@ -118,7 +118,6 @@
     "type": "Tipo",
     "unpin": "Desenganchar",
     "update": "Actualizar",
-    "user": "Usuario",
     "username": "Usuario",
     "version": "Versión",
     "visibility": "Visibilidad",
@@ -639,7 +638,9 @@
       "export-memos": "Exportar notas",
       "username-password-required": "El nombre de usuario y la contraseña no pueden estar vacíos",
       "create-success": "Usuario creado",
-      "update-success": "Usuario actualizado"
+      "update-success": "Usuario actualizado",
+      "create-user": "Crear usuario",
+      "edit-user": "Editar usuario"
     },
     "my-account": {
       "label": "Mi cuenta"
@@ -1346,7 +1347,8 @@
     "load-error": "No se pudieron cargar los memorandos",
     "mode": "Modo de búsqueda",
     "syntax-help": "Sintaxis de búsqueda",
-    "text": "Texto"
+    "text": "Texto",
+    "search-scope": "Buscar en {{scope}}"
   },
   "map": {
     "selection": "Notas seleccionadas",

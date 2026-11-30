@@ -118,7 +118,6 @@
     "type": "Tipo",
     "unpin": "Soltar",
     "update": "Actualizar",
-    "user": "Usuaria",
     "username": "Identificador",
     "version": "Versión",
     "visibility": "Visibilidade",
@@ -638,7 +637,9 @@
       "export-memos": "Exportar notas",
       "username-password-required": "O nome de usuario e o contrasinal non poden estar baleiros",
       "create-success": "Usuario creado",
-      "update-success": "Usuario actualizado"
+      "update-success": "Usuario actualizado",
+      "create-user": "Crear usuaria",
+      "edit-user": "Editar usuaria"
     },
     "my-account": {
       "label": "A miña conta"
@@ -1345,7 +1346,8 @@
     "load-error": "Non se puideron cargar as notas",
     "mode": "Modo de busca",
     "syntax-help": "Sintaxe de busca",
-    "text": "Texto"
+    "text": "Texto",
+    "search-scope": "Buscar en {{scope}}"
   },
   "map": {
     "selection": "Notas seleccionadas",

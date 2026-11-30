@@ -158,7 +158,6 @@
     "unlink": "Deconectați",
     "unpin": "Anulați fixarea",
     "update": "Actualizare",
-    "user": "Utilizator",
     "username": "Nume de utilizator",
     "version": "Versiune",
     "visibility": "Vizibilitate",
@@ -749,7 +748,9 @@
       "export-memos": "Exportă notițele",
       "username-password-required": "Numele de utilizator și parola nu pot fi goale",
       "create-success": "Utilizator creat",
-      "update-success": "Utilizator actualizat"
+      "update-success": "Utilizator actualizat",
+      "create-user": "Creează utilizator",
+      "edit-user": "Editează utilizatorul"
     },
     "my-account": {
       "label": "Contul meu"
@@ -1347,7 +1348,8 @@
     "load-error": "Nu s-au putut încărca note",
     "mode": "Mod de căutare",
     "syntax-help": "Sintaxă de căutare",
-    "text": "Text"
+    "text": "Text",
+    "search-scope": "Caută în {{scope}}"
   },
   "map": {
     "selection": "Memo-uri selectate",

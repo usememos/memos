@@ -159,7 +159,6 @@
     "type": "Tür",
     "unpin": "Sabitlemeyi kaldır",
     "update": "Güncelle",
-    "user": "Kullanıcı",
     "username": "Kullanıcı adı",
     "version": "Sürüm",
     "visibility": "Görünürlük",
@@ -585,7 +584,8 @@
     "mode": "Arama modu",
     "retry": "Tekrar dene",
     "syntax-help": "Arama söz dizimi",
-    "text": "Metin"
+    "text": "Metin",
+    "search-scope": "{{scope}} içinde ara"
   },
   "setting": {
     "access-token": {
@@ -684,7 +684,9 @@
       "export-memos": "Notları dışa aktar",
       "username-password-required": "Kullanıcı adı ve şifre boş bırakılamaz",
       "create-success": "Kullanıcı oluşturuldu",
-      "update-success": "Kullanıcı güncellendi"
+      "update-success": "Kullanıcı güncellendi",
+      "create-user": "Kullanıcı oluştur",
+      "edit-user": "Kullanıcıyı düzenle"
     },
     "memo-export": {
       "description": "Notlarını ve eklerini tek bir ZIP dosyasıyla farklı Memos sunucuları arasında taşı.",

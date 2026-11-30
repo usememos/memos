@@ -158,7 +158,6 @@
     "unlink": "Poista linkitys",
     "unpin": "Irrota kiinnitys",
     "update": "Päivittää",
-    "user": "Käyttäjä",
     "username": "Käyttäjätunnus",
     "version": "Versio",
     "visibility": "Näkyvyys",
@@ -748,7 +747,9 @@
       "export-memos": "Vie muistiinpanot",
       "username-password-required": "Käyttäjätunnus ja salasana eivät voi olla tyhjiä",
       "create-success": "Käyttäjä luotu",
-      "update-success": "Käyttäjä päivitetty"
+      "update-success": "Käyttäjä päivitetty",
+      "create-user": "Luo käyttäjä",
+      "edit-user": "Muokkaa käyttäjää"
     },
     "my-account": {
       "label": "Oma tili"
@@ -1345,7 +1346,8 @@
     "load-error": "Muistiinpanoja ei voitu ladata",
     "mode": "Hakutila",
     "syntax-help": "Hakusyntaksi",
-    "text": "Teksti"
+    "text": "Teksti",
+    "search-scope": "Hae: {{scope}}"
   },
   "map": {
     "selection": "Valitut muistiot",

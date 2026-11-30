@@ -118,7 +118,6 @@
     "type": "Type",
     "unpin": "Unpin",
     "update": "Update",
-    "user": "User",
     "username": "Username",
     "version": "Version",
     "visibility": "Visibility",
@@ -638,7 +637,9 @@
       "export-memos": "Export memos",
       "username-password-required": "Username and password cannot be empty",
       "create-success": "User created",
-      "update-success": "User updated"
+      "update-success": "User updated",
+      "create-user": "Create user",
+      "edit-user": "Edit user"
     },
     "my-account": {
       "label": "My Account"
@@ -1377,7 +1378,8 @@
     "mode": "Search mode",
     "retry": "Retry",
     "syntax-help": "Search syntax",
-    "text": "Text"
+    "text": "Text",
+    "search-scope": "Search {{scope}}"
   },
   "space": {
     "icon": {

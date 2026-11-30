@@ -158,7 +158,6 @@
     "unlink": "Odpojiť",
     "unpin": "Odopnúť",
     "update": "Aktualizovať",
-    "user": "Používateľ",
     "username": "Používateľské meno",
     "version": "Verzia",
     "visibility": "Viditeľnosť",
@@ -750,7 +749,9 @@
       "export-memos": "Exportovať poznámky",
       "username-password-required": "Používateľské meno a heslo nemôžu byť prázdne",
       "create-success": "Používateľ bol vytvorený",
-      "update-success": "Používateľ bol aktualizovaný"
+      "update-success": "Používateľ bol aktualizovaný",
+      "create-user": "Vytvoriť používateľa",
+      "edit-user": "Upraviť používateľa"
     },
     "my-account": {
       "label": "Môj účet"
@@ -1349,7 +1350,8 @@
     "load-error": "Nepodarilo sa načítať poznámky",
     "mode": "Režim vyhľadávania",
     "syntax-help": "Syntax vyhľadávania",
-    "text": "Text"
+    "text": "Text",
+    "search-scope": "Hľadať: {{scope}}"
   },
   "map": {
     "selection": "Vybrané poznámky",

@@ -118,7 +118,6 @@
     "type": "Type",
     "unpin": "Désépingler",
     "update": "Mettre à jour",
-    "user": "Utilisateur",
     "username": "Nom d'utilisateur",
     "version": "Version",
     "visibility": "Visibilité",
@@ -639,7 +638,9 @@
       "export-memos": "Exporter les mémos",
       "username-password-required": "Le nom d'utilisateur et le mot de passe ne peuvent pas être vides",
       "create-success": "Utilisateur créé",
-      "update-success": "Utilisateur mis à jour"
+      "update-success": "Utilisateur mis à jour",
+      "create-user": "Créer un utilisateur",
+      "edit-user": "Modifier l’utilisateur"
     },
     "my-account": {
       "label": "Mon compte"
@@ -1346,7 +1347,8 @@
     "load-error": "Impossible de charger les notes",
     "mode": "Mode de recherche",
     "syntax-help": "Syntaxe de recherche",
-    "text": "Texte"
+    "text": "Texte",
+    "search-scope": "Rechercher dans {{scope}}"
   },
   "map": {
     "selection": "Mémos sélectionnés",

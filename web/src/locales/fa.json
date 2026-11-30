@@ -118,7 +118,6 @@
     "type": "نوع",
     "unpin": "حذف نشان",
     "update": "بروزرسانی",
-    "user": "کاربر",
     "username": "نام کاربری",
     "version": "نسخه",
     "visibility": "قابل مشاهده توسط",
@@ -519,7 +518,9 @@
       "export-memos": "خروجی گرفتن از یادداشت‌ها",
       "username-password-required": "نام کاربری و رمز عبور نمی‌توانند خالی باشند",
       "create-success": "کاربر ایجاد شد",
-      "update-success": "کاربر به‌روزرسانی شد"
+      "update-success": "کاربر به‌روزرسانی شد",
+      "create-user": "ایجاد کاربر",
+      "edit-user": "ویرایش کاربر"
     },
     "my-account": {
       "label": "حساب من"
@@ -1377,7 +1378,8 @@
     "mode": "حالت جستجو",
     "retry": "دوباره امتحان کنید",
     "syntax-help": "نحو جستجو",
-    "text": "متن"
+    "text": "متن",
+    "search-scope": "جستجو در {{scope}}"
   },
   "space": {
     "icon": {

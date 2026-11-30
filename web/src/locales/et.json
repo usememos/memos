@@ -158,7 +158,6 @@
     "unlink": "Tühista linkimine",
     "unpin": "Vabastage",
     "update": "Värskenda",
-    "user": "Kasutaja",
     "username": "Kasutajanimi",
     "version": "Versioon",
     "visibility": "Nähtavus",
@@ -748,7 +747,9 @@
       "export-memos": "Ekspordi märkmed",
       "username-password-required": "Kasutajanimi ja parool ei tohi olla tühjad",
       "create-success": "Kasutaja loodud",
-      "update-success": "Kasutaja uuendatud"
+      "update-success": "Kasutaja uuendatud",
+      "create-user": "Loo kasutaja",
+      "edit-user": "Muuda kasutajat"
     },
     "my-account": {
       "label": "Minu konto"
@@ -1345,7 +1346,8 @@
     "load-error": "Memode laadimine ebaõnnestus",
     "mode": "Otsingurežiim",
     "syntax-help": "Otsingu süntaks",
-    "text": "Tekst"
+    "text": "Tekst",
+    "search-scope": "Otsi: {{scope}}"
   },
   "map": {
     "selection": "Valitud memod",

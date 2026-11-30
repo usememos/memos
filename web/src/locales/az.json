@@ -232,7 +232,6 @@
     "unlink": "Əlaqəni ayır",
     "unpin": "Sancağı götür",
     "update": "Yenilə",
-    "user": "İstifadəçi",
     "username": "İstifadəçi adı",
     "version": "Versiya",
     "visibility": "Görünürlük",
@@ -656,7 +655,8 @@
     "mode": "Axtarış rejimi",
     "retry": "Yenidən cəhd et",
     "syntax-help": "Axtarış sintaksisi",
-    "text": "Mətn"
+    "text": "Mətn",
+    "search-scope": "{{scope}} daxilində axtar"
   },
   "setting": {
     "access-token": {
@@ -827,7 +827,9 @@
       "export-memos": "Qeydləri ixrac et",
       "username-password-required": "İstifadəçi adı və parol boş ola bilməz",
       "create-success": "İstifadəçi yaradıldı",
-      "update-success": "İstifadəçi yeniləndi"
+      "update-success": "İstifadəçi yeniləndi",
+      "create-user": "İstifadəçi yarat",
+      "edit-user": "İstifadəçini redaktə et"
     },
     "memo-export": {
       "description": "Qeydlərinizi və qoşmalarınızı tək bir ZIP faylı ilə Memos nüsxələri arasında köçürün.",

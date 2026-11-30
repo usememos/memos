@@ -118,7 +118,6 @@
     "type": "Tipo",
     "unpin": "Desafixar",
     "update": "Atualizar",
-    "user": "Usuário",
     "username": "Nome de usuário",
     "version": "Versão",
     "visibility": "Visibilidade",
@@ -520,7 +519,9 @@
       "export-memos": "Exportar memos",
       "username-password-required": "Nome de usuário e senha não podem ficar vazios",
       "create-success": "Usuário criado",
-      "update-success": "Usuário atualizado"
+      "update-success": "Usuário atualizado",
+      "create-user": "Criar usuário",
+      "edit-user": "Editar usuário"
     },
     "my-account": {
       "label": "Minha conta"
@@ -1378,7 +1379,8 @@
     "mode": "Modo de pesquisa",
     "retry": "Tentar novamente",
     "syntax-help": "Sintaxe de pesquisa",
-    "text": "Texto"
+    "text": "Texto",
+    "search-scope": "Pesquisar em {{scope}}"
   },
   "space": {
     "icon": {

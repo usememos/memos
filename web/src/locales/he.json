@@ -197,7 +197,6 @@
     "unlink": "נתק קישור",
     "unpin": "בטל הצמדה",
     "update": "עדכן",
-    "user": "משתמש",
     "username": "שם משתמש",
     "version": "גרסה",
     "visibility": "נראות",
@@ -782,7 +781,9 @@
       "export-memos": "ייצוא פתקים",
       "username-password-required": "שם המשתמש והסיסמה אינם יכולים להיות ריקים",
       "create-success": "המשתמש נוצר",
-      "update-success": "המשתמש עודכן"
+      "update-success": "המשתמש עודכן",
+      "create-user": "יצירת משתמש",
+      "edit-user": "עריכת משתמש"
     },
     "my-account": {
       "label": "החשבון שלי"
@@ -1347,7 +1348,8 @@
     "load-error": "לא ניתן היה לטעון תזכירים",
     "mode": "מצב חיפוש",
     "syntax-help": "תחביר חיפוש",
-    "text": "טקסט"
+    "text": "טקסט",
+    "search-scope": "חיפוש: {{scope}}"
   },
   "map": {
     "selection": "תזכירים נבחרים",

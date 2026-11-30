@@ -118,7 +118,6 @@
     "type": "Typ",
     "unpin": "Ta bort fäst",
     "update": "Uppdatera",
-    "user": "Användare",
     "username": "Användarnamn",
     "version": "Version",
     "visibility": "Synlighet",
@@ -638,7 +637,9 @@
       "export-memos": "Exportera anteckningar",
       "username-password-required": "Användarnamn och lösenord får inte vara tomma",
       "create-success": "Användaren har skapats",
-      "update-success": "Användaren har uppdaterats"
+      "update-success": "Användaren har uppdaterats",
+      "create-user": "Skapa användare",
+      "edit-user": "Redigera användare"
     },
     "my-account": {
       "label": "Mitt konto"
@@ -1345,7 +1346,8 @@
     "load-error": "Kunde inte läsa in PM",
     "mode": "Sökläge",
     "syntax-help": "Söksyntax",
-    "text": "Text"
+    "text": "Text",
+    "search-scope": "Sök i {{scope}}"
   },
   "map": {
     "selection": "Valda PM",

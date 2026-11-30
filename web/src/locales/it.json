@@ -118,7 +118,6 @@
     "type": "Tipo",
     "unpin": "Rimuovi",
     "update": "Aggiorna",
-    "user": "Utente",
     "username": "Nome utente",
     "version": "Versione",
     "visibility": "Visibilità",
@@ -639,7 +638,9 @@
       "export-memos": "Esporta note",
       "username-password-required": "Nome utente e password non possono essere vuoti",
       "create-success": "Utente creato",
-      "update-success": "Utente aggiornato"
+      "update-success": "Utente aggiornato",
+      "create-user": "Crea utente",
+      "edit-user": "Modifica utente"
     },
     "my-account": {
       "label": "Il mio account"
@@ -1346,7 +1347,8 @@
     "load-error": "Impossibile caricare i promemoria",
     "mode": "Modalità di ricerca",
     "syntax-help": "Sintassi di ricerca",
-    "text": "Testo"
+    "text": "Testo",
+    "search-scope": "Cerca in {{scope}}"
   },
   "map": {
     "selection": "Note selezionate",

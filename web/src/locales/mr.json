@@ -118,7 +118,6 @@
     "type": "प्रकार",
     "unpin": "अनपिन",
     "update": "अपडेट करा",
-    "user": "वापरकर्ता",
     "username": "वापरकर्तानाव",
     "version": "आवृत्ती",
     "visibility": "दृश्यमानता",
@@ -519,7 +518,9 @@
       "export-memos": "मेमो निर्यात करा",
       "username-password-required": "वापरकर्तानाव आणि पासवर्ड रिकामे असू शकत नाहीत",
       "create-success": "वापरकर्ता तयार केला",
-      "update-success": "वापरकर्ता अपडेट केला"
+      "update-success": "वापरकर्ता अपडेट केला",
+      "create-user": "वापरकर्ता तयार करा",
+      "edit-user": "वापरकर्ता संपादित करा"
     },
     "my-account": {
       "label": "माझे खाते"
@@ -1377,7 +1378,8 @@
     "mode": "शोध मोड",
     "retry": "पुन्हा प्रयत्न करा",
     "syntax-help": "शोध वाक्यरचना",
-    "text": "मजकूर"
+    "text": "मजकूर",
+    "search-scope": "{{scope}} मध्ये शोधा"
   },
   "space": {
     "icon": {

@@ -118,7 +118,6 @@
     "type": "Typ",
     "unpin": "Odepnout",
     "update": "Aktualizovat",
-    "user": "Uživatel",
     "username": "Uživatelské jméno",
     "version": "Verze",
     "visibility": "Viditelnost",
@@ -640,7 +639,9 @@
       "export-memos": "Exportovat poznámky",
       "username-password-required": "Uživatelské jméno a heslo nesmí být prázdné",
       "create-success": "Uživatel byl vytvořen",
-      "update-success": "Uživatel byl aktualizován"
+      "update-success": "Uživatel byl aktualizován",
+      "create-user": "Vytvořit uživatele",
+      "edit-user": "Upravit uživatele"
     },
     "my-account": {
       "label": "Můj účet"
@@ -1349,7 +1350,8 @@
     "load-error": "Nepodařilo se načíst poznámky",
     "mode": "Režim vyhledávání",
     "syntax-help": "Syntaxe vyhledávání",
-    "text": "Text"
+    "text": "Text",
+    "search-scope": "Hledat: {{scope}}"
   },
   "map": {
     "selection": "Vybrané poznámky",

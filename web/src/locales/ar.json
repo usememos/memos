@@ -118,7 +118,6 @@
     "type": "النوع",
     "unpin": "إلغِ التثبيت",
     "update": "تحديث",
-    "user": "مستخدم",
     "username": "اسم المستخدم",
     "version": "الإصدار",
     "visibility": "الرؤية",
@@ -523,7 +522,9 @@
       "export-memos": "تصدير الملاحظات",
       "username-password-required": "لا يمكن ترك اسم المستخدم وكلمة المرور فارغين",
       "create-success": "تم إنشاء المستخدم",
-      "update-success": "تم تحديث المستخدم"
+      "update-success": "تم تحديث المستخدم",
+      "create-user": "إنشاء مستخدم",
+      "edit-user": "تعديل المستخدم"
     },
     "my-account": {
       "label": "حسابي"
@@ -1385,7 +1386,8 @@
     "mode": "وضع البحث",
     "retry": "إعادة المحاولة",
     "syntax-help": "صيغة البحث",
-    "text": "نص"
+    "text": "نص",
+    "search-scope": "بحث في {{scope}}"
   },
   "space": {
     "icon": {

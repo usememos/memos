@@ -158,7 +158,6 @@
     "unlink": "Atsieti",
     "unpin": "Atsegti",
     "update": "Atnaujinti",
-    "user": "Vartotojas",
     "username": "Vartotojo vardas",
     "version": "Versija",
     "visibility": "Matomumas",
@@ -750,7 +749,9 @@
       "export-memos": "Eksportuoti užrašus",
       "username-password-required": "Vartotojo vardas ir slaptažodis negali būti tušti",
       "create-success": "Vartotojas sukurtas",
-      "update-success": "Vartotojas atnaujintas"
+      "update-success": "Vartotojas atnaujintas",
+      "create-user": "Sukurti vartotoją",
+      "edit-user": "Redaguoti vartotoją"
     },
     "my-account": {
       "label": "Mano paskyra"
@@ -1349,7 +1350,8 @@
     "load-error": "Nepavyko įkelti atmintinių",
     "mode": "Paieškos režimas",
     "syntax-help": "Paieškos sintaksė",
-    "text": "Tekstas"
+    "text": "Tekstas",
+    "search-scope": "Ieškoti: {{scope}}"
   },
   "map": {
     "selection": "Pasirinkti priminimai",

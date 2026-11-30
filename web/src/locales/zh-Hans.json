@@ -165,7 +165,6 @@
     "unlink": "解绑",
     "unpin": "取消置顶",
     "update": "更新",
-    "user": "用户",
     "username": "用户名",
     "version": "版本",
     "visibility": "可见性",
@@ -556,7 +555,9 @@
       "export-memos": "导出备忘录",
       "username-password-required": "用户名和密码不能为空",
       "create-success": "用户已创建",
-      "update-success": "用户已更新"
+      "update-success": "用户已更新",
+      "create-user": "创建用户",
+      "edit-user": "编辑用户"
     },
     "my-account": {
       "label": "我的账号"
@@ -1411,7 +1412,8 @@
     "load-error": "无法加载备忘录",
     "mode": "搜索模式",
     "syntax-help": "搜索语法",
-    "text": "文本"
+    "text": "文本",
+    "search-scope": "搜索{{scope}}"
   },
   "welcome": {
     "title": "欢迎使用 Memos",

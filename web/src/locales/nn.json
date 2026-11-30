@@ -204,7 +204,6 @@
     "unlink": "Fjern tilknyting",
     "unpin": "Løys",
     "update": "Oppdater",
-    "user": "Brukar",
     "username": "Brukarnamn",
     "version": "Versjon",
     "views": "Visingar",
@@ -656,7 +655,8 @@
     "mode": "Søkjemodus",
     "retry": "Prøv att",
     "syntax-help": "Søkjesyntaks",
-    "text": "Tekst"
+    "text": "Tekst",
+    "search-scope": "Søk i {{scope}}"
   },
   "setting": {
     "access-token": {
@@ -827,7 +827,9 @@
       "export-memos": "Eksporter notat",
       "username-password-required": "Brukarnamn og passord kan ikkje vere tomme",
       "create-success": "Brukaren er oppretta",
-      "update-success": "Brukaren er oppdatert"
+      "update-success": "Brukaren er oppdatert",
+      "create-user": "Opprett brukar",
+      "edit-user": "Rediger brukar"
     },
     "memo-export": {
       "description": "Flytt notata og vedlegga dine mellom Memos-instansar med éi ZIP-fil.",

@@ -232,7 +232,6 @@
     "unlink": "Unlink",
     "unpin": "Unpin",
     "update": "Update",
-    "user": "User",
     "username": "Username",
     "version": "Version",
     "visibility": "Visibility",
@@ -656,7 +655,8 @@
     "mode": "Search mode",
     "retry": "Retry",
     "syntax-help": "Search syntax",
-    "text": "Text"
+    "text": "Text",
+    "search-scope": "Search {{scope}}"
   },
   "setting": {
     "access-token": {
@@ -827,7 +827,9 @@
       "export-memos": "Export memos",
       "username-password-required": "Username and password cannot be empty",
       "create-success": "User created",
-      "update-success": "User updated"
+      "update-success": "User updated",
+      "create-user": "Create user",
+      "edit-user": "Edit user"
     },
     "memo-export": {
       "description": "Move your memos and attachments between Memos instances with a single ZIP file.",

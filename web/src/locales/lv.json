@@ -158,7 +158,6 @@
     "unlink": "Atsaistīt",
     "unpin": "Atspraust",
     "update": "Atjaunināt",
-    "user": "Lietotājs",
     "username": "Lietotājvārds",
     "version": "Versija",
     "visibility": "Redzamība",
@@ -749,7 +748,9 @@
       "export-memos": "Eksportēt piezīmes",
       "username-password-required": "Lietotājvārds un parole nedrīkst būt tukši",
       "create-success": "Lietotājs izveidots",
-      "update-success": "Lietotājs atjaunināts"
+      "update-success": "Lietotājs atjaunināts",
+      "create-user": "Izveidot lietotāju",
+      "edit-user": "Rediģēt lietotāju"
     },
     "my-account": {
       "label": "Mans konts"
@@ -1347,7 +1348,8 @@
     "load-error": "Nevarēja ielādēt piezīmes",
     "mode": "Meklēšanas režīms",
     "syntax-help": "Meklēšanas sintakse",
-    "text": "Teksts"
+    "text": "Teksts",
+    "search-scope": "Meklēt: {{scope}}"
   },
   "map": {
     "selection": "Atlasītās piezīmes",

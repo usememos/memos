@@ -118,7 +118,6 @@
     "type": "Type",
     "unpin": "Losmaken",
     "update": "Bijwerken",
-    "user": "Gebruiker",
     "username": "Gebruikersnaam",
     "version": "Versie",
     "visibility": "Zichtbaarheid",
@@ -638,7 +637,9 @@
       "export-memos": "Memo's exporteren",
       "username-password-required": "Gebruikersnaam en wachtwoord mogen niet leeg zijn",
       "create-success": "Gebruiker aangemaakt",
-      "update-success": "Gebruiker bijgewerkt"
+      "update-success": "Gebruiker bijgewerkt",
+      "create-user": "Gebruiker aanmaken",
+      "edit-user": "Gebruiker bewerken"
     },
     "my-account": {
       "label": "Mijn account"
@@ -1345,7 +1346,8 @@
     "load-error": "Memo's konden niet worden geladen",
     "mode": "Zoekmodus",
     "syntax-help": "Zoeksyntaxis",
-    "text": "Tekst"
+    "text": "Tekst",
+    "search-scope": "Zoeken in {{scope}}"
   },
   "map": {
     "selection": "Geselecteerde memo's",

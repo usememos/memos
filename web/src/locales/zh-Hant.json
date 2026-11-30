@@ -206,7 +206,6 @@
     "unlink": "取消連結",
     "unpin": "取消置頂",
     "update": "更新",
-    "user": "使用者",
     "username": "帳號",
     "version": "版本",
     "visibility": "瀏覽權限",
@@ -790,7 +789,9 @@
       "export-memos": "匯出備忘錄",
       "username-password-required": "使用者名稱和密碼不可為空白",
       "create-success": "已建立使用者",
-      "update-success": "已更新使用者"
+      "update-success": "已更新使用者",
+      "create-user": "建立使用者",
+      "edit-user": "編輯使用者"
     },
     "my-account": {
       "label": "我的帳號"
@@ -1388,7 +1389,8 @@
     "load-error": "無法載入備忘錄",
     "mode": "搜尋模式",
     "syntax-help": "搜尋語法",
-    "text": "文字"
+    "text": "文字",
+    "search-scope": "搜尋{{scope}}"
   },
   "map": {
     "selection": "已選備忘錄",

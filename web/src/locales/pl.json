@@ -118,7 +118,6 @@
     "type": "Typ",
     "unpin": "Odepnij",
     "update": "Aktualizuj",
-    "user": "Użytkownik",
     "username": "Nazwa użytkownika",
     "version": "Wersja",
     "visibility": "Widoczność",
@@ -640,7 +639,9 @@
       "export-memos": "Eksportuj notatki",
       "username-password-required": "Nazwa użytkownika i hasło nie mogą być puste",
       "create-success": "Utworzono użytkownika",
-      "update-success": "Zaktualizowano użytkownika"
+      "update-success": "Zaktualizowano użytkownika",
+      "create-user": "Utwórz użytkownika",
+      "edit-user": "Edytuj użytkownika"
     },
     "my-account": {
       "label": "Moje konto"
@@ -1349,7 +1350,8 @@
     "load-error": "Nie można wczytać notatek",
     "mode": "Tryb wyszukiwania",
     "syntax-help": "Składnia wyszukiwania",
-    "text": "Tekst"
+    "text": "Tekst",
+    "search-scope": "Szukaj: {{scope}}"
   },
   "map": {
     "selection": "Wybrane notatki",

@@ -118,7 +118,6 @@
     "type": "Typ",
     "unpin": "Pin lösen",
     "update": "Update",
-    "user": "Benutzer",
     "username": "Benutzername",
     "version": "Version",
     "visibility": "Sichtbarkeit",
@@ -638,7 +637,9 @@
       "export-memos": "Memos exportieren",
       "username-password-required": "Benutzername und Passwort dürfen nicht leer sein",
       "create-success": "Benutzer erstellt",
-      "update-success": "Benutzer aktualisiert"
+      "update-success": "Benutzer aktualisiert",
+      "create-user": "Benutzer erstellen",
+      "edit-user": "Benutzer bearbeiten"
     },
     "my-account": {
       "label": "Mein Konto"
@@ -1345,7 +1346,8 @@
     "load-error": "Memos konnten nicht geladen werden",
     "mode": "Suchmodus",
     "syntax-help": "Suchsyntax",
-    "text": "Text"
+    "text": "Text",
+    "search-scope": "{{scope}} durchsuchen"
   },
   "map": {
     "selection": "Ausgewählte Notizen",

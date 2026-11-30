@@ -118,7 +118,6 @@
     "type": "Tipo",
     "unpin": "Desafixar",
     "update": "Atualizar",
-    "user": "Utilizador",
     "username": "Nome de utilizador",
     "version": "Versão",
     "visibility": "Visibilidade",
@@ -639,7 +638,9 @@
       "export-memos": "Exportar memos",
       "username-password-required": "O nome de utilizador e a palavra-passe não podem estar vazios",
       "create-success": "Utilizador criado",
-      "update-success": "Utilizador atualizado"
+      "update-success": "Utilizador atualizado",
+      "create-user": "Criar utilizador",
+      "edit-user": "Editar utilizador"
     },
     "my-account": {
       "label": "A Minha Conta"
@@ -1346,7 +1347,8 @@
     "load-error": "Não foi possível carregar os memorandos",
     "mode": "Modo de pesquisa",
     "syntax-help": "Sintaxe de pesquisa",
-    "text": "Texto"
+    "text": "Texto",
+    "search-scope": "Pesquisar em {{scope}}"
   },
   "map": {
     "selection": "Memorandos selecionados",

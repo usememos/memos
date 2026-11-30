@@ -124,7 +124,6 @@
     "type": "タイプ",
     "unpin": "ピンを外す",
     "update": "上書き",
-    "user": "ユーザー",
     "username": "ユーザーネーム",
     "version": "バージョン",
     "visibility": "公開範囲",
@@ -638,7 +637,9 @@
       "export-memos": "メモをエクスポート",
       "username-password-required": "ユーザー名とパスワードは必須です",
       "create-success": "ユーザーを作成しました",
-      "update-success": "ユーザーを更新しました"
+      "update-success": "ユーザーを更新しました",
+      "create-user": "ユーザーを作成",
+      "edit-user": "ユーザーを編集"
     },
     "my-account": {
       "label": "アカウント設定"
@@ -1345,7 +1346,8 @@
     "load-error": "メモを読み込めませんでした",
     "mode": "検索モード",
     "syntax-help": "検索構文",
-    "text": "テキスト"
+    "text": "テキスト",
+    "search-scope": "{{scope}}を検索"
   },
   "map": {
     "selection": "選択されたメモ",

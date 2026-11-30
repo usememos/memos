@@ -158,7 +158,6 @@
     "unlink": "Fjern linket",
     "unpin": "Frigør",
     "update": "Opdatering",
-    "user": "Bruger",
     "username": "Brugernavn",
     "version": "Version",
     "visibility": "Sigtbarhed",
@@ -748,7 +747,9 @@
       "export-memos": "Eksportér noter",
       "username-password-required": "Brugernavn og adgangskode må ikke være tomme",
       "create-success": "Bruger oprettet",
-      "update-success": "Bruger opdateret"
+      "update-success": "Bruger opdateret",
+      "create-user": "Opret bruger",
+      "edit-user": "Rediger bruger"
     },
     "my-account": {
       "label": "Min konto"
@@ -1345,7 +1346,8 @@
     "load-error": "Notater kunne ikke indlæses",
     "mode": "Søgetilstand",
     "syntax-help": "Søgesyntaks",
-    "text": "Tekst"
+    "text": "Tekst",
+    "search-scope": "Søg i {{scope}}"
   },
   "map": {
     "selection": "Valgte notater",

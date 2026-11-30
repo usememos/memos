@@ -118,7 +118,6 @@
     "type": "Tip",
     "unpin": "Makni pin",
     "update": "Ažuriraj",
-    "user": "Korisnik",
     "username": "Korisničko ime",
     "version": "Verzija",
     "visibility": "Vidljivost",
@@ -639,7 +638,9 @@
       "export-memos": "Izvezi bilješke",
       "username-password-required": "Korisničko ime i lozinka ne smiju biti prazni",
       "create-success": "Korisnik je stvoren",
-      "update-success": "Korisnik je ažuriran"
+      "update-success": "Korisnik je ažuriran",
+      "create-user": "Stvori korisnika",
+      "edit-user": "Uredi korisnika"
     },
     "my-account": {
       "label": "Moj račun"
@@ -1347,7 +1348,8 @@
     "load-error": "Nije moguće učitati dopise",
     "mode": "Način pretraživanja",
     "syntax-help": "Sintaksa pretraživanja",
-    "text": "Tekst"
+    "text": "Tekst",
+    "search-scope": "Pretraži: {{scope}}"
   },
   "map": {
     "selection": "Odabrani zapisi",

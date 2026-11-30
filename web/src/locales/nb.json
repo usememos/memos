@@ -118,7 +118,6 @@
     "type": "Type",
     "unpin": "Fjern festet",
     "update": "Oppdater",
-    "user": "Bruker",
     "username": "Brukernavn",
     "version": "Versjon",
     "visibility": "Synlighet",
@@ -638,7 +637,9 @@
       "export-memos": "Eksporter notater",
       "username-password-required": "Brukernavn og passord kan ikke være tomme",
       "create-success": "Bruker opprettet",
-      "update-success": "Bruker oppdatert"
+      "update-success": "Bruker oppdatert",
+      "create-user": "Opprett bruker",
+      "edit-user": "Rediger bruker"
     },
     "my-account": {
       "label": "Min konto"
@@ -1345,7 +1346,8 @@
     "load-error": "Kunne ikke laste inn notater",
     "mode": "Søkemodus",
     "syntax-help": "Søkesyntaks",
-    "text": "Tekst"
+    "text": "Tekst",
+    "search-scope": "Søk i {{scope}}"
   },
   "map": {
     "selection": "Valgte notater",

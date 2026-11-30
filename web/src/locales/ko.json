@@ -118,7 +118,6 @@
     "type": "타입",
     "unpin": "고정 해제",
     "update": "수정",
-    "user": "사용자",
     "username": "유저네임",
     "version": "버전",
     "visibility": "공개 범위",
@@ -519,7 +518,9 @@
       "export-memos": "메모 내보내기",
       "username-password-required": "사용자 이름과 비밀번호는 비워 둘 수 없습니다",
       "create-success": "사용자를 만들었습니다",
-      "update-success": "사용자를 업데이트했습니다"
+      "update-success": "사용자를 업데이트했습니다",
+      "create-user": "사용자 생성",
+      "edit-user": "사용자 편집"
     },
     "my-account": {
       "label": "내 계정"
@@ -1377,7 +1378,8 @@
     "mode": "검색 모드",
     "retry": "다시 시도",
     "syntax-help": "검색 구문",
-    "text": "텍스트"
+    "text": "텍스트",
+    "search-scope": "{{scope}} 검색"
   },
   "space": {
     "icon": {

@@ -118,7 +118,6 @@
     "type": "ประเภท",
     "unpin": "ลบการปักหมุด",
     "update": "อัปเดต",
-    "user": "ผู้ใช้",
     "username": "ชื่อผู้ใช้",
     "version": "เวอร์ชั่น",
     "visibility": "การมองเห็น",
@@ -519,7 +518,9 @@
       "export-memos": "ส่งออกบันทึก",
       "username-password-required": "ชื่อผู้ใช้และรหัสผ่านต้องไม่ว่างเปล่า",
       "create-success": "สร้างผู้ใช้แล้ว",
-      "update-success": "อัปเดตผู้ใช้แล้ว"
+      "update-success": "อัปเดตผู้ใช้แล้ว",
+      "create-user": "สร้างผู้ใช้",
+      "edit-user": "แก้ไขผู้ใช้"
     },
     "my-account": {
       "label": "บัญชีผู้ใช้ของฉัน"
@@ -1377,7 +1378,8 @@
     "mode": "โหมดการค้นหา",
     "retry": "ลองใหม่",
     "syntax-help": "ไวยากรณ์การค้นหา",
-    "text": "ข้อความ"
+    "text": "ข้อความ",
+    "search-scope": "ค้นหาใน {{scope}}"
   },
   "space": {
     "icon": {
