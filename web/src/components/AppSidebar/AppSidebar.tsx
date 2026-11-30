@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { MAP_MEMO_FILTER } from "@/components/MapView/useMapMemos";
+import { MAP_MEMO_FILTER } from "@/components/MapView/model";
 import { MemoDetailSidebar } from "@/components/MemoDetailSidebar";
 import MemoDisplaySettingMenu from "@/components/MemoDisplaySettingMenu";
 import { DEFAULT_SETTING_SECTION, SETTINGS_SECTIONS } from "@/components/Settings/settingSections";

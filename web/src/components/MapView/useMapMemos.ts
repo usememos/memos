@@ -6,10 +6,7 @@ import { useMemoFilters } from "@/hooks/useMemoFilters";
 import { useInfiniteMemos } from "@/hooks/useMemoQueries";
 import { combineCELFilters } from "@/lib/cel-filter";
 import { State } from "@/types/proto/api/common_pb";
-import { mapMemos } from "./model";
-
-/** What the map can show; the sidebar counts against the same scope. */
-export const MAP_MEMO_FILTER = "has_location";
+import { MAP_MEMO_FILTER, mapMemos } from "./model";
 
 export function useMapMemos() {
   const { isUserSettingsInitialized } = useAuth();

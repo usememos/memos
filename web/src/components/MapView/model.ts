@@ -2,6 +2,11 @@ import type { MemoTimeBasis } from "@/contexts/ViewContext";
 import { getMemoSortTime } from "@/hooks/useMemoSorting";
 import type { Location, Memo } from "@/types/proto/api/memo_service_pb";
 
+// CEL filter for memos that carry a location; what the map can show.
+// Lives here (not in useMapMemos) so the sidebar can reference the scope
+// without importing the map query hook and its dependencies.
+export const MAP_MEMO_FILTER = "has_location";
+
 export interface MapViewport {
   lat: number;
   lng: number;
