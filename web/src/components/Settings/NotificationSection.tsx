@@ -136,13 +136,9 @@ const NotificationSection = () => {
 
   const canTestEmail = useMemo(() => {
     return Boolean(
-      currentUser?.email &&
-        emailSetting.smtpHost.trim() &&
-        emailSetting.smtpPort > 0 &&
-        emailSetting.smtpPort <= 65535 &&
-        emailSetting.fromEmail.trim(),
+      emailSetting.smtpHost.trim() && emailSetting.smtpPort > 0 && emailSetting.smtpPort <= 65535 && emailSetting.fromEmail.trim(),
     );
-  }, [currentUser?.email, emailSetting.fromEmail, emailSetting.smtpHost, emailSetting.smtpPort]);
+  }, [emailSetting.fromEmail, emailSetting.smtpHost, emailSetting.smtpPort]);
 
   const saveNotificationSetting = async () => {
     await saveInstanceSetting({
@@ -159,7 +155,8 @@ const NotificationSection = () => {
   };
 
   const testEmailSetting = async () => {
-    if (!currentUser?.email) {
+    const recipientEmail = currentUser?.email?.trim();
+    if (!recipientEmail) {
       showErrorToast(t("setting.notification.test-email-missing-recipient"));
       return;
     }
@@ -169,10 +166,10 @@ const NotificationSection = () => {
       await instanceServiceClient.testInstanceEmailSetting(
         create(TestInstanceEmailSettingRequestSchema, {
           email: emailSetting,
-          recipientEmail: currentUser.email,
+          recipientEmail,
         }),
       );
-      toast.add({ title: t("setting.notification.test-email-success", { email: currentUser.email }), type: "success" });
+      toast.add({ title: t("setting.notification.test-email-success", { email: recipientEmail }), type: "success" });
     } catch (error: unknown) {
       await handleError(error, showErrorToast, { context: "Send test email" });
     } finally {
