@@ -847,6 +847,8 @@
       "device-title": "Šis įrenginys",
       "double-click-edit": "Redaguoti dvigubu spustelėjimu",
       "double-click-edit-description": "Atidarykite savo Memo rengyklėje dukart spustelėję.",
+      "auto-save": "Automatinis memorandumų išsaugojimas",
+      "auto-save-description": "Išsaugokite memorandumą automatiškai po trumpos pauzės rašydami.",
       "edit-in-focus-mode": "Redaguoti fokusavimo režimu",
       "edit-in-focus-mode-description": "Redaguojant esamą Memo, pasirinkus fokusavimo režimą arba paspaudus sumažinimo mygtuką, pasikeičia ir ši nuostata.",
       "label": "Parinktys",

@@ -1,3 +1,4 @@
+import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { Button } from "@usememos/ui";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DrawingSheet } from "@/components/DrawingSheet";
@@ -10,6 +11,8 @@ import { useSourceMode } from "@/hooks/useSourceMode";
 import { extractSpaceUidFromName } from "@/lib/space-display";
 import { showErrorToast, toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import type { Memo } from "@/types/proto/api/memo_service_pb";
+
 import { useTranslate } from "@/utils/i18n";
 import {
   AudioRecorderPanel,
@@ -22,14 +25,17 @@ import {
 } from "./components";
 import { DraftTime } from "./components/DraftTime";
 import { EditorSuggestions } from "./components/EditorSuggestions";
+import { draftKeyFor } from "./draftKey";
 import type { EditorFileOrigin } from "./extensions";
 import {
   editDraftBaseOf,
+  editorDraftFromState,
   splitInlineLocalFiles,
   toLocalFiles,
   useAttachmentTranscription,
   useAudioRecorder,
   useAutoSave,
+  useAutoSaveToServer,
   useBlobUrls,
   useDrawing,
   useFocusMode,
@@ -38,7 +44,7 @@ import {
   useMemoSave,
 } from "./hooks";
 import { useTagSuggestions } from "./hooks/useTagSuggestions";
-import { canChooseSpaceFor } from "./initialState";
+import { canChooseSpaceFor, memoUpdateTimeKey } from "./initialState";
 import { cacheService, errorService, transcriptionService } from "./services";
 import { useEditorContext, useEditorSelector } from "./state";
 import { EditorToolbar } from "./Toolbar";
@@ -78,7 +84,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
 }) => {
   const t = useTranslate();
   const currentUser = useCurrentUser();
-  const { fullWidth } = useDevicePreferences();
+  const { fullWidth, autoSaveMemo } = useDevicePreferences();
   const editorRef = useRef<EditorController>(null);
   const { actions, dispatch, getState } = useEditorContext();
   // Subscribe only to the low-frequency slices this component renders from, so
@@ -105,6 +111,9 @@ export const EditSession: React.FC<EditSessionProps> = ({
   const drawing = useDrawing(toDrawingFile);
 
   const memoName = memo?.name;
+  // Auto-save can create a memo from a new draft. Keep following it by name so later saves
+  // update it instead of creating another one; the host still owns the original prop.
+  const [autoSavedName, setAutoSavedName] = useState<string | undefined>(memoName);
   const showTimestamp = Boolean(memoName || defaultCreateTime || hasTimestamp);
   // Replies are never placed independently: a comment's Space is its parent's,
   // which also makes the Space audience available to it. An edited top-level memo
@@ -122,6 +131,13 @@ export const EditSession: React.FC<EditSessionProps> = ({
   const sourceMode = { isSourceMode, onToggle: () => setEditorMode(isSourceMode ? "rich" : "source") };
 
   const { isInitialized } = useMemoInit({ editorRef, draftKey, autoFocus, mode: editorMode });
+  // Once a new draft has been saved, its recovery copy belongs to the memo it created,
+  // not to the `new:` key it started with.
+  const savedDraftKey =
+    autoSavedName && autoSavedName !== memoName
+      ? cacheService.key(currentUser?.name ?? "", draftKeyFor({ kind: "edit", name: autoSavedName }))
+      : draftKey;
+  const autoSaveEnabled = Boolean(autoSaveMemo && currentUser && isInitialized);
   const isComment = Boolean(parentMemoName || memo?.parent);
   const contextualSuggestions = memo || parentMemoName ? [] : suggestions;
   const canSuggestTags = Boolean(currentUser && !isComment && isInitialized && profile.aiFeatures?.tagSuggestions);
@@ -154,7 +170,25 @@ export const EditSession: React.FC<EditSessionProps> = ({
     onSavingChange?.(isSaving);
   }, [isSaving, onSavingChange]);
 
-  const { discardDraft } = useAutoSave(draftKey, isInitialized, editDraftBase, memo ? undefined : defaultCreateTime);
+  // After a background save, keep the recovery draft in step with the memo the server now
+  // holds: a stale stamp would look like a conflict on reload, and a `new:` key would
+  // rebuild a fresh draft that a later save would duplicate.
+  const handleAutoSaved = useCallback(
+    (savedName: string, updateTime?: Memo["updateTime"]) => {
+      setAutoSavedName(savedName);
+      const stamp = updateTime ? timestampDate(updateTime).toISOString() : memoUpdateTimeKey({ updateTime });
+      setEditDraftBase({ baseUpdateTime: stamp, pristine: editorDraftFromState(getState()) });
+    },
+    [getState],
+  );
+  useEffect(() => {
+    // useAutoSave flushes its old key when the key changes; clear it again afterwards so
+    // the identity switch does not resurrect the `new:` draft.
+    if (autoSavedName && autoSavedName !== memoName) cacheService.clear(draftKey);
+  }, [autoSavedName, memoName, draftKey]);
+
+  // Auto-save content to localStorage (subscribes to the store internally).
+  const { discardDraft } = useAutoSave(savedDraftKey, isInitialized, editDraftBase, memo ? undefined : defaultCreateTime);
 
   const { containerRef: editorContainerRef, placeholderHeight } = useFocusMode(isFocusMode, editorRef);
 
@@ -345,7 +379,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
   const space = useSpaceByName(editorSpace);
   const handleSave = useMemoSave({
     spaceTitle: space?.title || (editorSpace ? extractSpaceUidFromName(editorSpace) : undefined),
-    memoName,
+    memoName: autoSavedName,
     baseMemo,
     onBaseMemoChange: setBaseMemo,
     parentMemoName,
@@ -393,6 +427,24 @@ export const EditSession: React.FC<EditSessionProps> = ({
       />
     </>
   );
+
+  const backgroundSave = useMemoSave({
+    spaceTitle: space?.title || (editorSpace ? extractSpaceUidFromName(editorSpace) : undefined),
+    memoName: autoSavedName,
+    parentMemoName,
+    parentSpace,
+    defaultSpace,
+    defaultVisibility,
+    defaultCreateTime,
+    discardDraft,
+    background: true,
+    onBackgroundSaved: handleAutoSaved,
+  });
+
+  useAutoSaveToServer({
+    enabled: autoSaveEnabled,
+    save: backgroundSave,
+  });
 
   return (
     <>

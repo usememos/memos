@@ -679,6 +679,8 @@
       "device-title": "Den här enheten",
       "double-click-edit": "Dubbelklicka för att redigera",
       "double-click-edit-description": "Öppna dina egna Memo i redigeraren genom att dubbelklicka på dem.",
+      "auto-save": "Spara anteckningar automatiskt",
+      "auto-save-description": "Spara din anteckning automatiskt efter en kort paus när du skriver.",
       "edit-in-focus-mode": "Redigera i fokusläge",
       "edit-in-focus-mode-description": "När du redigerar en befintlig Memo ändras även den här inställningen om du väljer fokusläge eller klickar på minimeringsknappen.",
       "label": "Preferenser",

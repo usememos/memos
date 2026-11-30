@@ -680,6 +680,8 @@
       "device-title": "Cet appareil",
       "double-click-edit": "Double-clic pour modifier",
       "double-click-edit-description": "Ouvrez vos propres Memos dans l’éditeur en double-cliquant dessus.",
+      "auto-save": "Enregistrement automatique des mémos",
+      "auto-save-description": "Enregistrez votre mémo automatiquement après une courte pause pendant la saisie.",
       "edit-in-focus-mode": "Modifier en mode concentration",
       "edit-in-focus-mode-description": "Lorsque vous modifiez un Memo existant, choisir le mode concentration ou cliquer sur le bouton de réduction modifie aussi ce réglage.",
       "label": "Préférences",

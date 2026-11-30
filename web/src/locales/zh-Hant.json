@@ -884,6 +884,8 @@
       "device-title": "此裝置",
       "double-click-edit": "雙擊編輯",
       "double-click-edit-description": "雙擊自己的 Memo 即可在編輯器中開啟。",
+      "auto-save": "自動儲存備忘錄",
+      "auto-save-description": "書寫時短暫停頓後自動儲存備忘錄。",
       "edit-in-focus-mode": "在專注模式中編輯",
       "edit-in-focus-mode-description": "編輯現有 Memo 時，選擇「專注模式」或按下最小化按鈕也會變更此設定。",
       "label": "偏好設定",

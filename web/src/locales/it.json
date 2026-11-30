@@ -680,6 +680,8 @@
       "device-title": "Questo dispositivo",
       "double-click-edit": "Doppio clic per modificare",
       "double-click-edit-description": "Apri i tuoi Memo nell'editor con un doppio clic.",
+      "auto-save": "Salvataggio automatico dei memo",
+      "auto-save-description": "Salva automaticamente il memo dopo una breve pausa durante la scrittura.",
       "edit-in-focus-mode": "Modifica in Modalità Focus",
       "edit-in-focus-mode-description": "Quando modifichi un Memo esistente, se scegli la modalità Focus o fai clic sul pulsante per ridurre a icona, cambi anche questa impostazione.",
       "label": "Preferenze",

@@ -864,6 +864,8 @@
       "device-title": "Bu cihaz",
       "double-click-edit": "Çift tıklamayla düzenle",
       "double-click-edit-description": "Kendi Memo’lar üzerine çift tıklayarak doğrudan düzenlemeye geç.",
+      "auto-save": "Notları otomatik kaydet",
+      "auto-save-description": "Yazarken kısa bir duraklamadan sonra notunu otomatik kaydet.",
       "edit-in-focus-mode": "Odak modunda düzenle",
       "edit-in-focus-mode-description": "Mevcut bir Memo'yu düzenlerken odak modunu seçmek veya simge durumuna küçült düğmesine basmak bu ayarı da değiştirir.",
       "label": "Tercihler",

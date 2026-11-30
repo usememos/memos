@@ -847,6 +847,8 @@
       "device-title": "Toto zariadenie",
       "double-click-edit": "Upraviť dvojitým kliknutím",
       "double-click-edit-description": "Otvorte svoje Memo v editore dvojitým kliknutím.",
+      "auto-save": "Automatické ukladanie poznámok",
+      "auto-save-description": "Poznámku uložte automaticky po krátkej pauze pri písaní.",
       "edit-in-focus-mode": "Upravovať v režime zaostrenia",
       "edit-in-focus-mode-description": "Ak pri úprave existujúceho Memo vyberiete režim zaostrenia alebo kliknete na tlačidlo minimalizácie, zmení sa aj toto nastavenie.",
       "label": "Predvoľby",

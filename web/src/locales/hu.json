@@ -679,6 +679,8 @@
       "device-title": "Ez az eszköz",
       "double-click-edit": "Dupla kattintás a szerkesztéshez",
       "double-click-edit-description": "Nyisd meg a saját Memo a szerkesztőben dupla kattintással.",
+      "auto-save": "Jegyzetek automatikus mentése",
+      "auto-save-description": "A jegyzeted automatikus mentése rövid szünet után, írás közben.",
       "edit-in-focus-mode": "Szerkesztés fókusz módban",
       "edit-in-focus-mode-description": "Meglévő Memo szerkesztésekor a fókusz mód kiválasztása vagy a kis méret gomb megnyomása ezt a beállítást is módosítja.",
       "label": "Preferenciák",

@@ -557,6 +557,8 @@
       "device-title": "Perangkat ini",
       "double-click-edit": "Klik dua kali untuk mengedit",
       "double-click-edit-description": "Buka Memo Anda sendiri di editor dengan mengekliknya dua kali.",
+      "auto-save": "Simpan memo otomatis",
+      "auto-save-description": "Simpan memo Anda otomatis setelah jeda singkat saat menulis.",
       "edit-in-focus-mode": "Edit dalam Mode Fokus",
       "edit-in-focus-mode-description": "Saat mengedit Memo yang sudah ada, memilih Mode Fokus atau mengeklik tombol perkecil juga mengubah pengaturan ini.",
       "label": "Preferensi",
