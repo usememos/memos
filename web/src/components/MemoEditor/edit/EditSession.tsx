@@ -104,6 +104,8 @@ export const EditSession: React.FC<EditSessionProps> = ({
   // Auto-save can create a memo from a new draft. Keep following it by name so later saves
   // update it instead of creating another one; the host still owns the original prop.
   const [autoSavedName, setAutoSavedName] = useState<string | undefined>(memoName);
+  // Whether an auto-save has written this session's text, so an explicit Save can commit it.
+  const [autoSaved, setAutoSaved] = useState(false);
   const showTimestamp = Boolean(memoName || (!memo && hasTimestamp));
   // Replies are never placed independently: a comment's Space is its parent's,
   // which also makes the Space audience available to it. An edited top-level memo
@@ -160,6 +162,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
   const handleAutoSaved = useCallback(
     (savedName: string, updateTime?: Memo["updateTime"]) => {
       setAutoSavedName(savedName);
+      setAutoSaved(true);
       const stamp = updateTime ? timestampDate(updateTime).toISOString() : memoUpdateTimeKey({ updateTime });
       setEditDraftBase({ baseUpdateTime: stamp, pristine: editorDraftFromState(getState()) });
     },
@@ -375,6 +378,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
     discardDraft,
     onConfirm,
     onCancel: onCancel ? handleCancel : undefined,
+    alreadySaved: autoSaved,
   });
 
   const backgroundSave = useMemoSave({

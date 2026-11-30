@@ -233,6 +233,25 @@ describe("useMemoSave", () => {
     expect(mocks.markNewMemo).not.toHaveBeenCalled();
   });
 
+  it("commits an explicit save when an auto-save already persisted the memo", async () => {
+    mocks.memoSave.mockResolvedValue({ hasChanges: false, memoName: "memos/saved" });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+    const onConfirm = vi.fn();
+    const onCancel = vi.fn();
+    const discardDraft = vi.fn();
+    const { result } = renderHook(() => useMemoSave({ memoName: "memos/saved", discardDraft, onConfirm, onCancel, alreadySaved: true }), {
+      wrapper,
+    });
+
+    await act(async () => result.current());
+
+    expect(onConfirm).toHaveBeenCalledWith("memos/saved");
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(discardDraft).toHaveBeenCalledOnce();
+    expect(mocks.dispatch).toHaveBeenCalledWith({ type: "reset" });
+  });
+
   it("stamps an untouched default create time with the time of saving", async () => {
     vi.useFakeTimers({ now: new Date(2026, 9, 6, 13, 17, 40), toFake: ["Date"] });
     try {

@@ -38,6 +38,11 @@ interface UseMemoSaveOptions {
   background?: boolean;
   /** Reports a successful background save so the session can follow the memo it just created. */
   onBackgroundSaved?: (memoName: string, updateTime?: Memo["updateTime"]) => void;
+  /**
+   * A background save already wrote the current text. An explicit save then has nothing to
+   * diff and should commit the memo instead of reporting "no changes detected".
+   */
+  alreadySaved?: boolean;
 }
 
 /**
@@ -58,6 +63,7 @@ export function useMemoSave({
   onCancel,
   background = false,
   onBackgroundSaved,
+  alreadySaved = false,
 }: UseMemoSaveOptions): () => Promise<void> {
   const t = useTranslate();
   const queryClient = useQueryClient();
@@ -169,11 +175,14 @@ export function useMemoSave({
       );
 
       if (!result.hasChanges) {
-        if (!background) {
+        if (background) return;
+        // The text was already written by an auto-save: an explicit save is the commit,
+        // not a second edit, so it closes the session like any successful save.
+        if (!alreadySaved) {
           showErrorToast(t("editor.no-changes-detected"));
           onCancel?.();
+          return;
         }
-        return;
       }
 
       if (background) {
@@ -234,6 +243,7 @@ export function useMemoSave({
     }
   }, [
     actions,
+    alreadySaved,
     background,
     createMemo,
     defaultCreateTime,
