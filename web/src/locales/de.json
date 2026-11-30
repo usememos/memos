@@ -671,6 +671,8 @@
       "device-title": "Dieses Gerät",
       "double-click-edit": "Doppelklick zum Bearbeiten",
       "double-click-edit-description": "Eigene Memos per Doppelklick im Editor öffnen.",
+      "auto-save": "Notizen automatisch speichern",
+      "auto-save-description": "Speichere deine Notiz nach einer kurzen Pause automatisch, während du schreibst.",
       "label": "Einstellungen",
       "language-description": "Aktualisiert die Sprache der Benutzeroberfläche sofort und speichert sie in Ihrem Konto.",
       "link-preview-description": "Unter reinen Links überall dort eine Vorschaukarte anzeigen, wo Memos angezeigt werden.",

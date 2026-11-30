@@ -1053,6 +1053,8 @@
       "device-title": "Bu cihaz",
       "double-click-edit": "Redaktə üçün iki dəfə klikləyin",
       "double-click-edit-description": "Öz Memo yazınızı redaktorda açmaq üçün iki dəfə klikləyin.",
+      "auto-save": "Qeydləri avtomatik yadda saxla",
+      "auto-save-description": "Yazarkən qısa fasilədən sonra qeydinizi avtomatik saxlayın.",
       "label": "Tərcihlər",
       "language-description": "İnterfeys dilini dərhal yeniləyir və hesabınızda yadda saxlayır.",
       "link-preview-description": "Memolar harada göstərilirsə, çılpaq keçidlərin altında önizləmə kartı göstər.",

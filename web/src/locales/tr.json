@@ -856,6 +856,8 @@
       "device-title": "Bu cihaz",
       "double-click-edit": "Çift tıklamayla düzenle",
       "double-click-edit-description": "Kendi Memo’lar üzerine çift tıklayarak doğrudan düzenlemeye geç.",
+      "auto-save": "Notları otomatik kaydet",
+      "auto-save-description": "Yazarken kısa bir duraklamadan sonra notunu otomatik kaydet.",
       "label": "Tercihler",
       "language-description": "Arayüz dilini anında günceller ve hesabına kaydeder.",
       "link-preview-description": "Memo’lar geçen yalın bağlantıların altında önizleme kartı göster.",

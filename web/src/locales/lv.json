@@ -837,6 +837,8 @@
       "device-title": "Šī ierīce",
       "double-click-edit": "Dubultklikšķis, lai rediģētu",
       "double-click-edit-description": "Atveriet savas Memo redaktorā ar dubultklikšķi.",
+      "auto-save": "Piezīmju automātiskā saglabāšana",
+      "auto-save-description": "Saglabājiet piezīmi automātiski pēc īsas pauzes rakstīšanas laikā.",
       "label": "Iestatījumi",
       "language-description": "Nekavējoties atjaunina saskarnes valodu un saglabā to jūsu kontā.",
       "link-preview-description": "Rādīt priekšskatījuma kartīti zem kailām saitēm visur, kur tiek rādītas Memo.",

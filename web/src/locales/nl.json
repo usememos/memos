@@ -671,6 +671,8 @@
       "device-title": "Dit apparaat",
       "double-click-edit": "Dubbelklikken om te bewerken",
       "double-click-edit-description": "Open je eigen Memo’s in de editor door erop te dubbelklikken.",
+      "auto-save": "Notities automatisch opslaan",
+      "auto-save-description": "Sla je notitie automatisch op na een korte pauze tijdens het schrijven.",
       "label": "Voorkeuren",
       "language-description": "Werkt de interfacetaal onmiddellijk bij en slaat deze op in uw account.",
       "link-preview-description": "Toon een voorbeeldkaart onder kale links overal waar Memo’s worden weergegeven.",

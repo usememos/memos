@@ -839,6 +839,8 @@
       "device-title": "Toto zariadenie",
       "double-click-edit": "Upraviť dvojitým kliknutím",
       "double-click-edit-description": "Otvorte svoje Memo v editore dvojitým kliknutím.",
+      "auto-save": "Automatické ukladanie poznámok",
+      "auto-save-description": "Poznámku uložte automaticky po krátkej pauze pri písaní.",
       "label": "Predvoľby",
       "language-description": "Okamžite aktualizuje jazyk rozhrania a uloží ho do vášho účtu.",
       "link-preview-description": "Zobrazovať kartu s náhľadom pod holými odkazmi všade, kde sa Memo zobrazujú.",

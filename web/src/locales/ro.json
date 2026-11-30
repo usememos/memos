@@ -837,6 +837,8 @@
       "device-title": "Acest dispozitiv",
       "double-click-edit": "Dublu clic pentru editare",
       "double-click-edit-description": "Deschide propriile Memo-uri în editor printr-un dublu clic.",
+      "auto-save": "Salvarea automată a notițelor",
+      "auto-save-description": "Salvează notița automat după o scurtă pauză în timpul scrierii.",
       "label": "Preferințe",
       "language-description": "Actualizează imediat limba interfeței și o salvează în contul tău.",
       "link-preview-description": "Afișează un card de previzualizare sub linkurile simple oriunde sunt afișate Memo-uri.",

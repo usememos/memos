@@ -835,6 +835,8 @@
       "device-title": "Tämä laite",
       "double-click-edit": "Muokkaa kaksoisnapsauttamalla",
       "double-click-edit-description": "Avaa omat Memot editorissa kaksoisnapsauttamalla niitä.",
+      "auto-save": "Muistiinpanojen automaattinen tallennus",
+      "auto-save-description": "Tallenna muistiinpano automaattisesti kirjoituksen aikana lyhyen tauon jälkeen.",
       "label": "Asetukset",
       "language-description": "Päivittää käyttöliittymän kielen välittömästi ja tallentaa sen tilillesi.",
       "link-preview-description": "Näytä esikatselukortti paljaiden linkkien alla kaikkialla, missä Memot näytetään.",

@@ -835,6 +835,8 @@
       "device-title": "Denne enhed",
       "double-click-edit": "Dobbeltklik for at redigere",
       "double-click-edit-description": "Åbn dine egne Memos i editoren ved at dobbeltklikke på dem.",
+      "auto-save": "Gem noter automatisk",
+      "auto-save-description": "Gem din note automatisk efter en kort pause, mens du skriver.",
       "label": "Præferencer",
       "language-description": "Opdaterer grænsefladesproget med det samme og gemmer det på din konto.",
       "link-preview-description": "Vis et forhåndsvisningskort under rene links, hvor end Memos vises.",
