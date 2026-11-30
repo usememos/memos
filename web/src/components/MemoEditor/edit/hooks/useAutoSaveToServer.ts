@@ -17,10 +17,12 @@ const saveSignature = (state: EditorState): string =>
   JSON.stringify({
     content: state.content,
     attachments: state.metadata.attachments.map((attachment) => attachment.name),
+    relations: state.metadata.relations,
     location: state.metadata.location,
     space: state.metadata.space,
     visibility: state.metadata.visibility,
     localFiles: state.localFiles.map((file) => file.previewUrl),
+    attachmentOrder: state.attachmentOrder,
   });
 
 interface UseAutoSaveToServerOptions {
