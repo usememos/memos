@@ -48,7 +48,7 @@ vi.mock("@/hooks/useUserQueries", () => ({
 }));
 
 vi.mock("@/utils/i18n", () => ({
-  useTranslate: () => (key: string) => key,
+  useTranslate: () => (key: string, params?: { scope?: string }) => (params?.scope ? `${key} ${params.scope}` : key),
 }));
 
 const Harness = () => {
@@ -220,8 +220,8 @@ describe("Quick Find navigation", () => {
 
     openQuickFind();
     const input = await screen.findByRole("textbox");
-    expect(input).toHaveAttribute("placeholder", "common.search Product · common.memos");
-    expect(input).toHaveAttribute("aria-label", "common.search Product · common.memos");
+    expect(input).toHaveAttribute("placeholder", "search.search-scope Product · common.memos");
+    expect(input).toHaveAttribute("aria-label", "search.search-scope Product · common.memos");
   });
 
   it("shows a UID for matching titles and compacts its UUID only in the placeholder", async () => {
@@ -234,8 +234,8 @@ describe("Quick Find navigation", () => {
 
     openQuickFind();
     const input = await screen.findByRole("textbox");
-    expect(input).toHaveAttribute("placeholder", "common.search Product (123e4567…) · common.memos");
-    expect(input).toHaveAttribute("aria-label", `common.search Product (${uuid}) · common.memos`);
+    expect(input).toHaveAttribute("placeholder", "search.search-scope Product (123e4567…) · common.memos");
+    expect(input).toHaveAttribute("aria-label", `search.search-scope Product (${uuid}) · common.memos`);
   });
 
   it("preserves an anonymous global page in history", async () => {
