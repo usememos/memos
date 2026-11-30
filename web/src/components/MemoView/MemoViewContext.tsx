@@ -17,6 +17,7 @@ export interface MemoViewContextValue {
   cardWidth: number;
   isArchived: boolean;
   readonly: boolean;
+  canEditContent: boolean;
   /**
    * Set while the memo is still in the outbox: it was written here and the server does not
    * have it yet. Such a memo can only be discarded or, once refused, retried.

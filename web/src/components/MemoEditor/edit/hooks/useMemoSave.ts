@@ -22,6 +22,7 @@ import { restampDefaultCreateTime } from "../utils/deriveDefaultCreateTime";
 
 interface UseMemoSaveOptions {
   memoName?: string;
+  contentOnly?: boolean;
   parentMemoName?: string;
   /** The parent's Space, where a comment shared with a Space is filed. */
   parentSpace?: string;
@@ -41,6 +42,7 @@ interface UseMemoSaveOptions {
  */
 export function useMemoSave({
   memoName,
+  contentOnly,
   parentMemoName,
   parentSpace,
   defaultSpace,
@@ -143,6 +145,7 @@ export function useMemoSave({
         { ...state, timestamps },
         {
           memoName,
+          contentOnly,
           parentMemoName,
           parentSpace,
           space: defaultSpace,
@@ -212,6 +215,7 @@ export function useMemoSave({
     }
   }, [
     actions,
+    contentOnly,
     createMemo,
     defaultCreateTime,
     defaultSpace,

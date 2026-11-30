@@ -51,6 +51,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
   frameless,
   timestampLead,
   memo,
+  contentOnly = false,
   parentMemoName,
   parentSpace,
   suggestions = [],
@@ -280,13 +281,13 @@ export const EditSession: React.FC<EditSessionProps> = ({
    */
   const handleFiles = useCallback(
     (files: File[], placement: { inline: false } | { inline: true; position?: EditorPosition | null }) => {
-      if (getState().ui.isLoading.saving) return;
+      if (contentOnly || getState().ui.isLoading.saving) return;
       const localFiles = toLocalFiles(files, { createBlobUrl, saveMediaMetadata });
       const { inline, attachments } = placement.inline ? splitInlineLocalFiles(localFiles) : { inline: [], attachments: localFiles };
       attachments.forEach((file) => dispatch(actions.addLocalFile(file)));
       if (placement.inline) inlineImageUpload.insertLocalImages(inline, placement.position);
     },
-    [actions, createBlobUrl, dispatch, getState, inlineImageUpload.insertLocalImages, saveMediaMetadata],
+    [actions, contentOnly, createBlobUrl, dispatch, getState, inlineImageUpload.insertLocalImages, saveMediaMetadata],
   );
 
   /** The ＋ menu's Insert image: inline at the caret. */
@@ -331,6 +332,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
 
   const handleSave = useMemoSave({
     memoName,
+    contentOnly,
     parentMemoName,
     parentSpace,
     defaultSpace,
@@ -374,7 +376,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
         {(showTimestamp || isFocusMode) && (
           <div className={cn("flex w-full items-center gap-1.5", isFocusMode ? "h-10" : "h-6")}>
             {timestampLead}
-            <TimestampPopover />
+            <TimestampPopover readOnly={contentOnly} />
             {isFocusMode && (
               <div className="ms-auto -me-2">
                 <FocusModeExitButton action={onFocusModeExit ? "close" : "minimize"} onExit={handleToggleFocusMode} />
@@ -421,17 +423,19 @@ export const EditSession: React.FC<EditSessionProps> = ({
 
         {/* Metadata and toolbar grouped together at bottom */}
         <div className="w-full flex flex-col gap-2">
-          <EditorMetadata
-            memoName={memoName}
-            uploadingLocalFileURLs={inlineImageUpload.uploadingLocalFileURLs}
-            onInsertAttachments={inlineImageUpload.insertRemoteImages}
-            onInsertLocalFiles={inlineImageUpload.insertLocalImages}
-            onTranscribeAttachment={canTranscribe ? transcribeAttachment : undefined}
-            transcribingAttachment={transcribingAttachment}
-            transcriptionDisabled={isSaving || audioRecorder.isBusy || isTranscribingAudio}
-            onEditDrawing={drawing.openExisting}
-            openingDrawing={drawing.opening}
-          />
+          {!contentOnly && (
+            <EditorMetadata
+              memoName={memoName}
+              uploadingLocalFileURLs={inlineImageUpload.uploadingLocalFileURLs}
+              onInsertAttachments={inlineImageUpload.insertRemoteImages}
+              onInsertLocalFiles={inlineImageUpload.insertLocalImages}
+              onTranscribeAttachment={canTranscribe ? transcribeAttachment : undefined}
+              transcribingAttachment={transcribingAttachment}
+              transcriptionDisabled={isSaving || audioRecorder.isBusy || isTranscribingAudio}
+              onEditDrawing={drawing.openExisting}
+              openingDrawing={drawing.opening}
+            />
+          )}
           {!memo && !parentMemoName && isInitialized && (suggestions.length > 0 || canSuggestTags) && (
             <EditorSuggestions onRetry={suggestTags} suggestions={suggestions} controllerRef={editorRef} space={editorSpace} />
           )}
@@ -439,6 +443,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
             onSave={handleSave}
             onCancel={onCancel ? handleCancel : undefined}
             memoName={memoName}
+            contentOnly={contentOnly}
             parentMemoName={parentMemoName}
             space={editorSpace}
             canChooseSpace={canChooseSpace}

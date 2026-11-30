@@ -58,7 +58,12 @@ func validateMySQLMemoWritePolicy(ctx context.Context, tx *sql.Tx, memoID int32,
 		return nil, err
 	}
 	snapshot.SpaceID = store.NullInt32Pointer(spaceID)
-	if snapshot.SpaceID != nil {
+	if spaceID := policy.SpaceAdminEditSpaceID; spaceID != nil {
+		if err := authorizeMySQLSpaceAdmin(ctx, tx, *spaceID, policy.ActorUserID); err != nil {
+			return nil, err
+		}
+		snapshot.ActorIsSpaceAdmin = true
+	} else if snapshot.SpaceID != nil {
 		var err error
 		snapshot.SourceSpaceExists, snapshot.SourceMemberActive, err = mysqlMemoPolicySpaceState(ctx, tx, *snapshot.SpaceID, policy.ActorUserID, actor)
 		if err != nil {

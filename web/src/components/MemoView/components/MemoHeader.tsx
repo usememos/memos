@@ -32,7 +32,7 @@ const MEMO_HEADER_ACTION_CLASSES = buttonClasses({ variant: "ghost", size: "sm",
 const MemoHeader: React.FC<MemoHeaderProps> = ({ cardRef, timeDisplay = "relative", showCreator, showVisibility, showSpace }) => {
   const t = useTranslate();
 
-  const { memo, creator, currentUser, parentPage, isArchived, readonly, pending, isEditing, openEditor } = useMemoViewContext();
+  const { memo, creator, currentUser, parentPage, isArchived, pending, isEditing, openEditor } = useMemoViewContext();
   const location = useLocation();
   const { createTime, updateTime, displayTime: memoDisplayTime, isDisplayingUpdatedTime, relativeTimeFormat } = useMemoViewDerived();
   const { newMemoName } = useNewMemo();
@@ -97,7 +97,6 @@ const MemoHeader: React.FC<MemoHeaderProps> = ({ cardRef, timeDisplay = "relativ
           showReactions={Boolean(currentUser && !isArchived)}
           showVisibility={Boolean(showVisibility)}
           parentPage={parentPage}
-          readonly={readonly}
           onEdit={openEditor}
         />
       )}
@@ -110,14 +109,13 @@ interface SavedActionsProps {
   showReactions: boolean;
   showVisibility: boolean;
   parentPage: string;
-  readonly: boolean;
   onEdit: () => void;
 }
 
 /** The trailing actions of a memo the server has: react, see its audience, and the action menu. */
-const SavedActions = ({ cardRef, showReactions, showVisibility, parentPage, readonly, onEdit }: SavedActionsProps) => {
+const SavedActions = ({ cardRef, showReactions, showVisibility, parentPage, onEdit }: SavedActionsProps) => {
   const t = useTranslate();
-  const { memo } = useMemoViewContext();
+  const { memo, readonly, canEditContent } = useMemoViewContext();
   const visibilityOption = getVisibilityOption(memo.visibility);
   const unreachable = useReachability() === "unreachable";
 
@@ -152,7 +150,14 @@ const SavedActions = ({ cardRef, showReactions, showVisibility, parentPage, read
         </Popover.Root>
       )}
 
-      <MemoActionMenu cardRef={cardRef} memo={memo} parentPage={parentPage} readonly={readonly} onEdit={onEdit} />
+      <MemoActionMenu
+        cardRef={cardRef}
+        memo={memo}
+        parentPage={parentPage}
+        readonly={readonly}
+        canEditContent={canEditContent}
+        onEdit={onEdit}
+      />
     </div>
   );
 };

@@ -141,6 +141,10 @@ func (s *Store) ApplyMemoMutation(ctx context.Context, mutation *MemoMutation) e
 		(len(mutation.Bindings) != 0 || len(mutation.RemovedAttachmentIDs) != 0 || len(mutation.RequiredAttachmentIDs) != 0 || mutation.ReplaceReferenceRelations) {
 		return ErrMemoSpaceMembershipRequired
 	}
+	if policy != nil && policy.SpaceAdminEditSpaceID != nil &&
+		(len(mutation.Bindings) != 0 || len(mutation.RemovedAttachmentIDs) != 0 || mutation.ReplaceReferenceRelations) {
+		return ErrMemoPermissionDenied
+	}
 	if mutation.ReplaceReferenceRelations {
 		if mutation.MemoCreatorID <= 0 {
 			return errors.New("reference relation mutation requires an actor")

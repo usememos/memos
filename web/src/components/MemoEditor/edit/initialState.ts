@@ -57,6 +57,7 @@ export interface InitialEditorStateOptions {
   defaultLocation?: Location;
   /** Whether the draft may carry a Space of its own; a comment's Space is its parent's. */
   canChooseSpace?: boolean;
+  contentOnly?: boolean;
 }
 
 /** A memo's update time as the string an edit draft is stamped with. */
@@ -77,6 +78,7 @@ export function initialEditorState({
   defaultCreateTime,
   defaultLocation,
   canChooseSpace = false,
+  contentOnly = false,
 }: InitialEditorStateOptions): EditorState {
   const base = createInitialState(initialFocusMode);
   if (memo) {
@@ -93,13 +95,15 @@ export function initialEditorState({
       ...base,
       ...fromMemo,
       content: draft.content,
-      metadata: {
-        ...fromMemo.metadata,
-        attachments: draft.attachments,
-        location: draft.location === null ? undefined : (draft.location ?? fromMemo.metadata.location),
-        visibility: draft.visibility ?? fromMemo.metadata.visibility,
-        space: draft.space,
-      },
+      metadata: contentOnly
+        ? fromMemo.metadata
+        : {
+            ...fromMemo.metadata,
+            attachments: draft.attachments,
+            location: draft.location === null ? undefined : (draft.location ?? fromMemo.metadata.location),
+            visibility: draft.visibility ?? fromMemo.metadata.visibility,
+            space: draft.space,
+          },
       restoredEditDraft: { memoChanged: draft.baseUpdateTime !== memoUpdateTimeKey(memo), baseUpdateTime: draft.baseUpdateTime },
     };
   }

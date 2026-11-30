@@ -1,5 +1,6 @@
 import { type ReactNode, Suspense, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCanEditMemoContent } from "@/hooks/useCanEditMemoContent";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { useMemoByName, useMemoRecord, useUpdateMemo } from "@/hooks/useMemoQueries";
 import type { MemoSuggestion } from "@/lib/memo-suggestions";
@@ -113,7 +114,7 @@ export type MemoEditorProps = MemoEditorViewProps | MemoEditorEditProps | MemoEd
 /**
  * A memo, shown or edited. In view mode it reads the memo by name from whatever query
  * already holds it (a list, a comment page, a detail) and shows it read-only; a viewer
- * who can manage the memo ticks its task items, and each tick is saved through the memo
+ * who can edit its content ticks its task items, and each tick is saved through the memo
  * mutation, so every copy of the memo on the page follows at once. In edit mode, for an
  * existing memo by name or a new memo from a draft seed, it owns the draft store,
  * initialized once from the memo or the persisted draft, and renders the editing
@@ -129,6 +130,7 @@ export const MemoEditor = (props: MemoEditorProps) => {
 const MemoEditorView = ({ name, compact, parentPage, className, contentClassName, onClick, onDoubleClick }: MemoEditorViewProps) => {
   const { data: memo } = useMemoByName(name);
   const currentUser = useCurrentUser();
+  const canEditContent = useCanEditMemoContent(memo, currentUser);
   const { mutate: updateMemo } = useUpdateMemo(name);
   if (!memo) return null;
 
@@ -141,7 +143,7 @@ const MemoEditorView = ({ name, compact, parentPage, className, contentClassName
       attachments={memo.attachments}
       parentPage={parentPage}
       compact={compact}
-      onTaskToggle={canManageMemo(memo, currentUser) ? handleTaskToggle : undefined}
+      onTaskToggle={canEditContent ? handleTaskToggle : undefined}
       className={className}
       contentClassName={contentClassName}
       onClick={onClick}
@@ -245,6 +247,7 @@ const EditingSessionBody = ({
   const currentUser = useCurrentUser();
   const { userGeneralSetting } = useAuth();
   const username = currentUser?.name ?? "";
+  const contentOnly = Boolean(memo && !canManageMemo(memo, currentUser));
   const defaultVisibility = defaultVisibilityFor({
     userDefault: userGeneralSetting?.memoVisibility ? convertVisibilityFromString(userGeneralSetting.memoVisibility) : undefined,
     space: defaultSpace,
@@ -261,6 +264,7 @@ const EditingSessionBody = ({
       defaultCreateTime,
       defaultLocation,
       canChooseSpace: canChooseSpaceFor({ memo, currentUser, parentMemoName, defaultSpace }),
+      contentOnly,
     });
   });
   const EditSession = loadedEditSession ?? LazyEditSession;
@@ -268,6 +272,7 @@ const EditingSessionBody = ({
     <EditorProvider initialEditorState={initialState}>
       <EditSession
         memo={memo}
+        contentOnly={contentOnly}
         parentMemoName={parentMemoName}
         parentSpace={parentMemo?.space}
         defaultSpace={defaultSpace}

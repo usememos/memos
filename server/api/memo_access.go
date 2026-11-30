@@ -173,7 +173,10 @@ func mapMemoWriteError(err error, operation string) error {
 		return status.Errorf(codes.FailedPrecondition, "memo state changed: %v", err)
 	case stderrors.Is(err, store.ErrMemoSpaceNotWritable):
 		return status.Error(codes.FailedPrecondition, "memo space is no longer writable")
-	case stderrors.Is(err, store.ErrMemoSpaceMembershipRequired), stderrors.Is(err, store.ErrMemoPermissionDenied):
+	case stderrors.Is(err, store.ErrMemoSpaceMembershipRequired),
+		stderrors.Is(err, store.ErrMemoPermissionDenied),
+		stderrors.Is(err, store.ErrSpaceNotFound),
+		stderrors.Is(err, store.ErrSpacePermissionDenied):
 		return status.Error(codes.PermissionDenied, "permission denied")
 	case stderrors.Is(err, store.ErrMemoShareConflict):
 		return status.Error(codes.FailedPrecondition, "revoke active shares before using the SPACE audience")

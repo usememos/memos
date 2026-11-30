@@ -105,7 +105,7 @@ func (s *APIService) CreateMemo(ctx context.Context, request *apipb.CreateMemoRe
 
 	s.SSEHub.publishMemoChanged()
 
-	s.dispatchMemoMentionNotificationsBestEffort(ctx, memo, parentMemo, "")
+	s.dispatchMemoMentionNotificationsBestEffort(ctx, memo, parentMemo, "", user.ID)
 
 	return memoMessage, nil
 }
@@ -343,16 +343,27 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 	if user == nil {
 		return nil, status.Errorf(codes.Unauthenticated, "user not authenticated")
 	}
-	if !access.CanManageMemo(user, memo) {
-		return nil, status.Errorf(codes.PermissionDenied, "permission denied")
-	}
-
 	update := &store.UpdateMemo{
 		ID: memo.ID,
 	}
 	updatePaths := make(map[string]bool, len(request.UpdateMask.Paths))
 	for _, path := range request.UpdateMask.Paths {
 		updatePaths[path] = true
+	}
+	spaceAdminEdit := !access.CanManageMemo(user, memo)
+	if spaceAdminEdit {
+		contentOnly := updatePaths["content"] &&
+			(len(updatePaths) == 1 || (len(updatePaths) == 2 && updatePaths["update_time"] && request.Memo.UpdateTime == nil))
+		if !contentOnly {
+			return nil, status.Error(codes.PermissionDenied, "permission denied")
+		}
+		canEdit, err := access.CanEditSpaceMemoContent(ctx, s.Store, memo, user)
+		if err != nil {
+			return nil, status.Error(codes.Internal, "failed to resolve memo edit permissions")
+		}
+		if !canEdit {
+			return nil, status.Error(codes.PermissionDenied, "permission denied")
+		}
 	}
 	lifecycleOnly := updatePaths["space"]
 	for path := range updatePaths {
@@ -399,6 +410,9 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 		return nil, status.Errorf(codes.InvalidArgument, "unassigning a memo with SPACE visibility requires a replacement visibility")
 	}
 	update.Policy = memoWritePolicy(user.ID, lifecycleOnly)
+	if spaceAdminEdit {
+		update.Policy.SpaceAdminEditSpaceID = memo.SpaceID
+	}
 	previousContent := memo.Content
 	contentUpdated := false
 	attachmentsUpdated := false
@@ -462,6 +476,13 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 			return nil, status.Errorf(codes.InvalidArgument, "invalid update path: %s", path)
 		}
 	}
+	if spaceAdminEdit {
+		update.DerivedPayload = update.Payload
+		update.Payload = nil
+		if update.UpdatedTs == nil {
+			update.UpdatedTs = new(time.Now().Unix())
+		}
+	}
 
 	var preparedAttachments *preparedMemoAttachments
 	if attachmentsUpdated {
@@ -506,14 +527,21 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 		return nil, mapMemoWriteError(err, "failed to update memo")
 	}
 
-	memo, commentContext, memoMessage, err := s.buildUpdatedMemoState(ctx, memo.ID)
+	memo, commentContext, memoMessage, err := s.buildUpdatedMemoState(ctx, memo.ID, spaceAdminEdit)
 	if err != nil {
+		if spaceAdminEdit {
+			s.SSEHub.publishMemoChanged()
+		}
 		return nil, errors.Wrap(err, "failed to build updated memo state")
 	}
 	if contentUpdated {
-		s.dispatchMemoMentionNotificationsBestEffort(ctx, memo, commentContext, previousContent)
+		senderID := memo.CreatorID
+		if spaceAdminEdit {
+			senderID = user.ID
+		}
+		s.dispatchMemoMentionNotificationsBestEffort(ctx, memo, commentContext, previousContent, senderID)
 	}
-	s.dispatchMemoUpdatedSideEffects(ctx, memoMessage)
+	s.dispatchMemoUpdatedSideEffects(ctx, memoMessage, spaceAdminEdit)
 
 	return memoMessage, nil
 }

@@ -273,3 +273,14 @@ and the account are now two things in two places:
 - **The account is the sidebar's last row.** One row with the user's avatar and name opens the account menu (Inbox, Archived, Settings,
   theme and language, About, Sign out). The row shows an Inbox mark with the unread count only while something is unread, so an
   invitation to a Space is visible without opening a menu. Guests get a sign-in row whose menu holds the preferences and About.
+
+### 2026-11-30 (Unreleased) — Space admins can edit shared memo content
+
+An active Space admin can edit the content of a normal memo assigned to that Space when its audience is
+`SPACE`, `PROTECTED`, or `PUBLIC`. The memo can belong to any author, including another Space admin or a former member.
+Comments follow their own placement and audience. A Space admin can use Edit or update checklist items on these memos.
+
+The existing `UpdateMemo` endpoint accepts `content` and stamps the update time on the server. The write transaction
+checks the administrator's current membership, the memo's placement and audience, and the requested fields.
+Authorship, audience, placement, attachments, references, shares, and lifecycle stay under their existing permissions.
+New mention notifications identify the editor, and the memo author's webhook uses the author's read access.

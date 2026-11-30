@@ -10,13 +10,19 @@ import (
 	"github.com/usememos/memos/store"
 )
 
-func (s *APIService) buildUpdatedMemoState(ctx context.Context, memoID int32) (*store.Memo, *store.Memo, *apipb.Memo, error) {
+func (s *APIService) buildUpdatedMemoState(ctx context.Context, memoID int32, requireReadAccess bool) (*store.Memo, *store.Memo, *apipb.Memo, error) {
 	memo, err := s.Store.GetMemo(ctx, &store.FindMemo{ID: &memoID})
 	if err != nil {
 		return nil, nil, nil, errors.Wrap(err, "failed to get memo")
 	}
 	if memo == nil {
 		return nil, nil, nil, errors.New("memo not found")
+	}
+	if requireReadAccess {
+		// A delegated editor may lose read access after the edit commits.
+		if err := s.checkMemoReadAccess(ctx, memo); err != nil {
+			return nil, nil, nil, err
+		}
 	}
 
 	reactions, err := s.Store.ListReactions(ctx, &store.FindReaction{
@@ -54,8 +60,9 @@ func (s *APIService) buildUpdatedMemoState(ctx context.Context, memoID int32) (*
 func (s *APIService) dispatchMemoUpdatedSideEffects(
 	ctx context.Context,
 	memoMessage *apipb.Memo,
+	readAsCreator bool,
 ) {
-	if err := s.DispatchMemoUpdatedWebhook(ctx, memoMessage); err != nil {
+	if err := s.DispatchMemoUpdatedWebhook(ctx, memoMessage, readAsCreator); err != nil {
 		slog.Warn("Failed to dispatch memo updated webhook", slog.Any("err", err))
 	}
 

@@ -148,6 +148,7 @@ export const memoService = {
     state: EditorState,
     options: {
       memoName?: string;
+      contentOnly?: boolean;
       parentMemoName?: string;
       /** The parent's Space: a comment is filed there when it takes the Space audience. */
       parentSpace?: string;
@@ -157,6 +158,13 @@ export const memoService = {
     },
     operations: MemoSaveOperations,
   ): Promise<{ memoName: string; hasChanges: boolean; moved?: boolean }> {
+    if (options.memoName && options.contentOnly) {
+      const memo = await operations.getMemo(options.memoName);
+      if (state.content === memo.content) return { memoName: memo.name, hasChanges: false };
+      const updated = await operations.updateMemo({ name: memo.name, content: state.content }, ["content", "update_time"]);
+      return { memoName: updated.name, hasChanges: true };
+    }
+
     // 1. Upload new files first. Edits of saved drawings (`replaces`) upload over
     // their attachment, which is visible at once, so they wait until the memo
     // itself is saved: a refused save then leaves every saved drawing as it was.

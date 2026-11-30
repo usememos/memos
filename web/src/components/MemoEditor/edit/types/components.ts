@@ -21,6 +21,8 @@ export interface EditSessionProps {
    * that was not finished, and keeps a draft while the edit differs from the memo.
    */
   memo?: Memo;
+  /** The editor can save the Markdown content of a memo they do not manage. */
+  contentOnly?: boolean;
   /** Drops a restored draft and starts the edit again from the memo as it is now. */
   onUseCurrentMemo?: () => void;
   parentMemoName?: string;
@@ -87,6 +89,7 @@ export interface EditorSourceModeToggle {
 export interface EditorToolbarProps {
   onSave: () => void;
   onCancel?: () => void;
+  contentOnly?: boolean;
   memoName?: string;
   /** Set when the editor composes a comment on this memo; picks the commit verb. */
   parentMemoName?: string;
@@ -143,6 +146,7 @@ export interface FocusModeExitButtonProps {
 export interface InsertMenuProps {
   isUploading?: boolean;
   isSaving?: boolean;
+  contentOnly?: boolean;
   location?: Location;
   onLocationChange: (location?: Location) => void;
   memoName?: string;

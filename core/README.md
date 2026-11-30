@@ -6,7 +6,7 @@ apply the same way.
 
 | Package | Owns |
 | --- | --- |
-| `access/` | who may read a memo, given viewer, space membership, and share links |
+| `access/` | who may read and edit a memo, given the actor, Space membership, and share links |
 | `notification/` | building and dispatching inbox and email notifications |
 | `memopayload/` | rebuilding a memo's derived payload from its markdown |
 | `memoexport/` | the Memos Export Format container and records used for export and import |

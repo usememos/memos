@@ -828,6 +828,110 @@ func TestCreateCommentRejectsSelfReference(t *testing.T) {
 	require.Empty(t, comments.Memos)
 }
 
+func TestSpaceAdminsCanEditReadableMemoContent(t *testing.T) {
+	ctx := context.Background()
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+
+	editor, err := ts.CreateRegularUser(ctx, "space-memo-editor")
+	require.NoError(t, err)
+	member, err := ts.CreateRegularUser(ctx, "space-memo-member")
+	require.NoError(t, err)
+	peer, err := ts.CreateRegularUser(ctx, "space-memo-admin")
+	require.NoError(t, err)
+	invitee, err := ts.CreateRegularUser(ctx, "space-memo-invitee")
+	require.NoError(t, err)
+	editorCtx := ts.CreateUserContext(ctx, editor.ID)
+	memberCtx := ts.CreateUserContext(ctx, member.ID)
+	peerCtx := ts.CreateUserContext(ctx, peer.ID)
+	inviteeCtx := ts.CreateUserContext(ctx, invitee.ID)
+
+	space, err := ts.Store.CreateSpace(ctx, &store.Space{UID: "memo-edit-space", Title: "Editing"}, editor.ID)
+	require.NoError(t, err)
+	_, err = ts.InviteAndAcceptSpaceMember(ctx, &store.SpaceMember{SpaceID: space.ID, UserID: member.ID, Role: store.SpaceMemberRoleUser}, editor.ID)
+	require.NoError(t, err)
+	_, err = ts.InviteAndAcceptSpaceMember(ctx, &store.SpaceMember{SpaceID: space.ID, UserID: peer.ID, Role: store.SpaceMemberRoleAdmin}, editor.ID)
+	require.NoError(t, err)
+	_, err = ts.Store.CreateSpaceInvitation(ctx, &store.SpaceInvitation{SpaceID: space.ID, UserID: invitee.ID, Role: store.SpaceMemberRoleAdmin}, editor.ID)
+	require.NoError(t, err)
+	other, err := ts.Store.CreateSpace(ctx, &store.Space{UID: "memo-edit-other", Title: "Other"}, peer.ID)
+	require.NoError(t, err)
+	spaceName := "spaces/" + space.UID
+	otherName := "spaces/" + other.UID
+
+	createMemo := func(authorCtx context.Context, place *string, audience apipb.Visibility) *apipb.Memo {
+		t.Helper()
+		memo, err := ts.Service.CreateMemo(authorCtx, &apipb.CreateMemoRequest{Memo: &apipb.Memo{
+			Content:    "Original #original",
+			Visibility: audience,
+			Space:      place,
+			UpdateTime: timestamppb.New(time.Unix(100, 0)),
+			Location:   &apipb.Location{Placeholder: "Vienna", Latitude: 48.2, Longitude: 16.37},
+		}})
+		require.NoError(t, err)
+		return memo
+	}
+	update := func(actorCtx context.Context, memo *apipb.Memo, paths ...string) (*apipb.Memo, error) {
+		return ts.Service.UpdateMemo(actorCtx, &apipb.UpdateMemoRequest{Memo: memo, UpdateMask: &fieldmaskpb.FieldMask{Paths: paths}})
+	}
+
+	memberMemo := createMemo(memberCtx, &spaceName, apipb.Visibility_SPACE)
+	adminMemo := createMemo(peerCtx, &spaceName, apipb.Visibility_PROTECTED)
+	publicMemo := createMemo(peerCtx, &spaceName, apipb.Visibility_PUBLIC)
+	for _, original := range []*apipb.Memo{memberMemo, adminMemo, publicMemo} {
+		content := "Edited #edited\n\n- [x] Done"
+		if original == memberMemo {
+			content += "\n\n@" + member.Username
+		}
+		paths := []string{"content", "update_time"}
+		if original == publicMemo {
+			paths = []string{"content"}
+		}
+		updated, err := update(editorCtx, &apipb.Memo{Name: original.Name, Content: content}, paths...)
+		require.NoError(t, err)
+		require.Equal(t, content, updated.Content)
+		require.Equal(t, original.Creator, updated.Creator)
+		require.Equal(t, original.GetSpace(), updated.GetSpace())
+		require.Equal(t, original.Visibility, updated.Visibility)
+		require.Equal(t, original.Location.Placeholder, updated.Location.GetPlaceholder())
+		require.Equal(t, []string{"edited"}, updated.Tags)
+		require.True(t, updated.GetProperty().GetHasTaskList())
+		require.Greater(t, updated.UpdateTime.Seconds, original.UpdateTime.Seconds)
+	}
+
+	inbox, err := ts.Service.ListUserNotifications(memberCtx, &apipb.ListUserNotificationsRequest{Parent: memberMemo.Creator})
+	require.NoError(t, err)
+	require.Len(t, inbox.Notifications, 1)
+	require.Equal(t, "users/"+editor.Username, inbox.Notifications[0].Sender)
+	require.Equal(t, memberMemo.Name, inbox.Notifications[0].GetMemoMention().GetMemo())
+
+	privateMemo := createMemo(peerCtx, &spaceName, apipb.Visibility_PRIVATE)
+	archived := createMemo(peerCtx, &spaceName, apipb.Visibility_SPACE)
+	_, err = update(peerCtx, &apipb.Memo{Name: archived.Name, State: apipb.State_ARCHIVED}, "state")
+	require.NoError(t, err)
+	unassigned := createMemo(peerCtx, nil, apipb.Visibility_PUBLIC)
+	otherMemo := createMemo(peerCtx, &otherName, apipb.Visibility_PUBLIC)
+	for _, target := range []*apipb.Memo{privateMemo, archived, unassigned, otherMemo} {
+		_, err := update(editorCtx, &apipb.Memo{Name: target.Name, Content: "must not commit"}, "content")
+		require.Equal(t, codes.PermissionDenied, status.Code(err), target.Name)
+	}
+	for _, actorCtx := range []context.Context{memberCtx, inviteeCtx} {
+		_, err := update(actorCtx, &apipb.Memo{Name: adminMemo.Name, Content: "must not commit"}, "content")
+		require.Equal(t, codes.PermissionDenied, status.Code(err))
+	}
+	for _, path := range []string{"space", "visibility", "state", "pinned", "create_time", "location", "attachments", "relations"} {
+		_, err := update(editorCtx, &apipb.Memo{Name: adminMemo.Name, Content: "must not commit"}, "content", path)
+		require.Equal(t, codes.PermissionDenied, status.Code(err), path)
+	}
+	_, err = update(editorCtx, &apipb.Memo{Name: adminMemo.Name, Content: "must not commit", UpdateTime: timestamppb.Now()}, "content", "update_time")
+	require.Equal(t, codes.PermissionDenied, status.Code(err))
+	_, err = ts.Service.DeleteMemo(editorCtx, &apipb.DeleteMemoRequest{Name: adminMemo.Name})
+	require.Equal(t, codes.PermissionDenied, status.Code(err))
+	stored, err := ts.Service.GetMemo(peerCtx, &apipb.GetMemoRequest{Name: adminMemo.Name})
+	require.NoError(t, err)
+	require.Equal(t, "Edited #edited\n\n- [x] Done", stored.Content)
+}
+
 func TestUpdateMemoPlacementAndAudienceContract(t *testing.T) {
 	ctx := context.Background()
 	ts := NewTestService(t)

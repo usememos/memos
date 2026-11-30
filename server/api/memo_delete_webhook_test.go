@@ -13,13 +13,14 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	"github.com/usememos/memos/internal/webhook"
 	apipb "github.com/usememos/memos/proto/gen/api"
 	"github.com/usememos/memos/store"
 )
 
-func TestDeleteMemoWebhooksRespectCurrentReadAccess(t *testing.T) {
+func TestMemoUpdateAndDeleteWebhooksRespectCurrentReadAccess(t *testing.T) {
 	ctx := context.Background()
 	service := newIntegrationService(t)
 	owner := createSpaceTestUser(ctx, t, service, "delete-webhook-owner", store.RoleUser)
@@ -86,6 +87,11 @@ func TestDeleteMemoWebhooksRespectCurrentReadAccess(t *testing.T) {
 	})
 	require.NoError(t, err)
 
+	_, err = service.UpdateMemo(successorCtx, &apipb.UpdateMemoRequest{
+		Memo:       &apipb.Memo{Name: hiddenMemo.Name, Content: "still unreadable after a Space admin edit"},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"content"}},
+	})
+	require.NoError(t, err, "the Space admin can edit a readable memo whose author has left")
 	_, err = service.DeleteMemo(ownerCtx, &apipb.DeleteMemoRequest{Name: hiddenMemo.Name})
 	require.NoError(t, err, "the author retains narrow lifecycle authority after losing membership")
 	select {

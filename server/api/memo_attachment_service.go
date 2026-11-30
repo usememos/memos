@@ -52,11 +52,11 @@ func (s *APIService) SetMemoAttachments(ctx context.Context, request *apipb.SetM
 	if err := s.applyMemoMutation(ctx, memo, prepared, &store.UpdateMemo{ID: memo.ID, UpdatedTs: &updatedTsSec}, requiredAttachmentIDs, nil); err != nil {
 		return nil, err
 	}
-	_, _, memoMessage, err := s.buildUpdatedMemoState(ctx, memo.ID)
+	_, _, memoMessage, err := s.buildUpdatedMemoState(ctx, memo.ID, false)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "failed to build updated memo state")
 	}
-	s.dispatchMemoUpdatedSideEffects(ctx, memoMessage)
+	s.dispatchMemoUpdatedSideEffects(ctx, memoMessage, false)
 
 	return &emptypb.Empty{}, nil
 }
@@ -203,14 +203,14 @@ func (s *APIService) applyMemoMutation(
 	if user == nil {
 		return status.Error(codes.Unauthenticated, "user not authenticated")
 	}
-	if !access.CanManageMemo(user, memo) {
-		return status.Error(codes.PermissionDenied, "permission denied")
-	}
 	policy := memoWritePolicy(user.ID, false)
 	if memoUpdate != nil && memoUpdate.Policy != nil {
 		policy = memoUpdate.Policy
 	} else if memoUpdate != nil {
 		memoUpdate.Policy = policy
+	}
+	if policy.ActorUserID != user.ID || (policy.SpaceAdminEditSpaceID == nil && !access.CanManageMemo(user, memo)) {
+		return status.Error(codes.PermissionDenied, "permission denied")
 	}
 	if prepared == nil {
 		prepared = &preparedMemoAttachments{}
