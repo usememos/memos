@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	"github.com/usememos/memos/internal/testutil"
@@ -14,6 +16,63 @@ import (
 	storepb "github.com/usememos/memos/proto/gen/store"
 	"github.com/usememos/memos/store"
 )
+
+func TestReplacementUploadRequiresItsMemoEditSessionAtFinish(t *testing.T) {
+	svc := newIntegrationService(t)
+	t.Cleanup(svc.CloseUploads)
+	ctx := context.Background()
+	user := createSpaceTestUser(ctx, t, svc, "lock-artist", store.RoleUser)
+	ctx = userCtx(ctx, user.ID)
+	memo, err := svc.CreateMemo(ctx, &apipb.CreateMemoRequest{Memo: &apipb.Memo{Content: "Drawing"}})
+	require.NoError(t, err)
+	attachment, err := svc.CreateAttachment(ctx, &apipb.CreateAttachmentRequest{Attachment: &apipb.Attachment{
+		Filename: "drawing.canvas.png", Type: "image/png", Content: testutil.BuildPNG(4, 4), Memo: &memo.Name,
+	}})
+	require.NoError(t, err)
+
+	start := func(sessionID, filename string, data []byte, finish bool) (*apipb.UploadAttachmentResponse, error) {
+		return svc.UploadAttachment(ctx, &apipb.UploadAttachmentRequest{
+			Upload: &apipb.UploadAttachmentRequest_Spec{Spec: &apipb.UploadAttachmentSpec{
+				Attachment:        &apipb.Attachment{Filename: filename, Type: "image/png"},
+				TotalSize:         int64(len(data)),
+				ReplaceAttachment: attachment.Name,
+				EditSessionId:     &sessionID,
+			}},
+			Data:        data,
+			FinishWrite: finish,
+		})
+	}
+	first := "older-drawing-session"
+	_, err = svc.AcquireMemoEditLock(ctx, &apipb.AcquireMemoEditLockRequest{Name: memo.Name, SessionId: first})
+	require.NoError(t, err)
+	oldBytes := testutil.BuildPNG(6, 6)
+	pending, err := start(first, "old.canvas.png", oldBytes, false)
+	require.NoError(t, err)
+	_, err = svc.ReleaseMemoEditLock(ctx, &apipb.ReleaseMemoEditLockRequest{Name: memo.Name, SessionId: first})
+	require.NoError(t, err)
+
+	second := "newer-drawing-session"
+	_, err = svc.AcquireMemoEditLock(ctx, &apipb.AcquireMemoEditLockRequest{Name: memo.Name, SessionId: second})
+	require.NoError(t, err)
+	newBytes := testutil.BuildPNG(8, 8)
+	_, err = start(second, "new.canvas.png", newBytes, true)
+	require.NoError(t, err)
+
+	_, err = svc.UploadAttachment(ctx, &apipb.UploadAttachmentRequest{
+		Upload:      &apipb.UploadAttachmentRequest_UploadId{UploadId: pending.UploadId},
+		WriteOffset: int64(len(oldBytes)),
+		FinishWrite: true,
+	})
+	require.Equal(t, codes.Aborted, status.Code(err))
+	uid, err := ExtractAttachmentUIDFromName(attachment.Name)
+	require.NoError(t, err)
+	stored, err := svc.Store.GetAttachment(ctx, &store.FindAttachment{UID: &uid})
+	require.NoError(t, err)
+	require.Equal(t, "new.canvas.png", stored.Filename)
+	content, err := os.ReadFile(localPath(svc.Profile.Data, stored.Reference))
+	require.NoError(t, err)
+	require.Equal(t, newBytes, content)
+}
 
 // A finish that committed a replacement but failed afterwards (the reload) can
 // be retried by the client. The retry must report the attachment as it is, and

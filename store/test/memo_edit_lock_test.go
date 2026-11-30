@@ -66,6 +66,46 @@ func TestMemoEditLockMigrationAndExclusiveAcquisition(t *testing.T) {
 	require.NoError(t, ts.AcquireMemoEditLock(ctx, &second.lock))
 }
 
+func TestAttachmentContentReplacementChecksMemoEditLock(t *testing.T) {
+	ctx := context.Background()
+	ts := NewTestingStore(ctx, t)
+	defer ts.Close()
+
+	owner, err := ts.CreateUser(ctx, &store.User{Username: "drawing-owner", Role: store.RoleUser})
+	require.NoError(t, err)
+	memo, err := ts.CreateMemo(ctx, &store.Memo{
+		UID: "drawing-memo", CreatorID: owner.ID, Content: "A drawing", Visibility: store.Private,
+	})
+	require.NoError(t, err)
+	attachment, err := ts.CreateAttachment(ctx, &store.Attachment{
+		UID: "memo-drawing", CreatorID: owner.ID, MemoID: &memo.ID, Filename: "drawing.txt",
+		Type: "text/plain", Blob: []byte("original"), Size: 8,
+	})
+	require.NoError(t, err)
+	replace := func(session, text string) error {
+		return ts.UpdateAttachment(ctx, &store.UpdateAttachment{
+			ID: attachment.ID,
+			Content: &store.AttachmentContent{
+				Type: "text/plain", Size: int64(len(text)), Blob: []byte(text),
+			},
+			Policy: &store.MemoWritePolicy{ActorUserID: owner.ID, EditSessionHash: session},
+		})
+	}
+
+	lock := &store.MemoEditLock{MemoID: memo.ID, ActorUserID: owner.ID, SessionHash: "current-session"}
+	require.NoError(t, ts.AcquireMemoEditLock(ctx, lock))
+	require.ErrorIs(t, replace("", "missing session"), store.ErrMemoEditLocked)
+	require.ErrorIs(t, replace("older-session", "older content"), store.ErrMemoEditLocked)
+	require.NoError(t, replace(lock.SessionHash, "current content"))
+	stored, err := ts.GetAttachment(ctx, &store.FindAttachment{ID: &attachment.ID, GetBlob: true})
+	require.NoError(t, err)
+	require.Equal(t, "current content", string(stored.Blob))
+
+	require.NoError(t, ts.ReleaseMemoEditLock(ctx, memo.ID, lock.SessionHash))
+	require.ErrorIs(t, replace(lock.SessionHash, "late session"), store.ErrMemoEditLockLost)
+	require.NoError(t, replace("", "one-shot content"))
+}
+
 func dropMemoEditLockColumns(ctx context.Context, t *testing.T, ts *store.Store) {
 	t.Helper()
 	db := ts.GetDriver().GetDB()

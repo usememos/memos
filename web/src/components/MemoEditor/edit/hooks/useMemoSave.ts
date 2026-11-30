@@ -147,6 +147,7 @@ export function useMemoSave({
         { ...state, timestamps },
         {
           memoName,
+          editSessionId,
           contentOnly,
           parentMemoName,
           parentSpace,

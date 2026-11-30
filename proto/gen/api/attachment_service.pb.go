@@ -869,8 +869,12 @@ type UploadAttachmentSpec struct {
 	// the attachment or an admin may replace it. An external link or part of a motion photo cannot be replaced.
 	// Format: attachments/{attachment}
 	ReplaceAttachment string `protobuf:"bytes,4,opt,name=replace_attachment,json=replaceAttachment,proto3" json:"replace_attachment,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Optional. The client's editing session for the linked memo.
+	// The session must still hold the memo's lock when the replacement commits.
+	// A replacement without a session is accepted while the memo is unlocked.
+	EditSessionId *string `protobuf:"bytes,5,opt,name=edit_session_id,json=editSessionId,proto3,oneof" json:"edit_session_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UploadAttachmentSpec) Reset() {
@@ -927,6 +931,13 @@ func (x *UploadAttachmentSpec) GetTotalSize() int64 {
 func (x *UploadAttachmentSpec) GetReplaceAttachment() string {
 	if x != nil {
 		return x.ReplaceAttachment
+	}
+	return ""
+}
+
+func (x *UploadAttachmentSpec) GetEditSessionId() string {
+	if x != nil && x.EditSessionId != nil {
+		return *x.EditSessionId
 	}
 	return ""
 }
@@ -1479,7 +1490,7 @@ const file_api_attachment_service_proto_rawDesc = "" +
 	"\x0emax_chunk_size\x18\x03 \x01(\x05R\fmaxChunkSize\x125\n" +
 	"\n" +
 	"attachment\x18\x04 \x01(\v2\x15.memos.api.AttachmentR\n" +
-	"attachment\"\xed\x01\n" +
+	"attachment\"\xb3\x02\n" +
 	"\x14UploadAttachmentSpec\x12:\n" +
 	"\n" +
 	"attachment\x18\x01 \x01(\v2\x15.memos.api.AttachmentB\x03\xe0A\x02R\n" +
@@ -1488,7 +1499,9 @@ const file_api_attachment_service_proto_rawDesc = "" +
 	"\n" +
 	"total_size\x18\x03 \x01(\x03B\x03\xe0A\x01R\ttotalSize\x12K\n" +
 	"\x12replace_attachment\x18\x04 \x01(\tB\x1c\xe0A\x01\xfaA\x16\n" +
-	"\x14memos.api/AttachmentR\x11replaceAttachment\"\xf8\x01\n" +
+	"\x14memos.api/AttachmentR\x11replaceAttachment\x120\n" +
+	"\x0fedit_session_id\x18\x05 \x01(\tB\x03\xe0A\x01H\x00R\reditSessionId\x88\x01\x01B\x12\n" +
+	"\x10_edit_session_id\"\xf8\x01\n" +
 	"\vMotionMedia\x124\n" +
 	"\x06family\x18\x01 \x01(\x0e2\x1c.memos.api.MotionMediaFamilyR\x06family\x12.\n" +
 	"\x04role\x18\x02 \x01(\x0e2\x1a.memos.api.MotionMediaRoleR\x04role\x12\x19\n" +
@@ -1647,6 +1660,7 @@ func file_api_attachment_service_proto_init() {
 		(*UploadAttachmentRequest_Spec)(nil),
 		(*UploadAttachmentRequest_UploadId)(nil),
 	}
+	file_api_attachment_service_proto_msgTypes[10].OneofWrappers = []any{}
 	file_api_attachment_service_proto_msgTypes[12].OneofWrappers = []any{
 		(*MediaMetadata_Photo)(nil),
 		(*MediaMetadata_Video)(nil),

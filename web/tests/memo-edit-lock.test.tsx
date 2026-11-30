@@ -104,8 +104,9 @@ describe("useMemoEditLock", () => {
     const sessionId = result.current?.sessionId;
     expect(sessionId).toEqual(expect.any(String));
 
-    window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+    act(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
     expect(fetch).not.toHaveBeenCalled();
+    expect(result.current?.validating).toBe(true);
 
     window.dispatchEvent(new PageTransitionEvent("pagehide"));
     expect(fetch).toHaveBeenCalledExactlyOnceWith(`/api/${memo.name}:releaseEditLock`, {
@@ -119,6 +120,36 @@ describe("useMemoEditLock", () => {
     expect(client.acquireMemoEditLock).toHaveBeenCalledOnce();
     unmount();
     expect(client.releaseMemoEditLock).not.toHaveBeenCalled();
+  });
+
+  it.each(["still held", "expired"])("rechecks a lock that is %s before resuming the editor after Back", async (outcome) => {
+    const { result, onClose } = mount();
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    const sessionId = result.current?.sessionId;
+    expect(sessionId).toEqual(expect.any(String));
+
+    act(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
+    await act(async () => vi.advanceTimersByTimeAsync(100_000));
+    expect(client.acquireMemoEditLock).toHaveBeenCalledOnce();
+    const renewal = Promise.withResolvers();
+    client.acquireMemoEditLock.mockReturnValueOnce(renewal.promise);
+
+    act(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+    expect(client.acquireMemoEditLock).toHaveBeenLastCalledWith({ name: memo.name, sessionId, renew: true }, expect.anything());
+    expect(result.current?.validating).toBe(true);
+    expect(client.getMemo).toHaveBeenCalledOnce();
+
+    if (outcome === "still held") {
+      await act(async () => renewal.resolve({ expiresInSeconds: 90 }));
+      expect(result.current).toMatchObject({ sessionId, memo });
+      expect(result.current?.validating).toBeFalsy();
+      expect(onClose).not.toHaveBeenCalled();
+    } else {
+      await act(async () => renewal.reject(new ConnectError("The edit lock expired.", Code.Aborted)));
+      expect(result.current).toBeUndefined();
+      expect(onClose).toHaveBeenCalledOnce();
+      expect(showErrorToast).toHaveBeenCalledWith("The edit lock expired.");
+    }
   });
 
   it("finishes releasing the previous page's lock before acquiring a new one after reload", async () => {

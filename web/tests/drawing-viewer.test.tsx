@@ -257,6 +257,7 @@ describe("DrawingViewer", () => {
       }),
     );
     expect(mocks.uploadFile.mock.calls[0][0].replaces).toBe(drawing.name);
+    expect(mocks.uploadFile.mock.calls[0][1].editSessionId).toBe(mocks.acquireMemoEditLock.mock.calls[0][0].sessionId);
     // Back in the viewer, read-only again.
     await waitFor(() => expect(screen.getByRole("button", { name: "common.edit" })).toHaveFocus());
     expect(mocks.canvasProps.at(-1)?.readOnly).toBe(true);
@@ -318,6 +319,76 @@ describe("DrawingViewer", () => {
     fireEvent.click(save);
     await waitFor(() => expect(mocks.updateMemo).toHaveBeenCalledTimes(2));
     expect(mocks.uploadFile).toHaveBeenCalledOnce();
+  });
+
+  it.each(["unchanged", "overwritten"])("checks an %s replacement receipt after reacquiring the lock", async (result) => {
+    const edited = structuredClone(scene);
+    edited.elements[0].x = 17;
+    const newer = structuredClone(scene);
+    newer.elements[0].x = 40;
+    const editedBytes = await withScene(edited);
+    let storedBytes = await withScene();
+    const fetchFile = vi.fn(async () => new Response(storedBytes));
+    vi.stubGlobal("fetch", fetchFile);
+    const renewal = Promise.withResolvers();
+    const stamp = Promise.withResolvers();
+    const copy = create(AttachmentSchema, { ...drawing, name: "attachments/retained-copy" });
+    mocks.acquireMemoEditLock.mockResolvedValueOnce({ expiresInSeconds: 1 }).mockReturnValueOnce(renewal.promise);
+    mocks.updateMemo.mockReturnValueOnce(stamp.promise);
+    mocks.uploadFile
+      .mockImplementationOnce(async () => {
+        storedBytes = editedBytes;
+        return drawing;
+      })
+      .mockResolvedValueOnce(copy);
+    handle.exportPng.mockResolvedValue(new Blob([editedBytes], { type: "image/png" }));
+    render(<DrawingViewer attachment={drawing} memo={memo} canEdit onClose={vi.fn()} onNoScene={vi.fn()} />);
+
+    await startEditing();
+    const surface = screen.getByRole("img");
+    fireEvent.click(screen.getByRole("button", { name: "common.save" }));
+    await waitFor(() => expect(mocks.updateMemo).toHaveBeenCalledOnce());
+    await waitFor(() => expect(mocks.acquireMemoEditLock).toHaveBeenCalledTimes(2));
+    await act(async () => renewal.reject(new ConnectError("The edit lock expired.", Code.FailedPrecondition)));
+    await act(async () => stamp.reject(new Error("The edit no longer holds the lock.")));
+    if (result === "overwritten") storedBytes = await withScene(newer);
+
+    await startEditing();
+    const newSessionId = mocks.acquireMemoEditLock.mock.calls[2][0].sessionId;
+    expect(newSessionId).not.toBe(mocks.acquireMemoEditLock.mock.calls[0][0].sessionId);
+    fetchFile.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "common.save" }));
+    await waitFor(() =>
+      expect(fetchFile).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({ cache: "no-store", headers: { "Cache-Control": "no-store" } }),
+      ),
+    );
+
+    if (result === "overwritten") {
+      const saveCopy = await screen.findByRole("button", { name: "editor.drawing.save-copy" });
+      expect(mocks.updateMemo).toHaveBeenCalledOnce();
+      expect(mocks.uploadFile).toHaveBeenCalledOnce();
+      expect(handle.markSaved).not.toHaveBeenCalled();
+      expect(screen.getByRole("img")).toBe(surface);
+      fireEvent.click(saveCopy);
+      await waitFor(() =>
+        expect(mocks.updateMemo).toHaveBeenLastCalledWith({
+          update: { name: memo.name, attachments: [drawing, copy] },
+          updateMask: ["attachments"],
+          editSessionId: newSessionId,
+        }),
+      );
+      expect(mocks.uploadFile.mock.calls[1][0].replaces).toBeUndefined();
+    } else {
+      await waitFor(() => expect(mocks.updateMemo).toHaveBeenCalledTimes(2));
+      expect(mocks.updateMemo).toHaveBeenLastCalledWith({
+        update: { name: memo.name },
+        updateMask: ["update_time"],
+        editSessionId: newSessionId,
+      });
+      expect(mocks.uploadFile).toHaveBeenCalledOnce();
+    }
   });
 
   it("annotates a plain image as a copy and binds against current membership", async () => {

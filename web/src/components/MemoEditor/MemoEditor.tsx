@@ -175,7 +175,14 @@ const MemoEditorEdit = ({ name, ...editing }: MemoEditorEditProps) => {
   const identity: MemoEditIdentity = { kind: "edit", name };
   return (
     <Suspense fallback={fallback}>
-      <EditingSession key={draftKeyFor(identity)} identity={identity} memo={memo} editSessionId={lock?.sessionId} {...editing} />
+      <EditingSession
+        key={draftKeyFor(identity)}
+        identity={identity}
+        memo={memo}
+        editSessionId={lock?.sessionId}
+        editLockValidating={lock?.validating}
+        {...editing}
+      />
     </Suspense>
   );
 };
@@ -224,6 +231,7 @@ interface EditingSessionProps extends MemoEditingProps {
   identity: MemoEditIdentity;
   memo?: Parameters<typeof initialEditorState>[0]["memo"];
   editSessionId?: string;
+  editLockValidating?: boolean;
   parentMemoName?: string;
   /** The parent of a new comment, when a query holds it. */
   parentMemo?: Pick<Memo, "visibility" | "space">;

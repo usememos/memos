@@ -18,8 +18,8 @@ export type DrawingContent = { scene: Scene; background?: undefined } | { scene?
  * Downloads the original file of a saved drawing. Never the thumbnail: that is a
  * re-encoded JPEG without the scene.
  */
-export const fetchDrawingFile = async (attachment: Attachment, signal?: AbortSignal): Promise<Blob> =>
-  (await fetchAttachmentFile(attachment, signal)).blob();
+export const fetchDrawingFile = async (attachment: Attachment, options?: Pick<RequestInit, "signal" | "cache">): Promise<Blob> =>
+  (await fetchAttachmentFile(attachment, options)).blob();
 
 /** Reads the scene out of a drawing file. The canvas package loads only when a drawing is opened. */
 export const readDrawing = async (file: Blob): Promise<DrawingContent> => {

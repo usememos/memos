@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useState } from "react";
+import { flushSync } from "react-dom";
 import { getAccessToken } from "@/auth-state";
 import { memoServiceClient } from "@/connect";
 import useCurrentUser from "@/hooks/useCurrentUser";
@@ -18,6 +19,7 @@ interface ActiveMemoEditLock {
   userName: string;
   sessionId: string;
   memo: Memo;
+  validating?: boolean;
 }
 
 /** Holds a saved memo's edit lock for as long as its editor is open. */
@@ -37,6 +39,10 @@ export function useMemoEditLock(name: string | undefined, onClose?: () => void) 
     const options = { timeoutMs: REQUEST_TIMEOUT };
     const previousSessionKey = `memos.edit-lock.release:${userName}:${name}`;
     let closed = false;
+    let suspended = false;
+    let readyToAcquire = false;
+    let attempt = 0;
+    let activeLock: ActiveMemoEditLock | undefined;
     let expiresAt = 0;
     let timer: ReturnType<typeof setTimeout>;
     const rememberRelease = () => {
@@ -57,11 +63,20 @@ export function useMemoEditLock(name: string | undefined, onClose?: () => void) 
         // The next editor can retry the release, or the lock will expire.
       });
     };
-    const releaseOnPageHide = (event: PageTransitionEvent) => {
-      // A page kept in the back-forward cache still owns its editor.
-      if (closed || event.persisted) return;
-      closed = true;
+    const handlePageHide = (event: PageTransitionEvent) => {
+      if (closed) return;
       clearTimeout(timer);
+      if (event.persisted) {
+        suspended = true;
+        attempt++;
+        if (activeLock) {
+          // Commit the disabled state before the browser freezes the page.
+          const validatingLock = { ...activeLock, validating: true };
+          flushSync(() => setLock((current) => (current?.sessionId === sessionId ? validatingLock : current)));
+        }
+        return;
+      }
+      closed = true;
       rememberRelease();
       const token = getAccessToken();
       if (!token) return;
@@ -77,6 +92,8 @@ export function useMemoEditLock(name: string | undefined, onClose?: () => void) 
     };
 
     const acquire = async (renew: boolean) => {
+      if (closed || suspended) return;
+      const currentAttempt = ++attempt;
       try {
         const startedAt = Date.now();
         const result = await memoServiceClient.acquireMemoEditLock({ ...request, renew }, options);
@@ -84,22 +101,25 @@ export function useMemoEditLock(name: string | undefined, onClose?: () => void) 
           release();
           return;
         }
+        if (currentAttempt !== attempt) return;
         const lifetime = result.expiresInSeconds * 1000;
         expiresAt = startedAt + lifetime;
-        timer = setTimeout(() => void acquire(true), Math.max(0, expiresAt - Date.now() - (2 * lifetime) / 3));
-        if (!renew) {
+        if (!activeLock) {
           // The timeline can still display the previous editor's cached copy.
           const memo = await memoServiceClient.getMemo({ name }, options);
-          if (closed) return;
+          if (closed || currentAttempt !== attempt) return;
           queryClient.setQueryData(memoKeys.detail(name), memo);
-          setLock({ name, userName, sessionId, memo });
+          activeLock = { name, userName, sessionId, memo };
         }
+        timer = setTimeout(() => void acquire(true), Math.max(0, expiresAt - Date.now() - (2 * lifetime) / 3));
+        setLock(activeLock);
       } catch (error) {
         if (closed) {
           // The server may have granted the lock after cleanup sent its release.
           release();
           return;
         }
+        if (currentAttempt !== attempt) return;
         if (renew && gotNoAnswer(error) && Date.now() < expiresAt) {
           timer = setTimeout(() => void acquire(true), Math.min(RENEW_RETRY_DELAY, expiresAt - Date.now()));
           return;
@@ -111,6 +131,11 @@ export function useMemoEditLock(name: string | undefined, onClose?: () => void) 
         reportFailure(error);
       }
     };
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (closed || !event.persisted || !suspended) return;
+      suspended = false;
+      if (readyToAcquire) void acquire(expiresAt > 0);
+    };
     const open = async () => {
       try {
         const previousSessionId = sessionStorage.getItem(previousSessionKey);
@@ -121,13 +146,16 @@ export function useMemoEditLock(name: string | undefined, onClose?: () => void) 
       } catch {
         // Acquisition has its own error handling if the server is unreachable.
       }
-      if (!closed) await acquire(false);
+      readyToAcquire = true;
+      await acquire(false);
     };
-    window.addEventListener("pagehide", releaseOnPageHide);
+    window.addEventListener("pagehide", handlePageHide);
+    window.addEventListener("pageshow", handlePageShow);
     void open();
 
     return () => {
-      window.removeEventListener("pagehide", releaseOnPageHide);
+      window.removeEventListener("pagehide", handlePageHide);
+      window.removeEventListener("pageshow", handlePageShow);
       clearTimeout(timer);
       setLock((current) => (current?.sessionId === sessionId ? undefined : current));
       if (!closed) {

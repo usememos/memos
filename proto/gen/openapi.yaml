@@ -5700,6 +5700,12 @@ components:
                          upload, and its cached thumbnail is dropped. attachment_id and attachment.memo must be empty. Only the uploader of
                          the attachment or an admin may replace it. An external link or part of a motion photo cannot be replaced.
                          Format: attachments/{attachment}
+                editSessionId:
+                    type: string
+                    description: |-
+                        Optional. The client's editing session for the linked memo.
+                         The session must still hold the memo's lock when the replacement commits.
+                         A replacement without a session is accepted while the memo is unlocked.
             description: UploadAttachmentSpec describes the attachment that a new upload creates, or whose content it replaces.
         UpsertMemoReactionRequest:
             required:

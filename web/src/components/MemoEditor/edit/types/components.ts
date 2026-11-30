@@ -23,6 +23,8 @@ export interface EditSessionProps {
   memo?: Memo;
   /** The live server reservation for editing an existing saved memo. */
   editSessionId?: string;
+  /** Pauses input while the editor checks the lock after the browser restores the page. */
+  editLockValidating?: boolean;
   /** The editor can save the Markdown content of a memo they do not manage. */
   contentOnly?: boolean;
   /** Drops a restored draft and starts the edit again from the memo as it is now. */

@@ -284,8 +284,8 @@ The existing `UpdateMemo` endpoint accepts `content` and stamps the update time 
 checks the administrator's current membership, the memo's placement and audience, and the requested fields.
 Authorship, audience, placement, attachments, references, shares, and lifecycle stay under their existing permissions.
 New mention notifications identify the editor, and the memo author's webhook uses the author's read access.
-After a delegated edit commits, the server dispatches its notifications and webhook before rechecking the editor's
-read access for the response.
+After a delegated edit commits, the server dispatches mentions from the committed memo and builds the webhook under
+the author's read permissions. It then authorizes and builds the editor's response.
 
 ### 2026-11-30 (Unreleased) — a memo has one editing session
 
@@ -296,9 +296,13 @@ renewal. A closing editor keeps the session ID in the tab's storage while its re
 also sends a release request. Reopening in the same tab completes any pending release before claiming a new lock,
 so the editor can resume the draft.
 Reopening the editor fetches the latest memo after claiming its lock.
+Returning to a page from the browser's back-forward cache pauses editing until the server verifies the lease.
 
 A drawing stays open in read-only mode after losing the lock. Edit reclaims the lock, and a save retry reuses the
-completed upload if one exists. Closing a drawing with unsaved changes or an unbound upload asks for confirmation.
+completed upload if one exists. In a new session, an earlier replacement receipt is checked against the stored
+file before the editor accepts it. If the original changed, the editor offers to save the in-progress drawing as
+a copy. Closing a drawing with unsaved changes or an unbound upload asks for confirmation.
+An attachment replacement checks the memo's edit lock in the transaction that switches the file reference.
 
 The existing memo write transaction checks the lock and continues to apply the memo's edit permissions. Each
 saved editor sends its session ID with updates. One-shot API updates remain available while the memo is idle.

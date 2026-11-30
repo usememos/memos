@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/pkg/errors"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -19,6 +20,7 @@ import (
 	"github.com/usememos/memos/internal/webhook"
 	apipb "github.com/usememos/memos/proto/gen/api"
 	storepb "github.com/usememos/memos/proto/gen/store"
+	"github.com/usememos/memos/server/auth"
 	"github.com/usememos/memos/store"
 )
 
@@ -130,6 +132,11 @@ func TestDelegatedMemoUpdateDispatchesAfterEditorLosesReadAccess(t *testing.T) {
 	_, err = service.Store.GetDriver().GetDB().ExecContext(ctx, trigger)
 	require.NoError(t, err)
 
+	// A failed projection for this editor must not block either side effect.
+	service.Store = store.New(&memoEditorResponseFailure{Driver: service.Store.GetDriver(), editorID: editor.ID}, service.Profile)
+	t.Cleanup(func() { _ = service.Store.Close() })
+	client := service.SSEHub.Subscribe()
+	t.Cleanup(func() { service.SSEHub.Unsubscribe(client) })
 	content := "Updated for @" + owner.Username
 	response, err := service.UpdateMemo(userCtx(ctx, editor.ID), &apipb.UpdateMemoRequest{
 		Memo:       &apipb.Memo{Name: memo.Name, Content: content},
@@ -137,6 +144,12 @@ func TestDelegatedMemoUpdateDispatchesAfterEditorLosesReadAccess(t *testing.T) {
 	})
 	require.Equal(t, codes.PermissionDenied, status.Code(err))
 	require.Nil(t, response)
+	select {
+	case event := <-client.events:
+		require.Equal(t, memoChangedSSEFrame, string(event))
+	default:
+		require.FailNow(t, "committed memo update was not published")
+	}
 
 	committed, err := service.GetMemo(ownerCtx, &apipb.GetMemoRequest{Name: memo.Name})
 	require.NoError(t, err)
@@ -160,6 +173,23 @@ func TestDelegatedMemoUpdateDispatchesAfterEditorLosesReadAccess(t *testing.T) {
 	case <-time.After(3 * time.Second):
 		require.FailNow(t, "committed memo update webhook was not delivered")
 	}
+}
+
+type memoEditorResponseFailure struct {
+	store.Driver
+	editorID int32
+}
+
+func (d *memoEditorResponseFailure) ListReactions(ctx context.Context, find *store.FindReaction) ([]*store.Reaction, error) {
+	if auth.GetUserID(ctx) == d.editorID {
+		return nil, errors.New("could not build the editor's response")
+	}
+	return d.Driver.ListReactions(ctx, find)
+}
+
+// The integration service owns the underlying driver.
+func (*memoEditorResponseFailure) Close() error {
+	return nil
 }
 
 func captureMemoWebhooks(t *testing.T, service *APIService, ownerCtx context.Context, owner *store.User) <-chan []byte {

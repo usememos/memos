@@ -233,6 +233,15 @@ func (d *DB) UpdateAttachment(ctx context.Context, update *store.UpdateAttachmen
 	if err := authorizeSQLiteAttachmentMutation(ctx, tx, update.Policy.ActorUserID, actor.Admin, memoIDs, nil); err != nil {
 		return err
 	}
+	if update.Content != nil {
+		if len(memoIDs) != 0 {
+			if err := checkMemoEditLock(ctx, tx, memoIDs[0], update.Policy.EditSessionHash); err != nil {
+				return err
+			}
+		} else if update.Policy.EditSessionHash != "" {
+			return store.ErrMemoEditLockLost
+		}
+	}
 	if err := applySQLiteAttachmentUpdate(ctx, tx, update); err != nil {
 		return err
 	}

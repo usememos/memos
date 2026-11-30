@@ -23,6 +23,12 @@ export interface DrawingViewerProps {
   onNoScene: () => void;
 }
 
+interface DrawingUploadReceipt {
+  attachment: Attachment;
+  sessionId: string;
+  scene?: Scene;
+}
+
 const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate = false, onClose, onNoScene }: DrawingViewerProps) => {
   const t = useTranslate();
   const currentUser = useCurrentUser();
@@ -36,13 +42,14 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
     latestSession.current = undefined;
     setIsEditing(false);
   };
-  const lock = useMemoEditLock(isEditing ? memo.name : undefined, stopEditing);
+  const editLock = useMemoEditLock(isEditing ? memo.name : undefined, stopEditing);
+  const lock = editLock?.validating ? undefined : editLock;
   latestSession.current = lock?.sessionId;
   const [forceCopy, setForceCopy] = useState(false);
   const [submissionPending, setSubmissionPending] = useState(false);
-  const receipt = useRef<Attachment>(undefined);
-  const uploadedScene = useRef<Scene>(undefined);
+  const receipt = useRef<DrawingUploadReceipt>(undefined);
   const baseline = useRef<string | undefined>(undefined);
+  const latestStoredScene = useRef<Scene>(undefined);
   const account = useRef(currentUser?.name);
   const latestAccount = useRef(currentUser?.name);
   latestAccount.current = currentUser?.name;
@@ -53,7 +60,7 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
   });
   useEffect(() => {
     const controller = new AbortController();
-    fetchDrawingFile(initialAttachment, controller.signal)
+    fetchDrawingFile(initialAttachment, { signal: controller.signal })
       .then(readDrawing)
       .then((content) => {
         if (controller.signal.aborted) return;
@@ -85,23 +92,35 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
     const source = current.attachments.find((item) => item.name === attachment.name);
     if (!canEdit || !canManageMemo(current, currentUser) || !source) throw new DrawingActionError("editor.drawing.unavailable");
     const replace = !background && !forceCopy && canManageAttachment(source, currentUser);
-    if (replace && !receipt.current) {
-      const original = await readDrawing(await fetchDrawingFile(source));
+    let uploaded = receipt.current;
+    const replacement = uploaded?.attachment.name === source.name ? uploaded : undefined;
+    if ((replace && !uploaded) || (replacement && replacement.sessionId !== lock.sessionId)) {
+      const original = await readDrawing(await fetchDrawingFile(source, { cache: "no-store" }));
       checkSession();
-      if (!original.scene || sceneContent(original.scene) !== baseline.current) {
+      const expected = replacement ? replacement.scene && sceneContent(replacement.scene) : baseline.current;
+      if (!original.scene || sceneContent(original.scene) !== expected) {
+        // Keep the in-progress canvas. The next save will write it as a copy.
+        latestStoredScene.current = original.scene;
+        receipt.current = undefined;
+        setSubmissionPending(false);
         setForceCopy(true);
         throw new DrawingActionError("editor.drawing.changed-save-copy");
       }
+      if (replacement) replacement.sessionId = lock.sessionId;
     }
-    let saved = receipt.current;
-    if (!saved) {
-      saved = await uploadService.uploadFile({ file, previewUrl: "", replaces: replace ? source.name : undefined });
-      receipt.current = saved;
-      setSubmissionPending(true);
-      uploadedScene.current = (await readDrawing(file)).scene;
-    }
-    checkSession();
     try {
+      if (!uploaded) {
+        const saved = await uploadService.uploadFile(
+          { file, previewUrl: "", replaces: replace ? source.name : undefined },
+          { editSessionId: lock.sessionId },
+        );
+        uploaded = { attachment: saved, sessionId: lock.sessionId };
+        receipt.current = uploaded;
+        setSubmissionPending(true);
+        uploaded.scene = (await readDrawing(file)).scene;
+      }
+      checkSession();
+      const saved = uploaded.attachment;
       if (saved.name === source.name) {
         await updateMemo({ update: { name: current.name }, updateMask: ["update_time"], editSessionId: lock.sessionId });
       } else {
@@ -114,23 +133,27 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
           : fresh.attachments.flatMap((item) => (item.name === source.name ? [item, saved] : [item]));
         await updateMemo({ update: { name: fresh.name, attachments }, updateMask: ["attachments"], editSessionId: lock.sessionId });
       }
+      setAttachment(saved);
+      if (uploaded.scene) {
+        setScene(uploaded.scene);
+        baseline.current = sceneContent(uploaded.scene);
+      }
+      setBackground(undefined);
+      setSubmissionPending(false);
+      setForceCopy(false);
+      receipt.current = undefined;
+      latestStoredScene.current = undefined;
+      stopEditing();
     } catch (error) {
       if (getMemoEditLockMessage(error)) {
         stopEditing();
         throw new DrawingActionError("memo.edit-lock-lost");
       }
-      if (error instanceof DrawingActionError) throw error;
-      throw new DrawingActionError(saved.name === source.name ? "editor.drawing.saved-needs-update" : "editor.drawing.bind-failed");
+      if (error instanceof DrawingActionError || !uploaded) throw error;
+      throw new DrawingActionError(
+        uploaded.attachment.name === source.name ? "editor.drawing.saved-needs-update" : "editor.drawing.bind-failed",
+      );
     }
-    setAttachment(saved);
-    if (uploadedScene.current) {
-      setScene(uploadedScene.current);
-      baseline.current = sceneContent(uploadedScene.current);
-    }
-    setBackground(undefined);
-    setSubmissionPending(false);
-    receipt.current = undefined;
-    stopEditing();
   };
 
   if (account.current !== currentUser?.name) return null;
@@ -144,15 +167,34 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
       commitLabel={background || forceCopy || !canManageAttachment(attachment, currentUser) ? "editor.drawing.save-copy" : "common.save"}
       submissionPending={submissionPending}
       onDone={saveEdit}
-      onDiscard={() => {
-        let accepted = scene;
-        if (receipt.current?.name === attachment.name && uploadedScene.current) {
-          accepted = uploadedScene.current;
-          setScene(uploadedScene.current);
-          baseline.current = sceneContent(uploadedScene.current);
+      onDiscard={async () => {
+        let accepted = latestStoredScene.current ?? scene;
+        const uploaded = receipt.current;
+        if (uploaded?.attachment.name === attachment.name) {
+          if (uploaded.sessionId === lock?.sessionId) {
+            accepted = uploaded.scene ?? accepted;
+          } else {
+            // An earlier session's receipt may no longer describe the stored file.
+            try {
+              const current = await memoServiceClient.getMemo({ name: memo.name });
+              const source = current.attachments.find((item) => item.name === attachment.name);
+              if (source) {
+                const stored = await readDrawing(await fetchDrawingFile(source, { cache: "no-store" }));
+                accepted = stored.scene ?? accepted;
+              }
+            } catch {
+              // Discard can still close the editor if the server is unreachable.
+            }
+          }
+        }
+        if (accepted && accepted !== scene) {
+          setScene(accepted);
+          baseline.current = sceneContent(accepted);
         }
         receipt.current = undefined;
+        latestStoredScene.current = undefined;
         setSubmissionPending(false);
+        setForceCopy(false);
         return accepted;
       }}
       onClose={() => {

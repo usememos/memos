@@ -76,7 +76,8 @@ type UpdateAttachment struct {
 	Content *AttachmentContent
 	// Policy is present for transport-facing updates. Drivers discover the
 	// current attachment binding and authorize any linked memo in the same
-	// transaction as the update.
+	// transaction as the update. A content replacement also checks the linked
+	// memo's edit lock in that transaction.
 	Policy *MemoWritePolicy
 }
 

@@ -47,7 +47,7 @@ func (s *APIService) SetMemoRelations(ctx context.Context, request *apipb.SetMem
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "failed to build updated memo state")
 	}
-	s.dispatchMemoUpdatedSideEffects(ctx, memoMessage, false)
+	s.dispatchMemoUpdatedSideEffects(ctx, memoMessage)
 
 	return &emptypb.Empty{}, nil
 }

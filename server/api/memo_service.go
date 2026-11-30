@@ -533,28 +533,17 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 		return nil, mapMemoWriteError(err, "failed to update memo")
 	}
 
+	if spaceAdminEdit {
+		return s.finishDelegatedMemoUpdate(ctx, memo.ID, previousContent, user.ID)
+	}
 	memo, commentContext, memoMessage, err := s.buildUpdatedMemoState(ctx, memo.ID)
 	if err != nil {
-		if spaceAdminEdit {
-			s.SSEHub.publishMemoChanged()
-		}
 		return nil, errors.Wrap(err, "failed to build updated memo state")
 	}
 	if contentUpdated {
-		senderID := memo.CreatorID
-		if spaceAdminEdit {
-			senderID = user.ID
-		}
-		s.dispatchMemoMentionNotificationsBestEffort(ctx, memo, commentContext, previousContent, senderID)
+		s.dispatchMemoMentionNotificationsBestEffort(ctx, memo, commentContext, previousContent, memo.CreatorID)
 	}
-	s.dispatchMemoUpdatedSideEffects(ctx, memoMessage, spaceAdminEdit)
-
-	if spaceAdminEdit {
-		// The edit has committed, but the editor may have lost read access.
-		if err := s.checkMemoReadAccess(ctx, memo); err != nil {
-			return nil, err
-		}
-	}
+	s.dispatchMemoUpdatedSideEffects(ctx, memoMessage)
 	return memoMessage, nil
 }
 

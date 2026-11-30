@@ -56,7 +56,7 @@ func (s *APIService) SetMemoAttachments(ctx context.Context, request *apipb.SetM
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "failed to build updated memo state")
 	}
-	s.dispatchMemoUpdatedSideEffects(ctx, memoMessage, false)
+	s.dispatchMemoUpdatedSideEffects(ctx, memoMessage)
 
 	return &emptypb.Empty{}, nil
 }

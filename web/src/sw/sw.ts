@@ -117,8 +117,9 @@ worker.addEventListener("fetch", (event) => {
     return;
   }
   if (url.pathname.startsWith("/file/attachments/")) {
-    // A ranged request is media being seeked; it is never served from a stored whole file.
-    if (!request.headers.has("range")) event.respondWith(serveImage(event, request));
+    // Media ranges and requests for current file bytes go directly to the server.
+    const skipCache = request.cache === "no-store" || request.headers.get("cache-control") === "no-store";
+    if (!request.headers.has("range") && !skipCache) event.respondWith(serveImage(event, request));
     return;
   }
   if (!isServerPath(url.pathname)) {

@@ -15,19 +15,21 @@ import (
 	"github.com/usememos/memos/store"
 )
 
+const memoUpdatedWebhookActivity = "memos.memo.updated"
+
 // DispatchMemoCreatedWebhook dispatches a webhook when a memo is created.
 func (s *APIService) DispatchMemoCreatedWebhook(ctx context.Context, memo *apipb.Memo) error {
-	return s.dispatchMemoRelatedWebhook(ctx, memo, "memos.memo.created", false)
+	return s.dispatchMemoRelatedWebhook(ctx, memo, "memos.memo.created")
 }
 
 // DispatchMemoUpdatedWebhook dispatches webhook when memo is updated.
-func (s *APIService) DispatchMemoUpdatedWebhook(ctx context.Context, memo *apipb.Memo, readAsCreator bool) error {
-	return s.dispatchMemoRelatedWebhook(ctx, memo, "memos.memo.updated", readAsCreator)
+func (s *APIService) DispatchMemoUpdatedWebhook(ctx context.Context, memo *apipb.Memo) error {
+	return s.dispatchMemoRelatedWebhook(ctx, memo, memoUpdatedWebhookActivity)
 }
 
 // DispatchMemoDeletedWebhook dispatches webhook when memo is deleted.
 func (s *APIService) DispatchMemoDeletedWebhook(ctx context.Context, memo *apipb.Memo) error {
-	return s.dispatchMemoRelatedWebhook(ctx, memo, "memos.memo.deleted", false)
+	return s.dispatchMemoRelatedWebhook(ctx, memo, "memos.memo.deleted")
 }
 
 // DispatchMemoCommentCreatedWebhook dispatches webhook to the related memo owner when a comment is created.
@@ -83,7 +85,7 @@ func (s *APIService) DispatchMemoCommentCreatedWebhook(
 	return nil
 }
 
-func (s *APIService) dispatchMemoRelatedWebhook(ctx context.Context, memo *apipb.Memo, activityType string, readAsCreator bool) error {
+func (s *APIService) dispatchMemoRelatedWebhook(ctx context.Context, memo *apipb.Memo, activityType string) error {
 	creator, err := ResolveUserByName(ctx, s.Store, memo.Creator)
 	if err != nil {
 		return status.Errorf(codes.InvalidArgument, "invalid memo creator")
@@ -96,23 +98,32 @@ func (s *APIService) dispatchMemoRelatedWebhook(ctx context.Context, memo *apipb
 	if err != nil {
 		return err
 	}
-	if readAsCreator && len(webhooks) > 0 {
-		// A Space admin may see a memo or its references after the author has
-		// lost access. Prepare the webhook using the recipient's usual read policy.
-		if !access.IsActiveUser(creator) {
-			return nil
-		}
-		memo, err = s.GetMemo(auth.SetUserInContext(ctx, creator, ""), &apipb.GetMemoRequest{Name: memo.Name})
-		switch status.Code(err) {
-		case codes.OK:
-		case codes.NotFound, codes.PermissionDenied, codes.Unauthenticated:
-			return nil
-		default:
-			return err
-		}
-	}
 	for _, hook := range webhooks {
 		webhook.PostAsync(newMemoWebhookRequest(hook, activityType, memo))
+	}
+	return nil
+}
+
+func (s *APIService) dispatchMemoUpdatedWebhookAsCreator(ctx context.Context, memo *store.Memo) error {
+	hooks, err := s.Store.GetUserWebhooks(ctx, memo.CreatorID)
+	if err != nil || len(hooks) == 0 {
+		return err
+	}
+	creator, err := s.Store.GetUser(ctx, &store.FindUser{ID: &memo.CreatorID})
+	if err != nil || !access.IsActiveUser(creator) {
+		return err
+	}
+	// The editor and the author can have different access to the memo and its references.
+	payload, err := s.GetMemo(auth.SetUserInContext(ctx, creator, ""), &apipb.GetMemoRequest{Name: buildMemoName(memo.UID)})
+	switch status.Code(err) {
+	case codes.OK:
+	case codes.NotFound, codes.PermissionDenied, codes.Unauthenticated:
+		return nil
+	default:
+		return err
+	}
+	for _, hook := range hooks {
+		webhook.PostAsync(newMemoWebhookRequest(hook, memoUpdatedWebhookActivity, payload))
 	}
 	return nil
 }
