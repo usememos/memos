@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchDrawingFile, readDrawing } from "@/components/DrawingSheet";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { showErrorToast } from "@/lib/toast";
+import type { Attachment } from "@/types/proto/api/attachment_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import { canManageAttachment } from "@/utils/user";
 import { useEditorContext } from "../state";
@@ -110,5 +111,18 @@ export const useDrawing = (toLocalFile: (file: File) => LocalFile) => {
     [actions, dispatch, getState, session, toLocalFile],
   );
 
-  return { session, opening, openNew, openExisting, close, done };
+  /**
+   * A save may move a local file the sheet is editing onto the memo as an attachment. Follow
+   * it, or applying the drawing would look for a local file that is gone.
+   */
+  const adoptFiles = useCallback((adopted: ReadonlyMap<string, Attachment>, options: { canReplace: boolean }) => {
+    setSession((current) => {
+      if (!current || current.target.kind !== "local") return current;
+      const attachment = adopted.get(current.target.previewUrl);
+      if (!attachment) return current;
+      return { ...current, target: { kind: "attachment", name: attachment.name, canReplace: options.canReplace } };
+    });
+  }, []);
+
+  return { session, opening, openNew, openExisting, close, done, adoptFiles };
 };
