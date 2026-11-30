@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
+import { SETTING_SECTION_COMPONENTS } from "@/components/Settings/settingSectionComponents";
 import {
   DEFAULT_SETTING_SECTION,
   isSettingSectionKey,
@@ -55,7 +56,7 @@ const Setting = () => {
     sectionGroups.all.find((section) => section.key === selectedSection) ??
     SETTINGS_SECTIONS.find((section) => section.key === DEFAULT_SETTING_SECTION) ??
     SETTINGS_SECTIONS[0];
-  const ActiveSection = selectedSectionDefinition.component;
+  const ActiveSection = SETTING_SECTION_COMPONENTS[selectedSectionDefinition.key];
 
   return (
     <section className="w-full min-h-full">
