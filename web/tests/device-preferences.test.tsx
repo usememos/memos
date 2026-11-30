@@ -15,6 +15,7 @@ describe("device preferences", () => {
     expect(result.current).toEqual({
       linkPreview: true,
       doubleClickEdit: false,
+      autoSaveMemo: false,
       compactMode: false,
       fullWidth: false,
       includeComments: false,
@@ -30,6 +31,7 @@ describe("device preferences", () => {
     expect(result.current).toEqual({
       linkPreview: false,
       doubleClickEdit: false,
+      autoSaveMemo: false,
       compactMode: true,
       fullWidth: false,
       includeComments: false,
@@ -72,6 +74,7 @@ describe("device preferences", () => {
     expect(result.current).toEqual({
       linkPreview: false,
       doubleClickEdit: false,
+      autoSaveMemo: false,
       compactMode: false,
       fullWidth: false,
       includeComments: false,
@@ -86,6 +89,7 @@ describe("device preferences", () => {
     const expected = {
       linkPreview: true,
       doubleClickEdit: true,
+      autoSaveMemo: false,
       compactMode: false,
       fullWidth: false,
       includeComments: true,

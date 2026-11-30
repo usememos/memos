@@ -13,7 +13,7 @@ import { getReachability } from "@/lib/offline/reachability";
 import { extractMemoIdFromName } from "@/lib/resource-names";
 import { showErrorToast, toast } from "@/lib/toast";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
-import type { Visibility } from "@/types/proto/api/memo_service_pb";
+import type { Memo, Visibility } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import { errorService, memoService, validationService } from "../services";
 import { DrawingNotSavedError, DrawingSavedError, type MemoSaveOperations, mergeUploadedAttachments } from "../services/memoService";
@@ -33,6 +33,13 @@ interface UseMemoSaveOptions {
   discardDraft: () => void;
   onConfirm?: (memoName: string) => void;
   onCancel?: () => void;
+  /**
+   * A save started by the auto-save timer. It still writes through the same pipeline, but
+   * keeps the session open and quiet: no reset, no confirm, no "nothing changed" toast.
+   */
+  background?: boolean;
+  /** Reports a successful background save so the session can follow the memo it just created. */
+  onBackgroundSaved?: (memoName: string, updateTime?: Memo["updateTime"]) => void;
 }
 
 /**
@@ -52,6 +59,8 @@ export function useMemoSave({
   discardDraft,
   onConfirm,
   onCancel,
+  background = false,
+  onBackgroundSaved,
 }: UseMemoSaveOptions): () => Promise<void> {
   const t = useTranslate();
   const queryClient = useQueryClient();
@@ -65,7 +74,11 @@ export function useMemoSave({
     if (state.ui.isLoading.saving) return;
     const { valid, reason, detail } = validationService.canSave(state);
     if (!valid) {
-      showErrorToast(reason ? t(reason, detail ? { url: detail } : undefined) : t("editor.validation.cannot-save"));
+      // A background save retries on the next change; telling the user why an invisible
+      // save was skipped would only interrupt them mid-thought.
+      if (!background) {
+        showErrorToast(reason ? t(reason, detail ? { url: detail } : undefined) : t("editor.validation.cannot-save"));
+      }
       return;
     }
 
@@ -159,8 +172,17 @@ export function useMemoSave({
       );
 
       if (!result.hasChanges) {
-        showErrorToast(t("editor.no-changes-detected"));
-        onCancel?.();
+        if (!background) {
+          showErrorToast(t("editor.no-changes-detected"));
+          onCancel?.();
+        }
+        return;
+      }
+
+      if (background) {
+        // The session stays open and keeps its draft: the caller re-stamps it with the
+        // memo's new update time and follows a newly created memo by name.
+        onBackgroundSaved?.(result.memoName, result.updateTime);
         return;
       }
 
@@ -229,6 +251,7 @@ export function useMemoSave({
     }
   }, [
     actions,
+    background,
     createMemo,
     defaultCreateTime,
     defaultSpace,
@@ -238,6 +261,7 @@ export function useMemoSave({
     getState,
     markNewMemo,
     memoName,
+    onBackgroundSaved,
     onCancel,
     onConfirm,
     parentMemoName,

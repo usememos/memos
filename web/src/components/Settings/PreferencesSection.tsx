@@ -174,6 +174,14 @@ const PreferencesSection = () => {
             />
           </SettingListItem>
 
+          <SettingListItem label={t("setting.preference.auto-save")} description={t("setting.preference.auto-save-description")}>
+            <Switch
+              aria-label={t("setting.preference.auto-save")}
+              checked={devicePreferences.autoSaveMemo}
+              onCheckedChange={(autoSaveMemo) => updateDevicePreferences({ autoSaveMemo })}
+            />
+          </SettingListItem>
+
           <SettingListItem label={t("memo.compact-mode")} description={t("memo.grid-compact-hint")}>
             <Switch
               aria-label={t("memo.compact-mode")}
