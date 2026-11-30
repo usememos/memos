@@ -49,6 +49,11 @@ interface UseMemoSaveOptions {
    * diff and should commit the memo instead of reporting "no changes detected".
    */
   alreadySaved?: boolean;
+  /**
+   * Reports local files a save moved onto the memo as attachments, so an open drawing can
+   * follow its target. `canReplace` is true for uploaded files and false for queued ones.
+   */
+  onFilesAdopted?: (adopted: ReadonlyMap<string, Attachment>, options: { canReplace: boolean }) => void;
 }
 
 /**
@@ -70,6 +75,7 @@ export function useMemoSave({
   background = false,
   onBackgroundSaved,
   alreadySaved = false,
+  onFilesAdopted,
 }: UseMemoSaveOptions): () => Promise<void> {
   const t = useTranslate();
   const queryClient = useQueryClient();
@@ -130,6 +136,7 @@ export function useMemoSave({
       );
       dispatch(actions.setLocalFiles(current.localFiles.filter((file) => !uploaded.has(file.previewUrl))));
       dispatch(actions.setAttachmentOrder(renameUploadedKeys(current.attachmentOrder, uploaded)));
+      onFilesAdopted?.(new Map(moved.map((file) => [file.previewUrl, uploaded.get(file.previewUrl) as Attachment])), { canReplace: true });
     };
 
     // Files a background save queued in the outbox rather than uploaded. They never fire
@@ -151,6 +158,7 @@ export function useMemoSave({
       );
       dispatch(actions.setLocalFiles(current.localFiles.filter((file) => !queued.has(file.previewUrl))));
       dispatch(actions.setAttachmentOrder(renameUploadedKeys(current.attachmentOrder, queued)));
+      onFilesAdopted?.(new Map(moved.map((file) => [file.previewUrl, queued.get(file.previewUrl) as Attachment])), { canReplace: false });
     };
 
     const operations: MemoSaveOperations = {
@@ -303,6 +311,7 @@ export function useMemoSave({
     memoName,
     onBackgroundSaved,
     onCancel,
+    onFilesAdopted,
     onConfirm,
     parentMemoName,
     parentSpace,

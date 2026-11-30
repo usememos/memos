@@ -388,6 +388,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
     onConfirm: handleConfirm,
     onCancel: onCancel ? handleCancel : undefined,
     alreadySaved: autoSaved,
+    onFilesAdopted: drawing.adoptFiles,
   });
 
   const backgroundSave = useMemoSave({
@@ -400,6 +401,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
     discardDraft,
     background: true,
     onBackgroundSaved: handleAutoSaved,
+    onFilesAdopted: drawing.adoptFiles,
   });
 
   useAutoSaveToServer({

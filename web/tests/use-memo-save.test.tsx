@@ -204,12 +204,38 @@ describe("useMemoSave", () => {
     });
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
-    const { result } = renderHook(() => useMemoSave({ discardDraft: vi.fn(), background: true, onBackgroundSaved: vi.fn() }), { wrapper });
+    const onFilesAdopted = vi.fn();
+    const { result } = renderHook(
+      () => useMemoSave({ discardDraft: vi.fn(), background: true, onBackgroundSaved: vi.fn(), onFilesAdopted }),
+      { wrapper },
+    );
 
     await act(async () => result.current());
 
     expect(mocks.dispatch).toHaveBeenCalledWith({ type: "set-metadata", payload: { attachments: [attachment] } });
     expect(mocks.dispatch).toHaveBeenCalledWith({ type: "set-local-files", payload: [] });
+    expect(onFilesAdopted).toHaveBeenCalledWith(new Map([[localFile.previewUrl, attachment]]), { canReplace: false });
+  });
+
+  it("reports uploaded files a save moved onto the memo", async () => {
+    const localFile = { previewUrl: "blob:uploaded" };
+    const attachment = { name: "attachments/uploaded" };
+    mocks.localFiles = [localFile];
+    mocks.memoSave.mockImplementation(async (_state, options) => {
+      options.onFileUploaded(localFile, attachment);
+      return { hasChanges: true, memoName: "memos/saved" };
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+    const onFilesAdopted = vi.fn();
+    const { result } = renderHook(
+      () => useMemoSave({ discardDraft: vi.fn(), background: true, onBackgroundSaved: vi.fn(), onFilesAdopted }),
+      { wrapper },
+    );
+
+    await act(async () => result.current());
+
+    expect(onFilesAdopted).toHaveBeenCalledWith(new Map([[localFile.previewUrl, attachment]]), { canReplace: true });
   });
 
   it("blocks another save while pending and preserves the draft for a failed save's retry", async () => {
