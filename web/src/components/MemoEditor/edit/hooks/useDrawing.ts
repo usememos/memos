@@ -117,10 +117,21 @@ export const useDrawing = (toLocalFile: (file: File) => LocalFile) => {
    */
   const adoptFiles = useCallback((adopted: ReadonlyMap<string, Attachment>, options: { canReplace: boolean }) => {
     setSession((current) => {
-      if (!current || current.target.kind !== "local") return current;
-      const attachment = adopted.get(current.target.previewUrl);
-      if (!attachment) return current;
-      return { ...current, target: { kind: "attachment", name: attachment.name, canReplace: options.canReplace } };
+      if (!current) return current;
+      const { target } = current;
+      if (target.kind === "local") {
+        const attachment = adopted.get(target.previewUrl);
+        if (!attachment) return current;
+        return { ...current, target: { kind: "attachment", name: attachment.name, canReplace: options.canReplace } };
+      }
+      // An ordinary image opens as a new annotation placed after it. Follow the file it was
+      // placed after, or the drawing would be inserted against a key the order no longer has.
+      if (target.kind === "new" && target.after) {
+        const attachment = adopted.get(target.after);
+        if (!attachment) return current;
+        return { ...current, target: { ...target, after: attachment.name } };
+      }
+      return current;
     });
   }, []);
 
