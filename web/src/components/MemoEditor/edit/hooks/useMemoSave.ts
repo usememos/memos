@@ -1,3 +1,4 @@
+import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
@@ -14,11 +15,12 @@ import { showErrorToast, toast } from "@/lib/toast";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
 import type { Memo, Visibility } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
-import { errorService, memoService, validationService } from "../services";
+import { type EditorDraft, errorService, memoService, validationService } from "../services";
 import { DrawingNotSavedError, DrawingSavedError, type MemoSaveOperations, mergeUploadedAttachments } from "../services/memoService";
 import { useEditorContext } from "../state";
 import { renameUploadedKeys } from "../utils/attachmentOrder";
 import { restampDefaultCreateTime } from "../utils/deriveDefaultCreateTime";
+import { editorDraftFromState } from "./useAutoSave";
 
 interface UseMemoSaveOptions {
   memoName?: string;
@@ -36,8 +38,12 @@ interface UseMemoSaveOptions {
    * keeps the session open and quiet: no reset, no confirm, no "nothing changed" toast.
    */
   background?: boolean;
-  /** Reports a successful background save so the session can follow the memo it just created. */
-  onBackgroundSaved?: (memoName: string, updateTime?: Memo["updateTime"]) => void;
+  /**
+   * Reports a successful background save so the session can follow the memo it just created.
+   * `submitted` is the draft that was sent, which is the new base the recovery draft compares
+   * against even if the user typed more while the request was in flight.
+   */
+  onBackgroundSaved?: (memoName: string, updateTime: Memo["updateTime"] | undefined, submitted: EditorDraft) => void;
   /**
    * A background save already wrote the current text. An explicit save then has nothing to
    * diff and should commit the memo instead of reporting "no changes detected".
@@ -74,6 +80,7 @@ export function useMemoSave({
 
   return useCallback(async () => {
     const state = getState();
+    const submittedDraft = editorDraftFromState(state);
     if (state.ui.isLoading.saving) return;
     const { valid, reason, detail } = validationService.canSave(state);
     if (!valid) {
@@ -125,6 +132,27 @@ export function useMemoSave({
       dispatch(actions.setAttachmentOrder(renameUploadedKeys(current.attachmentOrder, uploaded)));
     };
 
+    // Files a background save queued in the outbox rather than uploaded. They never fire
+    // `onFileUploaded`, so on success they move onto the draft like uploaded files do;
+    // otherwise the next save would queue or upload them a second time.
+    const queued = new Map<string, Attachment>();
+    const adoptQueuedFiles = () => {
+      if (queued.size === 0) return;
+      const current = getState();
+      const moved = current.localFiles.filter((file) => queued.has(file.previewUrl));
+      if (moved.length === 0) return;
+      dispatch(
+        actions.setMetadata({
+          attachments: mergeUploadedAttachments(
+            current.metadata.attachments,
+            moved.map((file) => queued.get(file.previewUrl) as Attachment),
+          ),
+        }),
+      );
+      dispatch(actions.setLocalFiles(current.localFiles.filter((file) => !queued.has(file.previewUrl))));
+      dispatch(actions.setAttachmentOrder(renameUploadedKeys(current.attachmentOrder, queued)));
+    };
+
     const operations: MemoSaveOperations = {
       // The server's current copy, fetched afresh into the detail cache.
       getMemo: async (name) => {
@@ -170,6 +198,9 @@ export function useMemoSave({
             if (file.replaces) dispatch(actions.setDrawingMemoUpdate(true));
             keepUploadedFiles();
           },
+          onFileQueued: (file, attachment) => {
+            queued.set(file.previewUrl, attachment);
+          },
         },
         operations,
       );
@@ -188,7 +219,23 @@ export function useMemoSave({
       if (background) {
         // The session stays open and keeps its draft: the caller re-stamps it with the
         // memo's new update time and follows a newly created memo by name.
-        onBackgroundSaved?.(result.memoName, result.updateTime);
+        //
+        // The editor's timestamps follow the server's copy unless the user changed one while
+        // the request was in flight. A stale value would be treated as a custom override by
+        // the next save and written back over the newer time.
+        const current = getState();
+        const timestampPatch: { createTime?: Date; updateTime?: Date } = {};
+        if (result.createTime && current.timestamps.createTime?.getTime() === state.timestamps.createTime?.getTime()) {
+          timestampPatch.createTime = timestampDate(result.createTime);
+        }
+        if (result.updateTime && current.timestamps.updateTime?.getTime() === state.timestamps.updateTime?.getTime()) {
+          timestampPatch.updateTime = timestampDate(result.updateTime);
+        }
+        if (timestampPatch.createTime || timestampPatch.updateTime) {
+          dispatch(actions.setTimestamps(timestampPatch));
+        }
+        adoptQueuedFiles();
+        onBackgroundSaved?.(result.memoName, result.updateTime, submittedDraft);
         return;
       }
 

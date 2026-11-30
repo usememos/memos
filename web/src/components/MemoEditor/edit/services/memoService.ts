@@ -154,9 +154,17 @@ export const memoService = {
       space?: string;
       /** Runs as each local file finishes uploading, before the memo is saved. */
       onFileUploaded?: (localFile: LocalFile, attachment: Attachment) => void;
+      /** Runs as a local file is queued in the outbox instead of uploaded. */
+      onFileQueued?: (localFile: LocalFile, attachment: Attachment) => void;
     },
     operations: MemoSaveOperations,
-  ): Promise<{ memoName: string; hasChanges: boolean; moved?: boolean; updateTime?: Memo["updateTime"] }> {
+  ): Promise<{
+    memoName: string;
+    hasChanges: boolean;
+    moved?: boolean;
+    createTime?: Memo["createTime"];
+    updateTime?: Memo["updateTime"];
+  }> {
     // 1. Upload new files first. Edits of saved drawings (`replaces`) upload over
     // their attachment, which is visible at once, so they wait until the memo
     // itself is saved: a refused save then leaves every saved drawing as it was.
@@ -172,7 +180,9 @@ export const memoService = {
           additions.map(async (file) => {
             // An image the text already refers to keeps the ID it was given there.
             const id = file.attachmentId ?? newResourceId();
-            return { id, spec: await buildUploadSpec(file, id), blob: file.file };
+            const queuedFile = { id, spec: await buildUploadSpec(file, id), blob: file.file };
+            options.onFileQueued?.(file, attachmentOf(queuedFile));
+            return queuedFile;
           }),
         )
       : [];
@@ -193,14 +203,16 @@ export const memoService = {
       // A memo still in the outbox is rewritten there. It keeps each attachment's details,
       // which its card shows until the server has the memo.
       if (editsQueued && queues && operations.updateQueuedMemo) {
-        if (mask.size === 0) return { memoName: prevMemo.name, hasChanges: false, updateTime: prevMemo.updateTime };
+        if (mask.size === 0) {
+          return { memoName: prevMemo.name, hasChanges: false, createTime: prevMemo.createTime, updateTime: prevMemo.updateTime };
+        }
         if (mask.has("attachments")) patch.attachments = allAttachments;
         const memo = await operations.updateQueuedMemo(patch, Array.from(mask), queuedFiles);
-        return { memoName: memo.name, hasChanges: true, updateTime: memo.updateTime };
+        return { memoName: memo.name, hasChanges: true, createTime: memo.createTime, updateTime: memo.updateTime };
       }
 
       if (mask.size === 0 && replacements.length === 0) {
-        return { memoName: prevMemo.name, hasChanges: false, updateTime: prevMemo.updateTime };
+        return { memoName: prevMemo.name, hasChanges: false, createTime: prevMemo.createTime, updateTime: prevMemo.updateTime };
       }
 
       let memo = mask.size > 0 ? await operations.updateMemo(patch, Array.from(mask)) : prevMemo;
@@ -220,7 +232,13 @@ export const memoService = {
           throw new DrawingSavedError(error);
         }
       }
-      return { memoName: memo.name, hasChanges: true, moved: mask.has("space"), updateTime: memo.updateTime };
+      return {
+        memoName: memo.name,
+        hasChanges: true,
+        moved: mask.has("space"),
+        createTime: memo.createTime,
+        updateTime: memo.updateTime,
+      };
     }
 
     // 3. Create new memo or comment. Its attachments are not visible to anyone
@@ -248,7 +266,7 @@ export const memoService = {
     });
 
     const memo = await operations.createMemo(memoData, options.parentMemoName, queuedFiles);
-    return { memoName: memo.name, hasChanges: true, updateTime: memo.updateTime };
+    return { memoName: memo.name, hasChanges: true, createTime: memo.createTime, updateTime: memo.updateTime };
   },
 
   /**
