@@ -534,6 +534,8 @@
       "device-title": "이 기기",
       "double-click-edit": "더블 클릭으로 편집",
       "double-click-edit-description": "내 메모를 더블 클릭하여 편집기에서 엽니다.",
+      "auto-save": "메모 자동 저장",
+      "auto-save-description": "작성 중 잠시 멈추면 메모를 자동으로 저장합니다.",
       "label": "개인 설정",
       "language-description": "인터페이스 언어를 즉시 업데이트하고 계정에 저장합니다.",
       "link-preview-description": "메모가 표시되는 모든 곳에서 단독 링크 아래에 미리보기 카드를 표시합니다.",

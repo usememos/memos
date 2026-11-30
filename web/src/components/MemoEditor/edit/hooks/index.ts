@@ -3,7 +3,8 @@
 export { useAttachmentTranscription } from "./useAttachmentTranscription";
 export { useAudioRecorder } from "./useAudioRecorder";
 export { useAudioWaveform } from "./useAudioWaveform";
-export { editDraftBaseOf, useAutoSave } from "./useAutoSave";
+export { editDraftBaseOf, editorDraftFromState, useAutoSave } from "./useAutoSave";
+export { AUTO_SAVE_DELAY, useAutoSaveToServer } from "./useAutoSaveToServer";
 export { useBlobUrls } from "./useBlobUrls";
 export { type DrawingSession, useDrawing } from "./useDrawing";
 export { pairAppleLivePhotoFiles, toLocalFiles, useFileUpload } from "./useFileUpload";

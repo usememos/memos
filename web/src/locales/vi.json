@@ -534,6 +534,8 @@
       "device-title": "Thiết bị này",
       "double-click-edit": "Nhấp đúp để chỉnh sửa",
       "double-click-edit-description": "Mở ghi chú của bạn trong trình soạn thảo bằng cách nhấp đúp vào chúng.",
+      "auto-save": "Tự động lưu ghi chú",
+      "auto-save-description": "Tự động lưu ghi chú sau một khoảng dừng ngắn khi bạn đang viết.",
       "label": "Tùy chỉnh",
       "language-description": "Cập nhật ngôn ngữ giao diện ngay lập tức và lưu vào tài khoản của bạn.",
       "link-preview-description": "Hiển thị thẻ xem trước bên dưới các liên kết trần ở bất cứ nơi nào ghi chú được hiển thị.",

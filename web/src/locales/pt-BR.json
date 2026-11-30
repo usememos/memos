@@ -535,6 +535,8 @@
       "device-title": "Este dispositivo",
       "double-click-edit": "Clique duplo para editar",
       "double-click-edit-description": "Abra seus próprios memos no editor com um clique duplo.",
+      "auto-save": "Salvar memos automaticamente",
+      "auto-save-description": "Salve seu memo automaticamente após uma breve pausa enquanto escreve.",
       "label": "Preferências",
       "language-description": "Atualiza o idioma da interface imediatamente e o salva em sua conta.",
       "link-preview-description": "Mostrar um cartão de pré-visualização sob links soltos onde quer que memos sejam exibidos.",

@@ -123,6 +123,25 @@ describe("useMemoSave", () => {
     },
   );
 
+  it("keeps the session open after a background save and reports the saved memo", async () => {
+    mocks.memoSave.mockResolvedValue({ hasChanges: true, memoName: "memos/saved" });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+    const onConfirm = vi.fn();
+    const discardDraft = vi.fn();
+    const onBackgroundSaved = vi.fn();
+    const { result } = renderHook(() => useMemoSave({ discardDraft, onConfirm, background: true, onBackgroundSaved }), { wrapper });
+
+    await act(async () => result.current());
+
+    expect(onBackgroundSaved).toHaveBeenCalledWith("memos/saved", undefined);
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(discardDraft).not.toHaveBeenCalled();
+    expect(mocks.markNewMemo).not.toHaveBeenCalled();
+    expect(mocks.dispatch).not.toHaveBeenCalledWith({ type: "reset" });
+    expect(mocks.saving).toBe(false);
+  });
+
   it("blocks another save while pending and preserves the draft for a failed save's retry", async () => {
     let failSave!: (error: Error) => void;
     mocks.memoSave.mockReturnValueOnce(new Promise((_resolve, reject) => (failSave = reject)));

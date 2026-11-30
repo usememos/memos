@@ -67,6 +67,7 @@ describe("PreferencesSection", () => {
     expect(JSON.parse(localStorage.getItem(DEVICE_PREFERENCES_KEY) ?? "null")).toEqual({
       linkPreview: false,
       doubleClickEdit: true,
+      autoSaveMemo: false,
       compactMode: true,
       fullWidth: true,
       includeComments: true,

@@ -654,6 +654,8 @@
       "device-title": "Ovaj uređaj",
       "double-click-edit": "Dvostruki klik za uređivanje",
       "double-click-edit-description": "Otvorite vlastite bilješke u uređivaču dvostrukim klikom.",
+      "auto-save": "Automatsko spremanje bilješki",
+      "auto-save-description": "Spremite bilješku automatski nakratko zastanete li tijekom pisanja.",
       "label": "Postavke",
       "language-description": "Odmah ažurira jezik sučelja i sprema ga na vaš račun.",
       "link-preview-description": "Prikaži karticu pregleda ispod golih poveznica gdje god se prikazuju bilješke.",
