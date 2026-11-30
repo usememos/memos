@@ -1,7 +1,9 @@
+import { create } from "@bufbuild/protobuf";
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import { AUTO_SAVE_DELAY, useAutoSaveToServer } from "@/components/MemoEditor/edit/hooks/useAutoSaveToServer";
 import { EditorProvider, useEditorContext } from "@/components/MemoEditor/edit/state";
+import { MemoRelationSchema } from "@/types/proto/api/memo_service_pb";
 
 let api: { dispatch: ReturnType<typeof useEditorContext>["dispatch"]; actions: ReturnType<typeof useEditorContext>["actions"] };
 let save: Mock<() => Promise<void>>;
@@ -40,6 +42,28 @@ describe("useAutoSaveToServer", () => {
       api.dispatch(api.actions.updateContent("hello world"));
     });
     expect(save).not.toHaveBeenCalled();
+    await act(async () => {
+      vi.advanceTimersByTime(AUTO_SAVE_DELAY);
+    });
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("saves when only the memo relations change", async () => {
+    renderProbe(true);
+    act(() => {
+      api.dispatch(api.actions.setMetadata({ relations: [create(MemoRelationSchema, { relatedMemo: { name: "memos/related" } })] }));
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(AUTO_SAVE_DELAY);
+    });
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("saves when only the attachment order changes", async () => {
+    renderProbe(true);
+    act(() => {
+      api.dispatch(api.actions.setAttachmentOrder(["attachments/one"]));
+    });
     await act(async () => {
       vi.advanceTimersByTime(AUTO_SAVE_DELAY);
     });
