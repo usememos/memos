@@ -284,6 +284,8 @@ The existing `UpdateMemo` endpoint accepts `content` and stamps the update time 
 checks the administrator's current membership, the memo's placement and audience, and the requested fields.
 Authorship, audience, placement, attachments, references, shares, and lifecycle stay under their existing permissions.
 New mention notifications identify the editor, and the memo author's webhook uses the author's read access.
+After a delegated edit commits, the server dispatches its notifications and webhook before rechecking the editor's
+read access for the response.
 
 ### 2026-11-30 (Unreleased) — a memo has one editing session
 
@@ -291,6 +293,9 @@ Opening a saved memo for editing claims a lock on its database row. An author, S
 authority can claim it. A second editor sees that the memo is already being edited. The web editor renews the lock while
 it is open and releases it on save or cancel. If the client disconnects, the lock expires after 90 seconds without a
 renewal. Reopening the editor fetches the latest memo after claiming its lock.
+
+A drawing stays open in read-only mode after losing the lock. Edit reclaims the lock, and a save retry reuses the
+completed upload if one exists. Closing a drawing with unsaved changes or an unbound upload asks for confirmation.
 
 The existing memo write transaction checks the lock and continues to apply the memo's edit permissions. Each
 saved editor sends its session ID with updates. One-shot API updates remain available while the memo is idle.

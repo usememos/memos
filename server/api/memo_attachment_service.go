@@ -52,7 +52,7 @@ func (s *APIService) SetMemoAttachments(ctx context.Context, request *apipb.SetM
 	if err := s.applyMemoMutation(ctx, memo, prepared, &store.UpdateMemo{ID: memo.ID, UpdatedTs: &updatedTsSec}, requiredAttachmentIDs, nil); err != nil {
 		return nil, err
 	}
-	_, _, memoMessage, err := s.buildUpdatedMemoState(ctx, memo.ID, false)
+	_, _, memoMessage, err := s.buildUpdatedMemoState(ctx, memo.ID)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "failed to build updated memo state")
 	}

@@ -31,10 +31,13 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
   const [scene, setScene] = useState<Scene>();
   const [background, setBackground] = useState<Blob>();
   const [isEditing, setIsEditing] = useState(false);
-  const lock = useMemoEditLock(isEditing ? memo.name : undefined, () => {
-    if (background) onClose();
-    else setIsEditing(false);
-  });
+  const latestSession = useRef<string>(undefined);
+  const stopEditing = () => {
+    latestSession.current = undefined;
+    setIsEditing(false);
+  };
+  const lock = useMemoEditLock(isEditing ? memo.name : undefined, stopEditing);
+  latestSession.current = lock?.sessionId;
   const [forceCopy, setForceCopy] = useState(false);
   const [submissionPending, setSubmissionPending] = useState(false);
   const receipt = useRef<Attachment>(undefined);
@@ -43,9 +46,6 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
   const account = useRef(currentUser?.name);
   const latestAccount = useRef(currentUser?.name);
   latestAccount.current = currentUser?.name;
-  const checkAccount = () => {
-    if (!currentUser || account.current !== latestAccount.current) throw new DrawingActionError("editor.drawing.unavailable");
-  };
   const showNoScene = useEffectEvent(onNoScene);
   const failToOpen = useEffectEvent(() => {
     showErrorToast(t("editor.drawing.open-failed"));
@@ -75,15 +75,19 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
 
   const saveEdit = async (file: File) => {
     if (!lock) throw new DrawingActionError("memo.edit-lock-lost");
-    checkAccount();
+    const checkSession = () => {
+      if (!currentUser || account.current !== latestAccount.current) throw new DrawingActionError("editor.drawing.unavailable");
+      if (latestSession.current !== lock.sessionId) throw new DrawingActionError("memo.edit-lock-lost");
+    };
+    checkSession();
     const current = await memoServiceClient.getMemo({ name: memo.name });
-    checkAccount();
+    checkSession();
     const source = current.attachments.find((item) => item.name === attachment.name);
     if (!canEdit || !canManageMemo(current, currentUser) || !source) throw new DrawingActionError("editor.drawing.unavailable");
     const replace = !background && !forceCopy && canManageAttachment(source, currentUser);
     if (replace && !receipt.current) {
       const original = await readDrawing(await fetchDrawingFile(source));
-      checkAccount();
+      checkSession();
       if (!original.scene || sceneContent(original.scene) !== baseline.current) {
         setForceCopy(true);
         throw new DrawingActionError("editor.drawing.changed-save-copy");
@@ -96,13 +100,13 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
       setSubmissionPending(true);
       uploadedScene.current = (await readDrawing(file)).scene;
     }
-    checkAccount();
+    checkSession();
     try {
       if (saved.name === source.name) {
         await updateMemo({ update: { name: current.name }, updateMask: ["update_time"], editSessionId: lock.sessionId });
       } else {
         const fresh = await memoServiceClient.getMemo({ name: memo.name });
-        checkAccount();
+        checkSession();
         if (!canManageMemo(fresh, currentUser) || !fresh.attachments.some((item) => item.name === source.name))
           throw new DrawingActionError("editor.drawing.unavailable");
         const attachments = fresh.attachments.some((item) => item.name === saved.name)
@@ -111,7 +115,10 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
         await updateMemo({ update: { name: fresh.name, attachments }, updateMask: ["attachments"], editSessionId: lock.sessionId });
       }
     } catch (error) {
-      if (getMemoEditLockMessage(error)) throw new DrawingActionError("memo.edit-lock-lost");
+      if (getMemoEditLockMessage(error)) {
+        stopEditing();
+        throw new DrawingActionError("memo.edit-lock-lost");
+      }
       if (error instanceof DrawingActionError) throw error;
       throw new DrawingActionError(saved.name === source.name ? "editor.drawing.saved-needs-update" : "editor.drawing.bind-failed");
     }
@@ -123,7 +130,7 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
     setBackground(undefined);
     setSubmissionPending(false);
     receipt.current = undefined;
-    setIsEditing(false);
+    stopEditing();
   };
 
   if (account.current !== currentUser?.name) return null;
@@ -150,7 +157,7 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
       }}
       onClose={() => {
         if (!isEditing || background) onClose();
-        else setIsEditing(false);
+        else stopEditing();
       }}
     />
   );

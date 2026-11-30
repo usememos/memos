@@ -533,7 +533,7 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 		return nil, mapMemoWriteError(err, "failed to update memo")
 	}
 
-	memo, commentContext, memoMessage, err := s.buildUpdatedMemoState(ctx, memo.ID, spaceAdminEdit)
+	memo, commentContext, memoMessage, err := s.buildUpdatedMemoState(ctx, memo.ID)
 	if err != nil {
 		if spaceAdminEdit {
 			s.SSEHub.publishMemoChanged()
@@ -549,6 +549,12 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 	}
 	s.dispatchMemoUpdatedSideEffects(ctx, memoMessage, spaceAdminEdit)
 
+	if spaceAdminEdit {
+		// The edit has committed, but the editor may have lost read access.
+		if err := s.checkMemoReadAccess(ctx, memo); err != nil {
+			return nil, err
+		}
+	}
 	return memoMessage, nil
 }
 

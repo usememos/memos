@@ -72,4 +72,22 @@ describe("useMemoEditLock", () => {
     expect(onClose).toHaveBeenCalledOnce();
     expect(client.getMemo).not.toHaveBeenCalled();
   });
+
+  it("releases the same session again if acquisition fails after the editor closes", async () => {
+    const acquiring = Promise.withResolvers();
+    client.acquireMemoEditLock.mockReturnValueOnce(acquiring.promise);
+    const { onClose, unmount } = mount();
+    const [{ name, sessionId }] = client.acquireMemoEditLock.mock.calls[0];
+    const request = { name, sessionId };
+
+    unmount();
+    expect(client.releaseMemoEditLock).toHaveBeenCalledExactlyOnceWith(request, expect.anything());
+
+    await act(async () => acquiring.reject(new ConnectError("The acquisition response was lost.", Code.Unavailable)));
+
+    expect(client.releaseMemoEditLock).toHaveBeenCalledTimes(2);
+    expect(client.releaseMemoEditLock).toHaveBeenLastCalledWith(request, expect.anything());
+    expect(onClose).not.toHaveBeenCalled();
+    expect(showErrorToast).not.toHaveBeenCalled();
+  });
 });

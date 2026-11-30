@@ -62,7 +62,11 @@ export function useMemoEditLock(name: string | undefined, onClose?: () => void) 
           setLock({ name, userName, sessionId, memo });
         }
       } catch (error) {
-        if (closed) return;
+        if (closed) {
+          // The server may have granted the lock after cleanup sent its release.
+          release();
+          return;
+        }
         if (renew && gotNoAnswer(error) && Date.now() < expiresAt) {
           timer = setTimeout(() => void acquire(true), Math.min(RENEW_RETRY_DELAY, expiresAt - Date.now()));
           return;
