@@ -182,17 +182,19 @@ describe("drawing attachments", () => {
     }
   });
 
-  it("Edit markup downloads the original file, not the thumbnail", async () => {
-    const fetchMock = vi.fn(async () => new Response(fixturePng));
+  it("Edit markup downloads the current original file", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(fixturePng));
     vi.stubGlobal("fetch", fetchMock);
     const { result } = renderDrawing();
 
     await act(() => result.current.drawing.openExisting({ kind: "attachment", attachment: drawingAttachment }));
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url] = fetchMock.mock.calls[0] as unknown as [string];
-    expect(url).toBe(getAttachmentUrl(drawingAttachment));
-    expect(url).not.toContain("thumbnail");
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(getAttachmentUrl(drawingAttachment), {
+      signal: expect.any(AbortSignal),
+      cache: "no-store",
+      headers: { "Cache-Control": "no-store" },
+      credentials: "same-origin",
+    });
     expect(result.current.drawing.session).toMatchObject({ mode: "edit", target: { kind: "attachment", name: drawingAttachment.name } });
   });
 
