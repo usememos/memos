@@ -622,6 +622,10 @@ test("keeps an unfinished edit through a reload, offers a choice when the memo c
   // The memo itself was never changed.
   expect(await serverMemos("plus an unsaved edit")).toHaveLength(0);
 
+  // Leave the editor without cancelling its draft and wait for the lock to be released.
+  const released = page.waitForResponse((response) => response.url().endsWith("/ReleaseMemoEditLock") && response.ok());
+  await page.getByRole("link", { name: "Calendar", exact: true }).click();
+  await released;
   // The memo is saved from another device while the draft waits here.
   const [{ name }] = await serverMemos("Written online, first");
   const status = await page.evaluate(async (memo) => {
@@ -635,7 +639,7 @@ test("keeps an unfinished edit through a reload, offers a choice when the memo c
     return response.status;
   }, name);
   expect(status).toBe(200);
-  await page.reload();
+  await page.goto("/");
   await expect(card("(changed elsewhere)")).toBeVisible();
 
   editor = await openEdit("Written online, first");
@@ -664,6 +668,56 @@ test("keeps an unfinished edit through a reload, offers a choice when the memo c
   await expect(editor).toContainText("(changed elsewhere)");
   await expect(editor).not.toContainText("a second try");
   await card("Written online, first").getByRole("button", { name: "Cancel" }).click();
+});
+
+test("recovers stale drafts and opens the saved text again after a successful edit", async () => {
+  const [{ name, content }] = await serverMemos("Written online, first");
+  const seedDraft = (text: string) =>
+    page.evaluate(
+      ({ name, text, username }) => {
+        localStorage.setItem(
+          `users/${username}-edit:${name}`,
+          JSON.stringify({
+            kind: "memos.editor-cache",
+            version: 3,
+            baseUpdateTime: "2026-11-01T00:00:00.000Z",
+            content: text,
+            attachments: [],
+          }),
+        );
+      },
+      { name, text, username: USERNAME },
+    );
+
+  await seedDraft(`${content} with unfinished text`);
+  let editor = await openEdit(content);
+  await expect(page.getByText("This memo changed since you started this draft.")).toBeVisible();
+  await page.getByRole("button", { name: "Keep my draft" }).click();
+  await expect(editor).toHaveText(`${content} with unfinished text`);
+  await expect(page.getByText("This memo changed since you started this draft.")).toHaveCount(0);
+  expect((await serverMemos(content))[0].content).toBe(content);
+  await page.reload();
+  editor = await openEdit(content);
+  await expect(editor).toHaveText(`${content} with unfinished text`);
+  await expect(page.getByText("This memo changed since you started this draft.")).toHaveCount(0);
+  await card(content).getByRole("button", { name: "Cancel" }).click();
+
+  await seedDraft("");
+  editor = await openEdit(content);
+  await expect(editor).toHaveText(content);
+  await expect(page.getByText("This memo changed since you started this draft.")).toHaveCount(0);
+
+  const updated = `${content} with a saved edit`;
+  await editor.fill(updated);
+  await card(content).getByRole("button", { name: "Update", exact: true }).click();
+  await expect(card(updated).locator(".memo-content-root")).toHaveText(updated);
+  expect(await page.evaluate((key) => localStorage.getItem(key), `users/${USERNAME}-edit:${name}`)).toBeNull();
+  expect((await serverMemos(content))[0].content).toBe(updated);
+
+  editor = await openEdit(updated);
+  await expect(editor).toHaveText(updated);
+  await expect(page.getByText("This memo changed since you started this draft.")).toHaveCount(0);
+  await card(content).getByRole("button", { name: "Cancel" }).click();
 });
 
 test("shows a picture that was seen before when there is no network", async () => {

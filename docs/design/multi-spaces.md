@@ -292,7 +292,10 @@ read access for the response.
 Opening a saved memo for editing claims a lock on its database row. An author, Space admin, or instance admin with edit
 authority can claim it. A second editor sees that the memo is already being edited. The web editor renews the lock while
 it is open and releases it on save or cancel. If the client disconnects, the lock expires after 90 seconds without a
-renewal. Reopening the editor fetches the latest memo after claiming its lock.
+renewal. A closing editor keeps the session ID in the tab's storage while its release is pending. A page unload
+also sends a release request. Reopening in the same tab completes any pending release before claiming a new lock,
+so the editor can resume the draft.
+Reopening the editor fetches the latest memo after claiming its lock.
 
 A drawing stays open in read-only mode after losing the lock. Edit reclaims the lock, and a save retry reuses the
 completed upload if one exists. Closing a drawing with unsaved changes or an unbound upload asks for confirmation.

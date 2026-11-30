@@ -6,6 +6,7 @@ import { editDraftBaseOf, useAutoSave } from "@/components/MemoEditor/edit/hooks
 import { initialEditorState, memoUpdateTimeKey } from "@/components/MemoEditor/edit/initialState";
 import { cacheService } from "@/components/MemoEditor/edit/services/cacheService";
 import { EditorProvider, useEditorContext } from "@/components/MemoEditor/edit/state";
+import { AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
 import { type Memo, MemoSchema, Visibility } from "@/types/proto/api/memo_service_pb";
 
 const KEY = cacheService.key("users/alice", "edit:memos/abc");
@@ -70,6 +71,29 @@ describe("the draft of an edit", () => {
       cacheService.saveNow(KEY, { content: "", attachments: [], baseUpdateTime: memoUpdateTimeKey(memo) });
 
       expect(initialEditorState({ memo, draftKey: KEY }).content).toBe("");
+    });
+
+    it("uses the saved memo when a stale draft has no text or attachments", () => {
+      const attachment = create(AttachmentSchema, { name: "attachments/file", filename: "file.txt" });
+      cacheService.saveNow(KEY, { content: " \n ", attachments: [], baseUpdateTime: "2026-11-29T07:00:00.000Z" });
+
+      const state = initialEditorState({ memo: memoOf({ attachments: [attachment] }), draftKey: KEY, contentOnly: true });
+
+      expect(state.content).toBe("as saved");
+      expect(state.metadata.attachments).toEqual([attachment]);
+      expect(state.restoredEditDraft).toBeUndefined();
+      expect(cacheService.has(KEY)).toBe(false);
+    });
+
+    it("keeps a stale draft that contains only an attachment", () => {
+      const attachment = create(AttachmentSchema, { name: "attachments/file", filename: "file.txt" });
+      cacheService.saveNow(KEY, { content: "", attachments: [attachment], baseUpdateTime: "2026-11-29T07:00:00.000Z" });
+
+      const state = initialEditorState({ memo: memoOf(), draftKey: KEY });
+
+      expect(state.content).toBe("");
+      expect(state.metadata.attachments).toEqual([attachment]);
+      expect(state.restoredEditDraft?.memoChanged).toBe(true);
     });
 
     it("drops anything under the key that is not the draft of an edit", () => {

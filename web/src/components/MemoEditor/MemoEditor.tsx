@@ -240,10 +240,7 @@ const EditingSession = (props: EditingSessionProps) => {
   const currentUser = useCurrentUser();
   const [generation, setGeneration] = useState(0);
   const draftKey = cacheService.key(currentUser?.name ?? "", draftKeyFor(props.identity));
-  const useCurrentMemo = () => {
-    cacheService.clear(draftKey);
-    setGeneration((value) => value + 1);
-  };
+  const useCurrentMemo = () => setGeneration((value) => value + 1);
   return <EditingSessionBody key={generation} {...props} draftKey={draftKey} onUseCurrentMemo={props.memo ? useCurrentMemo : undefined} />;
 };
 

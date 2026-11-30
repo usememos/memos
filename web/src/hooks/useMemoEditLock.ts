@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useState } from "react";
+import { getAccessToken } from "@/auth-state";
 import { memoServiceClient } from "@/connect";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { memoKeys } from "@/hooks/useMemoQueries";
@@ -34,12 +35,44 @@ export function useMemoEditLock(name: string | undefined, onClose?: () => void) 
     const sessionId = newResourceId();
     const request = { name, sessionId };
     const options = { timeoutMs: REQUEST_TIMEOUT };
+    const previousSessionKey = `memos.edit-lock.release:${userName}:${name}`;
     let closed = false;
     let expiresAt = 0;
     let timer: ReturnType<typeof setTimeout>;
+    const rememberRelease = () => {
+      if (expiresAt === 0) return;
+      try {
+        sessionStorage.setItem(previousSessionKey, sessionId);
+      } catch {
+        // Release still works when tab storage is unavailable.
+      }
+    };
+    const finishRelease = async (previousSessionId: string) => {
+      await memoServiceClient.releaseMemoEditLock({ name, sessionId: previousSessionId }, options);
+      if (sessionStorage.getItem(previousSessionKey) === previousSessionId) sessionStorage.removeItem(previousSessionKey);
+    };
     const release = () => {
-      void memoServiceClient.releaseMemoEditLock(request, options).catch(() => {
-        // A lost connection leaves the reservation to expire on the server.
+      rememberRelease();
+      void finishRelease(sessionId).catch(() => {
+        // The next editor can retry the release, or the lock will expire.
+      });
+    };
+    const releaseOnPageHide = (event: PageTransitionEvent) => {
+      // A page kept in the back-forward cache still owns its editor.
+      if (closed || event.persisted) return;
+      closed = true;
+      clearTimeout(timer);
+      rememberRelease();
+      const token = getAccessToken();
+      if (!token) return;
+      // A regular RPC can be cancelled when the browser tears down the page.
+      void fetch(`/api/${name}:releaseEditLock`, {
+        method: "POST",
+        keepalive: true,
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId }),
+      }).catch(() => {
+        // If the page cannot reach the server, the lease still expires.
       });
     };
 
@@ -78,9 +111,23 @@ export function useMemoEditLock(name: string | undefined, onClose?: () => void) 
         reportFailure(error);
       }
     };
-    void acquire(false);
+    const open = async () => {
+      try {
+        const previousSessionId = sessionStorage.getItem(previousSessionKey);
+        if (previousSessionId) {
+          // The next editor can open before the previous release reaches the server.
+          await finishRelease(previousSessionId);
+        }
+      } catch {
+        // Acquisition has its own error handling if the server is unreachable.
+      }
+      if (!closed) await acquire(false);
+    };
+    window.addEventListener("pagehide", releaseOnPageHide);
+    void open();
 
     return () => {
+      window.removeEventListener("pagehide", releaseOnPageHide);
       clearTimeout(timer);
       setLock((current) => (current?.sessionId === sessionId ? undefined : current));
       if (!closed) {

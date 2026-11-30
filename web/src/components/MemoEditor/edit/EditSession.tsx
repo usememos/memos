@@ -394,7 +394,13 @@ export const EditSession: React.FC<EditSessionProps> = ({
               {t("offline.keep-draft")}
             </Button>
             {onUseCurrentMemo && (
-              <Button size="sm" onClick={onUseCurrentMemo}>
+              <Button
+                size="sm"
+                onClick={() => {
+                  discardDraft();
+                  onUseCurrentMemo();
+                }}
+              >
                 {t("offline.use-current")}
               </Button>
             )}

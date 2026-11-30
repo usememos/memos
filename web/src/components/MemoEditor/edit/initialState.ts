@@ -47,9 +47,9 @@ export const defaultVisibilityFor = ({
 };
 
 export interface InitialEditorStateOptions {
-  /** The memo being edited; its draft is never restored from the cache. */
+  /** The saved memo being edited, used as the base for restoring its draft. */
   memo?: Memo;
-  /** The persisted draft's key, for a new memo or comment. */
+  /** The persisted draft's key for this editor. */
   draftKey: string;
   initialFocusMode?: boolean;
   defaultVisibility?: Visibility;
@@ -65,10 +65,9 @@ export const memoUpdateTimeKey = (memo: Pick<Memo, "updateTime">): string =>
   memo.updateTime ? timestampDate(memo.updateTime).toISOString() : "";
 
 /**
- * The draft store's first state, computed once when editing starts: the memo's own
- * fields for an edit, otherwise the persisted draft under `draftKey` over the host's
- * defaults. A cached `null` location is one the user removed, so the default does not
- * come back.
+ * The draft store's first state, computed when editing starts. A persisted draft is
+ * restored over the saved memo or the host's defaults. A cached `null` location
+ * represents an explicitly removed location.
  */
 export function initialEditorState({
   memo,
@@ -91,6 +90,12 @@ export function initialEditorState({
       cacheService.clear(draftKey);
       return { ...base, ...fromMemo };
     }
+    const memoChanged = draft.baseUpdateTime !== memoUpdateTimeKey(memo);
+    // Keep an in-progress clear of the current version. An empty stale draft has no body to recover.
+    if (memoChanged && !draft.content.trim() && draft.attachments.length === 0) {
+      cacheService.clear(draftKey);
+      return { ...base, ...fromMemo };
+    }
     return {
       ...base,
       ...fromMemo,
@@ -104,7 +109,7 @@ export function initialEditorState({
             visibility: draft.visibility ?? fromMemo.metadata.visibility,
             space: draft.space,
           },
-      restoredEditDraft: { memoChanged: draft.baseUpdateTime !== memoUpdateTimeKey(memo), baseUpdateTime: draft.baseUpdateTime },
+      restoredEditDraft: { memoChanged, baseUpdateTime: draft.baseUpdateTime },
     };
   }
   const draft = cacheService.loadDraft(draftKey);

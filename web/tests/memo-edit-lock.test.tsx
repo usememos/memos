@@ -13,7 +13,9 @@ const client = vi.hoisted(() => ({
   releaseMemoEditLock: vi.fn(),
   getMemo: vi.fn(),
 }));
+const getAccessToken = vi.hoisted(() => vi.fn());
 const showErrorToast = vi.hoisted(() => vi.fn());
+vi.mock("@/auth-state", () => ({ getAccessToken }));
 vi.mock("@/connect", () => ({ memoServiceClient: client }));
 vi.mock("@/hooks/useCurrentUser", () => ({ default: () => ({ name: "users/editor" }) }));
 vi.mock("@/lib/toast", () => ({ showErrorToast }));
@@ -35,6 +37,7 @@ describe("useMemoEditLock", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.useFakeTimers();
+    sessionStorage.clear();
     client.acquireMemoEditLock.mockResolvedValue({ expiresInSeconds: 90 });
     client.releaseMemoEditLock.mockResolvedValue({});
     client.getMemo.mockResolvedValue(memo);
@@ -42,6 +45,7 @@ describe("useMemoEditLock", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   it("refreshes the memo after claiming the lock, renews, and releases the same session on close", async () => {
@@ -89,5 +93,57 @@ describe("useMemoEditLock", () => {
     expect(client.releaseMemoEditLock).toHaveBeenLastCalledWith(request, expect.anything());
     expect(onClose).not.toHaveBeenCalled();
     expect(showErrorToast).not.toHaveBeenCalled();
+  });
+
+  it("releases the lock on page unload and lets a page kept in the back-forward cache retain it", async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response("{}"));
+    vi.stubGlobal("fetch", fetch);
+    getAccessToken.mockReturnValue("signed-in");
+    const { result, unmount } = mount();
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    const sessionId = result.current?.sessionId;
+    expect(sessionId).toEqual(expect.any(String));
+
+    window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+    expect(fetch).not.toHaveBeenCalled();
+
+    window.dispatchEvent(new PageTransitionEvent("pagehide"));
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(`/api/${memo.name}:releaseEditLock`, {
+      method: "POST",
+      keepalive: true,
+      headers: { Authorization: "Bearer signed-in", "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId }),
+    });
+
+    await act(async () => vi.advanceTimersByTimeAsync(30_000));
+    expect(client.acquireMemoEditLock).toHaveBeenCalledOnce();
+    unmount();
+    expect(client.releaseMemoEditLock).not.toHaveBeenCalled();
+  });
+
+  it("finishes releasing the previous page's lock before acquiring a new one after reload", async () => {
+    const previous = mount();
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    const previousSessionId = previous.result.current?.sessionId;
+    expect(previousSessionId).toEqual(expect.any(String));
+
+    window.dispatchEvent(new PageTransitionEvent("pagehide"));
+    previous.unmount();
+
+    const released = Promise.withResolvers();
+    client.releaseMemoEditLock.mockReturnValueOnce(released.promise);
+    const next = mount();
+    expect(client.releaseMemoEditLock).toHaveBeenCalledExactlyOnceWith(
+      { name: memo.name, sessionId: previousSessionId },
+      expect.anything(),
+    );
+    expect(client.acquireMemoEditLock).toHaveBeenCalledOnce();
+
+    await act(async () => {
+      released.resolve({});
+    });
+    expect(client.acquireMemoEditLock).toHaveBeenCalledTimes(2);
+    expect(next.result.current?.sessionId).toEqual(expect.any(String));
+    expect(next.result.current?.sessionId).not.toBe(previousSessionId);
   });
 });
