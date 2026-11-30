@@ -2,8 +2,12 @@ import { useEffect, useRef } from "react";
 import type { EditorState } from "../state";
 import { useEditorStore } from "../state";
 
-/** How long the editor must be idle before its changes are written to the server. */
-export const AUTO_SAVE_DELAY = 1500;
+/**
+ * How long the editor must be idle before its changes are written to the server. Long
+ * enough that writing is not interrupted by a pause in typing; raise to `60_000` for once
+ * a minute.
+ */
+export const AUTO_SAVE_DELAY = 30_000;
 
 /**
  * Everything the save writes, reduced to a comparable value. Timestamp and UI flags are
