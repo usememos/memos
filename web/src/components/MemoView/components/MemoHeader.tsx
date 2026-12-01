@@ -148,7 +148,9 @@ const SavedActions = ({ cardRef, showReactions, showVisibility, parentPage, read
           {visibilityOption && (
             <Popover.Popup align="end" variant="list" className="w-56">
               <Popover.Title>{t(visibilityOption.labelKey)}</Popover.Title>
-              <Popover.Description>{t(visibilityOption.descriptionKey, { space: memo.space ? spaceByName.get(memo.space)?.title : null })}</Popover.Description>
+              <Popover.Description>
+                {t(visibilityOption.descriptionKey, { space: memo.space ? spaceByName.get(memo.space)?.title : null })}
+              </Popover.Description>
             </Popover.Popup>
           )}
         </Popover.Root>
