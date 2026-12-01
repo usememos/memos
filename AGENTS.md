@@ -112,7 +112,7 @@ Black-box service tests live in `server/api/test/`, unit tests next to the code.
 | Internal package logic | Relevant `internal/` package tests | `go test -v -race ./internal/...` |
 | Frontend behavior | Components/hooks/contexts under `web/src/` | `cd web && pnpm lint && pnpm test` |
 | Frontend production output | Vite config or release-sensitive UI | `cd web && pnpm build` or `pnpm release` |
-| Offline behavior or the service worker | `web/src/lib/offline/`, `web/src/sw/`, `web/vite/service-worker.ts` | `cd web && pnpm test && pnpm test:offline` |
+| Offline behavior or the service worker | `web/src/lib/offline/`, `web/src/sw/`, `web/vite/service-worker.mts` | `cd web && pnpm test && pnpm test:offline` |
 | Proto API | `.proto` source, generated outputs, `proto/api/CHANGELOG.md` for breaks | `cd proto && buf generate && buf lint` |
 | Public unauthenticated route | `server/api/acl_config.go` | Targeted server test or manual route check |
 

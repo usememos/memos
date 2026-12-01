@@ -15,7 +15,7 @@ import { releaseAllPendingFiles, releasePendingFile, setPendingFile } from "./pe
  */
 
 /** `queued` waits to be sent. `rejected` was refused by the server and waits for the user. */
-export type OutboxState = "queued" | "rejected";
+export type OutboxState = "queued" | "rejected" | "discarded";
 
 export interface OutboxError {
   /** The Connect code of the refusal. */
@@ -68,6 +68,13 @@ export interface OutboxRecord {
   order: number;
   /** The CreateMemoRequest, in binary so it survives schema changes. */
   request: Uint8Array;
+  /** Set durably before the first create can reach the server. */
+  createStarted?: boolean;
+  /** Fields edited after that point. Absent on records from older versions. */
+  editedPaths?: string[];
+  /** An explicit discard of a create that may already exist on the server. */
+  discardedAt?: number;
+  discardCheckedAt?: number;
   createdAt: number;
   state: OutboxState;
   /** Attempts that ended in an unclear failure. */
@@ -131,7 +138,9 @@ function buildPendingMemo(record: OutboxRecord): Memo {
 }
 
 function rebuildSnapshot() {
-  snapshot = records.filter((record) => record.user === currentUser).map((record) => ({ record, memo: buildPendingMemo(record) }));
+  snapshot = records
+    .filter((record) => record.user === currentUser && !record.discardedAt)
+    .map((record) => ({ record, memo: buildPendingMemo(record) }));
   for (const listener of listeners) listener();
 }
 
@@ -164,11 +173,10 @@ async function reloadOutbox(elsewhere = false) {
     available = true;
   } catch {
     available = false;
-    records = [];
   }
   lastOrder = Math.max(lastOrder, ...records.map((record) => record.order));
-  const still = new Set(records.map((record) => record.id));
-  const removed = elsewhere && available ? before.filter((record) => !still.has(record.id)) : [];
+  const still = new Set(records.filter((record) => !record.discardedAt).map((record) => record.id));
+  const removed = elsewhere && available ? before.filter((record) => !record.discardedAt && !still.has(record.id)) : [];
   for (const record of removed) {
     forgetFiles(record);
     memoCache.delete(record.id);
@@ -359,7 +367,11 @@ export const canQueueMemo = (): boolean => available && Boolean(currentUser);
 
 /** The next record to send: the oldest queued one of the current user that is not held. */
 export function nextQueuedRecord(): OutboxRecord | undefined {
-  return records.find((record) => record.user === currentUser && record.state === "queued" && !isHeld(record));
+  return records.find((record) => {
+    if (record.user !== currentUser) return false;
+    if (record.discardedAt) return !record.discardCheckedAt || Date.now() - record.discardCheckedAt >= 60 * 60 * 1000;
+    return record.state === "queued" && !isHeld(record);
+  });
 }
 
 /**
@@ -383,6 +395,7 @@ export async function enqueueMemo(request: CreateMemoRequest, user: string, file
     order: lastOrder,
     request: toBinary(CreateMemoRequestSchema, stamped),
     createdAt: now,
+    editedPaths: [],
     state: "queued",
     attempts: 0,
   };
@@ -493,6 +506,8 @@ export async function updateQueuedMemo(
     const nextFiles = [...kept, ...added];
     const next: OutboxRecord = {
       ...stored,
+      editedPaths:
+        stored.createStarted || !stored.editedPaths ? [...new Set([...(stored.editedPaths ?? []), ...paths])] : stored.editedPaths,
       request: toBinary(CreateMemoRequestSchema, create(CreateMemoRequestSchema, { ...request, memo })),
       state: "queued",
       attempts: 0,
@@ -513,7 +528,7 @@ export async function updateQueuedMemo(
       const read = store.get(id);
       read.onsuccess = () => {
         // Sent or discarded elsewhere meanwhile: there is nothing to edit, and it is not made again.
-        if (read.result === undefined) return;
+        if (read.result === undefined || (read.result as OutboxRecord).discardedAt) return;
         const edited = edit(read.result as OutboxRecord);
         store.put(edited.next);
         for (const file of edited.dropped) transaction.objectStore(OUTBOX_FILES_STORE).delete(file.id);
@@ -545,6 +560,20 @@ export function releaseOutboxFiles(id: string) {
 
 /** The record with this ID as it is now. Its files' states change while it is being sent. */
 export const getOutboxRecord = (id: string): OutboxRecord | undefined => records.find((record) => record.id === id);
+
+/** Marks the first create before sending, so later edits can record their field masks. */
+export async function beginOutboxCreate(record: OutboxRecord) {
+  if (record.createStarted) return true;
+  return Boolean(
+    await patchRecord(record.id, (stored) =>
+      stored.state === "queued" && sameRequest(stored.request, record.request) ? { ...stored, createStarted: true } : undefined,
+    ),
+  );
+}
+
+export async function markDiscardChecked(id: string) {
+  await patchRecord(id, (stored) => (stored.discardedAt ? { ...stored, discardCheckedAt: Date.now() } : undefined));
+}
 
 /** Records how far one of a record's files has got. Nothing is written when the memo no longer has the file. */
 export async function markOutboxFile(recordId: string, fileId: string, state: OutboxFileState) {
@@ -603,11 +632,13 @@ export async function renewOutboxRecordId(id: string): Promise<void> {
       read.onsuccess = () => {
         const all = read.result as OutboxRecord[];
         const stored = all.find((candidate) => candidate.id === id);
-        if (!stored) return;
+        if (!stored || stored.discardedAt) return;
         const request = decodeOutboxRequest(stored);
         const renewed: OutboxRecord = {
           ...stored,
           id: nextId,
+          createStarted: false,
+          editedPaths: [],
           request: toBinary(CreateMemoRequestSchema, create(CreateMemoRequestSchema, { ...request, memoId: nextId })),
         };
         const children = all
@@ -650,7 +681,7 @@ export async function discardOutboxRecord(id: string) {
   for (const child of records.filter((existing) => existing.parent === memoNameOf(id))) {
     await discardOutboxRecord(child.id);
   }
-  await removeOutboxRecord(id);
+  await removeOutboxRecord(id, undefined, true);
 }
 
 /** Discards every unsent memo of one user. Used when that user signs out. */
@@ -677,9 +708,10 @@ async function purgeOtherUsers() {
 /**
  * Removes a record, with its bytes. `sent` is the request the server confirmed: a record
  * edited since then is another revision, which stays queued and is sent as an update.
+ * An explicit discard keeps a marker if a create might already have reached the server.
  * Resolves with whether the record was removed.
  */
-export async function removeOutboxRecord(id: string, sent?: Uint8Array): Promise<boolean> {
+export async function removeOutboxRecord(id: string, sent?: Uint8Array, discard = false): Promise<boolean> {
   const record = getOutboxRecord(id);
   // The record and its bytes go in one transaction, so a failure leaves the memo stored and
   // queued here as well, and never half removed.
@@ -688,17 +720,33 @@ export async function removeOutboxRecord(id: string, sent?: Uint8Array): Promise
     const read = store.get(id);
     read.onsuccess = () => {
       const stored = read.result as OutboxRecord | undefined;
-      if (stored && !isRevision(stored, sent)) {
+      if (stored && sent && (stored.discardedAt || !isRevision(stored, sent))) {
         done(stored);
         return;
       }
-      store.delete(id);
+      if (discard && stored && (stored.createStarted || !stored.editedPaths)) {
+        // Keep only the ID and author needed to undo a create whose reply was lost.
+        const marker: OutboxRecord = {
+          ...stored,
+          state: "discarded",
+          discardedAt: Date.now(),
+          request: new Uint8Array(),
+          editedPaths: undefined,
+          files: undefined,
+          lastError: undefined,
+        };
+        store.put(marker);
+        done(marker);
+      } else {
+        store.delete(id);
+      }
       const fileIds = new Set([...(stored?.files ?? []), ...(record?.files ?? [])].map((file) => file.id));
       for (const fileId of fileIds) transaction.objectStore(OUTBOX_FILES_STORE).delete(fileId);
     };
   });
   if (kept) {
     // This tab may not have heard of the edit yet, when another tab made it.
+    if (record && kept.discardedAt) forgetFiles(record);
     adoptRecord(kept);
     return false;
   }
@@ -733,7 +781,7 @@ export async function syncOutboxRecord(id: string): Promise<OutboxRecord | undef
     records.sort((a, b) => a.order - b.order);
     rebuildSnapshot();
   }
-  return getOutboxRecord(id);
+  return stored;
 }
 
 /**

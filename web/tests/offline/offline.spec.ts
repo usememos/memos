@@ -1,4 +1,4 @@
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { type BrowserContext, expect, type Page, type Response, test } from "@playwright/test";
 import { API_PORT, PLAIN_HTTP_HOST, WEB_PORT } from "./playwright.config";
@@ -213,13 +213,15 @@ test("signs up, and the app installs itself for use with no network", async () =
 
   await waitForShell();
 
-  // The build wrote the worker to /sw.js with the final list of files, styles and fonts
-  // included, and the worker holds every one of them.
-  const listed = [...new Set(readFileSync(SW_FILE, "utf8").match(/"\/[^"\s]*"/g) ?? [])].map((entry) => JSON.parse(entry) as string);
-  const precache = listed.filter((url) => url === "/index.html" || url.startsWith("/assets/"));
-  expect(precache.filter((url) => url.endsWith(".css")).length).toBeGreaterThan(0);
-  expect(precache.filter((url) => url.endsWith(".woff2")).length).toBeGreaterThan(0);
-  expect(precache.filter((url) => url.endsWith(".js")).length).toBeGreaterThan(50);
+  // Check the emitted manifest and the responses stored by the installed worker.
+  const manifest = readFileSync(SW_FILE, "utf8").match(/"precache":(\[[^\]]+\])/);
+  expect(manifest).toBeTruthy();
+  const precache: string[] = JSON.parse(manifest![1]);
+  const bytes = precache.reduce((sum, url) => sum + statSync(resolve(SW_FILE, "..", url.slice(1))).size, 0);
+  expect(bytes).toBeLessThan(4.25 * 1024 * 1024);
+  expect(precache).toContain("/index.html");
+  expect(precache.some((url) => url.endsWith(".css"))).toBe(true);
+  expect(precache.some((url) => url.includes("/KaTeX_"))).toBe(false);
   const missing = await page.evaluate(async (urls) => {
     const shell = (await caches.keys()).find((name) => name.startsWith("memos-shell-")) as string;
     const cache = await caches.open(shell);
@@ -228,6 +230,31 @@ test("signs up, and the app installs itself for use with no network", async () =
     return absent;
   }, precache);
   expect(missing).toEqual([]);
+});
+
+test("removes a deleted memo from previously opened offline views", async () => {
+  const text = "Memo deleted after opening its detail";
+  await writeMemo(text);
+  await expectAllSent();
+  const [{ name }] = await serverMemos(text);
+  await page.goto(`/${name}`);
+  await expect(page.locator("main").getByText(text).first()).toBeVisible();
+  await expect.poll(async () => (await readingCopy()).keys).toContain(JSON.stringify(["memos", "detail", name]));
+  await page.goto("/");
+  await card(text).getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect.poll(() => serverMemos(text)).toHaveLength(0);
+  await expect.poll(async () => (await readingCopy()).text).not.toContain(text);
+  await context.setOffline(true);
+  try {
+    await page.goto(`/${name}`);
+    await expect(accountRow()).toBeVisible();
+    await expect(page.locator("main")).not.toContainText(text);
+  } finally {
+    await context.setOffline(false);
+    await page.goto("/");
+  }
 });
 
 test("starts with no network and shows the timeline and a memo opened earlier", async () => {
@@ -389,7 +416,38 @@ test("turning the device switch off deletes the kept copy and keeps unsent memos
   // the app is offline, and the browser's own words for it are not shown.
   await expect(offlineStatus()).toBeVisible();
   await expect(page.getByText("Failed to fetch")).toHaveCount(0);
-  await keep.click();
+  // Pause the worker after it finds the cache but before it can open it.
+  const worker = context.serviceWorkers()[0];
+  const gate = await worker.evaluateHandle(() => {
+    const has = caches.has.bind(caches);
+    const checked = Promise.withResolvers<void>();
+    const resume = Promise.withResolvers<void>();
+    caches.has = async (name) => {
+      const exists = await has(name);
+      if (name === "memos-images") {
+        caches.has = has;
+        checked.resolve();
+        await resume.promise;
+      }
+      return exists;
+    };
+    return { checked: checked.promise, resume: resume.resolve };
+  });
+  const imageUrl = "/file/attachments/clearing/image.png";
+  await context.route("**" + imageUrl, (route) => route.fulfill({ contentType: "image/png", body: Buffer.alloc(64) }));
+  const image = page.evaluate(async (url) => (await fetch(url)).status, imageUrl);
+  try {
+    await gate.evaluate((gate) => gate.checked);
+    await keep.click();
+    await page.waitForFunction(async () => {
+      const locks = await navigator.locks.query();
+      return locks.pending?.some((lock) => lock.name === "memos-images") || !(await caches.has("memos-images"));
+    });
+  } finally {
+    await gate.evaluate((gate) => gate.resume());
+    await gate.dispose();
+  }
+  expect(await image).toBe(200);
   await expect(keep).not.toBeChecked();
   await expect.poll(kept).toEqual({ views: 0, snapshots: 0, images: false });
   expect(await outbox()).toEqual({ queued: 1, rejected: 0 });
@@ -780,6 +838,63 @@ test("keeps only complete, modest, same-origin images, and shows a changed one a
   await expect(offlineStatus()).toHaveCount(0, { timeout: 30_000 });
 });
 
+test("drops an image after a refusal or an oversized replacement, and bypasses stale bytes for edit checks", async () => {
+  const url = "/file/attachments/Replacement/drawing.png";
+  const original = await png(10, 10, "#101010");
+  const latest = await png(20, 20, "#202020");
+  let body = original;
+  let status = 200;
+  let reachable = true;
+  await context.route("**" + url, (route) =>
+    reachable ? route.fulfill({ status, contentType: "image/png", body }) : route.abort("connectionrefused"),
+  );
+  const stored = () => page.evaluate(async (url) => Boolean(await caches.match(url, { cacheName: "memos-images" })), url);
+  const read = (cache: RequestCache = "default") =>
+    page.evaluate(
+      async ({ url, cache }) => {
+        const headers = cache === "no-store" ? { "Cache-Control": "no-store" } : undefined;
+        const response = await fetch(url, { cache, headers });
+        return { status: response.status, size: (await response.blob()).size };
+      },
+      { url, cache },
+    );
+  try {
+    await read();
+    await expect.poll(stored).toBe(true);
+    expect(latest.length).not.toBe(original.length);
+    body = latest;
+    expect(await read("no-store")).toEqual({ status: 200, size: latest.length });
+    reachable = false;
+    await expect(read("no-store")).rejects.toThrow();
+    reachable = true;
+    body = Buffer.alloc(6 * 1024 * 1024);
+    await read();
+    await expect.poll(stored).toBe(false);
+    expect((await read()).size).toBe(body.length);
+    body = original;
+    await read();
+    await expect.poll(stored).toBe(true);
+    status = 401;
+    await read();
+    await expect.poll(stored).toBe(false);
+    expect((await read()).status).toBe(401);
+  } finally {
+    await context.unroute("**" + url);
+  }
+});
+
+test("serves a static file on direct navigation while offline", async () => {
+  const tab = await context.newPage();
+  try {
+    await context.setOffline(true);
+    const response = await tab.goto("/favicon.svg");
+    expect(response?.headers()["content-type"]).toContain("image/svg+xml");
+  } finally {
+    await context.setOffline(false);
+    await tab.close();
+  }
+});
+
 test("keeps an image placed in the text with no network, through a reload, and sends it with the memo", async () => {
   const picture = await png(120, 60, "#9f6f2f");
   await page.goto("/");
@@ -884,16 +999,63 @@ test("offers a reload when a new version is deployed, and switches only when ask
   const other = await context.newPage();
   await other.goto("/");
   await expect(composer(other)).toBeVisible();
-  const original = readFileSync(SW_FILE, "utf8");
+  test.slow();
+  const dist = resolve(SW_FILE, "..");
+  const builds = mkdtempSync(resolve(dist, "../node_modules/.cache/offline-upgrade-"));
+  const original = resolve(builds, "original");
+  const next = resolve(builds, "next");
+  const about = readdirSync(resolve(dist, "assets")).find((file) => /^About-.*\.js$/.test(file));
+  if (!about) throw new Error("Missing About chunk");
+  const language = readdirSync(resolve(dist, "assets")).find((file) => file.startsWith("zh-Hans-"));
+  if (!language) throw new Error("Missing language chunk");
+  const languageUrl = `/assets/${language}`;
+  await page.evaluate(async (url) => {
+    await (await fetch(url)).arrayBuffer();
+  }, languageUrl);
+  await expect.poll(() => page.evaluate(async (url) => Boolean(await caches.match(url)), languageUrl)).toBe(true);
   let loads = 0;
   const counted = () => loads++;
+  const fetched = new Set<string>();
+  const recordFetch = (request: import("@playwright/test").Request) => {
+    if (request.serviceWorker()) fetched.add(new URL(request.url()).pathname);
+  };
   page.on("load", counted);
   try {
-    // A new build changes the worker script. Nothing else is needed for a browser to see an update.
-    appendFileSync(SW_FILE, `\n// updated for the test at ${Date.now()}\n`);
+    const { build } = await import("vite");
+    await build({
+      build: { outDir: next },
+      logLevel: "error",
+      plugins: [
+        {
+          name: "offline-upgrade-fixture",
+          transform(code, id) {
+            if (id.endsWith("/pages/About.tsx")) return code + '\nconsole.info("Updated About page");';
+          },
+        },
+      ],
+    });
+    expect(existsSync(resolve(next, "assets", about))).toBe(false);
+    const unchanged = readdirSync(resolve(next, "assets")).find(
+      (file) => file.startsWith("utils-vendor-") && existsSync(resolve(dist, "assets", file)),
+    );
+    expect(unchanged).toBeDefined();
+    context.on("request", recordFetch);
+    renameSync(dist, original);
+    renameSync(next, dist);
     await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update());
 
     await expect(updateNotice()).toBeVisible({ timeout: 30_000 });
+    expect(fetched.has("/index.html")).toBe(true);
+    expect(fetched.has(`/assets/${unchanged}`)).toBe(false);
+    expect(fetched.has(languageUrl)).toBe(false);
+    const nextVersion = readFileSync(SW_FILE, "utf8").match(/"version":"([a-f0-9]{12})"/)?.[1];
+    expect(nextVersion).toBeDefined();
+    expect(
+      await page.evaluate(async ({ cacheName, url }) => Boolean(await caches.match(url, { cacheName })), {
+        cacheName: `memos-shell-${nextVersion}`,
+        url: languageUrl,
+      }),
+    ).toBe(true);
     await expect(updateNotice()).toContainText("Memos was updated");
     await expect(updateNotice()).toContainText("Reload");
     // It is a row in the sidebar, not something laid over the page: the composer's button is not covered.
@@ -906,20 +1068,29 @@ test("offers a reload when a new version is deployed, and switches only when ask
     await page.keyboard.press("ControlOrMeta+A");
     await page.keyboard.press("Backspace");
 
+    await context.setOffline(true);
     await Promise.all([page.waitForEvent("load"), updateNotice().click()]);
     await expect(composer()).toBeVisible();
     await expect.poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting))).toBe(false);
 
     // The other tab was offered the same reload, and its worker has since been put in charge
     // by the first. Its button still works: there is nothing left to wait for, so it reloads.
+    const type = await other.evaluate(async (url) => (await fetch(url)).headers.get("content-type"), "/assets/" + about);
+    expect(type).toContain("javascript");
     await expect(updateNotice(other)).toBeVisible();
     await Promise.all([other.waitForEvent("load"), updateNotice(other).click()]);
     await expect(composer(other)).toBeVisible();
     await expect(updateNotice(other)).toHaveCount(0);
   } finally {
+    context.off("request", recordFetch);
     await other.close();
     page.off("load", counted);
-    writeFileSync(SW_FILE, original);
+    await context.setOffline(false);
+    if (existsSync(original)) {
+      if (existsSync(dist)) renameSync(dist, next);
+      renameSync(original, dist);
+    }
+    rmSync(builds, { recursive: true, force: true });
   }
 });
 

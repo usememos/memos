@@ -31,6 +31,7 @@ import {
   loadOutbox,
   markOutboxFile,
   readOutboxFile,
+  refreshOutbox,
   resetOutboxForTests,
   retryOutboxRecord,
   setOutboxUser,
@@ -43,13 +44,14 @@ import {
   MAX_UNCLEAR_ATTEMPTS,
   type OutboxSink,
   type OutboxUploader,
+  requestOutboxDrain,
   startOutboxDrain,
   syncFailureSentence,
 } from "@/lib/offline/outbox-drain";
 import { getPendingFileUrl } from "@/lib/offline/pending-files";
 import { reportReachable, reportUnreachable, TransportError } from "@/lib/offline/reachability";
 import { AttachmentSchema, UploadAttachmentSpecSchema } from "@/types/proto/api/attachment_service_pb";
-import { type CreateMemoRequest, CreateMemoRequestSchema, type Memo, MemoSchema } from "@/types/proto/api/memo_service_pb";
+import { type CreateMemoRequest, CreateMemoRequestSchema, type Memo, MemoSchema, Visibility } from "@/types/proto/api/memo_service_pb";
 
 const ALICE = "users/alice";
 
@@ -97,6 +99,7 @@ describe("outbox drain", () => {
   let stop: () => void;
 
   beforeEach(async () => {
+    localStorage.clear();
     vi.stubGlobal("indexedDB", new IDBFactory());
     closeOfflineDatabaseForTests();
     resetOutboxForTests();
@@ -254,6 +257,87 @@ describe("outbox drain", () => {
     expect(clients.createMemo.mock.calls.map(([request]) => (request as CreateMemoRequest).memoId)).toEqual([id, id]);
   });
 
+  it("accepts a later edit from another device after the create reply is lost", async () => {
+    const memo = await queue("original");
+    clients.createMemo.mockRejectedValueOnce(noAnswer());
+    await drainOutbox();
+    const remote = held(memo.name.slice("memos/".length), "edited on my phone");
+    clients.createMemo.mockRejectedValueOnce(new ConnectError("exists", Code.AlreadyExists));
+    clients.getMemo.mockResolvedValueOnce(remote);
+    await drainOutbox();
+    expect(clients.updateMemo).not.toHaveBeenCalled();
+    expect(onSent.mock.calls[0][0]).toEqual(remote);
+  });
+
+  it("replays a local visibility change without reverting remotely edited text", async () => {
+    await queue("original");
+    clients.createMemo.mockRejectedValueOnce(noAnswer());
+    await drainOutbox();
+    const id = getOutboxItems()[0].record.id;
+    await updateQueuedMemo(id, { visibility: Visibility.PRIVATE }, ["visibility"]);
+    const remote = held(id, "edited elsewhere");
+    clients.createMemo.mockRejectedValueOnce(new ConnectError("exists", Code.AlreadyExists));
+    clients.getMemo.mockResolvedValueOnce(remote);
+    clients.updateMemo.mockResolvedValueOnce({ ...remote, visibility: Visibility.PRIVATE });
+    await drainOutbox();
+    expect(clients.updateMemo.mock.calls[0][0].updateMask.paths).toEqual(["visibility"]);
+    expect(onSent.mock.calls[0][0].content).toBe("edited elsewhere");
+  });
+
+  it("preserves both copies if a pre-upgrade record has no edit history", async () => {
+    await queue("local text");
+    const { record } = getOutboxItems()[0];
+    const { editedPaths: _, ...legacy } = record;
+    await withStore(OUTBOX_STORE, "readwrite", (store) => store.put(legacy));
+    clients.createMemo.mockRejectedValueOnce(new ConnectError("exists", Code.AlreadyExists));
+    clients.getMemo.mockResolvedValueOnce(held(record.id, "remote text"));
+    await drainOutbox();
+    expect(clients.updateMemo).not.toHaveBeenCalled();
+    expect(getOutboxItems()[0]).toMatchObject({ memo: { content: "local text" }, record: { state: "rejected" } });
+  });
+
+  it("leaves a confirmed memo alone when a sibling removed the record before the create returned", async () => {
+    await queue("confirmed elsewhere");
+    clients.createMemo.mockImplementationOnce(async (request: CreateMemoRequest) => {
+      await withStore(OUTBOX_STORE, "readwrite", (store) => store.delete(request.memoId));
+      await refreshOutbox();
+      return serverCreates(request);
+    });
+    await drainOutbox();
+    expect(clients.deleteMemo).not.toHaveBeenCalled();
+    expect(onSent).not.toHaveBeenCalled();
+  });
+
+  it("confirms the stored record after a transient read failure during create", async () => {
+    await queue("still stored");
+    clients.createMemo.mockImplementationOnce(async (request: CreateMemoRequest) => {
+      vi.spyOn(IDBDatabase.prototype, "transaction").mockImplementationOnce(() => {
+        throw new Error("temporarily unreadable");
+      });
+      expect(await refreshOutbox()).toBe(false);
+      return serverCreates(request);
+    });
+    await drainOutbox();
+    expect(clients.deleteMemo).not.toHaveBeenCalled();
+    expect(onSent).toHaveBeenCalledOnce();
+  });
+
+  it("undoes an explicitly discarded create after a lost reply and reload", async () => {
+    const memo = await queue("discard later");
+    clients.createMemo.mockRejectedValueOnce(noAnswer());
+    await drainOutbox();
+    const id = getOutboxItems()[0].record.id;
+    await discardOutboxRecord(id);
+    expect(contents()).toEqual([]);
+    resetOutboxForTests();
+    await loadOutbox();
+    setOutboxUser(ALICE);
+    clients.getMemo.mockResolvedValueOnce({ ...memo, creator: ALICE });
+    await drainOutbox();
+    expect(clients.deleteMemo).toHaveBeenCalledWith({ name: memo.name });
+    expect(onSent).not.toHaveBeenCalled();
+  });
+
   describe("a memo that changes while the server already has an older copy", () => {
     /** The server answering an update with the memo as asked for. */
     const serverUpdates = () =>
@@ -313,6 +397,8 @@ describe("outbox drain", () => {
       await queue("first text");
       const id = getOutboxItems()[0].record.id;
       const onServer = () => held(id, "first text");
+      clients.createMemo.mockRejectedValueOnce(noAnswer());
+      await drainOutbox();
       clients.createMemo.mockRejectedValue(new ConnectError("already exists", Code.AlreadyExists));
       clients.getMemo.mockResolvedValueOnce(onServer());
       await updateQueuedMemo(id, { content: "second text" }, ["content"]);
@@ -342,6 +428,8 @@ describe("outbox drain", () => {
       await queue("written on another day");
       const id = getOutboxItems()[0].record.id;
       const onServer = held(id, "written on another day");
+      clients.createMemo.mockRejectedValueOnce(noAnswer());
+      await drainOutbox();
       // The time was changed after the create whose reply was lost.
       const moved = { ...onServer.createTime!, seconds: onServer.createTime!.seconds - 86_400n };
       await updateQueuedMemo(id, { createTime: moved }, ["create_time"]);
@@ -452,7 +540,7 @@ describe("outbox drain", () => {
             answer = () => resolve(serverCreates(request));
           }),
       );
-      clients.deleteMemo.mockRejectedValue(noAnswer());
+      clients.deleteMemo.mockRejectedValue(new ConnectError("cannot delete", Code.PermissionDenied));
       const draining = drainOutbox();
       await vi.waitFor(() => expect(clients.createMemo).toHaveBeenCalledTimes(1));
       await discardOutboxRecord(id);
@@ -499,6 +587,7 @@ describe("outbox drain", () => {
   });
 
   it("waits out a rate limit without giving up on the memo", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
     await queue("rate limited");
     const rateLimited = refusal("too many requests", Code.ResourceExhausted, errorInfo("RATE_LIMITED", { retry_after_seconds: "7" }));
     clients.createMemo.mockRejectedValueOnce(rateLimited);
@@ -507,12 +596,16 @@ describe("outbox drain", () => {
     expect(getOutboxItems()[0].record.state).toBe("queued");
     expect(getOutboxItems()[0].record.attempts).toBe(0);
 
+    await queue("also waiting");
+    requestOutboxDrain();
+    await drainOutbox();
+    expect(sent()).toEqual(["rate limited"]);
     // It comes back by itself after the stated delay.
     await vi.advanceTimersByTimeAsync(6_999);
     expect(clients.createMemo).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
     await vi.waitFor(() => expect(getOutboxItems()).toEqual([]));
-    expect(clients.createMemo).toHaveBeenCalledTimes(2);
+    expect(sent()).toEqual(["rate limited", "rate limited", "also waiting"]);
   });
 
   it("keeps the memo when the session has ended", async () => {
