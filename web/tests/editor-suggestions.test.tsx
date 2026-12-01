@@ -14,7 +14,8 @@ import { type SuggestTagsResponse, SuggestTagsResponseSchema } from "@/types/pro
 import { Visibility } from "@/types/proto/api/memo_service_pb";
 
 vi.mock("@/utils/i18n", () => ({
-  useTranslate: () => (key: string, values?: { visibility: string }) => (values ? `Set to ${values.visibility}` : key),
+  useTranslate: () => (key: string, values?: { visibility?: string; name?: string }) =>
+    values?.visibility ? `Set to ${values.visibility}` : values?.name ? `${key} ${values.name}` : key,
 }));
 vi.mock("@/hooks/useUserQueries", () => ({
   useTagCounts: () => ({ data: { work: 5, release: 2 } }),
@@ -73,18 +74,18 @@ describe("editor suggestions", () => {
   it("shows at most three and fills the vacated slot after acceptance", async () => {
     render(composer());
     expect(screen.getAllByRole("button")).toHaveLength(3);
-    expect(screen.queryByRole("button", { name: "common.add #later" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "common.add #work" }));
+    expect(screen.queryByRole("button", { name: "common.add-name #later" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "common.add-name #work" }));
     await waitFor(() => expect(editor.getState().content).toBe("#work A note"));
-    expect(screen.queryByRole("button", { name: "common.add #work" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "common.add #later" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "common.add-name #work" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "common.add-name #later" })).toBeInTheDocument();
     expect(controller.current?.hasFocus()).toBe(true);
   });
 
   it("inserts at the remembered caret when a chip takes focus", async () => {
     render(composer(candidates, "Before after"));
     act(() => controller.current?.setSelection(caret(0, 7)));
-    const chip = screen.getByRole("button", { name: "common.add #work" });
+    const chip = screen.getByRole("button", { name: "common.add-name #work" });
     act(() => chip.focus());
     fireEvent.click(chip);
     await waitFor(() => expect(editor.getState().content).toBe("Before #work after"));
@@ -94,15 +95,15 @@ describe("editor suggestions", () => {
 
   it("hides tags in restored and manually edited content, but not inside code", async () => {
     render(composer(candidates, "#work\n\n`#release`"));
-    expect(screen.queryByRole("button", { name: "common.add #work" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "common.add #release" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "common.add-name #work" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "common.add-name #release" })).toBeInTheDocument();
     act(() => controller.current?.setMarkdown("#work #release"));
-    expect(screen.queryByRole("button", { name: "common.add #release" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "common.add-name #release" })).not.toBeInTheDocument();
   });
 
   it("retains acceptance across removal and context changes, then clears it for a fresh draft", async () => {
     const result = render(composer());
-    fireEvent.click(screen.getByRole("button", { name: "common.add #work" }));
+    fireEvent.click(screen.getByRole("button", { name: "common.add-name #work" }));
     act(() => controller.current?.setMarkdown("A note"));
     result.rerender(composer([candidates[0]]));
     expect(screen.queryByRole("group")).not.toBeInTheDocument();
@@ -110,16 +111,16 @@ describe("editor suggestions", () => {
     act(() => editor.dispatch(editor.actions.reset()));
     expect(screen.queryByRole("group")).not.toBeInTheDocument();
     act(() => controller.current?.setMarkdown("A fresh thought"));
-    expect(screen.getByRole("button", { name: "common.add #work" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "common.add-name #work" })).toBeInTheDocument();
   });
 
   it("leaves accepted text intact when context changes and prevents insertion during save", async () => {
     const result = render(composer());
-    fireEvent.click(screen.getByRole("button", { name: "common.add #work" }));
+    fireEvent.click(screen.getByRole("button", { name: "common.add-name #work" }));
     result.rerender(composer([candidates[1]]));
     expect(controller.current?.getMarkdown()).toBe("#work A note");
     act(() => editor.dispatch(editor.actions.setLoading("saving", true)));
-    const chip = screen.getByRole("button", { name: "common.add #release" });
+    const chip = screen.getByRole("button", { name: "common.add-name #release" });
     expect(chip).toBeDisabled();
     fireEvent.click(chip);
     expect(controller.current?.getMarkdown()).toBe("#work A note");
@@ -208,7 +209,7 @@ describe("checklist and visibility acceptance", () => {
   it("shares the three-chip limit across kinds after filtering fulfilled suggestions", async () => {
     render(composer([...candidates.slice(0, 2), checklist, publicAudience], "#work A note"));
     expect(screen.getAllByRole("button")).toHaveLength(3);
-    expect(screen.getByRole("button", { name: "common.add #release" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "common.add-name #release" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "editor.format.task-list" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Set to memo.visibility.public" })).toBeInTheDocument();
   });
@@ -243,8 +244,8 @@ describe("requested tag suggestions", () => {
       "Set to memo.visibility.public",
       "#release",
     ]);
-    fireEvent.click(screen.getByRole("button", { name: "common.add #release" }));
-    fireEvent.click(screen.getByRole("button", { name: "common.add #work" }));
+    fireEvent.click(screen.getByRole("button", { name: "common.add-name #release" }));
+    fireEvent.click(screen.getByRole("button", { name: "common.add-name #work" }));
     await waitFor(() => expect(editor.getState().content).toContain("#release #work"));
     expect(screen.getByRole("button", { name: "Set to memo.visibility.public" })).toBeVisible();
   });
@@ -259,7 +260,7 @@ describe("requested tag suggestions", () => {
     expect(screen.getByRole("status")).toHaveTextContent("editor.tag-suggestions-error");
     act(() => controller.current?.setMarkdown("A revised note"));
     fireEvent.click(screen.getByRole("button", { name: "common.retry" }));
-    expect(await screen.findByRole("button", { name: "common.add #design" })).toHaveTextContent(/^#design$/);
+    expect(await screen.findByRole("button", { name: "common.add-name #design" })).toHaveTextContent(/^#design$/);
     expect(rpc.mock.lastCall?.[0].content).toBe("A revised note");
   });
 

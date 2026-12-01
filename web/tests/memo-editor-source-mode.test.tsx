@@ -8,7 +8,7 @@ import type { MemoSuggestion } from "@/lib/memo-suggestions";
 
 vi.mock("@/utils/i18n", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/utils/i18n")>()),
-  useTranslate: () => (key: string) => key,
+  useTranslate: () => (key: string, params?: { name?: string }) => (params?.name ? `${key} ${params.name}` : key),
 }));
 // The account's EDITOR setting, shared by every useAuth caller the way AuthContext shares it.
 const editorSetting = vi.hoisted(() => {
@@ -166,7 +166,7 @@ describe("MemoEditor source mode", () => {
       { id: "checklist", source: "view", kind: "checklist" },
     ]);
 
-    await waitFor(() => expect(screen.getByRole("button", { name: "common.add #food" })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("button", { name: "common.add-name #food" })).toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: "editor.format.task-list" }));
 
     // In source mode the chip is a text edit; in rich mode it changes the block. Both save the same Markdown.

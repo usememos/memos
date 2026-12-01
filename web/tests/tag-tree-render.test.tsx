@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SIDEBAR_ROW_COUNT_RAIL_CLASSES } from "@/components/AppSidebar/SidebarRow";
 import TagTree from "@/components/TagTree";
 
-vi.mock("@/utils/i18n", () => ({ useTranslate: () => (key: string) => key }));
+vi.mock("@/utils/i18n", () => ({
+  useTranslate: () => (key: string, params?: { name?: string }) => (params?.name ? `${key} ${params.name}` : key),
+}));
 
 const storedExpansion = (scope = "home") => JSON.parse(localStorage.getItem(`tag-tree-expanded:${scope}`) ?? "null");
 
@@ -28,14 +30,14 @@ describe("TagTree rendering", () => {
     expect(screen.getAllByRole("treeitem")).toHaveLength(2);
     expect(screen.queryByText("b")).not.toBeInTheDocument();
 
-    const disclosure = screen.getByLabelText("common.expand #a");
+    const disclosure = screen.getByLabelText("common.expand-name #a");
     expect(disclosure).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(disclosure);
     expect(screen.getByText("b")).toBeVisible();
     expect(storedExpansion().expanded).toEqual(["a"]);
-    expect(screen.getByLabelText("common.collapse #a")).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByLabelText("common.collapse-name #a")).toHaveAttribute("aria-expanded", "true");
 
-    fireEvent.click(screen.getByLabelText("common.collapse #a"));
+    fireEvent.click(screen.getByLabelText("common.collapse-name #a"));
     expect(screen.queryByText("b")).not.toBeInTheDocument();
   });
 
@@ -52,7 +54,7 @@ describe("TagTree rendering", () => {
       />,
     );
 
-    fireEvent.click(screen.getByLabelText("common.expand #a"));
+    fireEvent.click(screen.getByLabelText("common.expand-name #a"));
     fireEvent.click(screen.getByText("b").closest("button") as HTMLButtonElement);
     expect(onTagClick).toHaveBeenCalledWith("a/b");
   });
@@ -91,7 +93,7 @@ describe("TagTree rendering", () => {
 
     const branch = screen.getByText("a").closest('[role="treeitem"]') as HTMLElement;
     const branchLabelButton = screen.getByText("a").closest("button") as HTMLButtonElement;
-    const disclosure = screen.getByLabelText("common.expand #a");
+    const disclosure = screen.getByLabelText("common.expand-name #a");
     const branchCount = within(branch).getByText("12");
     expect(disclosure.compareDocumentPosition(branchLabelButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(branchLabelButton).toHaveClass("text-start");
@@ -130,7 +132,7 @@ describe("TagTree rendering", () => {
 
     fireEvent.click(personalDisclosure);
     expect(screen.getByText("travel")).toBeVisible();
-    expect(screen.getByLabelText("common.collapse personal")).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByLabelText("common.collapse-name personal")).toHaveAttribute("aria-expanded", "true");
 
     fireEvent.click(screen.getByText("travel").closest("button") as HTMLButtonElement);
     expect(screen.getByText("singapore")).toBeVisible();
@@ -167,7 +169,7 @@ describe("TagTree rendering", () => {
     );
     const { unmount } = render(tree);
 
-    fireEvent.click(screen.getByLabelText("common.collapse #a"));
+    fireEvent.click(screen.getByLabelText("common.collapse-name #a"));
     expect(screen.queryByText("b")).not.toBeInTheDocument();
     unmount();
 
@@ -188,7 +190,7 @@ describe("TagTree rendering", () => {
         onTagClick={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByLabelText("common.collapse #a"));
+    fireEvent.click(screen.getByLabelText("common.collapse-name #a"));
 
     rerender(
       <TagTree
@@ -226,7 +228,7 @@ describe("TagTree rendering", () => {
         onTagClick={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByLabelText("common.expand #a"));
+    fireEvent.click(screen.getByLabelText("common.expand-name #a"));
     expect(screen.getByText("b")).toBeVisible();
     unmount();
 
