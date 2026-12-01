@@ -42,6 +42,8 @@ export interface SceneProps {
   step: number;
   /** The step being shown now, lit like its row. None while the scene is at rest. */
   lit: number | null;
+  /** Changes each time a step is picked by hand: the lit step plays again, even when it was lit already. */
+  run: number;
 }
 
 /** Every scene has this height so the stacked pages never shift; the intro alone is taller, as its stage is. */
@@ -139,7 +141,7 @@ const units = (text: string) => (segmenter ? Array.from(segmenter.segment(text),
  * Counts from zero to `length` while `state` is "typing", spread over about `duration`
  * whatever the language's length, so a step always ends inside its dwell time.
  */
-const useTicks = (length: number, state: Typing, duration: number) => {
+const useTicks = (length: number, state: Typing, duration: number, run: number) => {
   const [count, setCount] = useState(0);
   useEffect(() => {
     if (state !== "typing") return;
@@ -158,7 +160,8 @@ const useTicks = (length: number, state: Typing, duration: number) => {
       // The next run starts from an empty line, not from this run's last frame.
       setCount(0);
     };
-  }, [length, state, duration]);
+    // `run` is here to start the line over when its step is picked again.
+  }, [length, state, duration, run]);
   if (state === "waiting") return 0;
   return state === "typed" ? length : Math.min(count, length);
 };
@@ -181,7 +184,7 @@ const HOLD = 8;
 export const WRITE_DWELL_MS = [1700, 3200, 1700] as const;
 
 /** Write: a line is typed with nothing to fill in first, Markdown forms as it is typed, and ＋ adds the rest. */
-export const WriteScene = ({ step, lit }: SceneProps) => {
+export const WriteScene = ({ step, lit, run }: SceneProps) => {
   const t = useTranslate();
   const phase = (own: number): Typing => (step < own ? "waiting" : step === own && lit === own ? "typing" : "typed");
   const lead = units(t("welcome.sample.write-lead"));
@@ -191,12 +194,13 @@ export const WriteScene = ({ step, lit }: SceneProps) => {
 
   const leadPhase = phase(1);
   const restPhase = phase(2);
-  const leadShown = useTicks(lead.length, leadPhase, 900);
+  const leadShown = useTicks(lead.length, leadPhase, 900, run);
   const lengths = [1, MARK.length, strong.length, MARK.length, HOLD, tail.length, tag.length, HOLD];
   const restTicks = useTicks(
     lengths.reduce((sum, length) => sum + length, 0),
     restPhase,
     2300,
+    run,
   );
   const [space, open, strongShown, close, formed, tailShown, tagShown, pilled] = share(restTicks, lengths);
   const isBold = formed === HOLD;
@@ -272,7 +276,8 @@ export const KeepScene = ({ step, lit }: SceneProps) => {
   const t = useTranslate();
   const [{ month, data }] = useState(specimenMonth);
   // A phone has room for one of the two: the calendar for its own step, the sidebar for the rest.
-  const sidebarOnPhone = lit !== null && lit >= 2;
+  // A scene shown finished with no row picked (reduced motion) is past the calendar's step.
+  const sidebarOnPhone = (lit ?? step) >= 2;
   const pillClasses = cn(sidebarSurfaceVariants({ role: "navPill" }), sidebarRowStateClasses("current"), "gap-1.5 px-2 mu-label-sm");
   const tags: [string, number, boolean][] = [
     [t("welcome.sample.tag-ideas"), 1, false],

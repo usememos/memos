@@ -164,7 +164,7 @@ const WelcomeGuideDialog = ({ open, onOpenChange, composer }: Props) => {
             />
             {pages.map(({ Scene, ...item }, pageIndex) => {
               const active = pageIndex === index;
-              const scene = active ? playback : { step: still ? item.rows.length : 0, lit: null };
+              const scene = active ? playback : { step: still ? item.rows.length : 0, lit: null, run: 0 };
               return (
                 <section
                   key={item.title}
@@ -179,7 +179,7 @@ const WelcomeGuideDialog = ({ open, onOpenChange, composer }: Props) => {
                   aria-hidden={!active}
                   inert={!active}
                 >
-                  <Scene step={scene.step} lit={scene.lit} />
+                  <Scene step={scene.step} lit={scene.lit} run={scene.run} />
                   <div className="flex flex-col px-7 pt-5 pb-1">
                     <div className="flex items-center gap-2.5">
                       <span className="flex size-7 shrink-0 items-center justify-center rounded-mu-lg bg-mu-primary/10 text-mu-primary">

@@ -41,6 +41,8 @@ interface Options {
  */
 export function usePlayback({ page, steps, dwell, playing, still }: Options) {
   const [state, setState] = useState<{ page: number; step: number; lit: number | null }>({ page, step: 0, lit: null });
+  // Counts the steps picked by hand, so picking the step already on show plays it again.
+  const [run, setRun] = useState(0);
   const stop = useRef<() => void>(undefined);
 
   useEffect(() => {
@@ -74,10 +76,11 @@ export function usePlayback({ page, steps, dwell, playing, still }: Options) {
     (step: number) => {
       stop.current?.();
       setState({ page, step, lit: step });
+      setRun((count) => count + 1);
     },
     [page],
   );
 
   const current = state.page === page ? state : { step: 0, lit: null };
-  return { step: still ? steps : current.step, lit: current.lit, show };
+  return { step: still ? steps : current.step, lit: current.lit, run, show };
 }

@@ -55,6 +55,18 @@ describe("welcome guide playback", () => {
     expect(result.current).toMatchObject({ step: 1, lit: 1 });
   });
 
+  it("counts each pick, so the step already on show can play again", () => {
+    const { result } = renderHook(() => usePlayback({ page: 0, steps: 3, playing: true, still: false }));
+    act(() => vi.advanceTimersByTime(START_MS));
+    const before = result.current.run;
+
+    act(() => result.current.show(1));
+    expect(result.current).toMatchObject({ step: 1, lit: 1, run: before + 1 });
+
+    act(() => result.current.show(1));
+    expect(result.current).toMatchObject({ step: 1, lit: 1, run: before + 2 });
+  });
+
   it("shows the scene finished under reduced motion, and still lights a picked row", () => {
     const { result } = renderHook(() => usePlayback({ page: 0, steps: 4, playing: true, still: true }));
     act(() => vi.advanceTimersByTime(START_MS + DWELL_MS * 5));
