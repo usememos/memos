@@ -84,7 +84,7 @@ func (r *Runner) Backfill(ctx context.Context) error {
 // fails to parse is logged and skipped, since a retry cannot fix it; a failed
 // write fails the pass after every memo has been tried.
 func (r *Runner) RunOnce(ctx context.Context) error {
-	ids, err := r.Store.ListMemoIDs(ctx)
+	ids, err := r.Store.ListMemoIDs(ctx, &store.FindMemo{})
 	if err != nil {
 		return errors.Wrap(err, "failed to list memo IDs")
 	}

@@ -15,6 +15,7 @@ export interface ProviderConnection {
 
 export const aiKeys = {
   providerTypes: ["aiProviderTypes"] as const,
+  embeddingIndexStatus: ["aiEmbeddingIndexStatus"] as const,
   providerModels: (provider: ProviderConnection) =>
     ["aiProviderModels", provider.id, provider.type, provider.endpoint, provider.apiKeyHint] as const,
 };
@@ -43,5 +44,20 @@ export function useAIProviderModels(provider: ProviderConnection | undefined) {
     // Each status and model field observes the same listing: a failed one is not asked again per field.
     retryOnMount: false,
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+// How far the instance has indexed its memos for AI search. Administrator-only. While indexing is
+// under way it is asked again every few seconds, so the count moves without a reload.
+export function useEmbeddingIndexStatus(enabled: boolean) {
+  const currentUser = useCurrentUser();
+  return useQuery({
+    queryKey: aiKeys.embeddingIndexStatus,
+    queryFn: async () => aiServiceClient.getEmbeddingIndexStatus({}),
+    enabled: enabled && !!isSuperUser(currentUser),
+    refetchInterval: (query) => {
+      const status = query.state.data;
+      return status && status.indexedCount < status.memoCount ? 5000 : false;
+    },
   });
 }

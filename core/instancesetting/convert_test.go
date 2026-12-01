@@ -47,6 +47,7 @@ func TestConversionRoundTrips(t *testing.T) {
 			},
 			TextGeneration: &storepb.TextGenerationConfig{ProviderId: "openai", Model: "text-model"},
 			Transcription:  &storepb.TranscriptionConfig{ProviderId: "openai", Model: "whisper-1", Language: "en", Prompt: "notes"},
+			Embedding:      &storepb.EmbeddingConfig{ProviderId: "openai", Model: "text-embedding-3-small"},
 		}}},
 		{Key: storepb.InstanceSettingKey_ACCESS, Value: &storepb.InstanceSetting_AccessSetting{AccessSetting: &storepb.InstanceAccessSetting{
 			AccessMode: storepb.InstanceAccessMode_INSTANCE_ACCESS_MODE_PUBLIC,

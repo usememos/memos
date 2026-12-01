@@ -51,7 +51,11 @@ const catalog = [
   create(AIProviderTypeInfoSchema, { type: ProviderType.OPENAI_COMPATIBLE, capabilities: [text(), speech()] }),
 ];
 let modelListing: { isPending: boolean; error: unknown; data?: string[] } = { isPending: false, error: null, data: [] };
-vi.mock("@/hooks/useAIQueries", () => ({ useAIProviderTypes: () => catalog, useAIProviderModels: () => modelListing }));
+vi.mock("@/hooks/useAIQueries", () => ({
+  useAIProviderTypes: () => catalog,
+  useAIProviderModels: () => modelListing,
+  useEmbeddingIndexStatus: () => ({ data: undefined }),
+}));
 
 beforeEach(() => {
   aiSetting = create(InstanceSetting_AISettingSchema);

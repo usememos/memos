@@ -136,6 +136,9 @@ message InstanceProfile {
 
     // Whether AIService.SuggestTags is available.
     bool tag_suggestions = 2;
+
+    // Whether MemoService.SemanticSearchMemos is available.
+    bool semantic_search = 3;
   }
 }
 
@@ -443,6 +446,10 @@ message InstanceSetting {
 
     // The text generation capability, used by AIService.SuggestTags. Unset turns it off.
     TextGenerationConfig text_generation = 3;
+
+    // The text embedding capability, used by MemoService.SemanticSearchMemos. Unset turns it off and deletes
+    // the stored embeddings; setting it indexes every memo in the background.
+    EmbeddingConfig embedding = 4;
   }
 
   // AIProviderConfig is one connection to an AI provider.
@@ -493,6 +500,15 @@ message InstanceSetting {
 
   // TextGenerationConfig selects the provider and model for text generation.
   message TextGenerationConfig {
+    // Required. The ID of an entry in AISetting.providers.
+    string provider_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+    // Required. The provider's model identifier.
+    string model = 2 [(google.api.field_behavior) = REQUIRED];
+  }
+
+  // EmbeddingConfig selects the provider and model for text embedding.
+  message EmbeddingConfig {
     // Required. The ID of an entry in AISetting.providers.
     string provider_id = 1 [(google.api.field_behavior) = REQUIRED];
 

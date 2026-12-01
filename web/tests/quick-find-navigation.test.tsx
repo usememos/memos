@@ -29,6 +29,11 @@ vi.mock("@/contexts/MemoFilterContext", async (importOriginal) => {
   };
 });
 
+vi.mock("@/contexts/InstanceContext", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/contexts/InstanceContext")>()),
+  useInstance: () => ({ profile: {} }),
+}));
+
 vi.mock("@/hooks/useCurrentUser", () => ({
   default: () => state.currentUser,
 }));

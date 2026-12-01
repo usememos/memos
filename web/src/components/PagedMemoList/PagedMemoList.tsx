@@ -1,15 +1,18 @@
 import { Button, Skeleton } from "@usememos/ui";
 import { ArrowUpIcon, CloudOffIcon } from "lucide-react";
 import { type ReactElement, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAppSidebar } from "@/contexts/AppSidebarContext";
 import { useAuth } from "@/contexts/AuthContext";
-import { isSearchFilter, useMemoFilterContext } from "@/contexts/MemoFilterContext";
+import { useInstance } from "@/contexts/InstanceContext";
+import { getAboutSearchQuery, isSearchFilter, type MemoFilter, useMemoFilterContext } from "@/contexts/MemoFilterContext";
 import { MentionResolutionProvider } from "@/contexts/MentionResolutionContext";
 import { useNewMemo } from "@/contexts/NewMemoContext";
 import { useView } from "@/contexts/ViewContext";
+import useCurrentUser from "@/hooks/useCurrentUser";
 import { useDelayedFlag } from "@/hooks/useDelayedFlag";
 import { useDevicePreferences } from "@/hooks/useDevicePreferences";
-import { useInfiniteMemos } from "@/hooks/useMemoQueries";
+import { useInfiniteMemos, useInfiniteSemanticSearch } from "@/hooks/useMemoQueries";
 import { hoistMemoToFront } from "@/hooks/useMemoSorting";
 import { useOutboxItems } from "@/hooks/useOutbox";
 import { useReachability } from "@/hooks/useReachability";
@@ -17,9 +20,11 @@ import i18n from "@/i18n";
 import { combineCELFilters } from "@/lib/cel-filter";
 import { DEFAULT_LIST_MEMOS_PAGE_SIZE, LOADING_INDICATOR_DELAY_MS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
+import { ROUTES } from "@/router/routes";
 import { State } from "@/types/proto/api/common_pb";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
+import { isSuperUser } from "@/utils/user";
 import ColumnGrid, { ColumnGridUntrappedProvider, columnCountForWidth, GRID_GAP } from "../ColumnGrid";
 import MemoFilters from "../MemoFilters";
 import { MEMO_CARD_BASE_CLASSES } from "../MemoView/constants";
@@ -191,6 +196,28 @@ const PagedMemoList = (props: Props) => {
   // pages don't each repeat the policy.
   const effectiveCompact = compactMode || useGrid;
 
+  // An AI search ("Find memos about …") lists the same scope and filters by closeness to its
+  // phrase instead of by time, so it swaps the query and keeps everything around it.
+  const aboutQuery = getAboutSearchQuery(filters);
+  const listFilter = combineCELFilters(props.contextFilter, props.filter);
+  const listQuery = useInfiniteMemos(
+    {
+      state: props.state || State.NORMAL,
+      orderBy: props.orderBy || "create_time desc",
+      filter: listFilter,
+      pageSize: props.pageSize || DEFAULT_LIST_MEMOS_PAGE_SIZE,
+    },
+    { enabled: (props.enabled ?? true) && !aboutQuery },
+  );
+  const aboutSearchQuery = useInfiniteSemanticSearch(
+    {
+      query: aboutQuery ?? "",
+      filter: listFilter,
+      state: props.state || State.NORMAL,
+      pageSize: props.pageSize || DEFAULT_LIST_MEMOS_PAGE_SIZE,
+    },
+    { enabled: (props.enabled ?? true) && !!aboutQuery },
+  );
   const {
     data,
     dataUpdatedAt,
@@ -203,15 +230,7 @@ const PagedMemoList = (props: Props) => {
     isFetchNextPageError,
     isPaused,
     refetch,
-  } = useInfiniteMemos(
-    {
-      state: props.state || State.NORMAL,
-      orderBy: props.orderBy || "create_time desc",
-      filter: combineCELFilters(props.contextFilter, props.filter),
-      pageSize: props.pageSize || DEFAULT_LIST_MEMOS_PAGE_SIZE,
-    },
-    { enabled: props.enabled ?? true },
-  );
+  } = aboutQuery ? aboutSearchQuery : listQuery;
 
   // Tag settings decide whether sensitive memo content must be blurred. Keep that
   // privacy boundary, but do not wait for unrelated memo views or instance settings.
@@ -249,9 +268,10 @@ const PagedMemoList = (props: Props) => {
   // a freshly created memo to the very top so it stays visible above pins.
   const { newMemoName } = useNewMemo();
   const sortedMemoList = useMemo(() => {
-    const sorted = props.listSort ? props.listSort(memos) : memos;
+    // An AI search keeps the server's order: closest first.
+    const sorted = props.listSort && !aboutQuery ? props.listSort(memos) : memos;
     return hoistMemoToFront(sorted, newMemoName);
-  }, [memos, props.listSort, newMemoName]);
+  }, [memos, props.listSort, newMemoName, aboutQuery]);
 
   // Auto-fetch hook: fetches more content when page isn't scrollable
   useAutoFetchWhenNotScrollable({
@@ -308,14 +328,42 @@ const PagedMemoList = (props: Props) => {
     setFilters([]);
     setMemoView(undefined);
   };
+  // A word search that found nothing offers the same words as an AI search, when there is one to
+  // run; an administrator of an instance without it is pointed at where to set it up.
+  const { profile } = useInstance();
+  const currentUser = useCurrentUser();
+  const navigate = useNavigate();
+  const searchWords = filters.filter((filter) => filter.factor === "contentSearch").map((filter) => filter.value);
+  const searchPhrase = searchWords.join(" ");
+  const canSearchAbout = Boolean(currentUser && profile.aiFeatures?.semanticSearch);
+  const noMatchActions = [
+    ...(searchPhrase && canSearchAbout
+      ? [
+          {
+            label: t("search.find-about", { query: searchPhrase }),
+            onAction: () =>
+              setFilters([
+                ...filters.filter((filter) => filter.factor !== "contentSearch"),
+                { factor: "aboutSearch", value: searchPhrase } satisfies MemoFilter,
+              ]),
+          },
+        ]
+      : []),
+    { label: t("memo.clear-filters"), onAction: clearFilters },
+    ...(searchPhrase && !canSearchAbout && isSuperUser(currentUser)
+      ? [{ label: t("search.set-up-ai"), onAction: () => navigate(`${ROUTES.SETTING}#ai`) }]
+      : []),
+  ];
   // The server does not answer and this view was never loaded here: there is nothing to show,
   // which is neither an empty list nor a failed search.
   const isUnavailableOffline = isPaused && data === undefined;
   // No results is neutral and offers the way out; first use belongs to the route.
   const emptyPlaceholder = !isEmpty ? null : isUnavailableOffline ? (
     <OfflineUnavailable />
+  ) : aboutQuery ? (
+    <EmptyLine message={t("search.about-none", { query: aboutQuery })} />
   ) : hasFilters ? (
-    <EmptyLine message={t("memo.no-matching-memos")} action={t("memo.clear-filters")} onAction={clearFilters} />
+    <EmptyLine message={t("memo.no-matching-memos")} actions={noMatchActions} />
   ) : (
     (props.emptyState ?? <Placeholder scene="memo" message={t("message.no-data")} className="w-full" />)
   );
@@ -327,12 +375,22 @@ const PagedMemoList = (props: Props) => {
     !isDisplayPending && isError ? (
       <MemoListError
         error={error}
+        aboutQuery={aboutQuery}
         onRetry={isFetchNextPageError ? fetchNextPage : refetch}
         onEditQuery={hasSearch ? () => setQuickFindOpen(true) : undefined}
         onClearQuery={hasSearch ? () => removeFilter(isSearchFilter) : undefined}
       />
     ) : null;
   const initialError = isInitialError ? errorNotice : null;
+  // An AI search can take a moment; a screen reader hears when its results are in.
+  const aboutResultCount = aboutQuery && !isDisplayPending && !isError ? displayMemoList.length : undefined;
+  const aboutAnnouncement = (
+    <p role="status" className="mu-visually-hidden">
+      {aboutResultCount !== undefined && aboutResultCount > 0
+        ? t("search.about-count", { count: aboutResultCount, query: aboutQuery })
+        : ""}
+    </p>
+  );
   const pageError = isFetchNextPageError ? errorNotice : null;
 
   // Offline, the list is what this device kept at the last visit. One line says how fresh it is.
@@ -354,6 +412,7 @@ const PagedMemoList = (props: Props) => {
       <div className="flex w-full flex-col" style={{ gap: GRID_GAP }}>
         {leadingContent}
         <MemoFilters />
+        {aboutAnnouncement}
         {freshness}
         {initialLoader}
         {initialError}
@@ -396,6 +455,7 @@ const PagedMemoList = (props: Props) => {
               {headerContent}
               {leadingContent}
               <MemoFilters className="mb-2" />
+              {aboutAnnouncement}
               {/* The flow layout spaces its rows itself; the grid's leading stack uses a gap. */}
               {freshness && <div className="mb-2 w-full">{freshness}</div>}
               {initialLoader}

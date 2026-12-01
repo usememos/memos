@@ -397,6 +397,9 @@ func aiSettingFromStore(setting *storepb.InstanceAISetting) *apipb.InstanceSetti
 	if cfg := setting.GetTextGeneration(); cfg != nil {
 		aiSetting.TextGeneration = &apipb.InstanceSetting_TextGenerationConfig{ProviderId: cfg.ProviderId, Model: cfg.Model}
 	}
+	if cfg := setting.GetEmbedding(); cfg != nil {
+		aiSetting.Embedding = &apipb.InstanceSetting_EmbeddingConfig{ProviderId: cfg.ProviderId, Model: cfg.Model}
+	}
 	for _, provider := range setting.Providers {
 		if provider == nil {
 			continue
@@ -424,6 +427,9 @@ func AISettingToStore(setting *apipb.InstanceSetting_AISetting) *storepb.Instanc
 	}
 	if cfg := setting.GetTextGeneration(); cfg != nil {
 		aiSetting.TextGeneration = &storepb.TextGenerationConfig{ProviderId: cfg.ProviderId, Model: cfg.Model}
+	}
+	if cfg := setting.GetEmbedding(); cfg != nil {
+		aiSetting.Embedding = &storepb.EmbeddingConfig{ProviderId: cfg.ProviderId, Model: cfg.Model}
 	}
 	for _, provider := range setting.Providers {
 		if provider == nil {

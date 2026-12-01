@@ -165,11 +165,15 @@ placement and a `SPACE` audience, so agents must be able to discover and
 administer spaces and answer invitations) and two read-only orientation tools:
 `user_list_memo_views` (surfaces a user's named CEL filters for reuse with
 `memo_list_memos`) and `auth_get_current_user` (a "whoami" so an agent can
-resolve its own user — the single allowed auth/identity operation):
+resolve its own user — the single allowed auth/identity operation).
+`memo_semantic_search_memos` finds memos by meaning and works only when the
+instance has an embedding model; `memo_list_memos` with `content.contains`
+matches words:
 
 | OpenAPI operation | MCP tool |
 | --- | --- |
 | `MemoService_ListMemos` | `memo_list_memos` |
+| `MemoService_SemanticSearchMemos` | `memo_semantic_search_memos` |
 | `MemoService_CreateMemo` | `memo_create_memo` |
 | `MemoService_GetMemo` | `memo_get_memo` |
 | `MemoService_UpdateMemo` | `memo_update_memo` |

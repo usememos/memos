@@ -43,6 +43,9 @@ const (
 	// AIServiceListAIProviderModelsProcedure is the fully-qualified name of the AIService's
 	// ListAIProviderModels RPC.
 	AIServiceListAIProviderModelsProcedure = "/memos.api.AIService/ListAIProviderModels"
+	// AIServiceGetEmbeddingIndexStatusProcedure is the fully-qualified name of the AIService's
+	// GetEmbeddingIndexStatus RPC.
+	AIServiceGetEmbeddingIndexStatusProcedure = "/memos.api.AIService/GetEmbeddingIndexStatus"
 )
 
 // AIServiceClient is a client for the memos.api.AIService service.
@@ -58,6 +61,9 @@ type AIServiceClient interface {
 	// ListAIProviderModels lists the models a configured provider reports. Errors carry the AI failure reasons of
 	// InstanceService.UpdateInstanceSetting. The caller must be an administrator.
 	ListAIProviderModels(context.Context, *connect.Request[api.ListAIProviderModelsRequest]) (*connect.Response[api.ListAIProviderModelsResponse], error)
+	// GetEmbeddingIndexStatus reports how far the instance has indexed its memos for
+	// MemoService.SemanticSearchMemos. The caller must be an administrator.
+	GetEmbeddingIndexStatus(context.Context, *connect.Request[api.GetEmbeddingIndexStatusRequest]) (*connect.Response[api.EmbeddingIndexStatus], error)
 }
 
 // NewAIServiceClient constructs a client for the memos.api.AIService service. By default, it uses
@@ -95,15 +101,22 @@ func NewAIServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...c
 			connect.WithSchema(aIServiceMethods.ByName("ListAIProviderModels")),
 			connect.WithClientOptions(opts...),
 		),
+		getEmbeddingIndexStatus: connect.NewClient[api.GetEmbeddingIndexStatusRequest, api.EmbeddingIndexStatus](
+			httpClient,
+			baseURL+AIServiceGetEmbeddingIndexStatusProcedure,
+			connect.WithSchema(aIServiceMethods.ByName("GetEmbeddingIndexStatus")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // aIServiceClient implements AIServiceClient.
 type aIServiceClient struct {
-	transcribe           *connect.Client[api.TranscribeRequest, api.TranscribeResponse]
-	suggestTags          *connect.Client[api.SuggestTagsRequest, api.SuggestTagsResponse]
-	listAIProviderTypes  *connect.Client[api.ListAIProviderTypesRequest, api.ListAIProviderTypesResponse]
-	listAIProviderModels *connect.Client[api.ListAIProviderModelsRequest, api.ListAIProviderModelsResponse]
+	transcribe              *connect.Client[api.TranscribeRequest, api.TranscribeResponse]
+	suggestTags             *connect.Client[api.SuggestTagsRequest, api.SuggestTagsResponse]
+	listAIProviderTypes     *connect.Client[api.ListAIProviderTypesRequest, api.ListAIProviderTypesResponse]
+	listAIProviderModels    *connect.Client[api.ListAIProviderModelsRequest, api.ListAIProviderModelsResponse]
+	getEmbeddingIndexStatus *connect.Client[api.GetEmbeddingIndexStatusRequest, api.EmbeddingIndexStatus]
 }
 
 // Transcribe calls memos.api.AIService.Transcribe.
@@ -126,6 +139,11 @@ func (c *aIServiceClient) ListAIProviderModels(ctx context.Context, req *connect
 	return c.listAIProviderModels.CallUnary(ctx, req)
 }
 
+// GetEmbeddingIndexStatus calls memos.api.AIService.GetEmbeddingIndexStatus.
+func (c *aIServiceClient) GetEmbeddingIndexStatus(ctx context.Context, req *connect.Request[api.GetEmbeddingIndexStatusRequest]) (*connect.Response[api.EmbeddingIndexStatus], error) {
+	return c.getEmbeddingIndexStatus.CallUnary(ctx, req)
+}
+
 // AIServiceHandler is an implementation of the memos.api.AIService service.
 type AIServiceHandler interface {
 	// Transcribe transcribes an audio file with the instance's configured
@@ -139,6 +157,9 @@ type AIServiceHandler interface {
 	// ListAIProviderModels lists the models a configured provider reports. Errors carry the AI failure reasons of
 	// InstanceService.UpdateInstanceSetting. The caller must be an administrator.
 	ListAIProviderModels(context.Context, *connect.Request[api.ListAIProviderModelsRequest]) (*connect.Response[api.ListAIProviderModelsResponse], error)
+	// GetEmbeddingIndexStatus reports how far the instance has indexed its memos for
+	// MemoService.SemanticSearchMemos. The caller must be an administrator.
+	GetEmbeddingIndexStatus(context.Context, *connect.Request[api.GetEmbeddingIndexStatusRequest]) (*connect.Response[api.EmbeddingIndexStatus], error)
 }
 
 // NewAIServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -172,6 +193,12 @@ func NewAIServiceHandler(svc AIServiceHandler, opts ...connect.HandlerOption) (s
 		connect.WithSchema(aIServiceMethods.ByName("ListAIProviderModels")),
 		connect.WithHandlerOptions(opts...),
 	)
+	aIServiceGetEmbeddingIndexStatusHandler := connect.NewUnaryHandler(
+		AIServiceGetEmbeddingIndexStatusProcedure,
+		svc.GetEmbeddingIndexStatus,
+		connect.WithSchema(aIServiceMethods.ByName("GetEmbeddingIndexStatus")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/memos.api.AIService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AIServiceTranscribeProcedure:
@@ -182,6 +209,8 @@ func NewAIServiceHandler(svc AIServiceHandler, opts ...connect.HandlerOption) (s
 			aIServiceListAIProviderTypesHandler.ServeHTTP(w, r)
 		case AIServiceListAIProviderModelsProcedure:
 			aIServiceListAIProviderModelsHandler.ServeHTTP(w, r)
+		case AIServiceGetEmbeddingIndexStatusProcedure:
+			aIServiceGetEmbeddingIndexStatusHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -205,4 +234,8 @@ func (UnimplementedAIServiceHandler) ListAIProviderTypes(context.Context, *conne
 
 func (UnimplementedAIServiceHandler) ListAIProviderModels(context.Context, *connect.Request[api.ListAIProviderModelsRequest]) (*connect.Response[api.ListAIProviderModelsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.AIService.ListAIProviderModels is not implemented"))
+}
+
+func (UnimplementedAIServiceHandler) GetEmbeddingIndexStatus(context.Context, *connect.Request[api.GetEmbeddingIndexStatusRequest]) (*connect.Response[api.EmbeddingIndexStatus], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.AIService.GetEmbeddingIndexStatus is not implemented"))
 }

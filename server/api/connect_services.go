@@ -421,6 +421,14 @@ func (s *ConnectServiceHandler) DeleteMemo(ctx context.Context, req *connect.Req
 	return connect.NewResponse(resp), nil
 }
 
+func (s *ConnectServiceHandler) SemanticSearchMemos(ctx context.Context, req *connect.Request[apipb.SemanticSearchMemosRequest]) (*connect.Response[apipb.SemanticSearchMemosResponse], error) {
+	resp, err := s.APIService.SemanticSearchMemos(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
 func (s *ConnectServiceHandler) SetMemoAttachments(ctx context.Context, req *connect.Request[apipb.SetMemoAttachmentsRequest]) (*connect.Response[emptypb.Empty], error) {
 	resp, err := s.APIService.SetMemoAttachments(ctx, req.Msg)
 	if err != nil {
@@ -741,6 +749,14 @@ func (s *ConnectServiceHandler) ListAIProviderTypes(ctx context.Context, req *co
 
 func (s *ConnectServiceHandler) ListAIProviderModels(ctx context.Context, req *connect.Request[apipb.ListAIProviderModelsRequest]) (*connect.Response[apipb.ListAIProviderModelsResponse], error) {
 	resp, err := s.APIService.ListAIProviderModels(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
+func (s *ConnectServiceHandler) GetEmbeddingIndexStatus(ctx context.Context, req *connect.Request[apipb.GetEmbeddingIndexStatusRequest]) (*connect.Response[apipb.EmbeddingIndexStatus], error) {
+	resp, err := s.APIService.GetEmbeddingIndexStatus(ctx, req.Msg)
 	if err != nil {
 		return nil, convertGRPCError(err)
 	}

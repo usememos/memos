@@ -141,6 +141,8 @@ func (s *APIService) finishMemoImport(ctx context.Context, user *store.User, upl
 	}
 	upload.state.report = report
 	upload.complete = true
+	// Imported memos are new, so the indexer finds them without being told which.
+	s.MemoEmbedding.NotifyMemos()
 	os.Remove(upload.path)
 	response.Result = &apipb.ImportMemosResponse_Report{Report: report}
 	return nil

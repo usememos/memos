@@ -40,6 +40,8 @@ const (
 	ScopeTranscribeUser Scope = "transcribe_user"
 	// ScopeSuggestTagsUser counts AI tag suggestion requests per user.
 	ScopeSuggestTagsUser Scope = "suggest_tags_user"
+	// ScopeSemanticSearchUser counts semantic memo searches per user.
+	ScopeSemanticSearchUser Scope = "semantic_search_user"
 	// ScopeWriteUser counts content creation per user.
 	ScopeWriteUser Scope = "write_user"
 	// ScopeArchiveUser counts memo exports and imports per user.
@@ -77,6 +79,7 @@ func DefaultPolicy() Policy {
 		ScopeLinkMetadata:       {Limit: 60, Window: time.Minute},
 		ScopeUploadUser:         {Limit: 120, Window: time.Minute},
 		ScopeSuggestTagsUser:    {Limit: 20, Window: time.Hour},
+		ScopeSemanticSearchUser: {Limit: 120, Window: time.Hour},
 		ScopeTranscribeUser:     {Limit: 20, Window: time.Hour},
 		ScopeWriteUser:          {Limit: 120, Window: time.Minute},
 		ScopeArchiveUser:        {Limit: 10, Window: time.Hour},

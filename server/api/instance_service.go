@@ -272,6 +272,9 @@ func (s *APIService) UpdateInstanceSetting(ctx context.Context, request *apipb.U
 		}
 		return nil, status.Errorf(codes.Internal, "failed to upsert instance setting: %v", err)
 	}
+	if updateSetting.Key == storepb.InstanceSettingKey_AI {
+		s.MemoEmbedding.NotifySettingChanged()
+	}
 
 	return s.convertInstanceSettingResponse(ctx, instanceSetting)
 }

@@ -377,6 +377,9 @@ func convertInstanceSettingFromRaw(instanceSettingRaw *InstanceSetting) (*storep
 		if c := aiSetting.TextGeneration; c != nil && (c.ProviderId == "" || c.Model == "") {
 			aiSetting.TextGeneration = nil
 		}
+		if c := aiSetting.Embedding; c != nil && (c.ProviderId == "" || c.Model == "") {
+			aiSetting.Embedding = nil
+		}
 		instanceSetting.Value = &storepb.InstanceSetting_AiSetting{AiSetting: aiSetting}
 	case storepb.InstanceSettingKey_ACCESS.String():
 		accessSetting := &storepb.InstanceAccessSetting{}

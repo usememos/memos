@@ -6,6 +6,27 @@ info:
     title: ""
     version: 0.0.1
 paths:
+    /api/ai/embeddingIndexStatus:
+        get:
+            tags:
+                - AIService
+            description: |-
+                GetEmbeddingIndexStatus reports how far the instance has indexed its memos for
+                 MemoService.SemanticSearchMemos. The caller must be an administrator.
+            operationId: AIService_GetEmbeddingIndexStatus
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/EmbeddingIndexStatus'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
     /api/ai/providerTypes:
         get:
             tags:
@@ -1392,6 +1413,71 @@ paths:
                 "200":
                     description: OK
                     content: {}
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /api/memos:semanticSearch:
+        get:
+            tags:
+                - MemoService
+            description: |-
+                SemanticSearchMemos lists the memos closest in meaning to a phrase or a
+                 natural-language description, closest first, among the memos the caller can
+                 read. It does not match words; use ListMemos with a content.contains filter
+                 for that. Requires authentication and an embedding model on the instance.
+            operationId: MemoService_SemanticSearchMemos
+            parameters:
+                - name: query
+                  in: query
+                  description: |-
+                    Required. A phrase or a natural-language description of what to find, from
+                     1 to 1024 characters.
+                  schema:
+                    type: string
+                - name: pageSize
+                  in: query
+                  description: |-
+                    Optional. The maximum number of memos to return. The service may return
+                     fewer. Defaults to 50; values above 1000 are coerced to 1000.
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageToken
+                  in: query
+                  description: |-
+                    Optional. A page token from a previous call. Provide it to retrieve the
+                     next page.
+                  schema:
+                    type: string
+                - name: filter
+                  in: query
+                  description: |-
+                    Optional. A CEL expression to filter memos, in the same grammar and with
+                     the same fields as ListMemosRequest.filter.
+                  schema:
+                    type: string
+                - name: state
+                  in: query
+                  description: |-
+                    Optional. The state of the memos to search. Defaults to NORMAL. Set to
+                     ARCHIVED to search the caller's own archived memos.
+                  schema:
+                    enum:
+                        - STATE_UNSPECIFIED
+                        - NORMAL
+                        - ARCHIVED
+                    type: string
+                    format: enum
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/SemanticSearchMemosResponse'
                 default:
                     description: Default error response
                     content:
@@ -3238,6 +3324,7 @@ components:
                         - AI_CAPABILITY_KIND_UNSPECIFIED
                         - TEXT_GENERATION
                         - TRANSCRIPTION
+                        - EMBEDDING
                     type: string
                     description: The capability.
                     format: enum
@@ -3701,6 +3788,29 @@ components:
                         Required. The resource name of the invitation.
                          Format: spaces/{space}/invitations/{invitation}
             description: Request message for SpaceService.DeclineSpaceInvitation.
+        EmbeddingIndexStatus:
+            type: object
+            properties:
+                memoCount:
+                    type: integer
+                    description: The number of memos on the instance, comments and archived memos included.
+                    format: int32
+                indexedCount:
+                    type: integer
+                    description: |-
+                        The number of memos indexed with the current embedding model and text. Zero when the embedding capability
+                         is off.
+                    format: int32
+                lastFailureReason:
+                    type: string
+                    description: |-
+                        The AI failure reason of the indexer's last failed provider call, as in the errors of AIService.SuggestTags.
+                         Empty when its last call succeeded or none has failed since the server started.
+                lastFailureTime:
+                    type: string
+                    description: When the last failed provider call happened. Unset when last_failure_reason is empty.
+                    format: date-time
+            description: EmbeddingIndexStatus is the progress of the index that MemoService.SemanticSearchMemos reads.
         FieldMapping:
             type: object
             properties:
@@ -4016,6 +4126,9 @@ components:
                 tagSuggestions:
                     type: boolean
                     description: Whether AIService.SuggestTags is available.
+                semanticSearch:
+                    type: boolean
+                    description: Whether MemoService.SemanticSearchMemos is available.
             description: AIFeatures says which AI features the instance can serve.
         InstanceProfile_Challenge:
             type: object
@@ -4131,6 +4244,12 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/InstanceSetting_TextGenerationConfig'
                     description: The text generation capability, used by AIService.SuggestTags. Unset turns it off.
+                embedding:
+                    allOf:
+                        - $ref: '#/components/schemas/InstanceSetting_EmbeddingConfig'
+                    description: |-
+                        The text embedding capability, used by MemoService.SemanticSearchMemos. Unset turns it off and deletes
+                         the stored embeddings; setting it indexes every memo in the background.
             description: |-
                 AISetting is the instance's AI configuration: the provider connections, and the provider and model that
                  serve each capability. Admin only. The setting is read and replaced whole.
@@ -4146,6 +4265,19 @@ components:
                     description: Whether unauthenticated users may access instance content. Must be PRIVATE or PUBLIC on update.
                     format: enum
             description: AccessSetting is the instance access policy.
+        InstanceSetting_EmbeddingConfig:
+            required:
+                - providerId
+                - model
+            type: object
+            properties:
+                providerId:
+                    type: string
+                    description: Required. The ID of an entry in AISetting.providers.
+                model:
+                    type: string
+                    description: Required. The provider's model identifier.
+            description: EmbeddingConfig selects the provider and model for text embedding.
         InstanceSetting_GeneralSetting:
             type: object
             properties:
@@ -5151,6 +5283,18 @@ components:
                         $ref: '#/components/schemas/MemoView'
                     description: The memo views in their new order.
             description: Response message for UserService.ReorderMemoViews.
+        SemanticSearchMemosResponse:
+            type: object
+            properties:
+                memos:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Memo'
+                    description: The memos, closest to the query in meaning first.
+                nextPageToken:
+                    type: string
+                    description: A token to retrieve the next page. Empty when there are no more pages.
+            description: Response message for MemoService.SemanticSearchMemos.
         SetMemoAttachmentsRequest:
             required:
                 - name

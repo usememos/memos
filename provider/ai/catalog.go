@@ -22,6 +22,8 @@ const (
 	CapabilityTextGeneration Capability = "text_generation"
 	// CapabilityTranscription turns speech into text.
 	CapabilityTranscription Capability = "transcription"
+	// CapabilityEmbedding turns text into an embedding, used for semantic search.
+	CapabilityEmbedding Capability = "embedding"
 )
 
 // CapabilitySpec is one capability a provider type serves.
@@ -67,6 +69,7 @@ var catalog = []ProviderSpec{
 		Capabilities: []CapabilitySpec{
 			{CapabilityTextGeneration, "gpt-5-mini"},
 			{CapabilityTranscription, "gpt-transcribe"},
+			{CapabilityEmbedding, "text-embedding-3-small"},
 		},
 	},
 	{
@@ -88,6 +91,7 @@ var catalog = []ProviderSpec{
 		Capabilities: []CapabilitySpec{
 			{CapabilityTextGeneration, "gemini-2.5-flash"},
 			{CapabilityTranscription, "gemini-2.5-flash"},
+			{CapabilityEmbedding, "gemini-embedding-001"},
 		},
 	},
 	{
@@ -109,6 +113,7 @@ var catalog = []ProviderSpec{
 		Capabilities: []CapabilitySpec{
 			{CapabilityTextGeneration, "openai/gpt-5-mini"},
 			{CapabilityTranscription, ""},
+			{CapabilityEmbedding, "openai/text-embedding-3-small"},
 		},
 		// Structured output support differs per routed model.
 		LenientJSON: true,
@@ -120,6 +125,7 @@ var catalog = []ProviderSpec{
 		Local:           true,
 		Capabilities: []CapabilitySpec{
 			{CapabilityTextGeneration, ""},
+			{CapabilityEmbedding, ""},
 		},
 		LenientJSON: true,
 	},
@@ -129,6 +135,7 @@ var catalog = []ProviderSpec{
 		Capabilities: []CapabilitySpec{
 			{CapabilityTextGeneration, ""},
 			{CapabilityTranscription, ""},
+			{CapabilityEmbedding, ""},
 		},
 		LenientJSON: true,
 	},

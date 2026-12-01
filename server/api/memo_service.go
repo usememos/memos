@@ -104,6 +104,7 @@ func (s *APIService) CreateMemo(ctx context.Context, request *apipb.CreateMemoRe
 	}
 
 	s.SSEHub.publishMemoChanged()
+	s.MemoEmbedding.NotifyMemos(memo.ID)
 
 	s.dispatchMemoMentionNotificationsBestEffort(ctx, memo, parentMemo, "")
 
@@ -192,6 +193,23 @@ func (s *APIService) ListMemos(ctx context.Context, request *apipb.ListMemosRequ
 		return response, nil
 	}
 
+	memoMessages, err = s.convertMemosFromStore(ctx, memos)
+	if err != nil {
+		return nil, err
+	}
+
+	response := &apipb.ListMemosResponse{
+		Memos:         memoMessages,
+		NextPageToken: nextPageToken,
+	}
+	return response, nil
+}
+
+// convertMemosFromStore converts memos for a list response, loading their
+// reactions, attachments, relations, comment counts and creators in batches.
+// A memo whose creator no longer exists is left out.
+func (s *APIService) convertMemosFromStore(ctx context.Context, memos []*store.Memo) ([]*apipb.Memo, error) {
+	memoMessages := []*apipb.Memo{}
 	reactionMap := make(map[int32][]*store.Reaction)
 
 	attachmentMap := make(map[int32][]*store.Attachment)
@@ -260,12 +278,7 @@ func (s *APIService) ListMemos(ctx context.Context, request *apipb.ListMemosRequ
 
 		memoMessages = append(memoMessages, memoMessage)
 	}
-
-	response := &apipb.ListMemosResponse{
-		Memos:         memoMessages,
-		NextPageToken: nextPageToken,
-	}
-	return response, nil
+	return memoMessages, nil
 }
 
 func (s *APIService) GetMemo(ctx context.Context, request *apipb.GetMemoRequest) (*apipb.Memo, error) {
@@ -512,6 +525,7 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 	}
 	if contentUpdated {
 		s.dispatchMemoMentionNotificationsBestEffort(ctx, memo, commentContext, previousContent)
+		s.MemoEmbedding.NotifyMemos(memo.ID)
 	}
 	s.dispatchMemoUpdatedSideEffects(ctx, memoMessage)
 
