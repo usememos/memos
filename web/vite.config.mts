@@ -4,7 +4,7 @@ import { readdirSync } from "node:fs";
 import { resolve } from "path";
 import { defineConfig, type ProxyOptions } from "vite";
 import tailwindcss from "@tailwindcss/vite";
-import { serviceWorker } from "./vite/service-worker";
+import { serviceWorker } from "./vite/service-worker.mts";
 
 let devProxyServer = "http://localhost:8081";
 if (process.env.DEV_PROXY_SERVER && process.env.DEV_PROXY_SERVER.length > 0) {
@@ -29,15 +29,10 @@ export default defineConfig({
     // Production builds only: the dev server runs without a service worker.
     serviceWorker({
       entry: "src/sw/sw.ts",
-      publicDir: resolve(__dirname, "public"),
-      locales: readdirSync(resolve(__dirname, "src/locales")).map((file) => file.replace(/\.json$/, "")),
+      publicDir: resolve(import.meta.dirname, "public"),
+      locales: readdirSync(resolve(import.meta.dirname, "src/locales")).map((file) => file.replace(/\.json$/, "")),
     }),
   ],
-  define: {
-    // Changes with every build. Data the app kept in the browser is stamped with it, so a
-    // new version never reads what another version wrote.
-    __MEMOS_BUILD_ID__: JSON.stringify(Date.now().toString(36)),
-  },
   server: {
     host: "0.0.0.0",
     port: 3001,
@@ -74,7 +69,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@/": `${resolve(__dirname, "src")}/`,
+      "@/": `${resolve(import.meta.dirname, "src")}/`,
     },
   },
   build: {

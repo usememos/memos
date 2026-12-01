@@ -2,7 +2,6 @@ import { create } from "@bufbuild/protobuf";
 import { FieldMaskSchema } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
 import {
-  type InfiniteData,
   type Mutation,
   type MutationKey,
   type QueryClient,
@@ -19,10 +18,12 @@ import { memoShareKeys } from "@/hooks/useMemoShareQueries";
 import { userKeys } from "@/hooks/useUserQueries";
 import { buildMemoCommentsFilter, buildMemoNamesFilter } from "@/lib/cel-filter";
 import { DEFAULT_LIST_MEMOS_PAGE_SIZE } from "@/lib/constants";
+import { isInfiniteData, isMemo, mapMemoCollection, memosOfPage } from "@/lib/memo-collection";
 import { canQueueMemo, enqueueMemo, getOutboxUser, getPendingMemo, type QueuedFile, subscribeOutbox } from "@/lib/offline/outbox";
 import { requestOutboxDrain } from "@/lib/offline/outbox-drain";
+import { forgetUnavailableMemo } from "@/lib/offline/reading-copy";
 import { shouldRetry } from "@/lib/query-client";
-import type { ListMemosRequest, ListMemosResponse, Memo, Reaction } from "@/types/proto/api/memo_service_pb";
+import type { ListMemosRequest, Memo, Reaction } from "@/types/proto/api/memo_service_pb";
 import { CreateMemoRequestSchema, ListMemosRequestSchema, MemoSchema } from "@/types/proto/api/memo_service_pb";
 
 // Query keys factory for consistent cache management
@@ -51,7 +52,7 @@ export const memoDetailQueryOptions = (name: string) =>
         if (!isMemoUnavailableError(error)) throw error;
         // Store a content-free result, replacing any formerly readable detail.
         // Remove copies and snippets so collection fallbacks cannot revive them.
-        discardUnavailableMemo(client, name);
+        await forgetUnavailableMemo(client, name);
         return null;
       }
     },
@@ -65,64 +66,7 @@ export function isMemoUnavailableError(error: unknown): boolean {
   return error instanceof ConnectError && (error.code === Code.PermissionDenied || error.code === Code.NotFound);
 }
 
-function discardUnavailableMemo(client: QueryClient, name: string) {
-  const stripRelations = (memo: Memo): Memo => {
-    const relations = memo.relations.filter((relation) => relation.memo?.name !== name && relation.relatedMemo?.name !== name);
-    return relations.length === memo.relations.length ? memo : { ...memo, relations };
-  };
-  for (const [key, data] of client.getQueriesData<unknown>({ queryKey: memoKeys.all })) {
-    let next: unknown;
-    if (isMemo(data)) next = data.name === name ? data : stripRelations(data);
-    else next = mapMemoCollection(data, (memos) => filterMemos(memos, (memo) => memo.name !== name, stripRelations));
-    if (next !== data) client.setQueryData(key, next);
-  }
-}
-
 type MemoPatch = Partial<Memo> & Pick<Memo, "name">;
-
-// The shapes a memo query holds: a memo list response (`memos`, which is also what
-// a memo's comments are listed as), a bare array (the calendar month), the
-// infinite-query pages of a list response, or one memo (a detail or a shared memo).
-
-function isMemo(data: unknown): data is Memo {
-  return typeof data === "object" && data !== null && typeof (data as { name?: unknown }).name === "string" && "content" in data;
-}
-
-function isMemoListResponse(data: unknown): data is ListMemosResponse {
-  return typeof data === "object" && data !== null && Array.isArray((data as { memos?: unknown }).memos);
-}
-
-function isInfiniteData(data: unknown): data is InfiniteData<unknown> {
-  return typeof data === "object" && data !== null && Array.isArray((data as { pages?: unknown }).pages);
-}
-
-function memosOfPage(page: unknown): Memo[] | undefined {
-  if (Array.isArray(page)) return page as Memo[];
-  if (isMemoListResponse(page)) return page.memos;
-  return undefined;
-}
-
-/** Replaces a page's memos, keeping the page's reference when the memos did not change. */
-function withMemos<T>(page: T, memos: Memo[]): T {
-  if (memosOfPage(page) === memos) return page;
-  if (Array.isArray(page)) return memos as T;
-  return { ...(page as object), memos } as T;
-}
-
-/** Maps every page of memos in a collection query, keeping references where nothing changed. */
-function mapMemoCollection<T>(data: T, map: (memos: Memo[]) => Memo[]): T {
-  if (isInfiniteData(data)) {
-    const pages = data.pages.map((page) => mapMemoCollection(page, map));
-    return pages.some((page, index) => page !== data.pages[index]) ? ({ ...data, pages } as T) : data;
-  }
-  const memos = memosOfPage(data);
-  return memos ? withMemos(data, map(memos)) : data;
-}
-
-function filterMemos(memos: Memo[], keep: (memo: Memo) => boolean, map: (memo: Memo) => Memo = (memo) => memo): Memo[] {
-  const next = memos.filter(keep).map(map);
-  return next.length === memos.length && next.every((memo, index) => memo === memos[index]) ? memos : next;
-}
 
 function patchMemos(memos: Memo[], update: MemoPatch): Memo[] {
   let changed = false;
@@ -605,9 +549,13 @@ export function useDeleteMemo() {
       await memoServiceClient.deleteMemo({ name });
       return name;
     },
-    onSuccess: (name) => {
-      // Remove from cache
-      queryClient.removeQueries({ queryKey: memoKeys.detail(name) });
+    onSuccess: async (name) => {
+      await queryClient.cancelQueries({
+        queryKey: memoKeys.all,
+        predicate: (query) => query.queryKey[2] === name || Boolean(findMemoInQueryData(query.state.data, name)),
+      });
+      queryClient.setQueryData(memoKeys.detail(name), null);
+      await forgetUnavailableMemo(queryClient, name);
       // Invalidate lists
       queryClient.invalidateQueries({ queryKey: memoKeys.lists() });
       // Invalidate user stats

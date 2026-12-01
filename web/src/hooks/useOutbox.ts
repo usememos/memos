@@ -102,11 +102,12 @@ export function useOutboxActions() {
       await retryOutboxRecord(id);
       requestOutboxDrain();
     }, []),
-    /** Removes an unsent memo for good, with the comments queued on it. It was never on the server. */
+    /** Removes an unsent memo for good, with the comments queued on it. */
     discard: useCallback(
       async (id: string) => {
         try {
           await discardOutboxRecord(id);
+          requestOutboxDrain();
         } catch (error) {
           // The dialog that asked stays open to try again, and says why it is still there.
           showErrorToast(getErrorMessage(error));

@@ -20,12 +20,9 @@ export const getAttachmentUrl = (attachment: Attachment) => {
  */
 export const fetchAttachmentFile = async (attachment: Attachment, options?: Pick<RequestInit, "signal" | "cache">): Promise<Response> => {
   const url = getAttachmentUrl(attachment);
-  const init: RequestInit = { ...options, credentials: "same-origin" };
-  // Carry the policy through to the service worker even if the browser changes Request.cache.
-  if (init.cache === "no-store" && url.startsWith(`${window.location.origin}/file/attachments/`)) {
-    init.headers = { "Cache-Control": "no-store" };
-  }
-  const response = await fetch(url, init);
+  const local = new URL(url, window.location.origin).origin === window.location.origin;
+  const headers = options?.cache === "no-store" && local ? { "Cache-Control": "no-store" } : undefined;
+  const response = await fetch(url, { ...options, headers, credentials: "same-origin" });
   if (!response.ok) throw new Error(`Failed to download ${attachment.filename} (${response.status})`);
   return response;
 };

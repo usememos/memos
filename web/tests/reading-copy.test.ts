@@ -5,11 +5,12 @@ import { QueryClient } from "@tanstack/react-query";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEVICE_PREFERENCES_KEY } from "@/hooks/useDevicePreferences";
-import { closeOfflineDatabaseForTests } from "@/lib/offline/db";
+import { closeOfflineDatabaseForTests, SNAPSHOT_STORE, withStore } from "@/lib/offline/db";
 import { enqueueMemo, loadOutbox, resetOutboxForTests, setOutboxUser } from "@/lib/offline/outbox";
 import {
   canKeepReadingCopy,
   clearReadingCopy,
+  forgetUnavailableMemo,
   isReadingCopyEnabled,
   isStoredQuery,
   loadSnapshot,
@@ -145,6 +146,26 @@ describe("reading copy", () => {
       expect(second.getQueryState(LIST_KEY)?.dataUpdatedAt).toBe(first.getQueryState(LIST_KEY)?.dataUpdatedAt);
     });
 
+    it("removes a deleted memo from unmounted details, lookups and paginated lists", async () => {
+      const first = open();
+      const memo = listResponse().memos[0];
+      const detail = ["memos", "detail", memo.name];
+      const lookup = ["memos", "lookup", memo.name];
+      first.setQueryData(detail, memo);
+      first.setQueryData(lookup, memo);
+      first.setQueryData(LIST_KEY, { pages: [listResponse()], pageParams: [""] });
+      await settle();
+      first.clear();
+      await forgetUnavailableMemo(first, memo.name);
+      const second = open();
+      for (const key of [detail, lookup, LIST_KEY]) {
+        void second.prefetchQuery({ queryKey: key, queryFn: () => new Promise(() => undefined) });
+      }
+      await vi.waitFor(() => expect(second.getQueryData(detail)).toBeNull());
+      expect(second.getQueryData(lookup)).toBeNull();
+      expect(second.getQueryData(LIST_KEY)).toMatchObject({ pages: [{ memos: [] }] });
+    });
+
     it("does not overwrite data the server has already answered with", async () => {
       const first = open();
       first.setQueryData(LIST_KEY, listResponse());
@@ -261,6 +282,14 @@ describe("reading copy", () => {
   });
 
   describe("snapshots", () => {
+    it("reads a compatible snapshot from a previous build and rejects a different schema", async () => {
+      const snapshot = { kind: "account", user: ALICE, savedAt: Date.now(), build: "previous", schema: 1, value: { name: ALICE } };
+      await withStore(SNAPSHOT_STORE, "readwrite", (store) => store.put(snapshot));
+      expect(await loadSnapshot("account")).toEqual({ user: ALICE, value: { name: ALICE } });
+      await withStore(SNAPSHOT_STORE, "readwrite", (store) => store.put({ ...snapshot, schema: 2 }));
+      expect(await loadSnapshot("account")).toBeUndefined();
+    });
+
     it("keeps the account the app started with, for a start with no server", async () => {
       await saveSnapshot("account", ALICE, { currentUser: { name: ALICE, username: "alice" } });
 

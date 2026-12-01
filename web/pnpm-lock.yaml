@@ -39,8 +39,8 @@ importers:
         specifier: 26.11.3
         version: 26.11.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@usememos/editor':
-        specifier: 26.11.7
-        version: 26.11.7(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 26.12.0
+        version: 26.12.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@usememos/ui':
         specifier: 26.11.26
         version: 26.11.26(@base-ui/react@1.9.0(@types/react@19.3.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(lucide-react@1.80.0(@types/react@19.3.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1051,8 +1051,8 @@ packages:
       react-dom:
         optional: true
 
-  '@usememos/editor@26.11.7':
-    resolution: {integrity: sha512-xTThCFx8rY6ONGY6uTGS2RBsTj00IIyJk+YTL4BZNGNoEUesne90eZsP+Dq1g1/PQjXY2tgP0TNdbLwFKw9M4w==}
+  '@usememos/editor@26.12.0':
+    resolution: {integrity: sha512-cRwsyEYA3QpwZo0y5Oy0Hr+Z/OM13ADoUR7WcO/YQOPhymFyuzIHpP0vp0nw+xPk09FP9oaaulKoTKJx7IJ+1g==}
     peerDependencies:
       react: '>=18'
       react-dom: '>=18'
@@ -2637,7 +2637,7 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@usememos/editor@26.11.7(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@usememos/editor@26.12.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     optionalDependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)

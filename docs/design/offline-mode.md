@@ -168,15 +168,15 @@ the list of built files and their hashes into it. No service worker library is a
 simple case, and owning the update flow matters more here than the cases a library covers.
 
 - **Precache.** `index.html` and the build's files under `/assets/`. The build is about 290 files and 12 MB, so the precache
-  holds what the main routes need and the rest is cached the first time it is used. The split is measured at implementation
-  time.
-- **Navigation.** A navigation request is answered with the cached `index.html`. Requests under `/api`, `/memos.api.`, `/file`,
+  holds what the main routes need. Non-English translations, map assets, math rendering and code highlighting load on demand.
+  The browser suite checks the uncompressed installation against a 4.25 MiB budget.
+- **Navigation.** An SPA navigation is answered with the cached `index.html`. Static files keep their own responses. Requests under `/api`, `/memos.api.`, `/file`,
   `/mcp`, `/healthz` and `/.well-known`, and `/robots.txt` and `/sitemap.xml`, are never answered by the fallback.
 - **Assets.** Cache first. File names carry a content hash, so a cached file is never stale.
 - **API calls.** Passed through untouched. The worker never stores an API response.
-- **Updates.** A new worker installs into a new cache and waits. The app shows a prompt, and the new worker takes over when the
-  user reloads. It never takes over by itself, because that reloads the page under an open editor. Old caches are deleted on
-  takeover.
+- **Updates.** A new worker installs into a new cache. It activates when the user accepts the reload or the last old tab closes.
+  Installation copies unchanged hashed assets from earlier shells and fetches HTML and fixed-name public files again.
+  Other open tabs can still load their hashed assets. On activation the worker deletes retired shells whose clients have left.
 - **Old client, new server.** A cached app can be older than the server after an upgrade. The API compatibility rule already
   requires additive changes, so an older client keeps working until the user accepts the update.
 
@@ -199,8 +199,8 @@ settings are never written.
 - Each query is stored as its own record, keyed by its query hash, and restored when a view mounts with no data in memory. This
   is per-query persistence; the whole cache is never serialized in one piece.
 - Optimistic and event-driven cache writes are persisted explicitly, because a per-query persister does not see `setQueryData`.
-- Values are stored by structured clone, which keeps `bigint` and byte arrays. Each record carries the app build and a schema
-  number; a mismatch discards the record. The reading copy can always be downloaded again, so discarding is safe.
+- Values are stored by structured clone, which keeps `bigint` and byte arrays. Records carry a schema version. Compatible snapshots and views
+  survive an app update so the first start after an update can still be offline.
 - A record is dropped when it is older than 30 days, and the oldest are dropped beyond a fixed count.
 - When a refetch finds a memo gone or no longer readable, the existing code strips it from every cached view. The same strip
   applies to the stored records.
@@ -210,9 +210,10 @@ A view that was never opened has no record. Offline it shows an empty state that
 **Images.** The service worker keeps thumbnails and images the app displayed, in a Cache Storage cache that is deleted with the
 reading copy.
 
-- Stale-while-revalidate, because an attachment URL is not content-addressed: an edited drawing keeps its URL.
+- Stale-while-revalidate, because an attachment URL is not content-addressed: an edited drawing keeps its URL. Before replacing a drawing, the editor fetches its current scene directly from the server.
 - Only successful same-origin `image/*` responses of at most 5 MB: thumbnails, and full images the user opened. Range requests,
-  audio, video, documents and responses redirected to external storage are not stored.
+  audio, video, documents and responses redirected to external storage are not stored. An ineligible replacement or an HTTP
+  401, 403, 404 or 410 removes the old entry.
 
 **Access that was removed.** A memo that stops being visible to the user remains in the reading copy until the next successful
 refresh of a view that contained it, and at most 30 days. This reverses the `no-store` property for the signed-in browser and is
@@ -345,7 +346,7 @@ Every new string is translated into all locales.
 | The server refuses the session | Kept | Deleted | Kept for that user |
 | A different user signs in | Kept | Deleted | The previous user's items stay hidden, and are deleted after 30 days |
 | The device switch is turned off | Kept | Deleted | Kept |
-| A new app version takes over | Replaced | Records from another build are discarded | Kept |
+| A new app version takes over | Replaced | Records with a compatible schema are kept | Kept |
 
 ### Server changes
 
@@ -655,8 +656,11 @@ plain-HTTP address):
   shows the retry screen, and startup is tried again with a delay that grows from 2 to 60 seconds. A request repeated after a
   token refresh signs the user out only when it is answered `Unauthenticated`.
 - A record is settled only by the answer to the request that carried its current text. A memo edited while its create was in
-  flight, or after a lost reply, is brought up to date with `UpdateMemo`. A memo discarded while in flight is deleted on the
-  server, and shown as an ordinary memo if that fails.
+  flight, or after a lost reply, sends only locally edited fields in `UpdateMemo`. Older records with ambiguous differences
+  stay in the outbox for review. An explicit discard is kept until the server copy can be removed. A permanent refusal
+  leaves that copy visible. A missing local record alone never triggers a server delete.
+- A rate-limit deadline follows the account on this browser across enqueues, reloads and tab changes.
+- A confirmed deletion removes the memo and its relation snippets from the account's stored views, including unmounted views.
 - A tab that did not send a memo refetches its memo lists when another tab's send removes the record, and drains the outbox
   itself when the other tab stops. A drain that finds the lock taken tries again after two seconds while memos wait.
 - Memos another user left in the outbox are deleted after their retention time whichever comes first at startup, the user or
