@@ -60,9 +60,9 @@ describe("type roles", () => {
         "pages/MemoViews.tsx",
         // The serif wordmark.
         "components/IdentityLabel.tsx",
-        // Sizes relative to memo text (inline code, tag pills, the welcome guide's memo specimen).
+        // Sizes relative to memo text (inline code, tag pills, the welcome guide's memo scenes).
         "lib/markdownStyles.ts",
-        "components/WelcomeGuide/headers.tsx",
+        "components/WelcomeGuide/scenes.tsx",
         // Drawn into images: the share card.
         "components/MemoActionMenu/MemoShareImagePreview.tsx",
         "components/MemoPreview/MemoPreview.tsx",

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { MemoEditor } from "@/components/MemoEditor";
 import { deriveDefaultCreateTimeFromFilters } from "@/components/MemoEditor/edit/utils/deriveDefaultCreateTime";
 import MemoView from "@/components/MemoView";
@@ -35,6 +35,10 @@ const Home = () => {
   // another member's page.
   const onOwnHome = Boolean(user && creatorUsername === user.username);
   const welcomeGuide = useWelcomeGuide(onOwnHome);
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Where the guide's last button puts the caret. The guide only opens on its own while the
+  // timeline is empty, so the first editable surface on the page is the composer.
+  const findComposer = () => rootRef.current?.querySelector<HTMLElement>("[contenteditable='true'], textarea") ?? null;
   // Pinning is the owner's arrangement of their own memos, so it only shapes a single
   // creator's feed; a mixed-author feed like Explore or a Space stays purely chronological.
   const honorPinned = Boolean(creatorUsername);
@@ -45,8 +49,12 @@ const Home = () => {
   });
 
   return (
-    <div className="w-full min-h-full bg-mu-canvas text-mu-text">
-      <WelcomeGuideDialog open={welcomeGuide.open} onOpenChange={welcomeGuide.onOpenChange} />
+    <div ref={rootRef} className="w-full min-h-full bg-mu-canvas text-mu-text">
+      <WelcomeGuideDialog
+        open={welcomeGuide.open}
+        onOpenChange={welcomeGuide.onOpenChange}
+        composer={canComposeInScope ? findComposer : undefined}
+      />
       <NewMemoProvider>
         <PagedMemoList
           renderer={(memo: Memo, { compact }) => (
