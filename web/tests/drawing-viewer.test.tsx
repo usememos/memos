@@ -260,6 +260,42 @@ describe("DrawingViewer", () => {
     expect(mocks.uploadFile).not.toHaveBeenCalled();
   });
 
+  it.each(["same session", "new session", "failed refresh"])("discards a conflicted drawing (%s)", async (outcome) => {
+    const snapshot = structuredClone(scene);
+    snapshot.elements[0].x += 10;
+    const newer = structuredClone(snapshot);
+    newer.elements[0].x += 10;
+    let storedBytes = await withScene();
+    const fetchFile = vi.fn<typeof fetch>(async () => new Response(storedBytes));
+    vi.stubGlobal("fetch", fetchFile);
+    handle.exportPng.mockResolvedValue(new Blob([storedBytes], { type: "image/png" }));
+    render(<DrawingViewer attachment={drawing} memo={memo} canEdit onClose={vi.fn()} onNoScene={vi.fn()} />);
+
+    await startEditing();
+    storedBytes = await withScene(snapshot);
+    fireEvent.click(screen.getByRole("button", { name: "common.save" }));
+    await screen.findByRole("button", { name: "editor.drawing.save-copy" });
+
+    if (outcome !== "same session") {
+      act(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
+      mocks.acquireMemoEditLock.mockRejectedValueOnce(new ConnectError("The edit lock expired.", Code.Aborted));
+      await act(async () => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+      storedBytes = await withScene(newer);
+      await startEditing();
+    }
+
+    fetchFile.mockClear();
+    if (outcome === "failed refresh") fetchFile.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    fireEvent.click(screen.getByRole("button", { name: "common.close" }));
+    fireEvent.click(await screen.findByRole("button", { name: "editor.drawing.discard" }));
+    await waitFor(() => expect(handle.setScene).toHaveBeenCalledWith(outcome === "new session" ? newer : snapshot));
+    if (outcome === "same session") {
+      expect(fetchFile).not.toHaveBeenCalled();
+    } else {
+      expect(fetchFile).toHaveBeenCalledExactlyOnceWith(expect.any(String), expect.objectContaining({ cache: "no-store" }));
+    }
+  });
+
   it("Edit replaces the drawing in place and stamps the memo", async () => {
     const edited = await withScene();
     handle.exportPng.mockResolvedValue(new Blob([edited], { type: "image/png" }));

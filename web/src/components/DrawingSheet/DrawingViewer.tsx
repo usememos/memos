@@ -49,7 +49,7 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
   const [submissionPending, setSubmissionPending] = useState(false);
   const receipt = useRef<DrawingUploadReceipt>(undefined);
   const baseline = useRef<string | undefined>(undefined);
-  const latestStoredScene = useRef<Scene>(undefined);
+  const conflictSnapshot = useRef<{ scene?: Scene; sessionId: string }>(undefined);
   const account = useRef(currentUser?.name);
   const latestAccount = useRef(currentUser?.name);
   latestAccount.current = currentUser?.name;
@@ -100,7 +100,7 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
       const expected = replacement ? replacement.scene && sceneContent(replacement.scene) : baseline.current;
       if (!original.scene || sceneContent(original.scene) !== expected) {
         // Keep the in-progress canvas. The next save will write it as a copy.
-        latestStoredScene.current = original.scene;
+        conflictSnapshot.current = { scene: original.scene, sessionId: lock.sessionId };
         receipt.current = undefined;
         setSubmissionPending(false);
         setForceCopy(true);
@@ -142,7 +142,7 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
       setSubmissionPending(false);
       setForceCopy(false);
       receipt.current = undefined;
-      latestStoredScene.current = undefined;
+      conflictSnapshot.current = undefined;
       stopEditing();
     } catch (error) {
       if (getMemoEditLockMessage(error)) {
@@ -168,31 +168,32 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
       submissionPending={submissionPending}
       onDone={saveEdit}
       onDiscard={async () => {
-        let accepted = latestStoredScene.current ?? scene;
+        const conflict = conflictSnapshot.current;
+        let accepted = conflict?.scene ?? scene;
         const uploaded = receipt.current;
-        if (uploaded?.attachment.name === attachment.name) {
-          if (uploaded.sessionId === lock?.sessionId) {
-            accepted = uploaded.scene ?? accepted;
-          } else {
-            // An earlier session's receipt may no longer describe the stored file.
-            try {
-              const current = await memoServiceClient.getMemo({ name: memo.name });
-              const source = current.attachments.find((item) => item.name === attachment.name);
-              if (source) {
-                const stored = await readDrawing(await fetchDrawingFile(source, { cache: "no-store" }));
-                accepted = stored.scene ?? accepted;
-              }
-            } catch {
-              // Discard can still close the editor if the server is unreachable.
+        const replacement = uploaded?.attachment.name === attachment.name ? uploaded : undefined;
+        const observedSessionId = replacement?.sessionId ?? conflict?.sessionId;
+        if (observedSessionId && observedSessionId !== lock?.sessionId) {
+          // The stored attachment may have changed since that session saw it.
+          try {
+            const current = await memoServiceClient.getMemo({ name: memo.name });
+            const source = current.attachments.find((item) => item.name === attachment.name);
+            if (source) {
+              const stored = await readDrawing(await fetchDrawingFile(source, { cache: "no-store" }));
+              accepted = stored.scene ?? accepted;
             }
+          } catch {
+            // Restore the last accepted scene if the file cannot be refreshed.
           }
+        } else {
+          accepted = replacement?.scene ?? accepted;
         }
         if (accepted && accepted !== scene) {
           setScene(accepted);
           baseline.current = sceneContent(accepted);
         }
         receipt.current = undefined;
-        latestStoredScene.current = undefined;
+        conflictSnapshot.current = undefined;
         setSubmissionPending(false);
         setForceCopy(false);
         return accepted;
