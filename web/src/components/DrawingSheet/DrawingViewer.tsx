@@ -146,6 +146,7 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
           : fresh.attachments.flatMap((item) => (item.name === source.name ? [item, saved] : [item]));
         await updateMemo({ update: { name: fresh.name, attachments }, updateMask: ["attachments"], editSessionId: lock.sessionId });
       }
+      checkSession();
       setAttachment(saved);
       if (uploaded.scene) {
         setScene(uploaded.scene);
@@ -179,9 +180,9 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
       onDone={saveEdit}
       onDiscard={async () => {
         const conflict = conflictSnapshot.current;
-        let accepted = conflict?.scene ?? scene;
         const uploaded = receipt.current;
         const replacement = uploaded?.attachment.name === attachment.name ? uploaded : undefined;
+        let accepted = conflict?.scene ?? replacement?.scene ?? scene;
         const observedSessionId = replacement?.sessionId ?? conflict?.sessionId;
         if (observedSessionId && observedSessionId !== lock?.sessionId) {
           // The stored attachment may have changed since that session saw it.
@@ -193,10 +194,8 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
               accepted = stored.scene ?? accepted;
             }
           } catch {
-            // Restore the last accepted scene if the file cannot be refreshed.
+            // Keep the fallback if the stored scene cannot be refreshed.
           }
-        } else {
-          accepted = replacement?.scene ?? accepted;
         }
         if (accepted && accepted !== scene) {
           setScene(accepted);

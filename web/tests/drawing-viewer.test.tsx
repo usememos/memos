@@ -284,6 +284,43 @@ describe("DrawingViewer", () => {
     expect(mocks.uploadFile).not.toHaveBeenCalled();
   });
 
+  it.each(["replacement", "copy"])("keeps the canvas pending when a %s save resolves after lock loss", async (kind) => {
+    const source = create(AttachmentSchema, { ...drawing, creator: kind === "replacement" ? author.name : "users/other" });
+    const current = create(MemoSchema, { ...memo, attachments: [source] });
+    const edited = sceneAt(30);
+    const update = Promise.withResolvers();
+    handle.exportPng.mockResolvedValue(new Blob([await withScene(edited)], { type: "image/png" }));
+    mocks.getMemo.mockResolvedValue(current);
+    mocks.uploadFile.mockResolvedValue(kind === "replacement" ? source : create(AttachmentSchema, { name: "attachments/copy" }));
+    mocks.updateMemo.mockReturnValueOnce(update.promise);
+    renderDrawing({ attachment: source, memo: current });
+
+    await startEditing();
+    fireEvent.click(screen.getByRole("button", { name: kind === "replacement" ? "common.save" : "editor.drawing.save-copy" }));
+    await waitFor(() => expect(mocks.updateMemo).toHaveBeenCalledOnce());
+    act(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
+    mocks.acquireMemoEditLock.mockRejectedValueOnce(new ConnectError("The edit lock expired.", Code.Aborted));
+    await act(async () => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+    await act(async () => update.resolve(current));
+
+    expect(handle.markSaved).not.toHaveBeenCalled();
+    expect(mocks.canvasProps.at(-1)?.initialScene).toEqual(scene);
+    expect(mocks.canvasProps.at(-1)?.readOnly).toBe(true);
+
+    // Discard must still know which bytes the server accepted if the refresh fails.
+    const fetchFile = vi.fn<typeof fetch>().mockRejectedValue(new TypeError("Failed to fetch"));
+    vi.stubGlobal("fetch", fetchFile);
+    handle.isDirty.mockReturnValue(false);
+    fireEvent.click(screen.getByRole("button", { name: "common.close" }));
+    fireEvent.click(await screen.findByRole("button", { name: "editor.drawing.discard" }));
+    await waitFor(() => expect(handle.setScene).toHaveBeenCalledWith(kind === "replacement" ? edited : scene));
+    if (kind === "replacement") {
+      expect(fetchFile).toHaveBeenCalledExactlyOnceWith(expect.any(String), expect.objectContaining({ cache: "no-store" }));
+    } else {
+      expect(fetchFile).not.toHaveBeenCalled();
+    }
+  });
+
   it.each(["same session", "new session", "failed refresh"])("discards a conflicted drawing (%s)", async (outcome) => {
     const snapshot = sceneAt(10);
     const newer = sceneAt(20);
