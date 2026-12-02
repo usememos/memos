@@ -289,16 +289,18 @@ func (r *Runner) indexBatch(ctx context.Context, cfg Config, memoIDs []int32) er
 	return r.embedItems(ctx, cfg, toEmbed)
 }
 
-// probeText is sent when the provider rejects memos, to tell a rejection of
+// probeText is sent when the provider refuses memos, to tell a refusal of
 // those memos from one of every request.
 const probeText = "memo"
 
-// embedItems sends the items' text to the provider in one call. When the
-// provider rejects the call but accepts other text, the items are retried one
-// at a time, and an item rejected alone is stored with an empty embedding, so
-// one bad memo cannot stall the rest; it is tried again when its text changes.
-// A provider that rejects everything, such as one given a wrong model that
-// answers without an error code, is a provider failure: no memo is skipped.
+// embedItems sends the items' text to the provider in one call. The provider
+// can refuse memos by rejecting the call or by answering with an all-zero
+// embedding, which cannot be compared. When it does but accepts other text, the
+// items are retried one at a time, and an item refused alone is stored with an
+// empty embedding, so one bad memo cannot stall the rest; it is tried again when
+// its text changes. A provider that refuses everything, such as one given a
+// wrong model that answers without an error code, is a provider failure: no
+// memo is skipped.
 func (r *Runner) embedItems(ctx context.Context, cfg Config, items []indexItem) error {
 	if len(items) == 0 {
 		return nil
@@ -308,25 +310,35 @@ func (r *Runner) embedItems(ctx context.Context, cfg Config, items []indexItem) 
 		texts[i] = item.text
 	}
 	vectors, err := r.embed(ctx, cfg.Provider, cfg.Model, texts, ai.EmbeddingDocument)
+	if err != nil && !isRejection(ctx, err) {
+		return providerError{err}
+	}
+	var normalized [][]float32
 	if err == nil {
-		r.succeeded()
-		for i, item := range items {
-			if err := r.write(ctx, cfg, item, normalize(vectors[i])); err != nil {
-				return err
-			}
+		normalized = make([][]float32, len(vectors))
+		for i, vector := range vectors {
+			normalized[i] = normalize(vector)
 		}
-		return nil
+		if !slices.ContainsFunc(normalized, func(vector []float32) bool { return vector == nil }) {
+			r.succeeded()
+			for i, item := range items {
+				if err := r.write(ctx, cfg, item, normalized[i]); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+		err = errors.Wrap(ai.ErrUnusableResponse, "embedding is zero")
 	}
-	if !isRejection(ctx, err) {
+	if !r.acceptsProbe(ctx, cfg) {
 		return providerError{err}
 	}
-	if _, probeErr := r.embed(ctx, cfg.Provider, cfg.Model, []string{probeText}, ai.EmbeddingDocument); probeErr != nil {
-		return providerError{err}
-	}
-	r.succeeded()
-	for _, item := range items {
+	for i, item := range items {
 		var vector []float32
-		if len(items) > 1 {
+		switch {
+		case normalized != nil:
+			vector = normalized[i]
+		case len(items) > 1:
 			vectors, err := r.embed(ctx, cfg.Provider, cfg.Model, []string{item.text}, ai.EmbeddingDocument)
 			if err != nil && !isRejection(ctx, err) {
 				return providerError{err}
@@ -336,14 +348,21 @@ func (r *Runner) embedItems(ctx context.Context, cfg Config, items []indexItem) 
 			}
 		}
 		if vector == nil {
-			slog.Warn("memo embedding: the provider rejected a memo; it is skipped until its text changes",
+			slog.Warn("memo embedding: the provider refused a memo; it is skipped until its text changes",
 				slog.Int("memoID", int(item.memo.ID)))
 		}
 		if err := r.write(ctx, cfg, item, vector); err != nil {
 			return err
 		}
 	}
+	r.succeeded()
 	return nil
+}
+
+// acceptsProbe reports whether the provider embeds a plain text.
+func (r *Runner) acceptsProbe(ctx context.Context, cfg Config) bool {
+	vectors, err := r.embed(ctx, cfg.Provider, cfg.Model, []string{probeText}, ai.EmbeddingDocument)
+	return err == nil && normalize(vectors[0]) != nil
 }
 
 // isRejection reports whether a failed provider call was refused for its input.

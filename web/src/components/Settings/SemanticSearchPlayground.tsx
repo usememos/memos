@@ -41,12 +41,13 @@ const SemanticSearchPlayground = ({ open, onOpenChange, source, unsaved, indexin
   const request = useRef<AbortController | undefined>(undefined);
   const pending = result?.status === "pending";
 
-  // Closing the dialog, or leaving the page, cancels the request in flight.
+  // Closing the dialog, or leaving the page, cancels the request in flight and
+  // clears the results, which the next saved provider or model may not match.
   useEffect(() => {
     if (!open) return;
     return () => {
       request.current?.abort();
-      setResult((current) => (current?.status === "pending" ? undefined : current));
+      setResult(undefined);
     };
   }, [open]);
 

@@ -77,6 +77,8 @@ type fakeProvider struct {
 	calls  [][]string
 	err    error
 	reject map[string]bool
+	// zero lists texts answered with an all-zero embedding.
+	zero map[string]bool
 }
 
 func (f *fakeProvider) embed(_ context.Context, _ ai.ProviderConfig, _ string, texts []string, _ ai.EmbeddingPurpose) ([][]float32, error) {
@@ -92,6 +94,10 @@ func (f *fakeProvider) embed(_ context.Context, _ ai.ProviderConfig, _ string, t
 			return nil, &openai.Error{StatusCode: 400}
 		}
 		vector := make([]float32, 26)
+		if f.zero[text] {
+			vectors[i] = vector
+			continue
+		}
 		for _, r := range strings.ToLower(text) {
 			if r >= 'a' && r <= 'z' {
 				vector[r-'a']++
@@ -128,7 +134,7 @@ func newRunnerTest(t *testing.T) *runnerTest {
 	st := teststore.NewTestingStore(ctx, t)
 	user, err := st.CreateUser(ctx, &store.User{Username: "embedding", Role: store.RoleUser, PasswordHash: "hash"})
 	require.NoError(t, err)
-	provider := &fakeProvider{reject: map[string]bool{}}
+	provider := &fakeProvider{reject: map[string]bool{}, zero: map[string]bool{}}
 	runner := NewRunner(st)
 	runner.embed = provider.embed
 	rt := &runnerTest{t: t, ctx: ctx, store: st, user: user, provider: provider, runner: runner}
@@ -298,6 +304,19 @@ func TestRunnerSkipsAMemoTheProviderRejects(t *testing.T) {
 	require.NoError(t, rt.store.UpdateMemo(rt.ctx, &store.UpdateMemo{ID: bad.ID, Content: &content, UpdatedTs: &later}))
 	rt.runner.pass(rt.ctx)
 	require.Equal(t, []string{"fixed"}, rt.provider.embedded())
+}
+
+func TestRunnerSkipsAMemoWithAZeroEmbedding(t *testing.T) {
+	rt := newRunnerTest(t)
+	good := rt.createMemo("good", "alpha")
+	void := rt.createMemo("void", "void")
+	later := rt.createMemo("later", "alpha beta")
+	rt.provider.zero["void"] = true
+
+	require.Equal(t, idleInterval, rt.runner.pass(rt.ctx), "not a provider failure")
+	require.ElementsMatch(t, []string{"alpha", "void", "alpha beta", probeText}, rt.provider.embedded(), "the batch, then a probe")
+	require.Equal(t, int64(3), rt.status().IndexedCount, "the other memos are indexed")
+	require.ElementsMatch(t, []int32{good.ID, later.ID}, rt.search("alpha", good.ID, void.ID, later.ID))
 }
 
 func TestRunnerSkipsNothingWhenTheProviderRejectsEverything(t *testing.T) {
