@@ -69,7 +69,6 @@
     "more-memos": "+{{count}} daha",
     "new-memo-on-day": "Bu gün üçün yeni qeyd",
     "next-year": "Növbəti il",
-    "no-memos-in-month": "{{month}} ayında qeyd yoxdur",
     "no-memos-on-day": "Bu gün qeyd yoxdur",
     "previous-year": "Əvvəlki il",
     "select-month": "Ay seç"
@@ -608,7 +607,7 @@
     "add-reaction": "Reaksiya əlavə et",
     "remove-reaction": "Reaksiyanı çıxar",
     "full-width": "Tam en",
-    "full-width-auto-hint": "Avtomatik düzülüş həmişə tam endən istifadə edir.",
+    "full-width-hint": "Qeydlər siyahılarda və öz səhifəsində pəncərənin tam enindən istifadə edir.",
     "include-comments": "Şərhləri daxil et",
     "include-comments-hint": "Siyahılarda şərhləri qeydlərlə birlikdə göstər."
   },

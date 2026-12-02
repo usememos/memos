@@ -544,7 +544,7 @@
     "add-reaction": "Adăugați reacția",
     "remove-reaction": "Îndepărtați reacția",
     "full-width": "Lățime completă",
-    "full-width-auto-hint": "Aspectul automat folosește întotdeauna întreaga lățime.",
+    "full-width-hint": "Notele folosesc toată lățimea ferestrei, în liste și pe propria pagină.",
     "include-comments": "Include comentariile",
     "include-comments-hint": "Afișează comentariile împreună cu notele în liste."
   },
@@ -1415,7 +1415,6 @@
     "more-memos": "încă {{count}}",
     "new-memo-on-day": "Memo nou în această zi",
     "next-year": "Anul viitor",
-    "no-memos-in-month": "Niciun memento în {{month}}",
     "no-memos-on-day": "Niciun memento în această zi",
     "previous-year": "Anul precedent",
     "select-month": "Selectați luna"

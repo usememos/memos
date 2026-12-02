@@ -505,7 +505,7 @@
     "add-reaction": "Adja hozzá a reakciót",
     "remove-reaction": "Távolítsa el a reakciót",
     "full-width": "Teljes szélesség",
-    "full-width-auto-hint": "Az automatikus elrendezés mindig a teljes szélességet használja.",
+    "full-width-hint": "A jegyzetek az ablak teljes szélességét használják a listákban és a saját oldalukon is.",
     "include-comments": "Hozzászólások belefoglalása",
     "include-comments-hint": "A listákban a hozzászólások a jegyzetekkel együtt jelennek meg."
   },
@@ -1411,7 +1411,6 @@
     "more-memos": "+{{count}} további",
     "new-memo-on-day": "Új emlékeztető ezen a napon.",
     "next-year": "Jövőre.",
-    "no-memos-in-month": "Nincsenek emlékeztetők {{month}}-ben.",
     "no-memos-on-day": "Ezen a napon nincsenek emlékeztetők",
     "previous-year": "Előző év.",
     "select-month": "Hónap kiválasztása."

@@ -112,7 +112,6 @@
     "more-memos": "+{{count}} til",
     "new-memo-on-day": "Nytt notat på denne dagen",
     "next-year": "Neste år",
-    "no-memos-in-month": "Ingen notat i {{month}}",
     "no-memos-on-day": "Ingen notat på denne dagen",
     "previous-year": "Førre år",
     "select-month": "Vel månad"
@@ -608,7 +607,7 @@
     "add-reaction": "Legg til reaksjon",
     "remove-reaction": "Fjern reaksjon",
     "full-width": "Full breidd",
-    "full-width-auto-hint": "Automatisk oppsett brukar alltid heile breidda.",
+    "full-width-hint": "Notat brukar heile vindaugsbreidda, i lister og på si eiga side.",
     "include-comments": "Inkluder kommentarar",
     "include-comments-hint": "Vis kommentarar saman med notat i lister."
   },

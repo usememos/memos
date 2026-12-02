@@ -505,7 +505,7 @@
     "add-reaction": "Engadir reacción",
     "remove-reaction": "Eliminar a reacción",
     "full-width": "Largura completa",
-    "full-width-auto-hint": "O deseño automático sempre usa toda a largura.",
+    "full-width-hint": "Os memos ocupan todo o ancho da xanela, nas listas e na súa propia páxina.",
     "include-comments": "Incluír comentarios",
     "include-comments-hint": "Mostrar os comentarios xunto aos memos nas listas."
   },
@@ -1411,7 +1411,6 @@
     "more-memos": "+{{count}} máis",
     "new-memo-on-day": "Nova nota neste día",
     "next-year": "O ano que vén",
-    "no-memos-in-month": "Non hai notas en {{month}}",
     "no-memos-on-day": "Non hai notas neste día",
     "previous-year": "Ano anterior",
     "select-month": "Seleccionar mes"

@@ -462,7 +462,7 @@
     "add-reaction": "रिएक्शन जोड़ें",
     "remove-reaction": "रिएक्शन हटाएँ",
     "full-width": "पूरी चौड़ाई",
-    "full-width-auto-hint": "ऑटो लेआउट हमेशा पूरी चौड़ाई का उपयोग करता है।",
+    "full-width-hint": "मेमो सूचियों में और अपने पेज पर विंडो की पूरी चौड़ाई का उपयोग करते हैं।",
     "include-comments": "टिप्पणियाँ शामिल करें",
     "include-comments-hint": "सूचियों में मेमो के साथ टिप्पणियाँ दिखाएँ।"
   },
@@ -1375,7 +1375,6 @@
     "more-memos": "+{{count}} और",
     "new-memo-on-day": "इस दिन नया मेमो",
     "next-year": "अगले साल",
-    "no-memos-in-month": "{{month}} में कोई मेमो नहीं",
     "no-memos-on-day": "इस दिन कोई मेमो नहीं",
     "previous-year": "पिछला साल",
     "select-month": "महीना चुनें"

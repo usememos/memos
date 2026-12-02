@@ -505,7 +505,7 @@
     "add-reaction": "Add reaction",
     "remove-reaction": "Remove reaction",
     "full-width": "Full width",
-    "full-width-auto-hint": "The Auto layout always uses the full width.",
+    "full-width-hint": "Memos use the full width of the window, in lists and on their own page.",
     "include-comments": "Include comments",
     "include-comments-hint": "Show comments alongside memos in lists."
   },
@@ -1347,7 +1347,6 @@
     "more-memos": "+{{count}} more",
     "new-memo-on-day": "New memo on this day",
     "next-year": "Next year",
-    "no-memos-in-month": "No memos in {{month}}",
     "no-memos-on-day": "No memos on this day",
     "previous-year": "Previous year",
     "select-month": "Select month"

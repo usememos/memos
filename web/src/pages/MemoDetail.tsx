@@ -11,6 +11,7 @@ import { useAppSidebar } from "@/contexts/AppSidebarContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
 import { MentionResolutionProvider } from "@/contexts/MentionResolutionContext";
+import { useDevicePreferences } from "@/hooks/useDevicePreferences";
 import useMemoDetailError from "@/hooks/useMemoDetailError";
 import { useInfiniteMemoComments, useMemo, useMemoRecord } from "@/hooks/useMemoQueries";
 import { useSharedMemo, withShareAttachmentLinks } from "@/hooks/useMemoShareQueries";
@@ -18,6 +19,7 @@ import { usePendingComments } from "@/hooks/useOutbox";
 import { LEGACY_MEMO_COMMENTS_ANCHOR_ID, MEMO_COMMENTS_ANCHOR_ID } from "@/lib/memo-comments";
 import { memoNamePrefix } from "@/lib/resource-names";
 import { isMemoBlurred } from "@/lib/tag";
+import { cn } from "@/lib/utils";
 import { ROUTES } from "@/router/routes";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
 import { State } from "@/types/proto/api/common_pb";
@@ -102,6 +104,9 @@ const MemoDetail = () => {
   const commentSectionRef = useRef<MemoCommentSectionHandle>(null);
   const handleShareImageOpen = useCallback(() => setShareImageDialogOpen(true), []);
   const handleEdit = useCallback(() => memoViewRef.current?.openEditor(), []);
+  // The memo keeps the width it has in a list: the reading column, or the whole window.
+  const { fullWidth } = useDevicePreferences();
+  const columnClassName = cn("mx-auto w-full", !fullWidth && "max-w-2xl");
 
   // Detect share mode from the route parameter.
   const shareToken = params.token;
@@ -238,7 +243,7 @@ const MemoDetail = () => {
   // The server does not answer and nothing here holds this memo.
   if (!isShareMode && !memo && directFetchStatus === "paused") {
     return (
-      <div className="mx-auto w-full max-w-2xl">
+      <div className={columnClassName}>
         <OfflineUnavailable />
       </div>
     );
@@ -256,7 +261,7 @@ const MemoDetail = () => {
     new Set([displayMemo, ...comments].flatMap((item) => [item.creator, ...(item.reactions ?? []).map((reaction) => reaction.creator)])),
   );
   return (
-    <div className="mx-auto w-full max-w-2xl">
+    <div className={columnClassName}>
       <MentionResolutionProvider contents={mentionResolutionContents} userNames={userResolutionNames}>
         <MemoSidebarRegistration
           memo={displayMemo}

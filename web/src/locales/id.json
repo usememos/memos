@@ -462,7 +462,7 @@
     "add-reaction": "Tambahkan reaksi",
     "remove-reaction": "Hapus reaksi",
     "full-width": "Lebar penuh",
-    "full-width-auto-hint": "Tata letak otomatis selalu menggunakan seluruh lebar.",
+    "full-width-hint": "Memo menggunakan lebar penuh jendela, dalam daftar dan di halamannya sendiri.",
     "include-comments": "Sertakan komentar",
     "include-comments-hint": "Tampilkan komentar bersama memo dalam daftar."
   },
@@ -1375,7 +1375,6 @@
     "more-memos": "+{{count}} lainnya",
     "new-memo-on-day": "Memo baru pada hari ini",
     "next-year": "Tahun depan",
-    "no-memos-in-month": "Tidak ada memo dalam {{month}}",
     "no-memos-on-day": "Tidak ada memo pada hari ini",
     "previous-year": "Tahun sebelumnya",
     "select-month": "Pilih bulan"

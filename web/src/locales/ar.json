@@ -466,7 +466,7 @@
     "add-reaction": "إضافة رد فعل",
     "remove-reaction": "إزالة التفاعل",
     "full-width": "العرض الكامل",
-    "full-width-auto-hint": "التخطيط التلقائي يستخدم العرض الكامل دائمًا.",
+    "full-width-hint": "تستخدم المذكرات كامل عرض النافذة، في القوائم وفي صفحتها الخاصة.",
     "include-comments": "تضمين التعليقات",
     "include-comments-hint": "عرض التعليقات مع المذكرات في القوائم."
   },
@@ -1387,7 +1387,6 @@
     "more-memos": "+{{count}} أخرى",
     "new-memo-on-day": "مذكرة جديدة في هذا اليوم",
     "next-year": "العام القادم",
-    "no-memos-in-month": "لا توجد مذكرات في {{month}}",
     "no-memos-on-day": "لا توجد مذكرات في هذا اليوم",
     "previous-year": "العام الماضي",
     "select-month": "اختر الشهر"

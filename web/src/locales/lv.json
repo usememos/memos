@@ -544,7 +544,7 @@
     "add-reaction": "Pievienojiet reakciju",
     "remove-reaction": "Noņemiet reakciju",
     "full-width": "Pilns platums",
-    "full-width-auto-hint": "Automātiskais izkārtojums vienmēr izmanto visu platumu.",
+    "full-width-hint": "Piezīmes izmanto visu loga platumu gan sarakstos, gan savā lapā.",
     "include-comments": "Iekļaut komentārus",
     "include-comments-hint": "Sarakstos rādīt komentārus kopā ar piezīmēm."
   },
@@ -1415,7 +1415,6 @@
     "more-memos": "vēl {{count}}",
     "new-memo-on-day": "Jauna piezīme šajā dienā",
     "next-year": "Nākamgad",
-    "no-memos-in-month": "Nav piezīmju {{month}}",
     "no-memos-on-day": "Šajā dienā nav piezīmju",
     "previous-year": "Iepriekšējais gads",
     "select-month": "Atlasīt mēnesi"

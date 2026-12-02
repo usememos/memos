@@ -1,3 +1,4 @@
+import { Code, ConnectError } from "@connectrpc/connect";
 import { renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -108,6 +109,45 @@ describe("useFilteredMemoStats", () => {
     expect(result.current.statistics.activityStats).toEqual({ "2026-05-01": 1 });
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
+  });
+
+  it("drops the last answer once a refetch is refused", () => {
+    mockUseView.mockReturnValue({
+      timeBasis: "create_time",
+      orderByTimeAsc: false,
+      setOrderByTimeAsc: vi.fn(),
+      setTimeBasis: vi.fn(),
+    });
+    vi.mocked(useAllUserStats).mockReturnValue({
+      data: [{ memoCreatedTimestamps: [ts(2026, 5, 1)], memoUpdatedTimestamps: [], tagCounts: { work: 1 } }],
+      error: new ConnectError("denied", Code.PermissionDenied),
+      isLoading: false,
+    } as unknown as ReturnType<typeof useAllUserStats>);
+
+    const { result } = renderHook(() => useFilteredMemoStats({ context: "collection" }), { wrapper });
+
+    expect(result.current.hasData).toBe(false);
+    expect(result.current.statistics.activityStats).toEqual({});
+    expect(result.current.tags).toEqual({});
+  });
+
+  it("keeps the last answer when a refetch merely fails", () => {
+    mockUseView.mockReturnValue({
+      timeBasis: "create_time",
+      orderByTimeAsc: false,
+      setOrderByTimeAsc: vi.fn(),
+      setTimeBasis: vi.fn(),
+    });
+    vi.mocked(useAllUserStats).mockReturnValue({
+      data: [{ memoCreatedTimestamps: [ts(2026, 5, 1)], memoUpdatedTimestamps: [], tagCounts: { work: 1 } }],
+      error: new ConnectError("down", Code.Unavailable),
+      isLoading: false,
+    } as unknown as ReturnType<typeof useAllUserStats>);
+
+    const { result } = renderHook(() => useFilteredMemoStats({ context: "collection" }), { wrapper });
+
+    expect(result.current.hasData).toBe(true);
+    expect(result.current.statistics.activityStats).toEqual({ "2026-05-01": 1 });
   });
 
   it("disables both statistics queries when deferred", () => {

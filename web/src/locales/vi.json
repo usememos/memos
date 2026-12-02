@@ -462,7 +462,7 @@
     "add-reaction": "Thêm biểu tượng cảm xúc",
     "remove-reaction": "Xóa phản ứng",
     "full-width": "Toàn bộ chiều rộng",
-    "full-width-auto-hint": "Bố cục tự động luôn sử dụng toàn bộ chiều rộng.",
+    "full-width-hint": "Ghi chú dùng toàn bộ chiều rộng cửa sổ, trong danh sách và trên trang riêng.",
     "include-comments": "Bao gồm bình luận",
     "include-comments-hint": "Hiển thị bình luận cùng với ghi chú trong danh sách."
   },
@@ -1375,7 +1375,6 @@
     "more-memos": "{{count}} mục nữa",
     "new-memo-on-day": "Ghi chú mới trong ngày này",
     "next-year": "Năm tới",
-    "no-memos-in-month": "Không có ghi chú nào trong {{month}}",
     "no-memos-on-day": "Không có ghi chú nào trong ngày này",
     "previous-year": "Năm trước",
     "select-month": "Chọn tháng"

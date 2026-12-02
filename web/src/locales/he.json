@@ -577,7 +577,7 @@
     "add-reaction": "הוסף תגובה",
     "remove-reaction": "הסר תגובה",
     "full-width": "רוחב מלא",
-    "full-width-auto-hint": "הפריסה האוטומטית משתמשת תמיד בכל הרוחב.",
+    "full-width-hint": "הפתקים משתמשים בכל רוחב החלון, ברשימות ובעמוד שלהם.",
     "include-comments": "הכללת תגובות",
     "include-comments-hint": "הצגת תגובות לצד פתקים ברשימות."
   },
@@ -1415,7 +1415,6 @@
     "more-memos": "עוד {{count}}",
     "new-memo-on-day": "תזכיר חדש ביום זה",
     "next-year": "בשנה הבאה",
-    "no-memos-in-month": "אין תזכירים ב-{{month}}",
     "no-memos-on-day": "אין תזכירים ביום זה",
     "previous-year": "שנה קודמת",
     "select-month": "בחר חודש"

@@ -507,7 +507,7 @@
     "add-reaction": "Dodaj reakcję",
     "remove-reaction": "Usuń reakcję",
     "full-width": "Pełna szerokość",
-    "full-width-auto-hint": "Układ automatyczny zawsze używa całej szerokości.",
+    "full-width-hint": "Notatki zajmują całą szerokość okna, na listach i na własnej stronie.",
     "include-comments": "Uwzględnij komentarze",
     "include-comments-hint": "Pokazuj komentarze razem z notatkami na listach."
   },
@@ -1419,7 +1419,6 @@
     "more-memos": "+{{count}} więcej",
     "new-memo-on-day": "Nowa notatka z tego dnia",
     "next-year": "Następny rok",
-    "no-memos-in-month": "Brak notatek w {{month}}",
     "no-memos-on-day": "Brak notatek w tym dniu",
     "previous-year": "Poprzedni rok",
     "select-month": "Wybierz miesiąc"

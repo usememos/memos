@@ -543,7 +543,7 @@
     "add-reaction": "Lisa reaktsioon",
     "remove-reaction": "Eemaldage reaktsioon",
     "full-width": "Täislaius",
-    "full-width-auto-hint": "Automaatne paigutus kasutab alati kogu laiust.",
+    "full-width-hint": "Memod kasutavad kogu akna laiust nii loendites kui ka oma lehel.",
     "include-comments": "Kaasa kommentaarid",
     "include-comments-hint": "Näita loendites kommentaare koos memodega."
   },
@@ -1411,7 +1411,6 @@
     "more-memos": "+{{count}} veel",
     "new-memo-on-day": "Uus memo sel päeval",
     "next-year": "Järgmisel aastal",
-    "no-memos-in-month": "Memosid pole {{month}}",
     "no-memos-on-day": "Sel päeval memosid pole",
     "previous-year": "Eelmisel aastal",
     "select-month": "Valige kuu"

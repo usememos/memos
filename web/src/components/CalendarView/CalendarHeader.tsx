@@ -1,18 +1,22 @@
-import { buttonClasses, Toggle } from "@usememos/ui";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { buttonClasses, Popover, Toggle } from "@usememos/ui";
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import type { CalendarData } from "@/components/ActivityCalendar";
-import type { MemoTimeBasis } from "@/contexts/ViewContext";
+import type { FilteredMemoStats } from "@/hooks/useFilteredMemoStats";
 import { addMonths } from "@/lib/calendar-utils";
+import { cn } from "@/lib/utils";
 import { collectionPathForLocation } from "@/router/routes";
 import { useTranslate } from "@/utils/i18n";
 import { CalendarLink } from "./CalendarLink";
-import { MonthPicker } from "./MonthPicker";
+import { CalendarYear } from "./CalendarYear";
 import { buildCalendarPath, getMonthOfDate } from "./paths";
 
 export interface CalendarHeaderProps {
   month: string;
   monthLabel: string;
+  stats: FilteredMemoStats;
+  pickerYear?: string;
+  date?: string;
   /** `YYYY-MM-DD` */
   today: string;
   /** `YYYY-MM-DD` of the day being shown, whether the URL names it or the layout defaulted to it. */
@@ -24,9 +28,6 @@ export interface CalendarHeaderProps {
    * leaves the header its full row, so it takes the default 32px controls there.
    */
   size?: "sm" | "md";
-  /** Per-day memo counts in the calendar's scope and filters, for the month picker's marks. */
-  counts?: CalendarData;
-  timeBasis?: MemoTimeBasis;
 }
 
 /**
@@ -40,10 +41,24 @@ export const getTodayPath = (month: string, activeDate: string | undefined, toda
   return closable && activeDate === today ? buildCalendarPath(currentMonth) : buildCalendarPath(currentMonth, today);
 };
 
-export const CalendarHeader = ({ month, monthLabel, today, activeDate, closable, size = "sm", counts, timeBasis }: CalendarHeaderProps) => {
+export const CalendarHeader = ({
+  month,
+  monthLabel,
+  today,
+  activeDate,
+  closable,
+  size = "sm",
+  stats,
+  pickerYear,
+  date,
+}: CalendarHeaderProps) => {
   const t = useTranslate();
   const navigate = useNavigate();
-  const { pathname, search } = useLocation();
+  const { pathname, search, state } = useLocation();
+  const popupRef = useRef<HTMLDivElement>(null);
+  // The popup stays mounted while it animates closed, after the URL has dropped the year.
+  const [lastPickerYear, setLastPickerYear] = useState(pickerYear);
+  if (pickerYear && pickerYear !== lastPickerYear) setLastPickerYear(pickerYear);
   const todayOpen = activeDate === today;
   const iconControlClassName = buttonClasses({ variant: "ghost", size, iconOnly: true });
 
@@ -52,7 +67,48 @@ export const CalendarHeader = ({ month, monthLabel, today, activeDate, closable,
     // its padding); the month controls sit at the trailing edge so they never move as the title's
     // width changes. Below sm the cells pad less, so the title steps out to stay on their axis.
     <header className="-ms-1 flex h-9 shrink-0 items-center sm:ms-0 sm:ps-0.5">
-      <MonthPicker month={month} monthLabel={monthLabel} today={today} counts={counts} timeBasis={timeBasis} />
+      <h1 className="min-w-0">
+        {/* Modal: closing steps back through history, which a click on a link outside would race. */}
+        <Popover.Root
+          modal
+          open={Boolean(pickerYear)}
+          onOpenChange={(open) => {
+            if (!open && state?.calendarOrigin) {
+              navigate(-1);
+              return;
+            }
+            const path = buildCalendarPath(open ? month.slice(0, 4) : month, open ? undefined : date);
+            navigate(
+              { pathname: collectionPathForLocation(path, pathname), search },
+              {
+                replace: !open,
+                preventScrollReset: true,
+                state: open ? { calendarOrigin: true, calendarMonth: month, calendarDate: date } : null,
+              },
+            );
+          }}
+        >
+          <Popover.Trigger
+            aria-label={`${monthLabel}, ${t("calendar.select-month")}`}
+            className={cn(buttonClasses({ variant: "ghost", size: "md" }), "max-w-full mu-heading text-mu-text")}
+          >
+            {/* The package's label class: it truncates, and gives the icon side its 2px less padding. */}
+            <span className="mu-button-label">{monthLabel}</span>
+            <ChevronDownIcon aria-hidden="true" className="mu-icon shrink-0" />
+          </Popover.Trigger>
+          <Popover.Popup
+            ref={popupRef}
+            initialFocus={(input) =>
+              input === "keyboard" ? popupRef.current?.querySelector<HTMLAnchorElement>('a[tabindex="0"]') : popupRef.current
+            }
+            align="start"
+            aria-label={t("calendar.select-month")}
+            className="w-[30rem] max-w-[calc(100vw-1.5rem)] max-h-(--available-height) overflow-auto overscroll-contain p-0"
+          >
+            <CalendarYear year={pickerYear ?? lastPickerYear ?? month.slice(0, 4)} month={month} today={today} stats={stats} />
+          </Popover.Popup>
+        </Popover.Root>
+      </h1>
       <div className="ms-auto flex items-center gap-1 md:gap-0.5">
         <CalendarLink to={buildCalendarPath(addMonths(month, -1))} aria-label={t("common.previous-month")} className={iconControlClassName}>
           <ChevronLeftIcon className="mu-icon rtl:rotate-180" />

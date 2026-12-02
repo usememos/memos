@@ -543,7 +543,7 @@
     "add-reaction": "Lisää reaktio",
     "remove-reaction": "Poista reaktio",
     "full-width": "Täysi leveys",
-    "full-width-auto-hint": "Automaattinen asettelu käyttää aina koko leveyttä.",
+    "full-width-hint": "Muistiot käyttävät ikkunan koko leveyden luetteloissa ja omalla sivullaan.",
     "include-comments": "Sisällytä kommentit",
     "include-comments-hint": "Näytä kommentit muistioiden rinnalla luetteloissa."
   },
@@ -1411,7 +1411,6 @@
     "more-memos": "+{{count}} lisää",
     "new-memo-on-day": "Uusi muistio tänä päivänä",
     "next-year": "Ensi vuonna",
-    "no-memos-in-month": "Ei muistioita {{month}}",
     "no-memos-on-day": "Ei muistioita tänä päivänä",
     "previous-year": "Edellisessä vuodessa",
     "select-month": "Valitse kuukausi"

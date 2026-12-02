@@ -507,7 +507,7 @@
     "add-reaction": "Přidejte reakci",
     "remove-reaction": "Odstraňte reakci",
     "full-width": "Plná šířka",
-    "full-width-auto-hint": "Automatické rozvržení vždy využívá celou šířku.",
+    "full-width-hint": "Poznámky využívají celou šířku okna, v seznamech i na vlastní stránce.",
     "include-comments": "Zahrnout komentáře",
     "include-comments-hint": "Zobrazit komentáře v seznamech spolu s poznámkami."
   },
@@ -1419,7 +1419,6 @@
     "more-memos": "+{{count}} další",
     "new-memo-on-day": "Nová poznámka z tohoto dne",
     "next-year": "Příští rok",
-    "no-memos-in-month": "Žádné poznámky v {{month}}",
     "no-memos-on-day": "Žádné poznámky v tento den",
     "previous-year": "Předchozí rok",
     "select-month": "Vyberte měsíc"

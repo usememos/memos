@@ -507,7 +507,7 @@
     "add-reaction": "Dodajte reakcijo",
     "remove-reaction": "Odstrani reakcijo",
     "full-width": "Polna širina",
-    "full-width-auto-hint": "Samodejna postavitev vedno uporabi celotno širino.",
+    "full-width-hint": "Beležke uporabljajo celotno širino okna, v seznamih in na svoji strani.",
     "include-comments": "Vključi komentarje",
     "include-comments-hint": "V seznamih prikaži komentarje skupaj z beležkami."
   },
@@ -1419,7 +1419,6 @@
     "more-memos": "še {{count}}",
     "new-memo-on-day": "Nova beležka na ta dan",
     "next-year": "Naslednje leto",
-    "no-memos-in-month": "Ni beležk v {{month}}",
     "no-memos-on-day": "Ta dan ni beležk",
     "previous-year": "Prejšnje leto",
     "select-month": "Izberite mesec"

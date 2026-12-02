@@ -506,7 +506,7 @@
     "add-reaction": "Afegeix reacció",
     "remove-reaction": "Elimina la reacció",
     "full-width": "Amplada completa",
-    "full-width-auto-hint": "El disseny automàtic sempre utilitza tota l'amplada.",
+    "full-width-hint": "Els memos ocupen tota l'amplada de la finestra, a les llistes i a la seva pròpia pàgina.",
     "include-comments": "Inclou els comentaris",
     "include-comments-hint": "Mostra els comentaris juntament amb els memos a les llistes."
   },
@@ -1412,7 +1412,6 @@
     "more-memos": "+{{count}} més",
     "new-memo-on-day": "Nova nota en aquest dia",
     "next-year": "L'any que ve",
-    "no-memos-in-month": "No hi ha notes a {{month}}",
     "no-memos-on-day": "No hi ha notes aquest dia",
     "previous-year": "L'any anterior",
     "select-month": "Selecciona el mes"

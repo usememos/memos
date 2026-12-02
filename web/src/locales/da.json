@@ -543,7 +543,7 @@
     "add-reaction": "Tilføj reaktion",
     "remove-reaction": "Fjern reaktion",
     "full-width": "Fuld bredde",
-    "full-width-auto-hint": "Automatisk layout bruger altid hele bredden.",
+    "full-width-hint": "Memoer bruger hele vinduets bredde, i lister og på deres egen side.",
     "include-comments": "Medtag kommentarer",
     "include-comments-hint": "Vis kommentarer sammen med memoer i lister."
   },
@@ -1411,7 +1411,6 @@
     "more-memos": "+{{count}} mere",
     "new-memo-on-day": "Nyt notat på denne dag",
     "next-year": "Næste år",
-    "no-memos-in-month": "Ingen notater i {{month}}",
     "no-memos-on-day": "Ingen notater denne dag",
     "previous-year": "Forrige år",
     "select-month": "Vælg måned"

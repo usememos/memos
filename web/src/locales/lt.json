@@ -545,7 +545,7 @@
     "add-reaction": "Pridėti reakciją",
     "remove-reaction": "Pašalinti reakciją",
     "full-width": "Visas plotis",
-    "full-width-auto-hint": "Automatinis išdėstymas visada naudoja visą plotį.",
+    "full-width-hint": "Atmintinės naudoja visą lango plotį sąrašuose ir savo puslapyje.",
     "include-comments": "Įtraukti komentarus",
     "include-comments-hint": "Sąrašuose rodyti komentarus kartu su atmintinėmis."
   },
@@ -1419,7 +1419,6 @@
     "more-memos": "dar {{count}}",
     "new-memo-on-day": "Naujas priminimas šią dieną",
     "next-year": "Kitais metais",
-    "no-memos-in-month": "Nėra priminimų {{month}}",
     "no-memos-on-day": "Šią dieną priminimų nėra",
     "previous-year": "Ankstesniais metais",
     "select-month": "Pasirinkite mėnesį"

@@ -505,7 +505,7 @@
     "add-reaction": "Reactie toevoegen",
     "remove-reaction": "Reactie verwijderen",
     "full-width": "Volledige breedte",
-    "full-width-auto-hint": "De automatische indeling gebruikt altijd de volledige breedte.",
+    "full-width-hint": "Memo's gebruiken de volledige breedte van het venster, in lijsten en op hun eigen pagina.",
     "include-comments": "Opmerkingen opnemen",
     "include-comments-hint": "Toon opmerkingen samen met memo's in lijsten."
   },
@@ -1411,7 +1411,6 @@
     "more-memos": "+{{count}} meer",
     "new-memo-on-day": "Nieuwe memo op deze dag",
     "next-year": "Volgend jaar",
-    "no-memos-in-month": "Geen memo's in {{month}}",
     "no-memos-on-day": "Geen memo's op deze dag",
     "previous-year": "Vorig jaar",
     "select-month": "Selecteer maand"

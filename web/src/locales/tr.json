@@ -69,7 +69,6 @@
     "more-memos": "+{{count}} daha",
     "new-memo-on-day": "Bu güne yeni not ekle",
     "next-year": "Sonraki yıl",
-    "no-memos-in-month": "{{month}} ayında hiç not yok",
     "no-memos-on-day": "Bu günde hiç not yok",
     "previous-year": "Önceki yıl",
     "select-month": "Ay seç"
@@ -537,7 +536,7 @@
     "add-reaction": "Tepki ekle",
     "remove-reaction": "Reaksiyonu kaldır",
     "full-width": "Tam genişlik",
-    "full-width-auto-hint": "Otomatik düzen her zaman tüm genişliği kullanır.",
+    "full-width-hint": "Notlar, listelerde ve kendi sayfalarında pencerenin tam genişliğini kullanır.",
     "include-comments": "Yorumları dahil et",
     "include-comments-hint": "Listelerde yorumları notlarla birlikte göster."
   },

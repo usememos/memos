@@ -505,7 +505,7 @@
     "add-reaction": "Reaktion hinzufügen",
     "remove-reaction": "Reaktion entfernen",
     "full-width": "Volle Breite",
-    "full-width-auto-hint": "Das automatische Layout nutzt immer die gesamte Breite.",
+    "full-width-hint": "Notizen nutzen die volle Fensterbreite, in Listen und auf ihrer eigenen Seite.",
     "include-comments": "Kommentare einbeziehen",
     "include-comments-hint": "Kommentare in Listen zusammen mit Notizen anzeigen."
   },
@@ -1411,7 +1411,6 @@
     "more-memos": "+{{count}} weitere",
     "new-memo-on-day": "Neue Notiz an diesem Tag",
     "next-year": "Nächstes Jahr",
-    "no-memos-in-month": "Keine Notizen in {{month}}",
     "no-memos-on-day": "Keine Notizen an diesem Tag",
     "previous-year": "Vorheriges Jahr",
     "select-month": "Monat auswählen"

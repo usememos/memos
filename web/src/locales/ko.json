@@ -462,7 +462,7 @@
     "add-reaction": "반응 추가",
     "remove-reaction": "반응 제거",
     "full-width": "전체 너비",
-    "full-width-auto-hint": "자동 레이아웃은 항상 전체 너비를 사용합니다.",
+    "full-width-hint": "목록과 개별 페이지에서 메모를 창 전체 너비로 표시합니다.",
     "include-comments": "댓글 포함",
     "include-comments-hint": "목록에 메모와 함께 댓글을 표시합니다."
   },
@@ -1375,7 +1375,6 @@
     "more-memos": "{{count}}개 더",
     "new-memo-on-day": "오늘 새 메모가 있습니다.",
     "next-year": "내년",
-    "no-memos-in-month": "{{month}}년 동안 메모가 없습니다.",
     "no-memos-on-day": "이 날에는 메모가 없습니다.",
     "previous-year": "작년",
     "select-month": "월을 선택하세요."

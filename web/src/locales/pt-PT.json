@@ -506,7 +506,7 @@
     "add-reaction": "Adicionar reação",
     "remove-reaction": "Remover reação",
     "full-width": "Largura total",
-    "full-width-auto-hint": "O layout automático usa sempre toda a largura.",
+    "full-width-hint": "Os memos ocupam toda a largura da janela, nas listas e na sua própria página.",
     "include-comments": "Incluir comentários",
     "include-comments-hint": "Mostrar comentários juntamente com os memos nas listas."
   },
@@ -1414,7 +1414,6 @@
     "more-memos": "mais {{count}}",
     "new-memo-on-day": "Novo memorando neste dia",
     "next-year": "Próximo ano",
-    "no-memos-in-month": "Nenhum memorando em {{month}}",
     "no-memos-on-day": "Nenhum memorando neste dia",
     "previous-year": "Ano anterior",
     "select-month": "Selecione o mês"
