@@ -6,7 +6,8 @@ import { memoUpdateTimeKey } from "../initialState";
 import { cacheService, type EditorDraft, memoService } from "../services";
 import { type EditorState, useEditorStore } from "../state";
 
-const draftFromState = ({ content, metadata }: Pick<EditorState, "content" | "metadata">): EditorDraft => ({
+/** The persisted shape of the editor's saveable state, shared with the server auto-save. */
+export const editorDraftFromState = ({ content, metadata }: Pick<EditorState, "content" | "metadata">): EditorDraft => ({
   content,
   attachments: metadata.attachments,
   location: metadata.location ?? null,
@@ -27,7 +28,7 @@ export interface EditDraftBase {
 /** The draft base for editing `memo`, as it is when the edit begins. */
 export const editDraftBaseOf = (memo: Memo): EditDraftBase => ({
   baseUpdateTime: memoUpdateTimeKey(memo),
-  pristine: draftFromState(memoService.fromMemo(memo)),
+  pristine: editorDraftFromState(memoService.fromMemo(memo)),
 });
 
 const sameDraft = (left: EditorDraft, right: EditorDraft): boolean =>
@@ -63,7 +64,7 @@ function writeDraft(key: string, draft: EditorDraft, base: EditDraftBase | undef
  */
 export const useAutoSave = (key: string, enabled = true, edit?: EditDraftBase) => {
   const store = useEditorStore();
-  const latestDraftRef = useRef<EditorDraft>(draftFromState(store.getState()));
+  const latestDraftRef = useRef<EditorDraft>(editorDraftFromState(store.getState()));
   const discardedDraftRef = useRef<EditorDraft | undefined>(undefined);
   // Read through a ref: the base is fixed for the life of an edit, and is not a reason to re-subscribe.
   const editRef = useRef(edit);
@@ -81,9 +82,9 @@ export const useAutoSave = (key: string, enabled = true, edit?: EditDraftBase) =
     };
 
     // Persist the current draft on mount/enable, then on every relevant change.
-    persist(draftFromState(store.getState()));
+    persist(editorDraftFromState(store.getState()));
     return store.subscribe(() => {
-      const draft = draftFromState(store.getState());
+      const draft = editorDraftFromState(store.getState());
       if (!sameDraft(draft, latestDraftRef.current)) {
         persist(draft);
       }

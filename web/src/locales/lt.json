@@ -821,6 +821,8 @@
       "device-title": "Šis įrenginys",
       "double-click-edit": "Redaguoti dvigubu spustelėjimu",
       "double-click-edit-description": "Atidarykite savo užrašus rengyklėje dukart spustelėję.",
+      "auto-save": "Automatinis memorandumų išsaugojimas",
+      "auto-save-description": "Išsaugokite memorandumą automatiškai po trumpos pauzės rašydami.",
       "label": "Parinktys",
       "language-description": "Nedelsiant atnaujina sąsajos kalbą ir išsaugo ją paskyroje.",
       "link-preview-description": "Rodyti peržiūros kortelę po plikomis nuorodomis visur, kur rodomi užrašai.",

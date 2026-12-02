@@ -661,6 +661,8 @@
       "device-title": "此设备",
       "double-click-edit": "双击编辑",
       "double-click-edit-description": "双击自己的 Memo 即可在编辑器中打开。",
+      "auto-save": "自动保存备忘录",
+      "auto-save-description": "写字时稍作停顿后自动保存备忘录。",
       "label": "偏好设置",
       "language-description": "立即更新界面语言，并保存到当前账号。",
       "link-preview-description": "在显示 Memo 的任何位置，为单独的链接显示预览卡片。",

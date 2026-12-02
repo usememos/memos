@@ -654,6 +654,8 @@
       "device-title": "Este dispositivo",
       "double-click-edit": "Doble clic para editar",
       "double-click-edit-description": "Abre tus propias notas en el editor haciendo doble clic en ellas.",
+      "auto-save": "Guardar memos automáticamente",
+      "auto-save-description": "Guarda tu memo automáticamente tras una breve pausa mientras escribes.",
       "label": "Preferencias",
       "language-description": "Actualiza el idioma de la interfaz inmediatamente y lo guarda en su cuenta.",
       "link-preview-description": "Mostrar una tarjeta de vista previa bajo los enlaces sueltos allí donde se muestren notas.",

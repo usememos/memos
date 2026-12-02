@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchDrawingFile, readDrawing } from "@/components/DrawingSheet";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { showErrorToast } from "@/lib/toast";
+import type { Attachment } from "@/types/proto/api/attachment_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import { canManageAttachment } from "@/utils/user";
 import { useEditorContext } from "../state";
@@ -110,5 +111,29 @@ export const useDrawing = (toLocalFile: (file: File) => LocalFile) => {
     [actions, dispatch, getState, session, toLocalFile],
   );
 
-  return { session, opening, openNew, openExisting, close, done };
+  /**
+   * A save may move a local file the sheet is editing onto the memo as an attachment. Follow
+   * it, or applying the drawing would look for a local file that is gone.
+   */
+  const adoptFiles = useCallback((adopted: ReadonlyMap<string, Attachment>, options: { canReplace: boolean }) => {
+    setSession((current) => {
+      if (!current) return current;
+      const { target } = current;
+      if (target.kind === "local") {
+        const attachment = adopted.get(target.previewUrl);
+        if (!attachment) return current;
+        return { ...current, target: { kind: "attachment", name: attachment.name, canReplace: options.canReplace } };
+      }
+      // An ordinary image opens as a new annotation placed after it. Follow the file it was
+      // placed after, or the drawing would be inserted against a key the order no longer has.
+      if (target.kind === "new" && target.after) {
+        const attachment = adopted.get(target.after);
+        if (!attachment) return current;
+        return { ...current, target: { ...target, after: attachment.name } };
+      }
+      return current;
+    });
+  }, []);
+
+  return { session, opening, openNew, openExisting, close, done, adoptFiles };
 };

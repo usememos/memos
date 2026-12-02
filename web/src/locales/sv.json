@@ -653,6 +653,8 @@
       "device-title": "Den här enheten",
       "double-click-edit": "Dubbelklicka för att redigera",
       "double-click-edit-description": "Öppna dina egna memon i redigeraren genom att dubbelklicka på dem.",
+      "auto-save": "Spara anteckningar automatiskt",
+      "auto-save-description": "Spara din anteckning automatiskt efter en kort paus när du skriver.",
       "label": "Preferenser",
       "language-description": "Uppdaterar gränssnittsspråket omedelbart och sparar det på ditt konto.",
       "link-preview-description": "Visa ett förhandsvisningskort under rena länkar överallt där memon visas.",

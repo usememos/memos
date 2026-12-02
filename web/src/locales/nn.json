@@ -1071,6 +1071,8 @@
       "device-title": "Denne eininga",
       "double-click-edit": "Dobbeltklikk for å redigere",
       "double-click-edit-description": "Opne dine eigne notat i redigeringsverktøyet ved å dobbeltklikke på dei.",
+      "auto-save": "Lagre notat automatisk",
+      "auto-save-description": "Lagre notatet ditt automatisk etter ei kort pause mens du skriv.",
       "label": "Brukarval",
       "language-description": "Endrar grensesnittspråket med ein gong og lagrar det på kontoen din.",
       "link-preview-description": "Vis eit førehandsvisingskort under reine lenkjer overalt der notat vert viste.",

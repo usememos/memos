@@ -653,6 +653,8 @@
       "device-title": "Denne enheten",
       "double-click-edit": "Dobbeltklikk for å redigere",
       "double-click-edit-description": "Åpne dine egne notater i redigeringsverktøyet ved å dobbeltklikke på dem.",
+      "auto-save": "Lagre notater automatisk",
+      "auto-save-description": "Lagre notatet automatisk etter en kort pause mens du skriver.",
       "label": "Innstillinger",
       "language-description": "Oppdaterer grensesnittspråket umiddelbart og lagrer det på kontoen din.",
       "link-preview-description": "Vis et forhåndsvisningskort under rene lenker overalt der notater vises.",

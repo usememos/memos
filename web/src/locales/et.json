@@ -817,6 +817,8 @@
       "device-title": "See seade",
       "double-click-edit": "Topeltklõps muutmiseks",
       "double-click-edit-description": "Ava oma memod redaktoris topeltklõpsuga.",
+      "auto-save": "Märkmete automaatne salvestamine",
+      "auto-save-description": "Märkme salvestatakse kirjutamise ajal pärast lühikest pausi automaatselt.",
       "label": "Eelistused",
       "language-description": "Värskendab koheselt liidese keelt ja salvestab selle teie kontole.",
       "link-preview-description": "Näita eelvaatekaarti paljaste linkide all kõikjal, kus memosid kuvatakse.",
