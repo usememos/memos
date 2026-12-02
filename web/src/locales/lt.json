@@ -724,7 +724,7 @@
       "search-confirm-description": "Visos šio egzemplioriaus atmintinės, įskaitant privačias, bus išsiųstos į {{provider}} indeksuoti. Naujos ir redaguotos atmintinės siunčiamos jas išsaugojus.",
       "search-confirm": "Įjungti",
       "try-search-title": "Išbandyti AI paiešką",
-      "try-search-description": "Ieškokite atmintinių pagal temą. Kiekvienas paleidimas yra tikra užklausa jūsų teikėjui; niekas neišsaugoma.",
+      "try-search-description": "Ieškokite atmintinių pagal temą naudodami išsaugotą teikėją. Niekas neišsaugoma.",
       "try-search-query": "Ko ieškoti",
       "search-run": "Ieškoti",
       "try-search-empty": "Su jūsų paieška susijusios atmintinės bus rodomos čia",

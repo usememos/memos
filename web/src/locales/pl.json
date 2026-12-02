@@ -1099,7 +1099,7 @@
       "search-confirm-description": "Każda notatka w tej instancji, łącznie z prywatnymi, zostanie wysłana do {{provider}} w celu zindeksowania. Nowe i edytowane notatki są wysyłane podczas zapisywania.",
       "search-confirm": "Włącz",
       "try-search-title": "Wypróbuj wyszukiwanie AI",
-      "try-search-description": "Wyszukuj notatki według tematu. Każde uruchomienie to prawdziwe żądanie do Twojego dostawcy; nic nie jest zapisywane.",
+      "try-search-description": "Wyszukuj notatki według tematu z zapisanym dostawcą. Nic nie jest zapisywane.",
       "try-search-query": "Czego szukać",
       "search-run": "Szukaj",
       "try-search-empty": "Tu pojawią się notatki związane z wyszukiwaniem",

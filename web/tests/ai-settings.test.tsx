@@ -51,7 +51,12 @@ const catalog = [
   create(AIProviderTypeInfoSchema, { type: ProviderType.OPENAI_COMPATIBLE, capabilities: [text(), speech()] }),
 ];
 let modelListing: { isPending: boolean; error: unknown; data?: string[] } = { isPending: false, error: null, data: [] };
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-query")>()),
+  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+}));
 vi.mock("@/hooks/useAIQueries", () => ({
+  aiKeys: { embeddingIndexStatus: ["aiEmbeddingIndexStatus"] },
   useAIProviderTypes: () => catalog,
   useAIProviderModels: () => modelListing,
   useEmbeddingIndexStatus: () => ({ data: undefined }),

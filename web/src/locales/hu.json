@@ -1093,7 +1093,7 @@
       "search-confirm-description": "A példány minden jegyzetét – a privátakat is – elküldjük indexelésre ide: {{provider}}. Az új és módosított jegyzeteket mentéskor küldjük el.",
       "search-confirm": "Bekapcsolás",
       "try-search-title": "AI-keresés kipróbálása",
-      "try-search-description": "Keress a jegyzetekben téma szerint. Minden futtatás valódi kérés a szolgáltatód felé; semmi sem mentődik.",
+      "try-search-description": "Keress a jegyzetekben téma szerint a mentett szolgáltatóval. Semmi sem mentődik.",
       "try-search-query": "Keresett téma",
       "search-run": "Keresés",
       "try-search-empty": "A keresésedhez kapcsolódó jegyzetek itt jelennek meg",

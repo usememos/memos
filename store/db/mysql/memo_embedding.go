@@ -73,7 +73,7 @@ func (d *DB) ListStaleMemoEmbeddingIDs(ctx context.Context, model string, afterM
 	query := `SELECT memo.id FROM memo
 		LEFT JOIN memo_embedding ON memo_embedding.memo_id = memo.id
 		WHERE memo.id > ?
-			AND (memo_embedding.memo_id IS NULL OR memo_embedding.model <> ? OR memo_embedding.memo_updated_ts <> memo.updated_ts)
+			AND (memo_embedding.memo_id IS NULL OR memo_embedding.model <> ? OR memo_embedding.memo_updated_ts <> UNIX_TIMESTAMP(memo.updated_ts))
 		ORDER BY memo.id
 		LIMIT ?`
 	return d.queryMemoEmbeddingIDs(ctx, "failed to list stale memo embeddings", query, afterMemoID, model, limit)
@@ -95,7 +95,8 @@ func (d *DB) DeleteOrphanMemoEmbeddings(ctx context.Context) ([]int32, error) {
 			list = append(list, "?")
 		}
 		if _, err := d.db.ExecContext(ctx, "DELETE FROM memo_embedding WHERE memo_id IN ("+strings.Join(list, ", ")+")", args...); err != nil {
-			return nil, errors.Wrap(err, "failed to delete orphan memo embeddings")
+			// The chunks before this one are gone; the rest stay orphans for the next pass.
+			return ids[:start], errors.Wrap(err, "failed to delete orphan memo embeddings")
 		}
 	}
 	return ids, nil
@@ -115,7 +116,7 @@ func (d *DB) GetMemoEmbeddingStats(ctx context.Context, model string) (*store.Me
 	}
 	if err := d.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM memo_embedding
 		JOIN memo ON memo.id = memo_embedding.memo_id
-		WHERE memo_embedding.model = ? AND memo_embedding.memo_updated_ts = memo.updated_ts`, model).Scan(&stats.IndexedCount); err != nil {
+		WHERE memo_embedding.model = ? AND memo_embedding.memo_updated_ts = UNIX_TIMESTAMP(memo.updated_ts)`, model).Scan(&stats.IndexedCount); err != nil {
 		return nil, errors.Wrap(err, "failed to count memo embeddings")
 	}
 	return stats, nil

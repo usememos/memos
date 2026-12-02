@@ -119,6 +119,7 @@ const QuickFindDialog = () => {
   useEffect(() => {
     if (!quickFindOpen) return;
     setAutoFocusField(true);
+    setAboutActive(false);
     const active = readQuickFindQuery(filters);
     setMode(active.mode);
     setQuery(active.query);

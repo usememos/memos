@@ -48,6 +48,7 @@ type Driver interface {
 	// memos whose embedding is missing, was made by another model, or predates the memo's last update.
 	ListStaleMemoEmbeddingIDs(ctx context.Context, model string, afterMemoID int32, limit int) ([]int32, error)
 	// DeleteOrphanMemoEmbeddings deletes the embeddings of memos that no longer exist and returns their memo IDs.
+	// On error it returns the IDs it had already deleted.
 	DeleteOrphanMemoEmbeddings(ctx context.Context) ([]int32, error)
 	DeleteAllMemoEmbeddings(ctx context.Context) error
 	GetMemoEmbeddingStats(ctx context.Context, model string) (*MemoEmbeddingStats, error)

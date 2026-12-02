@@ -3,6 +3,7 @@ package ai
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -115,8 +116,8 @@ func embedGemini(ctx context.Context, cfg ProviderConfig, client *http.Client, m
 	return embeddings, nil
 }
 
-// checkEmbeddings rejects a response whose embeddings are missing, empty, or of
-// different lengths, since none of those can be compared.
+// checkEmbeddings rejects a response whose embeddings are missing, empty, all
+// zero, or of different lengths, since none of those can be compared.
 func checkEmbeddings(embeddings [][]float32, count int) error {
 	if len(embeddings) != count {
 		return errors.Wrap(ErrUnusableResponse, "embedding count does not match input count")
@@ -127,6 +128,9 @@ func checkEmbeddings(embeddings [][]float32, count int) error {
 		}
 		if len(embedding) != len(embeddings[0]) {
 			return errors.Wrap(ErrUnusableResponse, "embeddings differ in length")
+		}
+		if !slices.ContainsFunc(embedding, func(value float32) bool { return value != 0 }) {
+			return errors.Wrap(ErrUnusableResponse, "embedding is zero")
 		}
 	}
 	return nil

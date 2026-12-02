@@ -1279,7 +1279,7 @@
       "search-confirm-description": "Bu sunucudaki gizli notlar dahil her not, dizinlenmek üzere {{provider}} sağlayıcısına gönderilecek. Yeni ve düzenlenen notlar kaydedildiklerinde gönderilir.",
       "search-confirm": "Aç",
       "try-search-title": "Yapay zekâ aramasını dene",
-      "try-search-description": "Notlarda konuya göre arayın. Her çalıştırma sağlayıcınıza gerçek bir istektir; hiçbir şey kaydedilmez.",
+      "try-search-description": "Notlarda konuya göre kayıtlı sağlayıcıyla arayın. Hiçbir şey kaydedilmez.",
       "try-search-query": "Aranacak konu",
       "search-run": "Ara",
       "try-search-empty": "Aramanızla ilgili notlar burada görünecek",

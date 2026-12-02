@@ -44,7 +44,10 @@ const SemanticSearchPlayground = ({ open, onOpenChange, source, unsaved, indexin
   // Closing the dialog, or leaving the page, cancels the request in flight.
   useEffect(() => {
     if (!open) return;
-    return () => request.current?.abort();
+    return () => {
+      request.current?.abort();
+      setResult((current) => (current?.status === "pending" ? undefined : current));
+    };
   }, [open]);
 
   const run = async () => {

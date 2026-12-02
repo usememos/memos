@@ -1094,7 +1094,7 @@
       "search-confirm-description": "Tots els memos d’aquesta instància, inclosos els privats, s’enviaran a {{provider}} per indexar-los. Els memos nous i editats s’envien quan es desen.",
       "search-confirm": "Activa",
       "try-search-title": "Prova la cerca amb IA",
-      "try-search-description": "Cerca als memos per tema. Cada execució és una petició real al teu proveïdor; no es desa res.",
+      "try-search-description": "Cerca als memos per tema amb el proveïdor desat. No es desa res.",
       "try-search-query": "Text a cercar",
       "search-run": "Cerca",
       "try-search-empty": "Aquí apareixeran els memos sobre la teva cerca",

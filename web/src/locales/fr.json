@@ -1095,7 +1095,7 @@
       "search-confirm-description": "Chaque mémo de cette instance, y compris les mémos privés, sera envoyé à {{provider}} pour être indexé. Les mémos nouveaux ou modifiés sont envoyés lors de leur enregistrement.",
       "search-confirm": "Activer",
       "try-search-title": "Essayer la recherche IA",
-      "try-search-description": "Recherchez les mémos par sujet. Chaque essai est une vraie requête à votre fournisseur ; rien n’est enregistré.",
+      "try-search-description": "Recherchez les mémos par sujet avec le fournisseur enregistré. Rien n’est enregistré.",
       "try-search-query": "Sujet à rechercher",
       "search-run": "Rechercher",
       "try-search-empty": "Les mémos liés à votre recherche apparaîtront ici",

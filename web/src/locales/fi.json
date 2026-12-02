@@ -720,7 +720,7 @@
       "search-confirm-description": "Tämän instanssin jokainen muistio, myös yksityiset, lähetetään palveluntarjoajalle {{provider}} indeksoitavaksi. Uudet ja muokatut muistiot lähetetään, kun ne tallennetaan.",
       "search-confirm": "Ota käyttöön",
       "try-search-title": "Kokeile tekoälyhakua",
-      "try-search-description": "Hae muistioita aiheen mukaan. Jokainen ajo on todellinen pyyntö palveluntarjoajallesi; mitään ei tallenneta.",
+      "try-search-description": "Hae muistioita aiheen mukaan tallennetulla palveluntarjoajalla. Mitään ei tallenneta.",
       "try-search-query": "Haettava aihe",
       "search-run": "Hae",
       "try-search-empty": "Hakuasi koskevat muistiot näkyvät tässä",

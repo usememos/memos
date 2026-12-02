@@ -94,7 +94,8 @@ func (d *DB) DeleteOrphanMemoEmbeddings(ctx context.Context) ([]int32, error) {
 			args = append(args, id)
 		}
 		if _, err := d.db.ExecContext(ctx, "DELETE FROM memo_embedding WHERE memo_id IN ("+placeholders(len(chunk))+")", args...); err != nil {
-			return nil, errors.Wrap(err, "failed to delete orphan memo embeddings")
+			// The chunks before this one are gone; the rest stay orphans for the next pass.
+			return ids[:start], errors.Wrap(err, "failed to delete orphan memo embeddings")
 		}
 	}
 	return ids, nil

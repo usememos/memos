@@ -646,7 +646,7 @@
       "search-confirm-description": "本实例上的每条备忘录（包括私有备忘录）都会发送到 {{provider}} 进行索引。新建和编辑的备忘录会在保存时发送。",
       "search-confirm": "开启",
       "try-search-title": "试用 AI 搜索",
-      "try-search-description": "按主题搜索备忘录。每次运行都会向你的服务商发送真实请求；不会保存任何内容。",
+      "try-search-description": "使用已保存的服务商按主题搜索备忘录。不会保存任何内容。",
       "try-search-query": "搜索内容",
       "search-run": "搜索",
       "try-search-empty": "与搜索相关的备忘录会显示在这里",

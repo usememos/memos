@@ -186,6 +186,9 @@ func TestSemanticSearchMemos(t *testing.T) {
 			resp, err := search(aliceCtx, &apipb.SemanticSearchMemosRequest{Query: "zzz hhh"})
 			return err == nil && len(resp.Memos) == 0
 		}, 10*time.Second, 20*time.Millisecond)
+		resp, err := search(aliceCtx, &apipb.SemanticSearchMemosRequest{Query: "kyoto again"})
+		require.NoError(t, err)
+		require.Contains(t, memoContents(resp.Memos), "kyoto again")
 	})
 
 	t.Run("validates the request", func(t *testing.T) {

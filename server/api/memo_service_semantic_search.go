@@ -110,7 +110,10 @@ func (s *APIService) SemanticSearchMemos(ctx context.Context, request *apipb.Sem
 			return nil, status.Errorf(codes.Internal, "failed to get next page token, error: %v", err)
 		}
 	}
-	memos, err := s.Store.ListMemos(ctx, &store.FindMemo{IDList: page})
+	// The page is loaded under the same scope it was ranked in, so a memo whose
+	// access changed during the provider call is left out.
+	memoFind.IDList = page
+	memos, err := s.Store.ListMemos(ctx, memoFind)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "failed to list memos: %v", err)
 	}

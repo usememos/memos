@@ -1052,7 +1052,7 @@
       "search-confirm-description": "Todos os memos desta instância, incluindo os privados, serão enviados para {{provider}} para indexação. Memos novos e editados são enviados quando são salvos.",
       "search-confirm": "Ativar",
       "try-search-title": "Experimentar a pesquisa com IA",
-      "try-search-description": "Pesquise os memos por assunto. Cada execução é uma solicitação real ao seu provedor; nada é salvo.",
+      "try-search-description": "Pesquise os memos por assunto com o provedor salvo. Nada é salvo.",
       "try-search-query": "Pesquisar por",
       "search-run": "Pesquisar",
       "try-search-empty": "Os memos sobre a sua pesquisa aparecerão aqui",

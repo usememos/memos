@@ -1093,7 +1093,7 @@
       "search-confirm-description": "Todas as notas desta instancia, incluídas as privadas, enviaranse a {{provider}} para indexalas. As notas novas e editadas envíanse ao gardalas.",
       "search-confirm": "Activar",
       "try-search-title": "Probar a busca con IA",
-      "try-search-description": "Busca as notas por tema. Cada execución é unha solicitude real ao teu provedor; non se garda nada.",
+      "try-search-description": "Busca as notas por tema co provedor gardado. Non se garda nada.",
       "try-search-query": "Buscar por",
       "search-run": "Buscar",
       "try-search-empty": "Aquí aparecerán as notas sobre a túa busca",

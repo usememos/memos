@@ -762,7 +762,7 @@
       "search-confirm-description": "本實例上的每則備忘錄（包括私人備忘錄）都會傳送到 {{provider}} 進行索引。新增和編輯的備忘錄會在儲存時傳送。",
       "search-confirm": "開啟",
       "try-search-title": "試用 AI 搜尋",
-      "try-search-description": "依主題搜尋備忘錄。每次執行都會向你的服務商送出真實請求；不會儲存任何內容。",
+      "try-search-description": "使用已儲存的服務商依主題搜尋備忘錄。不會儲存任何內容。",
       "try-search-query": "搜尋內容",
       "search-run": "搜尋",
       "try-search-empty": "與搜尋相關的備忘錄會顯示在這裡",

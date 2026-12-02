@@ -1093,7 +1093,7 @@
       "search-confirm-description": "非公開のメモを含め、このインスタンス上のすべてのメモがインデックス作成のため {{provider}} に送信されます。新規作成・編集したメモは保存時に送信されます。",
       "search-confirm": "オンにする",
       "try-search-title": "AI 検索を試す",
-      "try-search-description": "テーマでメモを検索します。実行のたびにプロバイダーへ実際のリクエストが送られます。何も保存されません。",
+      "try-search-description": "保存済みのプロバイダーでテーマからメモを検索します。何も保存されません。",
       "try-search-query": "検索する内容",
       "search-run": "検索",
       "try-search-empty": "検索に関連するメモがここに表示されます",

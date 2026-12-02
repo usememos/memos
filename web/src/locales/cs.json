@@ -1099,7 +1099,7 @@
       "search-confirm-description": "Všechny poznámky v této instanci, včetně soukromých, budou k indexování odeslány poskytovateli {{provider}}. Nové a upravené poznámky se odesílají při uložení.",
       "search-confirm": "Zapnout",
       "try-search-title": "Vyzkoušet vyhledávání s AI",
-      "try-search-description": "Hledejte v poznámkách podle tématu. Každé spuštění je skutečný požadavek na vašeho poskytovatele; nic se neukládá.",
+      "try-search-description": "Hledejte v poznámkách podle tématu pomocí uloženého poskytovatele. Nic se neukládá.",
       "try-search-query": "Hledaný výraz",
       "search-run": "Hledat",
       "try-search-empty": "Zde se zobrazí poznámky k vašemu hledání",

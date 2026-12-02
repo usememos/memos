@@ -1099,7 +1099,7 @@
       "search-confirm-description": "Vsak zapisek na tej instanci, vključno z zasebnimi, bo za indeksiranje poslan ponudniku {{provider}}. Novi in urejeni zapiski se pošljejo ob shranjevanju.",
       "search-confirm": "Vklopi",
       "try-search-title": "Preizkusi iskanje z UI",
-      "try-search-description": "Iščite po zapiskih glede na temo. Vsak zagon je resnična zahteva vašemu ponudniku; nič se ne shrani.",
+      "try-search-description": "Iščite po zapiskih glede na temo s shranjenim ponudnikom. Nič se ne shrani.",
       "try-search-query": "Iskani pojem",
       "search-run": "Išči",
       "try-search-empty": "Tukaj bodo prikazani zapiski, povezani z vašim iskanjem",

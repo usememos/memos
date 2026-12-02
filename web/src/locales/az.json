@@ -816,7 +816,7 @@
       "search-confirm-description": "Bu instansdakı bütün qeydlər, o cümlədən şəxsi qeydlər, indekslənmək üçün {{provider}} provayderinə göndəriləcək. Yeni və redaktə edilmiş qeydlər saxlanarkən göndərilir.",
       "search-confirm": "Aktiv et",
       "try-search-title": "AI axtarışını sınayın",
-      "try-search-description": "Qeydlərdə mövzuya görə axtarın. Hər icra provayderinizə real sorğudur; heç nə saxlanmır.",
+      "try-search-description": "Qeydlərdə mövzuya görə saxlanmış provayderlə axtarın. Heç nə saxlanmır.",
       "try-search-query": "Axtarılan",
       "search-run": "Axtar",
       "try-search-empty": "Axtarışınıza uyğun qeydlər burada görünəcək",

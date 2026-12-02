@@ -1094,7 +1094,7 @@
       "search-confirm-description": "Todos los memos de esta instancia, incluidos los privados, se enviarán a {{provider}} para indexarlos. Los memos nuevos y editados se envían al guardarlos.",
       "search-confirm": "Activar",
       "try-search-title": "Probar la búsqueda con IA",
-      "try-search-description": "Busca en los memos por tema. Cada ejecución es una solicitud real a tu proveedor; no se guarda nada.",
+      "try-search-description": "Busca en los memos por tema con el proveedor guardado. No se guarda nada.",
       "try-search-query": "Texto a buscar",
       "search-run": "Buscar",
       "try-search-empty": "Aquí aparecerán los memos sobre tu búsqueda",

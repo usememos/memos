@@ -1050,7 +1050,7 @@
       "search-confirm-description": "Mọi ghi chú trên phiên bản này, kể cả ghi chú riêng tư, sẽ được gửi tới {{provider}} để lập chỉ mục. Ghi chú mới và ghi chú đã chỉnh sửa sẽ được gửi khi lưu.",
       "search-confirm": "Bật",
       "try-search-title": "Dùng thử tìm kiếm bằng AI",
-      "try-search-description": "Tìm ghi chú theo chủ đề. Mỗi lần chạy là một yêu cầu thật tới nhà cung cấp của bạn; không có gì được lưu.",
+      "try-search-description": "Tìm ghi chú theo chủ đề bằng nhà cung cấp đã lưu. Không có gì được lưu.",
       "try-search-query": "Nội dung tìm kiếm",
       "search-run": "Tìm kiếm",
       "try-search-empty": "Các ghi chú liên quan đến tìm kiếm của bạn sẽ hiển thị ở đây",

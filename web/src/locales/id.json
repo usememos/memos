@@ -1050,7 +1050,7 @@
       "search-confirm-description": "Setiap memo di instance ini, termasuk memo pribadi, akan dikirim ke {{provider}} untuk diindeks. Memo baru dan yang diedit dikirim saat disimpan.",
       "search-confirm": "Aktifkan",
       "try-search-title": "Coba pencarian AI",
-      "try-search-description": "Cari memo berdasarkan topik. Setiap percobaan adalah permintaan nyata ke penyedia Anda; tidak ada yang disimpan.",
+      "try-search-description": "Cari memo berdasarkan topik dengan penyedia yang tersimpan. Tidak ada yang disimpan.",
       "try-search-query": "Cari tentang",
       "search-run": "Cari",
       "try-search-empty": "Memo tentang pencarian Anda akan muncul di sini",

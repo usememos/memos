@@ -722,7 +722,7 @@
       "search-confirm-description": "Katra šīs instances piezīme, ieskaitot privātās, tiks nosūtīta uz {{provider}} indeksēšanai. Jaunas un rediģētas piezīmes tiek nosūtītas, kad tās saglabā.",
       "search-confirm": "Ieslēgt",
       "try-search-title": "Izmēģināt AI meklēšanu",
-      "try-search-description": "Meklējiet piezīmes pēc tēmas. Katra palaišana ir īsts pieprasījums jūsu nodrošinātājam; nekas netiek saglabāts.",
+      "try-search-description": "Meklējiet piezīmes pēc tēmas ar saglabāto nodrošinātāju. Nekas netiek saglabāts.",
       "try-search-query": "Ko meklēt",
       "search-run": "Meklēt",
       "try-search-empty": "Piezīmes par jūsu meklēto parādīsies šeit",

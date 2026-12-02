@@ -1,4 +1,5 @@
 import { create } from "@bufbuild/protobuf";
+import { useQueryClient } from "@tanstack/react-query";
 import { Badge, Button, Combobox, Dialog, Field, Input, Link, Menu, Select, Spinner, Textarea, Tooltip } from "@usememos/ui";
 import { isEqual } from "lodash-es";
 import { CircleAlertIcon, EllipsisIcon, EyeIcon, EyeOffIcon, PlayIcon, PlusIcon } from "lucide-react";
@@ -6,7 +7,7 @@ import { Fragment, type ReactNode, useEffect, useId, useMemo, useRef, useState }
 import { v4 as uuidv4 } from "uuid";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { useInstance } from "@/contexts/InstanceContext";
-import { useAIProviderModels, useAIProviderTypes, useEmbeddingIndexStatus } from "@/hooks/useAIQueries";
+import { aiKeys, useAIProviderModels, useAIProviderTypes, useEmbeddingIndexStatus } from "@/hooks/useAIQueries";
 import { isFieldManaged, useManagedResource } from "@/hooks/useConfigurationQueries";
 import { useFieldErrors } from "@/hooks/useFieldErrors";
 import { useOverflowTitle } from "@/hooks/useOverflowTitle";
@@ -183,6 +184,7 @@ const AISection = () => {
   const [savingSection, setSavingSection] = useState<"providers" | "transcription" | "textGeneration" | "embedding">();
   const saving = savingSection !== undefined;
   const saveInstanceSetting = useInstanceSettingUpdater();
+  const queryClient = useQueryClient();
   const { aiSetting: originalSetting } = useInstance();
   const providers = useMemo(() => originalSetting.providers.map(toLocalProvider), [originalSetting.providers]);
   const [transcription, setTranscription] = useState<LocalTranscription>(() => toLocalTranscription(originalSetting.transcription));
@@ -233,7 +235,7 @@ const AISection = () => {
     if (saving) return false;
     setSavingSection(section);
     try {
-      return await saveInstanceSetting({
+      const saved = await saveInstanceSetting({
         key: InstanceSetting_Key.AI,
         setting: create(InstanceSettingSchema, {
           name: buildInstanceSettingName(InstanceSetting_Key.AI),
@@ -250,6 +252,9 @@ const AISection = () => {
         errorContext,
         onError,
       });
+      // A new provider or model starts a new index, so its progress is read again.
+      if (saved) void queryClient.invalidateQueries({ queryKey: aiKeys.embeddingIndexStatus });
+      return saved;
     } finally {
       setSavingSection(undefined);
     }
@@ -388,7 +393,8 @@ const AISection = () => {
                         disabled={
                           saving ||
                           (transcriptionLocked && originalSetting.transcription?.providerId === provider.id) ||
-                          (textGenerationLocked && originalSetting.textGeneration?.providerId === provider.id)
+                          (textGenerationLocked && originalSetting.textGeneration?.providerId === provider.id) ||
+                          (embeddingLocked && originalSetting.embedding?.providerId === provider.id)
                         }
                         onClick={() => setDeleteTarget(provider)}
                         danger

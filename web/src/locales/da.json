@@ -720,7 +720,7 @@
       "search-confirm-description": "Alle notater på denne instans, også private, sendes til {{provider}} for at blive indekseret. Nye og redigerede notater sendes, når de gemmes.",
       "search-confirm": "Slå til",
       "try-search-title": "Prøv AI-søgning",
-      "try-search-description": "Søg i notaterne efter emne. Hver kørsel er en rigtig anmodning til din udbyder; intet gemmes.",
+      "try-search-description": "Søg i notaterne efter emne med den gemte udbyder. Intet gemmes.",
       "try-search-query": "Søg efter",
       "search-run": "Søg",
       "try-search-empty": "Notater om din søgning vises her",

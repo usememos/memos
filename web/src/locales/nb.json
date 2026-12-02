@@ -1093,7 +1093,7 @@
       "search-confirm-description": "Alle notater på denne forekomsten, også private notater, blir sendt til {{provider}} for indeksering. Nye og redigerte notater sendes når de lagres.",
       "search-confirm": "Slå på",
       "try-search-title": "Prøv AI-søk",
-      "try-search-description": "Søk i notatene etter emne. Hver kjøring er en ekte forespørsel til leverandøren din; ingenting lagres.",
+      "try-search-description": "Søk i notatene etter emne med den lagrede leverandøren. Ingenting lagres.",
       "try-search-query": "Søk etter",
       "search-run": "Søk",
       "try-search-empty": "Notater om søket ditt vises her",

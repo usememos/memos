@@ -1096,7 +1096,7 @@
       "search-confirm-description": "Svaka bilješka na ovoj instanci, uključujući privatne, bit će poslana pružatelju {{provider}} radi indeksiranja. Nove i uređene bilješke šalju se kad se spreme.",
       "search-confirm": "Uključi",
       "try-search-title": "Isprobaj AI pretraživanje",
-      "try-search-description": "Pretražujte bilješke po temi. Svako pokretanje stvaran je zahtjev vašem pružatelju; ništa se ne sprema.",
+      "try-search-description": "Pretražujte bilješke po temi sa spremljenim pružateljem. Ništa se ne sprema.",
       "try-search-query": "Traži",
       "search-run": "Pretraži",
       "try-search-empty": "Ovdje će se prikazati bilješke o vašem pretraživanju",

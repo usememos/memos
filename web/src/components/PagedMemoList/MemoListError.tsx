@@ -57,7 +57,9 @@ const MemoListError = ({ error, onRetry, onEditQuery, onClearQuery, aboutQuery }
     }
   };
 
-  if (aboutQuery) {
+  // Access and invalid-query errors read the same in every search; only the AI
+  // failures are worded by cause.
+  if (aboutQuery && kind === "load") {
     const cause = classifyAboutSearch(error);
     const isAdmin = isSuperUser(currentUser);
     const [title, detail] =

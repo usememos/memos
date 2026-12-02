@@ -1093,7 +1093,7 @@
       "search-confirm-description": "Varje anteckning på den här instansen, även privata anteckningar, skickas till {{provider}} för indexering. Nya och redigerade anteckningar skickas när de sparas.",
       "search-confirm": "Aktivera",
       "try-search-title": "Prova AI-sökning",
-      "try-search-description": "Sök bland anteckningarna efter ämne. Varje körning är en verklig begäran till din leverantör; inget sparas.",
+      "try-search-description": "Sök bland anteckningarna efter ämne med den sparade leverantören. Inget sparas.",
       "try-search-query": "Sök efter",
       "search-run": "Sök",
       "try-search-empty": "Anteckningar om din sökning visas här",

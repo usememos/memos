@@ -1093,7 +1093,7 @@
       "search-confirm-description": "Elke memo op deze instantie, privémemo's inbegrepen, wordt naar {{provider}} gestuurd om te worden geïndexeerd. Nieuwe en bewerkte memo's worden verstuurd wanneer ze worden opgeslagen.",
       "search-confirm": "Inschakelen",
       "try-search-title": "AI-zoeken proberen",
-      "try-search-description": "Zoek memo's op onderwerp. Elke run is een echt verzoek aan je provider; er wordt niets opgeslagen.",
+      "try-search-description": "Zoek memo's op onderwerp met de opgeslagen provider. Er wordt niets opgeslagen.",
       "try-search-query": "Zoeken naar",
       "search-run": "Zoeken",
       "try-search-empty": "Memo's over je zoekopdracht verschijnen hier",

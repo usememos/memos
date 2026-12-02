@@ -720,7 +720,7 @@
       "search-confirm-description": "Kõik selle eksemplari memod, sh privaatsed, saadetakse indekseerimiseks teenusepakkujale {{provider}}. Uued ja muudetud memod saadetakse salvestamisel.",
       "search-confirm": "Lülita sisse",
       "try-search-title": "Proovi AI-otsingut",
-      "try-search-description": "Otsi memodest teema järgi. Iga käivitus on päris päring sinu teenusepakkujale; midagi ei salvestata.",
+      "try-search-description": "Otsi memodest teema järgi salvestatud teenusepakkujaga. Midagi ei salvestata.",
       "try-search-query": "Otsitav",
       "search-run": "Otsi",
       "try-search-empty": "Sinu otsingule vastavad memod kuvatakse siin",

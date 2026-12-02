@@ -1093,7 +1093,7 @@
       "search-confirm-description": "Alle Memos dieser Instanz, auch private, werden zur Indexierung an {{provider}} gesendet. Neue und bearbeitete Memos werden beim Speichern gesendet.",
       "search-confirm": "Aktivieren",
       "try-search-title": "KI-Suche ausprobieren",
-      "try-search-description": "Durchsuche die Memos nach Thema. Jeder Lauf ist eine echte Anfrage an deinen Anbieter; nichts wird gespeichert.",
+      "try-search-description": "Durchsuche die Memos nach Thema mit dem gespeicherten Anbieter. Nichts wird gespeichert.",
       "try-search-query": "Suchen nach",
       "search-run": "Suchen",
       "try-search-empty": "Memos zu deiner Suche erscheinen hier",

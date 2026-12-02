@@ -68,7 +68,8 @@ func (s *Store) ListStaleMemoEmbeddingIDs(ctx context.Context, model string, aft
 }
 
 // DeleteOrphanMemoEmbeddings deletes the embeddings of memos that no longer
-// exist and returns their memo IDs.
+// exist and returns their memo IDs. On error it returns the IDs it had already
+// deleted.
 func (s *Store) DeleteOrphanMemoEmbeddings(ctx context.Context) ([]int32, error) {
 	return s.driver.DeleteOrphanMemoEmbeddings(ctx)
 }

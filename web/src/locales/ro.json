@@ -722,7 +722,7 @@
       "search-confirm-description": "Fiecare notă de pe această instanță, inclusiv notele private, va fi trimisă la {{provider}} pentru a fi indexată. Notele noi și cele editate sunt trimise când sunt salvate.",
       "search-confirm": "Activează",
       "try-search-title": "Încearcă căutarea AI",
-      "try-search-description": "Caută notele după subiect. Fiecare rulare este o cerere reală către furnizorul tău; nimic nu se salvează.",
+      "try-search-description": "Caută notele după subiect cu furnizorul salvat. Nimic nu se salvează.",
       "try-search-query": "Termen de căutare",
       "search-run": "Caută",
       "try-search-empty": "Notele despre căutarea ta vor apărea aici",

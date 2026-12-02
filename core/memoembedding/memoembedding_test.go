@@ -286,7 +286,7 @@ func TestRunnerSkipsAMemoTheProviderRejects(t *testing.T) {
 	rt.provider.reject["poison"] = true
 
 	require.Equal(t, idleInterval, rt.runner.pass(rt.ctx))
-	require.ElementsMatch(t, []string{"alpha", "poison", "alpha", "poison"}, rt.provider.embedded(), "the batch, then one at a time")
+	require.ElementsMatch(t, []string{"alpha", "poison", probeText, "alpha", "poison"}, rt.provider.embedded(), "the batch, a probe, then one at a time")
 	require.Equal(t, int64(2), rt.status().IndexedCount)
 	require.Equal(t, []int32{good.ID}, rt.search("alpha", good.ID, bad.ID))
 	require.Equal(t, []string{"alpha"}, rt.provider.embedded(), "the query")
@@ -298,6 +298,24 @@ func TestRunnerSkipsAMemoTheProviderRejects(t *testing.T) {
 	require.NoError(t, rt.store.UpdateMemo(rt.ctx, &store.UpdateMemo{ID: bad.ID, Content: &content, UpdatedTs: &later}))
 	rt.runner.pass(rt.ctx)
 	require.Equal(t, []string{"fixed"}, rt.provider.embedded())
+}
+
+func TestRunnerSkipsNothingWhenTheProviderRejectsEverything(t *testing.T) {
+	rt := newRunnerTest(t)
+	rt.createMemo("one", "alpha")
+	rt.createMemo("two", "beta")
+	// A wrong model on a provider that answers 400 without an error code.
+	rt.provider.reject["alpha"], rt.provider.reject["beta"], rt.provider.reject[probeText] = true, true, true
+
+	require.Equal(t, minRetryDelay, rt.runner.pass(rt.ctx), "a provider failure, retried later")
+	require.ElementsMatch(t, []string{"alpha", "beta", probeText}, rt.provider.embedded(), "the batch, then the probe")
+	require.Equal(t, int64(0), rt.status().IndexedCount, "no memo is stored as skipped")
+
+	// Once the provider accepts requests, every memo is indexed.
+	rt.provider.reject = map[string]bool{}
+	rt.runner.NotifySettingChanged()
+	rt.runner.pass(rt.ctx)
+	require.Equal(t, int64(2), rt.status().IndexedCount)
 }
 
 func TestEmbedQueryIsCached(t *testing.T) {

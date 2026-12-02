@@ -1050,7 +1050,7 @@
       "search-confirm-description": "비공개 메모를 포함해 이 인스턴스의 모든 메모가 색인을 위해 {{provider}}(으)로 전송됩니다. 새 메모와 수정한 메모는 저장할 때 전송됩니다.",
       "search-confirm": "켜기",
       "try-search-title": "AI 검색 사용해 보기",
-      "try-search-description": "주제로 메모를 검색하세요. 실행할 때마다 제공자에게 실제 요청이 전송되며, 아무것도 저장되지 않습니다.",
+      "try-search-description": "저장된 제공자로 주제별 메모를 검색하세요. 아무것도 저장되지 않습니다.",
       "try-search-query": "검색어",
       "search-run": "검색",
       "try-search-empty": "검색어와 관련된 메모가 여기에 표시됩니다",

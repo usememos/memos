@@ -180,6 +180,13 @@ func (s *APIService) ImportMemoExport(ctx context.Context, user *store.User, arc
 	if importer.report.Created > 0 || importer.report.Updated > 0 {
 		s.SSEHub.publishMemoChanged()
 	}
+	// A replaced memo can keep its update time, so the indexer is told which
+	// memos were written rather than left to find them.
+	writtenIDs := make([]int32, 0, len(importer.written))
+	for _, written := range importer.written {
+		writtenIDs = append(writtenIDs, written.memo.ID)
+	}
+	s.MemoEmbedding.NotifyMemos(writtenIDs...)
 	return importer.report, nil
 }
 

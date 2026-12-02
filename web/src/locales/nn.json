@@ -816,7 +816,7 @@
       "search-confirm-description": "Alle notat på denne instansen, private notat medrekna, blir sende til {{provider}} for indeksering. Nye og redigerte notat blir sende når dei blir lagra.",
       "search-confirm": "Slå på",
       "try-search-title": "Prøv KI-søk",
-      "try-search-description": "Søk i notata etter emne. Kvar køyring er ein ekte førespurnad til leverandøren din; ingenting blir lagra.",
+      "try-search-description": "Søk i notata etter emne med den lagra leverandøren. Ingenting blir lagra.",
       "try-search-query": "Søk etter",
       "search-run": "Søk",
       "try-search-empty": "Notat om søket ditt blir viste her",

@@ -816,7 +816,7 @@
       "search-confirm-description": "Every memo on this instance, private memos included, will be sent to {{provider}} to be indexed. New and edited memos are sent when they are saved.",
       "search-confirm": "Turn on",
       "try-search-title": "Try AI search",
-      "try-search-description": "Search the memos by subject. Each run is a real request to your provider; nothing is saved.",
+      "try-search-description": "Search the memos by subject with the saved provider. Nothing is stored.",
       "try-search-query": "Search for",
       "search-run": "Search",
       "try-search-empty": "Memos about your search will appear here",
