@@ -335,10 +335,9 @@ func (r *Runner) embedItems(ctx context.Context, cfg Config, items []indexItem) 
 	}
 	for i, item := range items {
 		var vector []float32
-		switch {
-		case normalized != nil:
+		if normalized != nil {
 			vector = normalized[i]
-		case len(items) > 1:
+		} else if len(items) > 1 {
 			vectors, err := r.embed(ctx, cfg.Provider, cfg.Model, []string{item.text}, ai.EmbeddingDocument)
 			if err != nil && !isRejection(ctx, err) {
 				return providerError{err}
