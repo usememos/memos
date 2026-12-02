@@ -281,8 +281,8 @@ func TestImportedReplacementIsReindexedWhenTheImportStops(t *testing.T) {
 	uid := "replaced"
 	created, err := ts.Store.GetMemo(ctx, &store.FindMemo{UID: &uid})
 	require.NoError(t, err)
-	archiveTime := mustTime(t, "2026-04-01T00:00:00Z").Unix()
-	require.NoError(t, ts.Store.UpdateMemo(ctx, &store.UpdateMemo{ID: created.ID, UpdatedTs: &archiveTime}))
+	archiveSeconds := mustTime(t, "2026-04-01T00:00:00Z").Unix()
+	require.NoError(t, ts.Store.UpdateMemo(ctx, &store.UpdateMemo{ID: created.ID, UpdatedTs: &archiveSeconds}))
 	runIndexer(adminCtx, t, ts)
 
 	stopping := &cancelAfterFirstCheck{Context: carolCtx}
@@ -291,7 +291,7 @@ func TestImportedReplacementIsReindexedWhenTheImportStops(t *testing.T) {
 	stored, err := ts.Store.GetMemo(ctx, &store.FindMemo{UID: &uid})
 	require.NoError(t, err)
 	require.Equal(t, "sourdough bread", stored.Content, "the memo was written before the import stopped")
-	require.Equal(t, archiveTime, stored.UpdatedTs, "the replacement kept the update time")
+	require.Equal(t, archiveSeconds, stored.UpdatedTs, "the replacement kept the update time")
 
 	// The stored embedding is the one of the new text.
 	want := memoembedding.ContentHash(memoembedding.IndexedText("sourdough bread"))
