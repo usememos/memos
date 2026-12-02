@@ -1,8 +1,9 @@
-import { Button, Dialog, Input, Textarea, Toggle, ToggleGroup, Tooltip } from "@usememos/ui";
+import { Badge, Button, Dialog, Input, Textarea, Toggle, ToggleGroup, Tooltip } from "@usememos/ui";
 import { CornerDownLeftIcon, SearchIcon } from "lucide-react";
 import { type ChangeEvent, type FormEvent, type KeyboardEvent, useEffect, useId, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAppSidebar } from "@/contexts/AppSidebarContext";
+import { useInstance } from "@/contexts/InstanceContext";
 import { getFilterSearch, isSearchFilter, type MemoFilter, useMemoFilterContext } from "@/contexts/MemoFilterContext";
 import { useSpaceContext } from "@/contexts/SpaceContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
@@ -15,9 +16,13 @@ import { getRouteActionPolicy, getSidebarRouteKind } from "./routes";
 
 export type QuickFindMode = "text" | "cel";
 
-const buildSearchFilters = (query: string, mode: QuickFindMode): MemoFilter[] => {
+/** How a Text search runs: by the words it contains, or through AI by what it is about. */
+export type QuickFindSearch = "words" | "about";
+
+const buildSearchFilters = (query: string, mode: QuickFindMode, search: QuickFindSearch = "words"): MemoFilter[] => {
   const trimmed = query.trim();
   if (mode === "cel") return trimmed ? [{ factor: "celSearch", value: trimmed }] : [];
+  if (search === "about") return trimmed ? [{ factor: "aboutSearch", value: trimmed }] : [];
   return Array.from(new Set(trimmed.split(/\s+/).filter(Boolean))).map((value) => ({ factor: "contentSearch", value }));
 };
 
@@ -26,15 +31,18 @@ export const buildQuickFindFilters = (
   currentFilters: MemoFilter[],
   preserveCurrentScope: boolean,
   mode: QuickFindMode,
+  search: QuickFindSearch = "words",
 ): MemoFilter[] => {
   const scopeFilters = preserveCurrentScope ? currentFilters.filter((filter) => !isSearchFilter(filter)) : [];
-  return [...scopeFilters, ...buildSearchFilters(query, mode)];
+  return [...scopeFilters, ...buildSearchFilters(query, mode, search)];
 };
 
 /** The inverse of buildQuickFindFilters: the query and mode that the active filters were submitted with. */
 export const readQuickFindQuery = (filters: MemoFilter[]): { query: string; mode: QuickFindMode } => {
   const celSearch = filters.find((filter) => filter.factor === "celSearch");
   if (celSearch) return { query: celSearch.value, mode: "cel" };
+  const aboutSearch = filters.find((filter) => filter.factor === "aboutSearch");
+  if (aboutSearch) return { query: aboutSearch.value, mode: "text" };
   return {
     query: filters
       .filter((filter) => filter.factor === "contentSearch")
@@ -55,9 +63,10 @@ export const resolveQuickFindSubmission = (
   currentFilters: MemoFilter[],
   mode: QuickFindMode,
   search = "",
+  kind: QuickFindSearch = "words",
 ): QuickFindSubmission => {
   const routePolicy = getRouteActionPolicy(pathname, search);
-  const filters = buildQuickFindFilters(query, currentFilters, routePolicy.searchScope !== "all", mode);
+  const filters = buildQuickFindFilters(query, currentFilters, routePolicy.searchScope !== "all", mode, kind);
   return {
     filters,
     destination: routePolicy.searchDestination
@@ -86,7 +95,12 @@ const QuickFindDialog = () => {
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState<QuickFindMode>("text");
   const [autoFocusField, setAutoFocusField] = useState(true);
+  // Whether the AI search row under the field is highlighted; Enter runs what is highlighted.
+  const [aboutActive, setAboutActive] = useState(false);
+  const { profile } = useInstance();
   const hintId = useId();
+  const aboutListId = useId();
+  const aboutOptionId = useId();
   const viewApplies = isMemoCollectionRoute(location.pathname);
   const selectedMemoView = viewApplies ? memoViews.find((item) => getMemoViewId(item.name) === memoView) : undefined;
   const lensLabel = selectedMemoView?.title || getScopeLabel(location.pathname, t);
@@ -105,13 +119,21 @@ const QuickFindDialog = () => {
   useEffect(() => {
     if (!quickFindOpen) return;
     setAutoFocusField(true);
+    setAboutActive(false);
     const active = readQuickFindQuery(filters);
     setMode(active.mode);
     setQuery(active.query);
   }, [filters, quickFindOpen]);
 
-  const submitQuery = () => {
-    const submission = resolveQuickFindSubmission(location.pathname, query, filters, mode, location.search);
+  // The AI search is offered for a typed Text search, to a signed-in person, when the instance has it.
+  const trimmedQuery = query.trim();
+  // The field is a combobox only where the AI row can appear; otherwise it stays a plain text field.
+  const offersAboutSearch = Boolean(currentUser && profile.aiFeatures?.semanticSearch && mode === "text");
+  const canSearchAbout = offersAboutSearch && Boolean(trimmedQuery);
+  const aboutHighlighted = canSearchAbout && aboutActive;
+
+  const submitQuery = (kind: QuickFindSearch = "words") => {
+    const submission = resolveQuickFindSubmission(location.pathname, query, filters, mode, location.search, kind);
 
     if (submission.destination) {
       setMemoView(undefined);
@@ -125,22 +147,32 @@ const QuickFindDialog = () => {
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    submitQuery();
+    submitQuery(aboutHighlighted ? "about" : "words");
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    // The arrows move between the field (today's word search) and the AI search row under it.
+    if (canSearchAbout && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+      event.preventDefault();
+      setAboutActive(event.key === "ArrowDown");
+      return;
+    }
     // Shift+Enter inserts a newline in an expression; every other Enter submits.
     if (event.key !== "Enter" || (mode === "cel" && event.shiftKey)) return;
     // Enter that commits an IME composition must not also submit the search.
     if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     event.preventDefault();
-    submitQuery();
+    submitQuery(aboutHighlighted ? "about" : "words");
   };
 
   const fieldProps = {
     autoFocus: autoFocusField,
     value: query,
-    onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setQuery(event.target.value),
+    onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      setQuery(event.target.value);
+      // New words start from the field again, so Enter keeps meaning today's search.
+      setAboutActive(false);
+    },
     onKeyDown: handleKeyDown,
   };
 
@@ -204,9 +236,16 @@ const QuickFindDialog = () => {
               </div>
             </div>
           ) : (
-            <div className="px-4 py-3">
+            <div className={canSearchAbout ? "px-4 pt-3 pb-2" : "px-4 py-3"}>
               <Input
                 {...fieldProps}
+                {...(offersAboutSearch && {
+                  role: "combobox",
+                  "aria-expanded": canSearchAbout,
+                  "aria-controls": canSearchAbout ? aboutListId : undefined,
+                  "aria-activedescendant": aboutHighlighted ? aboutOptionId : undefined,
+                  "aria-autocomplete": "none" as const,
+                })}
                 prefix={<SearchIcon />}
                 placeholder={t("search.search-scope", { scope: compactScopeLabel })}
                 aria-label={t("search.search-scope", { scope: scopeLabel })}
@@ -221,6 +260,27 @@ const QuickFindDialog = () => {
                   </Tooltip.Root>
                 }
               />
+            </div>
+          )}
+          {canSearchAbout && (
+            <div id={aboutListId} role="listbox" aria-label={t("search.ai-search")} className="flex flex-col px-2 pb-2">
+              {/* Picked with the arrows and Enter from the field, or with a click; it never takes focus from the field. */}
+              <div
+                id={aboutOptionId}
+                role="option"
+                aria-selected={aboutHighlighted}
+                data-highlighted={aboutHighlighted ? "" : undefined}
+                className="mu-menu-item mu-s-md cursor-default gap-2 pointer-coarse:min-h-11"
+                onPointerMove={() => setAboutActive(true)}
+                onPointerLeave={() => setAboutActive(false)}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => submitQuery("about")}
+              >
+                <span className="min-w-0 truncate mu-body text-mu-text">{t("search.find-about", { query: trimmedQuery })}</span>
+                <span className="flex shrink-0">
+                  <Badge tone="outline">{t("search.ai-label")}</Badge>
+                </span>
+              </div>
             </div>
           )}
         </form>

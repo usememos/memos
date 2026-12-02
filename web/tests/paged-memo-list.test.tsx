@@ -41,6 +41,17 @@ vi.mock("@/hooks/useMemoQueries", () => ({
       isFetching: false,
     };
   },
+  useInfiniteSemanticSearch: () => ({ data: undefined, isLoading: false, error: null, isError: false, refetch: vi.fn() }),
+}));
+
+vi.mock("react-router-dom", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("react-router-dom")>()),
+  useNavigate: () => vi.fn(),
+}));
+
+vi.mock("@/contexts/InstanceContext", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/contexts/InstanceContext")>()),
+  useInstance: () => ({ profile: {} }),
 }));
 
 vi.mock("@/contexts/MemoFilterContext", async (importOriginal) => ({

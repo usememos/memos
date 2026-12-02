@@ -260,6 +260,21 @@ describe("DrawingViewer", () => {
     expect(mocks.uploadFile).not.toHaveBeenCalled();
   });
 
+  it("stops a pending save when the viewer unmounts", async () => {
+    handle.exportPng.mockResolvedValue(new Blob([await withScene()], { type: "image/png" }));
+    const { unmount } = render(<DrawingViewer attachment={drawing} memo={memo} canEdit onClose={vi.fn()} onNoScene={vi.fn()} />);
+    await startEditing();
+
+    const currentMemo = Promise.withResolvers<typeof memo>();
+    mocks.getMemo.mockClear();
+    mocks.getMemo.mockReturnValueOnce(currentMemo.promise);
+    fireEvent.click(screen.getByRole("button", { name: "common.save" }));
+    await waitFor(() => expect(mocks.getMemo).toHaveBeenCalledOnce());
+    unmount();
+    await act(async () => currentMemo.resolve(memo));
+    expect(mocks.uploadFile).not.toHaveBeenCalled();
+  });
+
   it.each(["same session", "new session", "failed refresh"])("discards a conflicted drawing (%s)", async (outcome) => {
     const snapshot = structuredClone(scene);
     snapshot.elements[0].x += 10;

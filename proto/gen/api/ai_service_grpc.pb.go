@@ -19,10 +19,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AIService_Transcribe_FullMethodName           = "/memos.api.AIService/Transcribe"
-	AIService_SuggestTags_FullMethodName          = "/memos.api.AIService/SuggestTags"
-	AIService_ListAIProviderTypes_FullMethodName  = "/memos.api.AIService/ListAIProviderTypes"
-	AIService_ListAIProviderModels_FullMethodName = "/memos.api.AIService/ListAIProviderModels"
+	AIService_Transcribe_FullMethodName              = "/memos.api.AIService/Transcribe"
+	AIService_SuggestTags_FullMethodName             = "/memos.api.AIService/SuggestTags"
+	AIService_ListAIProviderTypes_FullMethodName     = "/memos.api.AIService/ListAIProviderTypes"
+	AIService_ListAIProviderModels_FullMethodName    = "/memos.api.AIService/ListAIProviderModels"
+	AIService_GetEmbeddingIndexStatus_FullMethodName = "/memos.api.AIService/GetEmbeddingIndexStatus"
 )
 
 // AIServiceClient is the client API for AIService service.
@@ -42,6 +43,9 @@ type AIServiceClient interface {
 	// ListAIProviderModels lists the models a configured provider reports. Errors carry the AI failure reasons of
 	// InstanceService.UpdateInstanceSetting. The caller must be an administrator.
 	ListAIProviderModels(ctx context.Context, in *ListAIProviderModelsRequest, opts ...grpc.CallOption) (*ListAIProviderModelsResponse, error)
+	// GetEmbeddingIndexStatus reports how far the instance has indexed its memos for
+	// MemoService.SemanticSearchMemos. The caller must be an administrator.
+	GetEmbeddingIndexStatus(ctx context.Context, in *GetEmbeddingIndexStatusRequest, opts ...grpc.CallOption) (*EmbeddingIndexStatus, error)
 }
 
 type aIServiceClient struct {
@@ -92,6 +96,16 @@ func (c *aIServiceClient) ListAIProviderModels(ctx context.Context, in *ListAIPr
 	return out, nil
 }
 
+func (c *aIServiceClient) GetEmbeddingIndexStatus(ctx context.Context, in *GetEmbeddingIndexStatusRequest, opts ...grpc.CallOption) (*EmbeddingIndexStatus, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EmbeddingIndexStatus)
+	err := c.cc.Invoke(ctx, AIService_GetEmbeddingIndexStatus_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AIServiceServer is the server API for AIService service.
 // All implementations must embed UnimplementedAIServiceServer
 // for forward compatibility.
@@ -109,6 +123,9 @@ type AIServiceServer interface {
 	// ListAIProviderModels lists the models a configured provider reports. Errors carry the AI failure reasons of
 	// InstanceService.UpdateInstanceSetting. The caller must be an administrator.
 	ListAIProviderModels(context.Context, *ListAIProviderModelsRequest) (*ListAIProviderModelsResponse, error)
+	// GetEmbeddingIndexStatus reports how far the instance has indexed its memos for
+	// MemoService.SemanticSearchMemos. The caller must be an administrator.
+	GetEmbeddingIndexStatus(context.Context, *GetEmbeddingIndexStatusRequest) (*EmbeddingIndexStatus, error)
 	mustEmbedUnimplementedAIServiceServer()
 }
 
@@ -130,6 +147,9 @@ func (UnimplementedAIServiceServer) ListAIProviderTypes(context.Context, *ListAI
 }
 func (UnimplementedAIServiceServer) ListAIProviderModels(context.Context, *ListAIProviderModelsRequest) (*ListAIProviderModelsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListAIProviderModels not implemented")
+}
+func (UnimplementedAIServiceServer) GetEmbeddingIndexStatus(context.Context, *GetEmbeddingIndexStatusRequest) (*EmbeddingIndexStatus, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetEmbeddingIndexStatus not implemented")
 }
 func (UnimplementedAIServiceServer) mustEmbedUnimplementedAIServiceServer() {}
 func (UnimplementedAIServiceServer) testEmbeddedByValue()                   {}
@@ -224,6 +244,24 @@ func _AIService_ListAIProviderModels_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AIService_GetEmbeddingIndexStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetEmbeddingIndexStatusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AIServiceServer).GetEmbeddingIndexStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AIService_GetEmbeddingIndexStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AIServiceServer).GetEmbeddingIndexStatus(ctx, req.(*GetEmbeddingIndexStatusRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AIService_ServiceDesc is the grpc.ServiceDesc for AIService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -246,6 +284,10 @@ var AIService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListAIProviderModels",
 			Handler:    _AIService_ListAIProviderModels_Handler,
+		},
+		{
+			MethodName: "GetEmbeddingIndexStatus",
+			Handler:    _AIService_GetEmbeddingIndexStatus_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

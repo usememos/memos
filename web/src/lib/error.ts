@@ -69,6 +69,12 @@ function decodeErrorInfo(bytes: Uint8Array): ErrorInfo {
   return info;
 }
 
+/** The translated wording of a reason the server gives for a failed AI provider call, or undefined for another reason. */
+export function describeAIFailureReason(reason: string): string | undefined {
+  const key = AI_FAILURE_MESSAGES[reason as AIFailureReason];
+  return key ? translate(key) : undefined;
+}
+
 /** Returns the ErrorInfo detail carried by a Connect error, if any. */
 export function getErrorInfo(error: unknown): ErrorInfo | undefined {
   if (!(error instanceof ConnectError)) {
@@ -172,9 +178,9 @@ export function getErrorMessage(error: unknown, fallback = translate("common.unk
     }
     const editLockMessage = getMemoEditLockMessage(error);
     if (editLockMessage) return editLockMessage;
-    const aiFailure = AI_FAILURE_MESSAGES[getErrorInfo(error)?.reason as keyof typeof AI_FAILURE_MESSAGES];
+    const aiFailure = describeAIFailureReason(getErrorInfo(error)?.reason ?? "");
     if (aiFailure) {
-      return translate(aiFailure);
+      return aiFailure;
     }
     return error.rawMessage || fallback;
   }

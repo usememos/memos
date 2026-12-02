@@ -27,7 +27,7 @@ func TestMemoEditLockMigrationAndExclusiveAcquisition(t *testing.T) {
 	})
 	require.NoError(t, err)
 	dropMemoEditLockColumns(ctx, t, ts)
-	setSchemaVersion(ctx, t, ts, "26.11.1")
+	setSchemaVersion(ctx, t, ts, "26.12.1")
 	require.NoError(t, ts.Migrate(ctx))
 	stored, err := ts.GetMemo(ctx, &store.FindMemo{ID: &memo.ID})
 	require.NoError(t, err)
@@ -64,6 +64,29 @@ func TestMemoEditLockMigrationAndExclusiveAcquisition(t *testing.T) {
 	require.ErrorIs(t, ts.AcquireMemoEditLock(ctx, &second.lock), store.ErrMemoEditLocked)
 	require.NoError(t, ts.ReleaseMemoEditLock(ctx, memo.ID, first.lock.SessionHash))
 	require.NoError(t, ts.AcquireMemoEditLock(ctx, &second.lock))
+}
+
+func TestMemoEditLockMigrationFromPreviewSchema(t *testing.T) {
+	ctx := context.Background()
+	ts := NewTestingStore(ctx, t)
+	defer ts.Close()
+
+	owner, err := ts.CreateUser(ctx, &store.User{Username: "preview-lock-owner", Role: store.RoleUser})
+	require.NoError(t, err)
+	memo, err := ts.CreateMemo(ctx, &store.Memo{UID: "preview-lock-memo", CreatorID: owner.ID, Content: "A draft", Visibility: store.Private})
+	require.NoError(t, err)
+	lock := &store.MemoEditLock{MemoID: memo.ID, ActorUserID: owner.ID, SessionHash: "preview-session"}
+	require.NoError(t, ts.AcquireMemoEditLock(ctx, lock))
+
+	_, err = ts.GetDriver().GetDB().ExecContext(ctx, "DROP TABLE memo_embedding")
+	require.NoError(t, err)
+	setSchemaVersion(ctx, t, ts, "26.11.2")
+	require.NoError(t, ts.Migrate(ctx))
+	setting, err := ts.GetInstanceBasicSetting(ctx)
+	require.NoError(t, err)
+	require.Equal(t, "26.12.2", setting.SchemaVersion)
+	lock.Renew = true
+	require.NoError(t, ts.AcquireMemoEditLock(ctx, lock))
 }
 
 func TestAttachmentContentReplacementChecksMemoEditLock(t *testing.T) {

@@ -156,6 +156,16 @@ func (s *APIService) ImportMemoExport(ctx context.Context, user *store.User, arc
 		resolved:       make(map[string]*store.Memo, len(archive.Memos)),
 		spaces:         make(map[string]*int32),
 	}
+	// A replaced memo can keep its update time, so the indexer is told which
+	// memos were written rather than left to find them, also when the import
+	// stops early.
+	defer func() {
+		writtenIDs := make([]int32, 0, len(importer.written))
+		for _, written := range importer.written {
+			writtenIDs = append(writtenIDs, written.memo.ID)
+		}
+		s.MemoEmbedding.NotifyMemos(writtenIDs...)
+	}()
 	for _, record := range archive.Memos {
 		if err := ctx.Err(); err != nil {
 			return nil, err

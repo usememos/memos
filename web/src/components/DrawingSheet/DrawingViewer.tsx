@@ -1,5 +1,5 @@
 import type { Scene } from "@usememos/canvas";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { uploadService } from "@/components/MemoEditor/edit/services/uploadService";
 import { memoServiceClient } from "@/connect";
 import useCurrentUser from "@/hooks/useCurrentUser";
@@ -44,15 +44,23 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
   };
   const editLock = useMemoEditLock(isEditing ? memo.name : undefined, stopEditing);
   const lock = editLock?.validating ? undefined : editLock;
-  latestSession.current = lock?.sessionId;
+  const sessionId = lock?.sessionId;
   const [forceCopy, setForceCopy] = useState(false);
   const [submissionPending, setSubmissionPending] = useState(false);
   const receipt = useRef<DrawingUploadReceipt>(undefined);
   const baseline = useRef<string | undefined>(undefined);
   const conflictSnapshot = useRef<{ scene?: Scene; sessionId: string }>(undefined);
-  const account = useRef(currentUser?.name);
-  const latestAccount = useRef(currentUser?.name);
-  latestAccount.current = currentUser?.name;
+  const accountName = currentUser?.name;
+  const [initialAccountName] = useState(accountName);
+  const latestAccount = useRef(accountName);
+  useLayoutEffect(() => {
+    latestSession.current = sessionId;
+    latestAccount.current = accountName;
+    return () => {
+      latestSession.current = undefined;
+      latestAccount.current = undefined;
+    };
+  }, [sessionId, accountName]);
   const showNoScene = useEffectEvent(onNoScene);
   const failToOpen = useEffectEvent(() => {
     showErrorToast(t("editor.drawing.open-failed"));
@@ -83,7 +91,7 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
   const saveEdit = async (file: File) => {
     if (!lock) throw new DrawingActionError("memo.edit-lock-lost");
     const checkSession = () => {
-      if (!currentUser || account.current !== latestAccount.current) throw new DrawingActionError("editor.drawing.unavailable");
+      if (!currentUser || initialAccountName !== latestAccount.current) throw new DrawingActionError("editor.drawing.unavailable");
       if (latestSession.current !== lock.sessionId) throw new DrawingActionError("memo.edit-lock-lost");
     };
     checkSession();
@@ -156,7 +164,7 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
     }
   };
 
-  if (account.current !== currentUser?.name) return null;
+  if (initialAccountName !== accountName) return null;
   return (
     <DrawingSheet
       mode={lock ? (background ? "new" : "edit") : "view"}

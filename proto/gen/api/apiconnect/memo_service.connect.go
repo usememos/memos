@@ -50,6 +50,9 @@ const (
 	MemoServiceReleaseMemoEditLockProcedure = "/memos.api.MemoService/ReleaseMemoEditLock"
 	// MemoServiceDeleteMemoProcedure is the fully-qualified name of the MemoService's DeleteMemo RPC.
 	MemoServiceDeleteMemoProcedure = "/memos.api.MemoService/DeleteMemo"
+	// MemoServiceSemanticSearchMemosProcedure is the fully-qualified name of the MemoService's
+	// SemanticSearchMemos RPC.
+	MemoServiceSemanticSearchMemosProcedure = "/memos.api.MemoService/SemanticSearchMemos"
 	// MemoServiceListMemoAttachmentsProcedure is the fully-qualified name of the MemoService's
 	// ListMemoAttachments RPC.
 	MemoServiceListMemoAttachmentsProcedure = "/memos.api.MemoService/ListMemoAttachments"
@@ -117,6 +120,11 @@ type MemoServiceClient interface {
 	// replies and their owned resources. It removes incident relations for all
 	// deleted memos. Requires the memo creator or an instance administrator.
 	DeleteMemo(context.Context, *connect.Request[api.DeleteMemoRequest]) (*connect.Response[emptypb.Empty], error)
+	// SemanticSearchMemos lists the memos closest in meaning to a phrase or a
+	// natural-language description, closest first, among the memos the caller can
+	// read. It does not match words; use ListMemos with a content.contains filter
+	// for that. Requires authentication and an embedding model on the instance.
+	SemanticSearchMemos(context.Context, *connect.Request[api.SemanticSearchMemosRequest]) (*connect.Response[api.SemanticSearchMemosResponse], error)
 	// ListMemoAttachments lists the attachments of a memo. Requires read access
 	// to the memo.
 	ListMemoAttachments(context.Context, *connect.Request[api.ListMemoAttachmentsRequest]) (*connect.Response[api.ListMemoAttachmentsResponse], error)
@@ -213,6 +221,12 @@ func NewMemoServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(memoServiceMethods.ByName("DeleteMemo")),
 			connect.WithClientOptions(opts...),
 		),
+		semanticSearchMemos: connect.NewClient[api.SemanticSearchMemosRequest, api.SemanticSearchMemosResponse](
+			httpClient,
+			baseURL+MemoServiceSemanticSearchMemosProcedure,
+			connect.WithSchema(memoServiceMethods.ByName("SemanticSearchMemos")),
+			connect.WithClientOptions(opts...),
+		),
 		listMemoAttachments: connect.NewClient[api.ListMemoAttachmentsRequest, api.ListMemoAttachmentsResponse](
 			httpClient,
 			baseURL+MemoServiceListMemoAttachmentsProcedure,
@@ -303,6 +317,7 @@ type memoServiceClient struct {
 	acquireMemoEditLock  *connect.Client[api.AcquireMemoEditLockRequest, api.MemoEditLock]
 	releaseMemoEditLock  *connect.Client[api.ReleaseMemoEditLockRequest, emptypb.Empty]
 	deleteMemo           *connect.Client[api.DeleteMemoRequest, emptypb.Empty]
+	semanticSearchMemos  *connect.Client[api.SemanticSearchMemosRequest, api.SemanticSearchMemosResponse]
 	listMemoAttachments  *connect.Client[api.ListMemoAttachmentsRequest, api.ListMemoAttachmentsResponse]
 	setMemoAttachments   *connect.Client[api.SetMemoAttachmentsRequest, emptypb.Empty]
 	listMemoRelations    *connect.Client[api.ListMemoRelationsRequest, api.ListMemoRelationsResponse]
@@ -351,6 +366,11 @@ func (c *memoServiceClient) ReleaseMemoEditLock(ctx context.Context, req *connec
 // DeleteMemo calls memos.api.MemoService.DeleteMemo.
 func (c *memoServiceClient) DeleteMemo(ctx context.Context, req *connect.Request[api.DeleteMemoRequest]) (*connect.Response[emptypb.Empty], error) {
 	return c.deleteMemo.CallUnary(ctx, req)
+}
+
+// SemanticSearchMemos calls memos.api.MemoService.SemanticSearchMemos.
+func (c *memoServiceClient) SemanticSearchMemos(ctx context.Context, req *connect.Request[api.SemanticSearchMemosRequest]) (*connect.Response[api.SemanticSearchMemosResponse], error) {
+	return c.semanticSearchMemos.CallUnary(ctx, req)
 }
 
 // ListMemoAttachments calls memos.api.MemoService.ListMemoAttachments.
@@ -444,6 +464,11 @@ type MemoServiceHandler interface {
 	// replies and their owned resources. It removes incident relations for all
 	// deleted memos. Requires the memo creator or an instance administrator.
 	DeleteMemo(context.Context, *connect.Request[api.DeleteMemoRequest]) (*connect.Response[emptypb.Empty], error)
+	// SemanticSearchMemos lists the memos closest in meaning to a phrase or a
+	// natural-language description, closest first, among the memos the caller can
+	// read. It does not match words; use ListMemos with a content.contains filter
+	// for that. Requires authentication and an embedding model on the instance.
+	SemanticSearchMemos(context.Context, *connect.Request[api.SemanticSearchMemosRequest]) (*connect.Response[api.SemanticSearchMemosResponse], error)
 	// ListMemoAttachments lists the attachments of a memo. Requires read access
 	// to the memo.
 	ListMemoAttachments(context.Context, *connect.Request[api.ListMemoAttachmentsRequest]) (*connect.Response[api.ListMemoAttachmentsResponse], error)
@@ -534,6 +559,12 @@ func NewMemoServiceHandler(svc MemoServiceHandler, opts ...connect.HandlerOption
 		MemoServiceDeleteMemoProcedure,
 		svc.DeleteMemo,
 		connect.WithSchema(memoServiceMethods.ByName("DeleteMemo")),
+		connect.WithHandlerOptions(opts...),
+	)
+	memoServiceSemanticSearchMemosHandler := connect.NewUnaryHandler(
+		MemoServiceSemanticSearchMemosProcedure,
+		svc.SemanticSearchMemos,
+		connect.WithSchema(memoServiceMethods.ByName("SemanticSearchMemos")),
 		connect.WithHandlerOptions(opts...),
 	)
 	memoServiceListMemoAttachmentsHandler := connect.NewUnaryHandler(
@@ -630,6 +661,8 @@ func NewMemoServiceHandler(svc MemoServiceHandler, opts ...connect.HandlerOption
 			memoServiceReleaseMemoEditLockHandler.ServeHTTP(w, r)
 		case MemoServiceDeleteMemoProcedure:
 			memoServiceDeleteMemoHandler.ServeHTTP(w, r)
+		case MemoServiceSemanticSearchMemosProcedure:
+			memoServiceSemanticSearchMemosHandler.ServeHTTP(w, r)
 		case MemoServiceListMemoAttachmentsProcedure:
 			memoServiceListMemoAttachmentsHandler.ServeHTTP(w, r)
 		case MemoServiceSetMemoAttachmentsProcedure:
@@ -691,6 +724,10 @@ func (UnimplementedMemoServiceHandler) ReleaseMemoEditLock(context.Context, *con
 
 func (UnimplementedMemoServiceHandler) DeleteMemo(context.Context, *connect.Request[api.DeleteMemoRequest]) (*connect.Response[emptypb.Empty], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.MemoService.DeleteMemo is not implemented"))
+}
+
+func (UnimplementedMemoServiceHandler) SemanticSearchMemos(context.Context, *connect.Request[api.SemanticSearchMemosRequest]) (*connect.Response[api.SemanticSearchMemosResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.MemoService.SemanticSearchMemos is not implemented"))
 }
 
 func (UnimplementedMemoServiceHandler) ListMemoAttachments(context.Context, *connect.Request[api.ListMemoAttachmentsRequest]) (*connect.Response[api.ListMemoAttachmentsResponse], error) {
