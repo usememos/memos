@@ -276,34 +276,26 @@ and the account are now two things in two places:
 
 ### 2026-11-30 (Unreleased) — Space admins can edit shared memo content
 
-An active Space admin can edit the content of a normal memo assigned to that Space when its audience is
-`SPACE`, `PROTECTED`, or `PUBLIC`. The memo can belong to any author, including another Space admin or a former member.
-Comments follow their own placement and audience. A Space admin can use Edit or update checklist items on these memos.
-
-The existing `UpdateMemo` endpoint accepts `content` and stamps the update time on the server. The write transaction
-checks the administrator's current membership, the memo's placement and audience, and the requested fields.
-Authorship, audience, placement, attachments, references, shares, and lifecycle stay under their existing permissions.
-New mention notifications identify the editor, and the memo author's webhook uses the author's read access.
-After a delegated edit commits, the server dispatches mentions from the committed memo and builds the webhook under
-the author's read permissions. It then authorizes and builds the editor's response.
+An active Space admin can edit text and checklist items on normal memos in that Space with a `SPACE`, `PROTECTED`,
+or `PUBLIC` audience, including memos by other admins or former members. Comments follow their own placement and audience.
+`UpdateMemo` accepts `content`, stamps the update time, and checks membership, placement, audience, and the requested
+fields inside the write transaction. Existing permissions govern authorship, audience, placement, attachments, references,
+shares, and lifecycle.
+After the edit commits, new mentions identify the editor and webhooks use the author's read permissions. The editor's
+response is authorized and built after those effects are dispatched.
 
 ### 2026-11-30 (Unreleased) — a memo has one editing session
 
-Opening a saved memo for editing claims a lock on its database row. An author, Space admin, or instance admin with edit
-authority can claim it. A second editor sees that the memo is already being edited. The web editor renews the lock while
-it is open and releases it on save or cancel. If the client disconnects, the lock expires after 90 seconds without a
-renewal. A closing editor keeps the session ID in the tab's storage while its release is pending. A page unload
-also sends a release request. Reopening in the same tab completes any pending release before claiming a new lock,
-so the editor can resume the draft.
-Reopening the editor fetches the latest memo after claiming its lock.
-Returning to a page from the browser's back-forward cache pauses editing until the server verifies the lease.
+Authors, Space admins, and instance admins with edit authority claim a lease on the memo's database row before editing.
+A second editor sees that editing is in progress. The editor renews the lease while open and releases it on save, cancel,
+or unload. A lease expires after 90 seconds without renewal. On reopening, the tab retries any pending release, claims a
+new lock, and fetches the latest memo so it can resume the draft. Back-forward cache restores pause editing until the
+server verifies the lease.
 
-A drawing stays open in read-only mode after losing the lock. Edit reclaims the lock, and a save retry reuses the
-completed upload if one exists. In a new session, an earlier replacement receipt is checked against the stored
-file before the editor accepts it. If the original changed, the editor offers to save the in-progress drawing as
-a copy. Closing a drawing with unsaved changes or an unbound upload asks for confirmation.
-An attachment replacement checks the memo's edit lock in the transaction that switches the file reference.
+An open drawing becomes read-only after lock loss. Edit reclaims the lock, and save retries reuse completed uploads.
+A new session verifies replacement receipts against the stored file, and a changed original can be saved as a copy.
+Unsaved drawing changes and unbound uploads prompt for confirmation before closing.
 
-The existing memo write transaction checks the lock and continues to apply the memo's edit permissions. Each
-saved editor sends its session ID with updates. One-shot API updates remain available while the memo is idle.
-The database clock and row lock give every replica the same authority, and a late release can only affect its own session.
+Memo writes check edit permissions and the session ID in the write transaction. Attachment replacements verify the lease
+when switching the file reference. One-shot API updates remain available while idle. The database clock and row lock
+coordinate replicas, and a late release can only clear its own session.

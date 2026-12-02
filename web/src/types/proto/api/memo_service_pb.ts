@@ -20,7 +20,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file api/memo_service.proto.
  */
 export const file_api_memo_service: GenFile = /*@__PURE__*/
-  fileDesc("ChZhcGkvbWVtb19zZXJ2aWNlLnByb3RvEgltZW1vcy5hcGkiowcKBE1lbW8SEQoEbmFtZRgBIAEoCUID4EEIEicKB2NyZWF0b3IYAiABKAlCFuBBA/pBEAoObWVtb3MuYXBpL1VzZXISKwoFc3BhY2UYAyABKAlCF+BBAfpBEQoPbWVtb3MuYXBpL1NwYWNlSACIAQESFAoHY29udGVudBgEIAEoCUID4EECEi8KCGxvY2F0aW9uGAUgASgLMhMubWVtb3MuYXBpLkxvY2F0aW9uQgPgQQFIAYgBARIuCgp2aXNpYmlsaXR5GAYgASgOMhUubWVtb3MuYXBpLlZpc2liaWxpdHlCA+BBAhIkCgVzdGF0ZRgHIAEoDjIQLm1lbW9zLmFwaS5TdGF0ZUID4EECEhMKBnBpbm5lZBgIIAEoCEID4EEBEi8KC2F0dGFjaG1lbnRzGAkgAygLMhUubWVtb3MuYXBpLkF0dGFjaG1lbnRCA+BBARIvCglyZWxhdGlvbnMYCiADKAsyFy5tZW1vcy5hcGkuTWVtb1JlbGF0aW9uQgPgQQESKwoJcmVhY3Rpb25zGAsgAygLMhMubWVtb3MuYXBpLlJlYWN0aW9uQgPgQQMSLgoGcGFyZW50GAwgASgJQhngQQHgQQX6QRAKDm1lbW9zLmFwaS9NZW1vSAKIAQESEQoEdGFncxgNIAMoCUID4EEDEi8KCHByb3BlcnR5GA4gASgLMhgubWVtb3MuYXBpLk1lbW8uUHJvcGVydHlCA+BBAxIUCgdzbmlwcGV0GA8gASgJQgPgQQMSNAoLY3JlYXRlX3RpbWUYECABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgPgQQESNAoLdXBkYXRlX3RpbWUYESABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgPgQQESGgoNY29tbWVudF9jb3VudBgSIAEoBUID4EEDGowBCghQcm9wZXJ0eRINCgV0aXRsZRgBIAEoCRIQCghoYXNfbGluaxgCIAEoCBIQCghoYXNfY29kZRgDIAEoCBIVCg1oYXNfdGFza19saXN0GAQgASgIEhwKFGhhc19pbmNvbXBsZXRlX3Rhc2tzGAUgASgIEhgKEGhhc19pbmxpbmVfaW1hZ2UYBiABKAg6LupBKwoObWVtb3MuYXBpL01lbW8SDG1lbW9zL3ttZW1vfSoFbWVtb3MyBG1lbW9CCAoGX3NwYWNlQgsKCV9sb2NhdGlvbkIJCgdfcGFyZW50IrABChBMaXN0TWVtb3NSZXF1ZXN0EhYKCXBhZ2Vfc2l6ZRgBIAEoBUID4EEBEhcKCnBhZ2VfdG9rZW4YAiABKAlCA+BBARITCgZmaWx0ZXIYAyABKAlCA+BBARIVCghvcmRlcl9ieRgEIAEoCUID4EEBEhkKDHNob3dfZGVsZXRlZBgFIAEoCEID4EEBEiQKBXN0YXRlGAYgASgOMhAubWVtb3MuYXBpLlN0YXRlQgPgQQEiTAoRTGlzdE1lbW9zUmVzcG9uc2USHgoFbWVtb3MYASADKAsyDy5tZW1vcy5hcGkuTWVtbxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiNgoOR2V0TWVtb1JlcXVlc3QSJAoEbmFtZRgBIAEoCUIW4EEC+kEQCg5tZW1vcy5hcGkvTWVtbyJNChFDcmVhdGVNZW1vUmVxdWVzdBIiCgRtZW1vGAEgASgLMg8ubWVtb3MuYXBpLk1lbW9CA+BBAhIUCgdtZW1vX2lkGAIgASgJQgPgQQEiiwEKEVVwZGF0ZU1lbW9SZXF1ZXN0EiIKBG1lbW8YASABKAsyDy5tZW1vcy5hcGkuTWVtb0ID4EECEjQKC3VwZGF0ZV9tYXNrGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFza0ID4EECEhwKD2VkaXRfc2Vzc2lvbl9pZBgDIAEoCUID4EEBIm8KGkFjcXVpcmVNZW1vRWRpdExvY2tSZXF1ZXN0EiQKBG5hbWUYASABKAlCFuBBAvpBEAoObWVtb3MuYXBpL01lbW8SFwoKc2Vzc2lvbl9pZBgCIAEoCUID4EECEhIKBXJlbmV3GAMgASgIQgPgQQEiLwoMTWVtb0VkaXRMb2NrEh8KEmV4cGlyZXNfaW5fc2Vjb25kcxgBIAEoBUID4EEDIlsKGlJlbGVhc2VNZW1vRWRpdExvY2tSZXF1ZXN0EiQKBG5hbWUYASABKAlCFuBBAvpBEAoObWVtb3MuYXBpL01lbW8SFwoKc2Vzc2lvbl9pZBgCIAEoCUID4EECIk0KEURlbGV0ZU1lbW9SZXF1ZXN0EiQKBG5hbWUYASABKAlCFuBBAvpBEAoObWVtb3MuYXBpL01lbW8SEgoFZm9yY2UYAiABKAhCA+BBASKcAQoaU2VtYW50aWNTZWFyY2hNZW1vc1JlcXVlc3QSEgoFcXVlcnkYASABKAlCA+BBAhIWCglwYWdlX3NpemUYAiABKAVCA+BBARIXCgpwYWdlX3Rva2VuGAMgASgJQgPgQQESEwoGZmlsdGVyGAQgASgJQgPgQQESJAoFc3RhdGUYBSABKA4yEC5tZW1vcy5hcGkuU3RhdGVCA+BBASJWChtTZW1hbnRpY1NlYXJjaE1lbW9zUmVzcG9uc2USHgoFbWVtb3MYASADKAsyDy5tZW1vcy5hcGkuTWVtbxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiUwoITG9jYXRpb24SGAoLcGxhY2Vob2xkZXIYASABKAlCA+BBARIVCghsYXRpdHVkZRgCIAEoAUID4EEBEhYKCWxvbmdpdHVkZRgDIAEoAUID4EEBInUKGkxpc3RNZW1vQXR0YWNobWVudHNSZXF1ZXN0EiYKBnBhcmVudBgBIAEoCUIW4EEC+kEQCg5tZW1vcy5hcGkvTWVtbxIWCglwYWdlX3NpemUYAiABKAVCA+BBARIXCgpwYWdlX3Rva2VuGAMgASgJQgPgQQEiYgobTGlzdE1lbW9BdHRhY2htZW50c1Jlc3BvbnNlEioKC2F0dGFjaG1lbnRzGAEgAygLMhUubWVtb3MuYXBpLkF0dGFjaG1lbnQSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJInIKGVNldE1lbW9BdHRhY2htZW50c1JlcXVlc3QSJAoEbmFtZRgBIAEoCUIW4EEC+kEQCg5tZW1vcy5hcGkvTWVtbxIvCgthdHRhY2htZW50cxgCIAMoCzIVLm1lbW9zLmFwaS5BdHRhY2htZW50QgPgQQIisgIKDE1lbW9SZWxhdGlvbhIyCgRtZW1vGAEgASgLMh8ubWVtb3MuYXBpLk1lbW9SZWxhdGlvbi5NZW1vUmVmQgPgQQISOgoMcmVsYXRlZF9tZW1vGAIgASgLMh8ubWVtb3MuYXBpLk1lbW9SZWxhdGlvbi5NZW1vUmVmQgPgQQISLwoEdHlwZRgDIAEoDjIcLm1lbW9zLmFwaS5NZW1vUmVsYXRpb24uVHlwZUID4EECGkUKB01lbW9SZWYSJAoEbmFtZRgBIAEoCUIW4EEC+kEQCg5tZW1vcy5hcGkvTWVtbxIUCgdzbmlwcGV0GAIgASgJQgPgQQMiOgoEVHlwZRIUChBUWVBFX1VOU1BFQ0lGSUVEEAASDQoJUkVGRVJFTkNFEAEiBAgCEAIqB0NPTU1FTlQicwoYTGlzdE1lbW9SZWxhdGlvbnNSZXF1ZXN0EiYKBnBhcmVudBgBIAEoCUIW4EEC+kEQCg5tZW1vcy5hcGkvTWVtbxIWCglwYWdlX3NpemUYAiABKAVCA+BBARIXCgpwYWdlX3Rva2VuGAMgASgJQgPgQQEiYAoZTGlzdE1lbW9SZWxhdGlvbnNSZXNwb25zZRIqCglyZWxhdGlvbnMYASADKAsyFy5tZW1vcy5hcGkuTWVtb1JlbGF0aW9uEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSJwChdTZXRNZW1vUmVsYXRpb25zUmVxdWVzdBIkCgRuYW1lGAEgASgJQhbgQQL6QRAKDm1lbW9zLmFwaS9NZW1vEi8KCXJlbGF0aW9ucxgCIAMoCzIXLm1lbW9zLmFwaS5NZW1vUmVsYXRpb25CA+BBAiLsAQoIUmVhY3Rpb24SFAoEbmFtZRgBIAEoCUIG4EED4EEIEicKB2NyZWF0b3IYAiABKAlCFuBBA/pBEAoObWVtb3MuYXBpL1VzZXISGgoNcmVhY3Rpb25fdHlwZRgDIAEoCUID4EECEjQKC2NyZWF0ZV90aW1lGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDOk/qQUwKEm1lbW9zLmFwaS9SZWFjdGlvbhIhbWVtb3Mve21lbW99L3JlYWN0aW9ucy97cmVhY3Rpb259KglyZWFjdGlvbnMyCHJlYWN0aW9uInMKGExpc3RNZW1vUmVhY3Rpb25zUmVxdWVzdBImCgZwYXJlbnQYASABKAlCFuBBAvpBEAoObWVtb3MuYXBpL01lbW8SFgoJcGFnZV9zaXplGAIgASgFQgPgQQESFwoKcGFnZV90b2tlbhgDIAEoCUID4EEBIlwKGUxpc3RNZW1vUmVhY3Rpb25zUmVzcG9uc2USJgoJcmVhY3Rpb25zGAEgAygLMhMubWVtb3MuYXBpLlJlYWN0aW9uEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSJFChlEZWxldGVNZW1vUmVhY3Rpb25SZXF1ZXN0EigKBG5hbWUYASABKAlCGuBBAvpBFAoSbWVtb3MuYXBpL1JlYWN0aW9uIm8KGVVwc2VydE1lbW9SZWFjdGlvblJlcXVlc3QSJgoGcGFyZW50GAEgASgJQhbgQQL6QRAKDm1lbW9zLmFwaS9NZW1vEioKCHJlYWN0aW9uGAIgASgLMhMubWVtb3MuYXBpLlJlYWN0aW9uQgPgQQIi7QEKCU1lbW9TaGFyZRIRCgRuYW1lGAEgASgJQgPgQQgSNAoLY3JlYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgPgQQMSOQoLZXhwaXJlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgPgQQFIAIgBATpM6kFJChNtZW1vcy5hcGkvTWVtb1NoYXJlEhttZW1vcy97bWVtb30vc2hhcmVzL3tzaGFyZX0qCm1lbW9TaGFyZXMyCW1lbW9TaGFyZUIOCgxfZXhwaXJlX3RpbWUiPwoVTGlzdE1lbW9TaGFyZXNSZXF1ZXN0EiYKBnBhcmVudBgBIAEoCUIW4EEC+kEQCg5tZW1vcy5hcGkvTWVtbyJDChZMaXN0TWVtb1NoYXJlc1Jlc3BvbnNlEikKC21lbW9fc2hhcmVzGAEgAygLMhQubWVtb3MuYXBpLk1lbW9TaGFyZSJvChZDcmVhdGVNZW1vU2hhcmVSZXF1ZXN0EiYKBnBhcmVudBgBIAEoCUIW4EEC+kEQCg5tZW1vcy5hcGkvTWVtbxItCgptZW1vX3NoYXJlGAIgASgLMhQubWVtb3MuYXBpLk1lbW9TaGFyZUID4EECIkMKFkRlbGV0ZU1lbW9TaGFyZVJlcXVlc3QSKQoEbmFtZRgBIAEoCUIb4EEC+kEVChNtZW1vcy5hcGkvTWVtb1NoYXJlIjAKFEdldFNoYXJlZE1lbW9SZXF1ZXN0EhgKC3NoYXJlX3Rva2VuGAEgASgJQgPgQQIiTgoMTGlua01ldGFkYXRhEgsKA3VybBgBIAEoCRINCgV0aXRsZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRINCgVpbWFnZRgEIAEoCSIqChZHZXRMaW5rTWV0YWRhdGFSZXF1ZXN0EhAKA3VybBgBIAEoCUID4EECIjAKG0JhdGNoR2V0TGlua01ldGFkYXRhUmVxdWVzdBIRCgR1cmxzGAEgAygJQgPgQQIiTgocQmF0Y2hHZXRMaW5rTWV0YWRhdGFSZXNwb25zZRIuCg1saW5rX21ldGFkYXRhGAEgAygLMhcubWVtb3MuYXBpLkxpbmtNZXRhZGF0YSpbCgpWaXNpYmlsaXR5EhoKFlZJU0lCSUxJVFlfVU5TUEVDSUZJRUQQABILCgdQUklWQVRFEAESDQoJUFJPVEVDVEVEEAISCgoGUFVCTElDEAMSCQoFU1BBQ0UQBDKHFQoLTWVtb1NlcnZpY2USXQoJTGlzdE1lbW9zEhsubWVtb3MuYXBpLkxpc3RNZW1vc1JlcXVlc3QaHC5tZW1vcy5hcGkuTGlzdE1lbW9zUmVzcG9uc2UiFdpBAILT5JMCDBIKL2FwaS9tZW1vcxJZCgdHZXRNZW1vEhkubWVtb3MuYXBpLkdldE1lbW9SZXF1ZXN0Gg8ubWVtb3MuYXBpLk1lbW8iItpBBG5hbWWC0+STAhUSEy9hcGkve25hbWU9bWVtb3MvKn0SXAoKQ3JlYXRlTWVtbxIcLm1lbW9zLmFwaS5DcmVhdGVNZW1vUmVxdWVzdBoPLm1lbW9zLmFwaS5NZW1vIh/aQQRtZW1vgtPkkwISOgRtZW1vIgovYXBpL21lbW9zEnYKClVwZGF0ZU1lbW8SHC5tZW1vcy5hcGkuVXBkYXRlTWVtb1JlcXVlc3QaDy5tZW1vcy5hcGkuTWVtbyI52kEQbWVtbyx1cGRhdGVfbWFza4LT5JMCIDoEbWVtbzIYL2FwaS97bWVtby5uYW1lPW1lbW9zLyp9EoUBChNBY3F1aXJlTWVtb0VkaXRMb2NrEiUubWVtb3MuYXBpLkFjcXVpcmVNZW1vRWRpdExvY2tSZXF1ZXN0GhcubWVtb3MuYXBpLk1lbW9FZGl0TG9jayIugtPkkwIoOgEqIiMvYXBpL3tuYW1lPW1lbW9zLyp9OmFjcXVpcmVFZGl0TG9jaxKEAQoTUmVsZWFzZU1lbW9FZGl0TG9jaxIlLm1lbW9zLmFwaS5SZWxlYXNlTWVtb0VkaXRMb2NrUmVxdWVzdBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eSIugtPkkwIoOgEqIiMvYXBpL3tuYW1lPW1lbW9zLyp9OnJlbGVhc2VFZGl0TG9jaxJmCgpEZWxldGVNZW1vEhwubWVtb3MuYXBpLkRlbGV0ZU1lbW9SZXF1ZXN0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5IiLaQQRuYW1lgtPkkwIVKhMvYXBpL3tuYW1lPW1lbW9zLyp9Eo8BChNTZW1hbnRpY1NlYXJjaE1lbW9zEiUubWVtb3MuYXBpLlNlbWFudGljU2VhcmNoTWVtb3NSZXF1ZXN0GiYubWVtb3MuYXBpLlNlbWFudGljU2VhcmNoTWVtb3NSZXNwb25zZSIp2kEFcXVlcnmC0+STAhsSGS9hcGkvbWVtb3M6c2VtYW50aWNTZWFyY2gSmAEKE0xpc3RNZW1vQXR0YWNobWVudHMSJS5tZW1vcy5hcGkuTGlzdE1lbW9BdHRhY2htZW50c1JlcXVlc3QaJi5tZW1vcy5hcGkuTGlzdE1lbW9BdHRhY2htZW50c1Jlc3BvbnNlIjLaQQZwYXJlbnSC0+STAiMSIS9hcGkve3BhcmVudD1tZW1vcy8qfS9hdHRhY2htZW50cxKFAQoSU2V0TWVtb0F0dGFjaG1lbnRzEiQubWVtb3MuYXBpLlNldE1lbW9BdHRhY2htZW50c1JlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHkiMdpBBG5hbWWC0+STAiQ6ASoyHy9hcGkve25hbWU9bWVtb3MvKn0vYXR0YWNobWVudHMSkAEKEUxpc3RNZW1vUmVsYXRpb25zEiMubWVtb3MuYXBpLkxpc3RNZW1vUmVsYXRpb25zUmVxdWVzdBokLm1lbW9zLmFwaS5MaXN0TWVtb1JlbGF0aW9uc1Jlc3BvbnNlIjDaQQZwYXJlbnSC0+STAiESHy9hcGkve3BhcmVudD1tZW1vcy8qfS9yZWxhdGlvbnMSfwoQU2V0TWVtb1JlbGF0aW9ucxIiLm1lbW9zLmFwaS5TZXRNZW1vUmVsYXRpb25zUmVxdWVzdBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eSIv2kEEbmFtZYLT5JMCIjoBKjIdL2FwaS97bmFtZT1tZW1vcy8qfS9yZWxhdGlvbnMSkAEKEUxpc3RNZW1vUmVhY3Rpb25zEiMubWVtb3MuYXBpLkxpc3RNZW1vUmVhY3Rpb25zUmVxdWVzdBokLm1lbW9zLmFwaS5MaXN0TWVtb1JlYWN0aW9uc1Jlc3BvbnNlIjDaQQZwYXJlbnSC0+STAiESHy9hcGkve3BhcmVudD1tZW1vcy8qfS9yZWFjdGlvbnMSggEKEkRlbGV0ZU1lbW9SZWFjdGlvbhIkLm1lbW9zLmFwaS5EZWxldGVNZW1vUmVhY3Rpb25SZXF1ZXN0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5Ii7aQQRuYW1lgtPkkwIhKh8vYXBpL3tuYW1lPW1lbW9zLyovcmVhY3Rpb25zLyp9EoQBChJVcHNlcnRNZW1vUmVhY3Rpb24SJC5tZW1vcy5hcGkuVXBzZXJ0TWVtb1JlYWN0aW9uUmVxdWVzdBoTLm1lbW9zLmFwaS5SZWFjdGlvbiIz2kEGcGFyZW50gtPkkwIkOgEqIh8vYXBpL3twYXJlbnQ9bWVtb3MvKn0vcmVhY3Rpb25zEoQBCg5MaXN0TWVtb1NoYXJlcxIgLm1lbW9zLmFwaS5MaXN0TWVtb1NoYXJlc1JlcXVlc3QaIS5tZW1vcy5hcGkuTGlzdE1lbW9TaGFyZXNSZXNwb25zZSIt2kEGcGFyZW50gtPkkwIeEhwvYXBpL3twYXJlbnQ9bWVtb3MvKn0vc2hhcmVzEpABCg9DcmVhdGVNZW1vU2hhcmUSIS5tZW1vcy5hcGkuQ3JlYXRlTWVtb1NoYXJlUmVxdWVzdBoULm1lbW9zLmFwaS5NZW1vU2hhcmUiRNpBEXBhcmVudCxtZW1vX3NoYXJlgtPkkwIqOgptZW1vX3NoYXJlIhwvYXBpL3twYXJlbnQ9bWVtb3MvKn0vc2hhcmVzEnkKD0RlbGV0ZU1lbW9TaGFyZRIhLm1lbW9zLmFwaS5EZWxldGVNZW1vU2hhcmVSZXF1ZXN0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5IivaQQRuYW1lgtPkkwIeKhwvYXBpL3tuYW1lPW1lbW9zLyovc2hhcmVzLyp9EmkKDUdldFNoYXJlZE1lbW8SHy5tZW1vcy5hcGkuR2V0U2hhcmVkTWVtb1JlcXVlc3QaDy5tZW1vcy5hcGkuTWVtbyImgtPkkwIgEh4vYXBpL3NoYXJlcy97c2hhcmVfdG9rZW59L21lbW8ScAoPR2V0TGlua01ldGFkYXRhEiEubWVtb3MuYXBpLkdldExpbmtNZXRhZGF0YVJlcXVlc3QaFy5tZW1vcy5hcGkuTGlua01ldGFkYXRhIiGC0+STAhsSGS9hcGkvbWVtb3MvLS9saW5rTWV0YWRhdGESlgEKFEJhdGNoR2V0TGlua01ldGFkYXRhEiYubWVtb3MuYXBpLkJhdGNoR2V0TGlua01ldGFkYXRhUmVxdWVzdBonLm1lbW9zLmFwaS5CYXRjaEdldExpbmtNZXRhZGF0YVJlc3BvbnNlIi2C0+STAic6ASoiIi9hcGkvbWVtb3MvLS9saW5rTWV0YWRhdGE6YmF0Y2hHZXRCjwEKDWNvbS5tZW1vcy5hcGlCEE1lbW9TZXJ2aWNlUHJvdG9QAVonZ2l0aHViLmNvbS91c2VtZW1vcy9tZW1vcy9wcm90by9nZW4vYXBpogIDTUFYqgIJTWVtb3MuQXBpygIJTWVtb3NcQXBp4gIVTWVtb3NcQXBpXEdQQk1ldGFkYXRh6gIKTWVtb3M6OkFwaWIGcHJvdG8z", [file_api_attachment_service, file_api_common, file_google_api_annotations, file_google_api_client, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_empty, file_google_protobuf_field_mask, file_google_protobuf_timestamp]);
+  fileDesc("ChZhcGkvbWVtb19zZXJ2aWNlLnByb3RvEgltZW1vcy5hcGkiowcKBE1lbW8SEQoEbmFtZRgBIAEoCUID4EEIEicKB2NyZWF0b3IYAiABKAlCFuBBA/pBEAoObWVtb3MuYXBpL1VzZXISKwoFc3BhY2UYAyABKAlCF+BBAfpBEQoPbWVtb3MuYXBpL1NwYWNlSACIAQESFAoHY29udGVudBgEIAEoCUID4EECEi8KCGxvY2F0aW9uGAUgASgLMhMubWVtb3MuYXBpLkxvY2F0aW9uQgPgQQFIAYgBARIuCgp2aXNpYmlsaXR5GAYgASgOMhUubWVtb3MuYXBpLlZpc2liaWxpdHlCA+BBAhIkCgVzdGF0ZRgHIAEoDjIQLm1lbW9zLmFwaS5TdGF0ZUID4EECEhMKBnBpbm5lZBgIIAEoCEID4EEBEi8KC2F0dGFjaG1lbnRzGAkgAygLMhUubWVtb3MuYXBpLkF0dGFjaG1lbnRCA+BBARIvCglyZWxhdGlvbnMYCiADKAsyFy5tZW1vcy5hcGkuTWVtb1JlbGF0aW9uQgPgQQESKwoJcmVhY3Rpb25zGAsgAygLMhMubWVtb3MuYXBpLlJlYWN0aW9uQgPgQQMSLgoGcGFyZW50GAwgASgJQhngQQHgQQX6QRAKDm1lbW9zLmFwaS9NZW1vSAKIAQESEQoEdGFncxgNIAMoCUID4EEDEi8KCHByb3BlcnR5GA4gASgLMhgubWVtb3MuYXBpLk1lbW8uUHJvcGVydHlCA+BBAxIUCgdzbmlwcGV0GA8gASgJQgPgQQMSNAoLY3JlYXRlX3RpbWUYECABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgPgQQESNAoLdXBkYXRlX3RpbWUYESABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgPgQQESGgoNY29tbWVudF9jb3VudBgSIAEoBUID4EEDGowBCghQcm9wZXJ0eRINCgV0aXRsZRgBIAEoCRIQCghoYXNfbGluaxgCIAEoCBIQCghoYXNfY29kZRgDIAEoCBIVCg1oYXNfdGFza19saXN0GAQgASgIEhwKFGhhc19pbmNvbXBsZXRlX3Rhc2tzGAUgASgIEhgKEGhhc19pbmxpbmVfaW1hZ2UYBiABKAg6LupBKwoObWVtb3MuYXBpL01lbW8SDG1lbW9zL3ttZW1vfSoFbWVtb3MyBG1lbW9CCAoGX3NwYWNlQgsKCV9sb2NhdGlvbkIJCgdfcGFyZW50IrABChBMaXN0TWVtb3NSZXF1ZXN0EhYKCXBhZ2Vfc2l6ZRgBIAEoBUID4EEBEhcKCnBhZ2VfdG9rZW4YAiABKAlCA+BBARITCgZmaWx0ZXIYAyABKAlCA+BBARIVCghvcmRlcl9ieRgEIAEoCUID4EEBEhkKDHNob3dfZGVsZXRlZBgFIAEoCEID4EEBEiQKBXN0YXRlGAYgASgOMhAubWVtb3MuYXBpLlN0YXRlQgPgQQEiTAoRTGlzdE1lbW9zUmVzcG9uc2USHgoFbWVtb3MYASADKAsyDy5tZW1vcy5hcGkuTWVtbxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiNgoOR2V0TWVtb1JlcXVlc3QSJAoEbmFtZRgBIAEoCUIW4EEC+kEQCg5tZW1vcy5hcGkvTWVtbyJNChFDcmVhdGVNZW1vUmVxdWVzdBIiCgRtZW1vGAEgASgLMg8ubWVtb3MuYXBpLk1lbW9CA+BBAhIUCgdtZW1vX2lkGAIgASgJQgPgQQEiiwEKEVVwZGF0ZU1lbW9SZXF1ZXN0EiIKBG1lbW8YASABKAsyDy5tZW1vcy5hcGkuTWVtb0ID4EECEjQKC3VwZGF0ZV9tYXNrGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFza0ID4EECEhwKD2VkaXRfc2Vzc2lvbl9pZBgDIAEoCUID4EEBIk0KEURlbGV0ZU1lbW9SZXF1ZXN0EiQKBG5hbWUYASABKAlCFuBBAvpBEAoObWVtb3MuYXBpL01lbW8SEgoFZm9yY2UYAiABKAhCA+BBASKcAQoaU2VtYW50aWNTZWFyY2hNZW1vc1JlcXVlc3QSEgoFcXVlcnkYASABKAlCA+BBAhIWCglwYWdlX3NpemUYAiABKAVCA+BBARIXCgpwYWdlX3Rva2VuGAMgASgJQgPgQQESEwoGZmlsdGVyGAQgASgJQgPgQQESJAoFc3RhdGUYBSABKA4yEC5tZW1vcy5hcGkuU3RhdGVCA+BBASJWChtTZW1hbnRpY1NlYXJjaE1lbW9zUmVzcG9uc2USHgoFbWVtb3MYASADKAsyDy5tZW1vcy5hcGkuTWVtbxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiUwoITG9jYXRpb24SGAoLcGxhY2Vob2xkZXIYASABKAlCA+BBARIVCghsYXRpdHVkZRgCIAEoAUID4EEBEhYKCWxvbmdpdHVkZRgDIAEoAUID4EEBInUKGkxpc3RNZW1vQXR0YWNobWVudHNSZXF1ZXN0EiYKBnBhcmVudBgBIAEoCUIW4EEC+kEQCg5tZW1vcy5hcGkvTWVtbxIWCglwYWdlX3NpemUYAiABKAVCA+BBARIXCgpwYWdlX3Rva2VuGAMgASgJQgPgQQEiYgobTGlzdE1lbW9BdHRhY2htZW50c1Jlc3BvbnNlEioKC2F0dGFjaG1lbnRzGAEgAygLMhUubWVtb3MuYXBpLkF0dGFjaG1lbnQSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJInIKGVNldE1lbW9BdHRhY2htZW50c1JlcXVlc3QSJAoEbmFtZRgBIAEoCUIW4EEC+kEQCg5tZW1vcy5hcGkvTWVtbxIvCgthdHRhY2htZW50cxgCIAMoCzIVLm1lbW9zLmFwaS5BdHRhY2htZW50QgPgQQIisgIKDE1lbW9SZWxhdGlvbhIyCgRtZW1vGAEgASgLMh8ubWVtb3MuYXBpLk1lbW9SZWxhdGlvbi5NZW1vUmVmQgPgQQISOgoMcmVsYXRlZF9tZW1vGAIgASgLMh8ubWVtb3MuYXBpLk1lbW9SZWxhdGlvbi5NZW1vUmVmQgPgQQISLwoEdHlwZRgDIAEoDjIcLm1lbW9zLmFwaS5NZW1vUmVsYXRpb24uVHlwZUID4EECGkUKB01lbW9SZWYSJAoEbmFtZRgBIAEoCUIW4EEC+kEQCg5tZW1vcy5hcGkvTWVtbxIUCgdzbmlwcGV0GAIgASgJQgPgQQMiOgoEVHlwZRIUChBUWVBFX1VOU1BFQ0lGSUVEEAASDQoJUkVGRVJFTkNFEAEiBAgCEAIqB0NPTU1FTlQicwoYTGlzdE1lbW9SZWxhdGlvbnNSZXF1ZXN0EiYKBnBhcmVudBgBIAEoCUIW4EEC+kEQCg5tZW1vcy5hcGkvTWVtbxIWCglwYWdlX3NpemUYAiABKAVCA+BBARIXCgpwYWdlX3Rva2VuGAMgASgJQgPgQQEiYAoZTGlzdE1lbW9SZWxhdGlvbnNSZXNwb25zZRIqCglyZWxhdGlvbnMYASADKAsyFy5tZW1vcy5hcGkuTWVtb1JlbGF0aW9uEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSJwChdTZXRNZW1vUmVsYXRpb25zUmVxdWVzdBIkCgRuYW1lGAEgASgJQhbgQQL6QRAKDm1lbW9zLmFwaS9NZW1vEi8KCXJlbGF0aW9ucxgCIAMoCzIXLm1lbW9zLmFwaS5NZW1vUmVsYXRpb25CA+BBAiLsAQoIUmVhY3Rpb24SFAoEbmFtZRgBIAEoCUIG4EED4EEIEicKB2NyZWF0b3IYAiABKAlCFuBBA/pBEAoObWVtb3MuYXBpL1VzZXISGgoNcmVhY3Rpb25fdHlwZRgDIAEoCUID4EECEjQKC2NyZWF0ZV90aW1lGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDOk/qQUwKEm1lbW9zLmFwaS9SZWFjdGlvbhIhbWVtb3Mve21lbW99L3JlYWN0aW9ucy97cmVhY3Rpb259KglyZWFjdGlvbnMyCHJlYWN0aW9uInMKGExpc3RNZW1vUmVhY3Rpb25zUmVxdWVzdBImCgZwYXJlbnQYASABKAlCFuBBAvpBEAoObWVtb3MuYXBpL01lbW8SFgoJcGFnZV9zaXplGAIgASgFQgPgQQESFwoKcGFnZV90b2tlbhgDIAEoCUID4EEBIlwKGUxpc3RNZW1vUmVhY3Rpb25zUmVzcG9uc2USJgoJcmVhY3Rpb25zGAEgAygLMhMubWVtb3MuYXBpLlJlYWN0aW9uEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSJFChlEZWxldGVNZW1vUmVhY3Rpb25SZXF1ZXN0EigKBG5hbWUYASABKAlCGuBBAvpBFAoSbWVtb3MuYXBpL1JlYWN0aW9uIm8KGVVwc2VydE1lbW9SZWFjdGlvblJlcXVlc3QSJgoGcGFyZW50GAEgASgJQhbgQQL6QRAKDm1lbW9zLmFwaS9NZW1vEioKCHJlYWN0aW9uGAIgASgLMhMubWVtb3MuYXBpLlJlYWN0aW9uQgPgQQIi7QEKCU1lbW9TaGFyZRIRCgRuYW1lGAEgASgJQgPgQQgSNAoLY3JlYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgPgQQMSOQoLZXhwaXJlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgPgQQFIAIgBATpM6kFJChNtZW1vcy5hcGkvTWVtb1NoYXJlEhttZW1vcy97bWVtb30vc2hhcmVzL3tzaGFyZX0qCm1lbW9TaGFyZXMyCW1lbW9TaGFyZUIOCgxfZXhwaXJlX3RpbWUiPwoVTGlzdE1lbW9TaGFyZXNSZXF1ZXN0EiYKBnBhcmVudBgBIAEoCUIW4EEC+kEQCg5tZW1vcy5hcGkvTWVtbyJDChZMaXN0TWVtb1NoYXJlc1Jlc3BvbnNlEikKC21lbW9fc2hhcmVzGAEgAygLMhQubWVtb3MuYXBpLk1lbW9TaGFyZSJvChZDcmVhdGVNZW1vU2hhcmVSZXF1ZXN0EiYKBnBhcmVudBgBIAEoCUIW4EEC+kEQCg5tZW1vcy5hcGkvTWVtbxItCgptZW1vX3NoYXJlGAIgASgLMhQubWVtb3MuYXBpLk1lbW9TaGFyZUID4EECIkMKFkRlbGV0ZU1lbW9TaGFyZVJlcXVlc3QSKQoEbmFtZRgBIAEoCUIb4EEC+kEVChNtZW1vcy5hcGkvTWVtb1NoYXJlIjAKFEdldFNoYXJlZE1lbW9SZXF1ZXN0EhgKC3NoYXJlX3Rva2VuGAEgASgJQgPgQQIiTgoMTGlua01ldGFkYXRhEgsKA3VybBgBIAEoCRINCgV0aXRsZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRINCgVpbWFnZRgEIAEoCSIqChZHZXRMaW5rTWV0YWRhdGFSZXF1ZXN0EhAKA3VybBgBIAEoCUID4EECIjAKG0JhdGNoR2V0TGlua01ldGFkYXRhUmVxdWVzdBIRCgR1cmxzGAEgAygJQgPgQQIiTgocQmF0Y2hHZXRMaW5rTWV0YWRhdGFSZXNwb25zZRIuCg1saW5rX21ldGFkYXRhGAEgAygLMhcubWVtb3MuYXBpLkxpbmtNZXRhZGF0YSJvChpBY3F1aXJlTWVtb0VkaXRMb2NrUmVxdWVzdBIkCgRuYW1lGAEgASgJQhbgQQL6QRAKDm1lbW9zLmFwaS9NZW1vEhcKCnNlc3Npb25faWQYAiABKAlCA+BBAhISCgVyZW5ldxgDIAEoCEID4EEBIi8KDE1lbW9FZGl0TG9jaxIfChJleHBpcmVzX2luX3NlY29uZHMYASABKAVCA+BBAyJbChpSZWxlYXNlTWVtb0VkaXRMb2NrUmVxdWVzdBIkCgRuYW1lGAEgASgJQhbgQQL6QRAKDm1lbW9zLmFwaS9NZW1vEhcKCnNlc3Npb25faWQYAiABKAlCA+BBAipbCgpWaXNpYmlsaXR5EhoKFlZJU0lCSUxJVFlfVU5TUEVDSUZJRUQQABILCgdQUklWQVRFEAESDQoJUFJPVEVDVEVEEAISCgoGUFVCTElDEAMSCQoFU1BBQ0UQBDKHFQoLTWVtb1NlcnZpY2USXQoJTGlzdE1lbW9zEhsubWVtb3MuYXBpLkxpc3RNZW1vc1JlcXVlc3QaHC5tZW1vcy5hcGkuTGlzdE1lbW9zUmVzcG9uc2UiFdpBAILT5JMCDBIKL2FwaS9tZW1vcxJZCgdHZXRNZW1vEhkubWVtb3MuYXBpLkdldE1lbW9SZXF1ZXN0Gg8ubWVtb3MuYXBpLk1lbW8iItpBBG5hbWWC0+STAhUSEy9hcGkve25hbWU9bWVtb3MvKn0SXAoKQ3JlYXRlTWVtbxIcLm1lbW9zLmFwaS5DcmVhdGVNZW1vUmVxdWVzdBoPLm1lbW9zLmFwaS5NZW1vIh/aQQRtZW1vgtPkkwISOgRtZW1vIgovYXBpL21lbW9zEnYKClVwZGF0ZU1lbW8SHC5tZW1vcy5hcGkuVXBkYXRlTWVtb1JlcXVlc3QaDy5tZW1vcy5hcGkuTWVtbyI52kEQbWVtbyx1cGRhdGVfbWFza4LT5JMCIDoEbWVtbzIYL2FwaS97bWVtby5uYW1lPW1lbW9zLyp9EmYKCkRlbGV0ZU1lbW8SHC5tZW1vcy5hcGkuRGVsZXRlTWVtb1JlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHkiItpBBG5hbWWC0+STAhUqEy9hcGkve25hbWU9bWVtb3MvKn0SjwEKE1NlbWFudGljU2VhcmNoTWVtb3MSJS5tZW1vcy5hcGkuU2VtYW50aWNTZWFyY2hNZW1vc1JlcXVlc3QaJi5tZW1vcy5hcGkuU2VtYW50aWNTZWFyY2hNZW1vc1Jlc3BvbnNlIinaQQVxdWVyeYLT5JMCGxIZL2FwaS9tZW1vczpzZW1hbnRpY1NlYXJjaBKYAQoTTGlzdE1lbW9BdHRhY2htZW50cxIlLm1lbW9zLmFwaS5MaXN0TWVtb0F0dGFjaG1lbnRzUmVxdWVzdBomLm1lbW9zLmFwaS5MaXN0TWVtb0F0dGFjaG1lbnRzUmVzcG9uc2UiMtpBBnBhcmVudILT5JMCIxIhL2FwaS97cGFyZW50PW1lbW9zLyp9L2F0dGFjaG1lbnRzEoUBChJTZXRNZW1vQXR0YWNobWVudHMSJC5tZW1vcy5hcGkuU2V0TWVtb0F0dGFjaG1lbnRzUmVxdWVzdBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eSIx2kEEbmFtZYLT5JMCJDoBKjIfL2FwaS97bmFtZT1tZW1vcy8qfS9hdHRhY2htZW50cxKQAQoRTGlzdE1lbW9SZWxhdGlvbnMSIy5tZW1vcy5hcGkuTGlzdE1lbW9SZWxhdGlvbnNSZXF1ZXN0GiQubWVtb3MuYXBpLkxpc3RNZW1vUmVsYXRpb25zUmVzcG9uc2UiMNpBBnBhcmVudILT5JMCIRIfL2FwaS97cGFyZW50PW1lbW9zLyp9L3JlbGF0aW9ucxJ/ChBTZXRNZW1vUmVsYXRpb25zEiIubWVtb3MuYXBpLlNldE1lbW9SZWxhdGlvbnNSZXF1ZXN0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5Ii/aQQRuYW1lgtPkkwIiOgEqMh0vYXBpL3tuYW1lPW1lbW9zLyp9L3JlbGF0aW9ucxKQAQoRTGlzdE1lbW9SZWFjdGlvbnMSIy5tZW1vcy5hcGkuTGlzdE1lbW9SZWFjdGlvbnNSZXF1ZXN0GiQubWVtb3MuYXBpLkxpc3RNZW1vUmVhY3Rpb25zUmVzcG9uc2UiMNpBBnBhcmVudILT5JMCIRIfL2FwaS97cGFyZW50PW1lbW9zLyp9L3JlYWN0aW9ucxKCAQoSRGVsZXRlTWVtb1JlYWN0aW9uEiQubWVtb3MuYXBpLkRlbGV0ZU1lbW9SZWFjdGlvblJlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHkiLtpBBG5hbWWC0+STAiEqHy9hcGkve25hbWU9bWVtb3MvKi9yZWFjdGlvbnMvKn0ShAEKElVwc2VydE1lbW9SZWFjdGlvbhIkLm1lbW9zLmFwaS5VcHNlcnRNZW1vUmVhY3Rpb25SZXF1ZXN0GhMubWVtb3MuYXBpLlJlYWN0aW9uIjPaQQZwYXJlbnSC0+STAiQ6ASoiHy9hcGkve3BhcmVudD1tZW1vcy8qfS9yZWFjdGlvbnMShAEKDkxpc3RNZW1vU2hhcmVzEiAubWVtb3MuYXBpLkxpc3RNZW1vU2hhcmVzUmVxdWVzdBohLm1lbW9zLmFwaS5MaXN0TWVtb1NoYXJlc1Jlc3BvbnNlIi3aQQZwYXJlbnSC0+STAh4SHC9hcGkve3BhcmVudD1tZW1vcy8qfS9zaGFyZXMSkAEKD0NyZWF0ZU1lbW9TaGFyZRIhLm1lbW9zLmFwaS5DcmVhdGVNZW1vU2hhcmVSZXF1ZXN0GhQubWVtb3MuYXBpLk1lbW9TaGFyZSJE2kERcGFyZW50LG1lbW9fc2hhcmWC0+STAio6Cm1lbW9fc2hhcmUiHC9hcGkve3BhcmVudD1tZW1vcy8qfS9zaGFyZXMSeQoPRGVsZXRlTWVtb1NoYXJlEiEubWVtb3MuYXBpLkRlbGV0ZU1lbW9TaGFyZVJlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHkiK9pBBG5hbWWC0+STAh4qHC9hcGkve25hbWU9bWVtb3MvKi9zaGFyZXMvKn0SaQoNR2V0U2hhcmVkTWVtbxIfLm1lbW9zLmFwaS5HZXRTaGFyZWRNZW1vUmVxdWVzdBoPLm1lbW9zLmFwaS5NZW1vIiaC0+STAiASHi9hcGkvc2hhcmVzL3tzaGFyZV90b2tlbn0vbWVtbxJwCg9HZXRMaW5rTWV0YWRhdGESIS5tZW1vcy5hcGkuR2V0TGlua01ldGFkYXRhUmVxdWVzdBoXLm1lbW9zLmFwaS5MaW5rTWV0YWRhdGEiIYLT5JMCGxIZL2FwaS9tZW1vcy8tL2xpbmtNZXRhZGF0YRKWAQoUQmF0Y2hHZXRMaW5rTWV0YWRhdGESJi5tZW1vcy5hcGkuQmF0Y2hHZXRMaW5rTWV0YWRhdGFSZXF1ZXN0GicubWVtb3MuYXBpLkJhdGNoR2V0TGlua01ldGFkYXRhUmVzcG9uc2UiLYLT5JMCJzoBKiIiL2FwaS9tZW1vcy8tL2xpbmtNZXRhZGF0YTpiYXRjaEdldBKFAQoTQWNxdWlyZU1lbW9FZGl0TG9jaxIlLm1lbW9zLmFwaS5BY3F1aXJlTWVtb0VkaXRMb2NrUmVxdWVzdBoXLm1lbW9zLmFwaS5NZW1vRWRpdExvY2siLoLT5JMCKDoBKiIjL2FwaS97bmFtZT1tZW1vcy8qfTphY3F1aXJlRWRpdExvY2sShAEKE1JlbGVhc2VNZW1vRWRpdExvY2sSJS5tZW1vcy5hcGkuUmVsZWFzZU1lbW9FZGl0TG9ja1JlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHkiLoLT5JMCKDoBKiIjL2FwaS97bmFtZT1tZW1vcy8qfTpyZWxlYXNlRWRpdExvY2tCjwEKDWNvbS5tZW1vcy5hcGlCEE1lbW9TZXJ2aWNlUHJvdG9QAVonZ2l0aHViLmNvbS91c2VtZW1vcy9tZW1vcy9wcm90by9nZW4vYXBpogIDTUFYqgIJTWVtb3MuQXBpygIJTWVtb3NcQXBp4gIVTWVtb3NcQXBpXEdQQk1ldGFkYXRh6gIKTWVtb3M6OkFwaWIGcHJvdG8z", [file_api_attachment_service, file_api_common, file_google_api_annotations, file_google_api_client, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_empty, file_google_protobuf_field_mask, file_google_protobuf_timestamp]);
 
 /**
  * Memo is a Markdown note written by a user.
@@ -441,90 +441,6 @@ export const UpdateMemoRequestSchema: GenMessage<UpdateMemoRequest> = /*@__PURE_
   messageDesc(file_api_memo_service, 5);
 
 /**
- * Request message for MemoService.AcquireMemoEditLock.
- *
- * @generated from message memos.api.AcquireMemoEditLockRequest
- */
-export type AcquireMemoEditLockRequest = Message<"memos.api.AcquireMemoEditLockRequest"> & {
-  /**
-   * Required. Format: memos/{memo}.
-   *
-   * @generated from field: string name = 1;
-   */
-  name: string;
-
-  /**
-   * Required. A unique ID chosen by the editing client for this session.
-   *
-   * @generated from field: string session_id = 2;
-   */
-  sessionId: string;
-
-  /**
-   * Optional. Renew only while the session still holds the lock.
-   *
-   * @generated from field: bool renew = 3;
-   */
-  renew: boolean;
-};
-
-/**
- * Describes the message memos.api.AcquireMemoEditLockRequest.
- * Use `create(AcquireMemoEditLockRequestSchema)` to create a new message.
- */
-export const AcquireMemoEditLockRequestSchema: GenMessage<AcquireMemoEditLockRequest> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 6);
-
-/**
- * The lifetime of an acquired or renewed memo edit lock.
- *
- * @generated from message memos.api.MemoEditLock
- */
-export type MemoEditLock = Message<"memos.api.MemoEditLock"> & {
-  /**
-   * Seconds until the lock expires if the session does not renew it.
-   *
-   * @generated from field: int32 expires_in_seconds = 1;
-   */
-  expiresInSeconds: number;
-};
-
-/**
- * Describes the message memos.api.MemoEditLock.
- * Use `create(MemoEditLockSchema)` to create a new message.
- */
-export const MemoEditLockSchema: GenMessage<MemoEditLock> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 7);
-
-/**
- * Request message for MemoService.ReleaseMemoEditLock.
- *
- * @generated from message memos.api.ReleaseMemoEditLockRequest
- */
-export type ReleaseMemoEditLockRequest = Message<"memos.api.ReleaseMemoEditLockRequest"> & {
-  /**
-   * Required. Format: memos/{memo}.
-   *
-   * @generated from field: string name = 1;
-   */
-  name: string;
-
-  /**
-   * Required. The same ID used to acquire the lock.
-   *
-   * @generated from field: string session_id = 2;
-   */
-  sessionId: string;
-};
-
-/**
- * Describes the message memos.api.ReleaseMemoEditLockRequest.
- * Use `create(ReleaseMemoEditLockRequestSchema)` to create a new message.
- */
-export const ReleaseMemoEditLockRequestSchema: GenMessage<ReleaseMemoEditLockRequest> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 8);
-
-/**
  * Request message for MemoService.DeleteMemo.
  *
  * @generated from message memos.api.DeleteMemoRequest
@@ -552,7 +468,7 @@ export type DeleteMemoRequest = Message<"memos.api.DeleteMemoRequest"> & {
  * Use `create(DeleteMemoRequestSchema)` to create a new message.
  */
 export const DeleteMemoRequestSchema: GenMessage<DeleteMemoRequest> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 9);
+  messageDesc(file_api_memo_service, 6);
 
 /**
  * Request message for MemoService.SemanticSearchMemos.
@@ -606,7 +522,7 @@ export type SemanticSearchMemosRequest = Message<"memos.api.SemanticSearchMemosR
  * Use `create(SemanticSearchMemosRequestSchema)` to create a new message.
  */
 export const SemanticSearchMemosRequestSchema: GenMessage<SemanticSearchMemosRequest> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 10);
+  messageDesc(file_api_memo_service, 7);
 
 /**
  * Response message for MemoService.SemanticSearchMemos.
@@ -634,7 +550,7 @@ export type SemanticSearchMemosResponse = Message<"memos.api.SemanticSearchMemos
  * Use `create(SemanticSearchMemosResponseSchema)` to create a new message.
  */
 export const SemanticSearchMemosResponseSchema: GenMessage<SemanticSearchMemosResponse> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 11);
+  messageDesc(file_api_memo_service, 8);
 
 /**
  * Location is a geographic location attached to a memo.
@@ -669,7 +585,7 @@ export type Location = Message<"memos.api.Location"> & {
  * Use `create(LocationSchema)` to create a new message.
  */
 export const LocationSchema: GenMessage<Location> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 12);
+  messageDesc(file_api_memo_service, 9);
 
 /**
  * Request message for MemoService.ListMemoAttachments.
@@ -707,7 +623,7 @@ export type ListMemoAttachmentsRequest = Message<"memos.api.ListMemoAttachmentsR
  * Use `create(ListMemoAttachmentsRequestSchema)` to create a new message.
  */
 export const ListMemoAttachmentsRequestSchema: GenMessage<ListMemoAttachmentsRequest> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 13);
+  messageDesc(file_api_memo_service, 10);
 
 /**
  * Response message for MemoService.ListMemoAttachments.
@@ -735,7 +651,7 @@ export type ListMemoAttachmentsResponse = Message<"memos.api.ListMemoAttachments
  * Use `create(ListMemoAttachmentsResponseSchema)` to create a new message.
  */
 export const ListMemoAttachmentsResponseSchema: GenMessage<ListMemoAttachmentsResponse> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 14);
+  messageDesc(file_api_memo_service, 11);
 
 /**
  * Request message for MemoService.SetMemoAttachments.
@@ -764,7 +680,7 @@ export type SetMemoAttachmentsRequest = Message<"memos.api.SetMemoAttachmentsReq
  * Use `create(SetMemoAttachmentsRequestSchema)` to create a new message.
  */
 export const SetMemoAttachmentsRequestSchema: GenMessage<SetMemoAttachmentsRequest> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 15);
+  messageDesc(file_api_memo_service, 12);
 
 /**
  * MemoRelation is a directed link from one memo to another.
@@ -799,7 +715,7 @@ export type MemoRelation = Message<"memos.api.MemoRelation"> & {
  * Use `create(MemoRelationSchema)` to create a new message.
  */
 export const MemoRelationSchema: GenMessage<MemoRelation> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 16);
+  messageDesc(file_api_memo_service, 13);
 
 /**
  * MemoRef identifies a memo in a relation.
@@ -829,7 +745,7 @@ export type MemoRelation_MemoRef = Message<"memos.api.MemoRelation.MemoRef"> & {
  * Use `create(MemoRelation_MemoRefSchema)` to create a new message.
  */
 export const MemoRelation_MemoRefSchema: GenMessage<MemoRelation_MemoRef> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 16, 0);
+  messageDesc(file_api_memo_service, 13, 0);
 
 /**
  * Type is the kind of a memo relation.
@@ -854,7 +770,7 @@ export enum MemoRelation_Type {
  * Describes the enum memos.api.MemoRelation.Type.
  */
 export const MemoRelation_TypeSchema: GenEnum<MemoRelation_Type> = /*@__PURE__*/
-  enumDesc(file_api_memo_service, 16, 0);
+  enumDesc(file_api_memo_service, 13, 0);
 
 /**
  * Request message for MemoService.ListMemoRelations.
@@ -892,7 +808,7 @@ export type ListMemoRelationsRequest = Message<"memos.api.ListMemoRelationsReque
  * Use `create(ListMemoRelationsRequestSchema)` to create a new message.
  */
 export const ListMemoRelationsRequestSchema: GenMessage<ListMemoRelationsRequest> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 17);
+  messageDesc(file_api_memo_service, 14);
 
 /**
  * Response message for MemoService.ListMemoRelations.
@@ -920,7 +836,7 @@ export type ListMemoRelationsResponse = Message<"memos.api.ListMemoRelationsResp
  * Use `create(ListMemoRelationsResponseSchema)` to create a new message.
  */
 export const ListMemoRelationsResponseSchema: GenMessage<ListMemoRelationsResponse> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 18);
+  messageDesc(file_api_memo_service, 15);
 
 /**
  * Request message for MemoService.SetMemoRelations.
@@ -949,7 +865,7 @@ export type SetMemoRelationsRequest = Message<"memos.api.SetMemoRelationsRequest
  * Use `create(SetMemoRelationsRequestSchema)` to create a new message.
  */
 export const SetMemoRelationsRequestSchema: GenMessage<SetMemoRelationsRequest> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 19);
+  messageDesc(file_api_memo_service, 16);
 
 /**
  * Reaction is a reaction a user leaves on a memo.
@@ -993,7 +909,7 @@ export type Reaction = Message<"memos.api.Reaction"> & {
  * Use `create(ReactionSchema)` to create a new message.
  */
 export const ReactionSchema: GenMessage<Reaction> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 20);
+  messageDesc(file_api_memo_service, 17);
 
 /**
  * Request message for MemoService.ListMemoReactions.
@@ -1031,7 +947,7 @@ export type ListMemoReactionsRequest = Message<"memos.api.ListMemoReactionsReque
  * Use `create(ListMemoReactionsRequestSchema)` to create a new message.
  */
 export const ListMemoReactionsRequestSchema: GenMessage<ListMemoReactionsRequest> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 21);
+  messageDesc(file_api_memo_service, 18);
 
 /**
  * Response message for MemoService.ListMemoReactions.
@@ -1059,7 +975,7 @@ export type ListMemoReactionsResponse = Message<"memos.api.ListMemoReactionsResp
  * Use `create(ListMemoReactionsResponseSchema)` to create a new message.
  */
 export const ListMemoReactionsResponseSchema: GenMessage<ListMemoReactionsResponse> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 22);
+  messageDesc(file_api_memo_service, 19);
 
 /**
  * Request message for MemoService.DeleteMemoReaction.
@@ -1081,7 +997,7 @@ export type DeleteMemoReactionRequest = Message<"memos.api.DeleteMemoReactionReq
  * Use `create(DeleteMemoReactionRequestSchema)` to create a new message.
  */
 export const DeleteMemoReactionRequestSchema: GenMessage<DeleteMemoReactionRequest> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 23);
+  messageDesc(file_api_memo_service, 20);
 
 /**
  * Request message for MemoService.UpsertMemoReaction.
@@ -1110,7 +1026,7 @@ export type UpsertMemoReactionRequest = Message<"memos.api.UpsertMemoReactionReq
  * Use `create(UpsertMemoReactionRequestSchema)` to create a new message.
  */
 export const UpsertMemoReactionRequestSchema: GenMessage<UpsertMemoReactionRequest> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 24);
+  messageDesc(file_api_memo_service, 21);
 
 /**
  * MemoShare is an access grant that permits read-only access to a memo via an
@@ -1149,7 +1065,7 @@ export type MemoShare = Message<"memos.api.MemoShare"> & {
  * Use `create(MemoShareSchema)` to create a new message.
  */
 export const MemoShareSchema: GenMessage<MemoShare> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 25);
+  messageDesc(file_api_memo_service, 22);
 
 /**
  * Request message for MemoService.ListMemoShares.
@@ -1171,7 +1087,7 @@ export type ListMemoSharesRequest = Message<"memos.api.ListMemoSharesRequest"> &
  * Use `create(ListMemoSharesRequestSchema)` to create a new message.
  */
 export const ListMemoSharesRequestSchema: GenMessage<ListMemoSharesRequest> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 26);
+  messageDesc(file_api_memo_service, 23);
 
 /**
  * Response message for MemoService.ListMemoShares.
@@ -1192,7 +1108,7 @@ export type ListMemoSharesResponse = Message<"memos.api.ListMemoSharesResponse">
  * Use `create(ListMemoSharesResponseSchema)` to create a new message.
  */
 export const ListMemoSharesResponseSchema: GenMessage<ListMemoSharesResponse> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 27);
+  messageDesc(file_api_memo_service, 24);
 
 /**
  * Request message for MemoService.CreateMemoShare.
@@ -1221,7 +1137,7 @@ export type CreateMemoShareRequest = Message<"memos.api.CreateMemoShareRequest">
  * Use `create(CreateMemoShareRequestSchema)` to create a new message.
  */
 export const CreateMemoShareRequestSchema: GenMessage<CreateMemoShareRequest> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 28);
+  messageDesc(file_api_memo_service, 25);
 
 /**
  * Request message for MemoService.DeleteMemoShare.
@@ -1243,7 +1159,7 @@ export type DeleteMemoShareRequest = Message<"memos.api.DeleteMemoShareRequest">
  * Use `create(DeleteMemoShareRequestSchema)` to create a new message.
  */
 export const DeleteMemoShareRequestSchema: GenMessage<DeleteMemoShareRequest> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 29);
+  messageDesc(file_api_memo_service, 26);
 
 /**
  * Request message for MemoService.GetSharedMemo.
@@ -1264,7 +1180,7 @@ export type GetSharedMemoRequest = Message<"memos.api.GetSharedMemoRequest"> & {
  * Use `create(GetSharedMemoRequestSchema)` to create a new message.
  */
 export const GetSharedMemoRequestSchema: GenMessage<GetSharedMemoRequest> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 30);
+  messageDesc(file_api_memo_service, 27);
 
 /**
  * LinkMetadata is the preview metadata of a web link.
@@ -1306,7 +1222,7 @@ export type LinkMetadata = Message<"memos.api.LinkMetadata"> & {
  * Use `create(LinkMetadataSchema)` to create a new message.
  */
 export const LinkMetadataSchema: GenMessage<LinkMetadata> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 31);
+  messageDesc(file_api_memo_service, 28);
 
 /**
  * Request message for MemoService.GetLinkMetadata.
@@ -1327,7 +1243,7 @@ export type GetLinkMetadataRequest = Message<"memos.api.GetLinkMetadataRequest">
  * Use `create(GetLinkMetadataRequestSchema)` to create a new message.
  */
 export const GetLinkMetadataRequestSchema: GenMessage<GetLinkMetadataRequest> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 32);
+  messageDesc(file_api_memo_service, 29);
 
 /**
  * Request message for MemoService.BatchGetLinkMetadata.
@@ -1348,7 +1264,7 @@ export type BatchGetLinkMetadataRequest = Message<"memos.api.BatchGetLinkMetadat
  * Use `create(BatchGetLinkMetadataRequestSchema)` to create a new message.
  */
 export const BatchGetLinkMetadataRequestSchema: GenMessage<BatchGetLinkMetadataRequest> = /*@__PURE__*/
-  messageDesc(file_api_memo_service, 33);
+  messageDesc(file_api_memo_service, 30);
 
 /**
  * Response message for MemoService.BatchGetLinkMetadata.
@@ -1369,6 +1285,90 @@ export type BatchGetLinkMetadataResponse = Message<"memos.api.BatchGetLinkMetada
  * Use `create(BatchGetLinkMetadataResponseSchema)` to create a new message.
  */
 export const BatchGetLinkMetadataResponseSchema: GenMessage<BatchGetLinkMetadataResponse> = /*@__PURE__*/
+  messageDesc(file_api_memo_service, 31);
+
+/**
+ * Request message for MemoService.AcquireMemoEditLock.
+ *
+ * @generated from message memos.api.AcquireMemoEditLockRequest
+ */
+export type AcquireMemoEditLockRequest = Message<"memos.api.AcquireMemoEditLockRequest"> & {
+  /**
+   * Required. Format: memos/{memo}.
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * Required. A unique ID chosen by the editing client for this session.
+   *
+   * @generated from field: string session_id = 2;
+   */
+  sessionId: string;
+
+  /**
+   * Optional. Renew only while the session still holds the lock.
+   *
+   * @generated from field: bool renew = 3;
+   */
+  renew: boolean;
+};
+
+/**
+ * Describes the message memos.api.AcquireMemoEditLockRequest.
+ * Use `create(AcquireMemoEditLockRequestSchema)` to create a new message.
+ */
+export const AcquireMemoEditLockRequestSchema: GenMessage<AcquireMemoEditLockRequest> = /*@__PURE__*/
+  messageDesc(file_api_memo_service, 32);
+
+/**
+ * The lifetime of an acquired or renewed memo edit lock.
+ *
+ * @generated from message memos.api.MemoEditLock
+ */
+export type MemoEditLock = Message<"memos.api.MemoEditLock"> & {
+  /**
+   * Seconds until the lock expires if the session does not renew it.
+   *
+   * @generated from field: int32 expires_in_seconds = 1;
+   */
+  expiresInSeconds: number;
+};
+
+/**
+ * Describes the message memos.api.MemoEditLock.
+ * Use `create(MemoEditLockSchema)` to create a new message.
+ */
+export const MemoEditLockSchema: GenMessage<MemoEditLock> = /*@__PURE__*/
+  messageDesc(file_api_memo_service, 33);
+
+/**
+ * Request message for MemoService.ReleaseMemoEditLock.
+ *
+ * @generated from message memos.api.ReleaseMemoEditLockRequest
+ */
+export type ReleaseMemoEditLockRequest = Message<"memos.api.ReleaseMemoEditLockRequest"> & {
+  /**
+   * Required. Format: memos/{memo}.
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * Required. The same ID used to acquire the lock.
+   *
+   * @generated from field: string session_id = 2;
+   */
+  sessionId: string;
+};
+
+/**
+ * Describes the message memos.api.ReleaseMemoEditLockRequest.
+ * Use `create(ReleaseMemoEditLockRequestSchema)` to create a new message.
+ */
+export const ReleaseMemoEditLockRequestSchema: GenMessage<ReleaseMemoEditLockRequest> = /*@__PURE__*/
   messageDesc(file_api_memo_service, 34);
 
 /**
@@ -1471,27 +1471,6 @@ export const MemoService: GenService<{
     methodKind: "unary";
     input: typeof UpdateMemoRequestSchema;
     output: typeof MemoSchema;
-  },
-  /**
-   * AcquireMemoEditLock reserves a memo for an editing session. An editor
-   * renews the lock with the same session ID while the editor is open.
-   *
-   * @generated from rpc memos.api.MemoService.AcquireMemoEditLock
-   */
-  acquireMemoEditLock: {
-    methodKind: "unary";
-    input: typeof AcquireMemoEditLockRequestSchema;
-    output: typeof MemoEditLockSchema;
-  },
-  /**
-   * ReleaseMemoEditLock releases a memo's lock if the caller owns the session.
-   *
-   * @generated from rpc memos.api.MemoService.ReleaseMemoEditLock
-   */
-  releaseMemoEditLock: {
-    methodKind: "unary";
-    input: typeof ReleaseMemoEditLockRequestSchema;
-    output: typeof EmptySchema;
   },
   /**
    * DeleteMemo deletes the named memo and its comment subtree, including nested
@@ -1662,6 +1641,27 @@ export const MemoService: GenService<{
     methodKind: "unary";
     input: typeof BatchGetLinkMetadataRequestSchema;
     output: typeof BatchGetLinkMetadataResponseSchema;
+  },
+  /**
+   * AcquireMemoEditLock reserves a memo for an editing session. An editor
+   * renews the lock with the same session ID while the editor is open.
+   *
+   * @generated from rpc memos.api.MemoService.AcquireMemoEditLock
+   */
+  acquireMemoEditLock: {
+    methodKind: "unary";
+    input: typeof AcquireMemoEditLockRequestSchema;
+    output: typeof MemoEditLockSchema;
+  },
+  /**
+   * ReleaseMemoEditLock releases a memo's lock if the caller owns the session.
+   *
+   * @generated from rpc memos.api.MemoService.ReleaseMemoEditLock
+   */
+  releaseMemoEditLock: {
+    methodKind: "unary";
+    input: typeof ReleaseMemoEditLockRequestSchema;
+    output: typeof EmptySchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_api_memo_service, 0);

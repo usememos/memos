@@ -86,13 +86,9 @@ export function initialEditorState({
     // its draft behind. It is restored over the memo; a draft with no base time is not one
     // of these and is dropped.
     const draft = cacheService.has(draftKey) ? cacheService.loadDraft(draftKey) : undefined;
-    if (draft?.baseUpdateTime === undefined) {
-      cacheService.clear(draftKey);
-      return { ...base, ...fromMemo };
-    }
-    const memoChanged = draft.baseUpdateTime !== memoUpdateTimeKey(memo);
+    const memoChanged = draft?.baseUpdateTime !== undefined && draft.baseUpdateTime !== memoUpdateTimeKey(memo);
     // Keep an in-progress clear of the current version. An empty stale draft has no body to recover.
-    if (memoChanged && !draft.content.trim() && draft.attachments.length === 0) {
+    if (draft?.baseUpdateTime === undefined || (memoChanged && !draft.content.trim() && draft.attachments.length === 0)) {
       cacheService.clear(draftKey);
       return { ...base, ...fromMemo };
     }

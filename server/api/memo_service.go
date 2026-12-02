@@ -370,12 +370,8 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 		if !contentOnly {
 			return nil, status.Error(codes.PermissionDenied, "permission denied")
 		}
-		canEdit, err := access.CanEditSpaceMemoContent(ctx, s.Store, memo, user)
-		if err != nil {
-			return nil, status.Error(codes.Internal, "failed to resolve memo edit permissions")
-		}
-		if !canEdit {
-			return nil, status.Error(codes.PermissionDenied, "permission denied")
+		if err := s.requireSpaceAdminMemoContentEdit(ctx, memo, user); err != nil {
+			return nil, err
 		}
 	}
 	lifecycleOnly := updatePaths["space"]

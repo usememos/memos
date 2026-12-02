@@ -29,6 +29,8 @@ interface DrawingUploadReceipt {
   scene?: Scene;
 }
 
+type DrawingConflictSnapshot = Pick<DrawingUploadReceipt, "scene" | "sessionId">;
+
 const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate = false, onClose, onNoScene }: DrawingViewerProps) => {
   const t = useTranslate();
   const currentUser = useCurrentUser();
@@ -49,7 +51,13 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
   const [submissionPending, setSubmissionPending] = useState(false);
   const receipt = useRef<DrawingUploadReceipt>(undefined);
   const baseline = useRef<string | undefined>(undefined);
-  const conflictSnapshot = useRef<{ scene?: Scene; sessionId: string }>(undefined);
+  const conflictSnapshot = useRef<DrawingConflictSnapshot>(undefined);
+  const resetSubmission = (conflict?: DrawingConflictSnapshot) => {
+    receipt.current = undefined;
+    conflictSnapshot.current = conflict;
+    setSubmissionPending(false);
+    setForceCopy(Boolean(conflict));
+  };
   const accountName = currentUser?.name;
   const [initialAccountName] = useState(accountName);
   const latestAccount = useRef(accountName);
@@ -108,10 +116,7 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
       const expected = replacement ? replacement.scene && sceneContent(replacement.scene) : baseline.current;
       if (!original.scene || sceneContent(original.scene) !== expected) {
         // Keep the in-progress canvas. The next save will write it as a copy.
-        conflictSnapshot.current = { scene: original.scene, sessionId: lock.sessionId };
-        receipt.current = undefined;
-        setSubmissionPending(false);
-        setForceCopy(true);
+        resetSubmission({ scene: original.scene, sessionId: lock.sessionId });
         throw new DrawingActionError("editor.drawing.changed-save-copy");
       }
       if (replacement) replacement.sessionId = lock.sessionId;
@@ -147,10 +152,7 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
         baseline.current = sceneContent(uploaded.scene);
       }
       setBackground(undefined);
-      setSubmissionPending(false);
-      setForceCopy(false);
-      receipt.current = undefined;
-      conflictSnapshot.current = undefined;
+      resetSubmission();
       stopEditing();
     } catch (error) {
       if (getMemoEditLockMessage(error)) {
@@ -200,10 +202,7 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
           setScene(accepted);
           baseline.current = sceneContent(accepted);
         }
-        receipt.current = undefined;
-        conflictSnapshot.current = undefined;
-        setSubmissionPending(false);
-        setForceCopy(false);
+        resetSubmission();
         return accepted;
       }}
       onClose={() => {

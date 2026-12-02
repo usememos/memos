@@ -25,12 +25,8 @@ func (s *APIService) AcquireMemoEditLock(ctx context.Context, request *apipb.Acq
 		return nil, err
 	}
 	if !access.CanManageMemo(user, memo) {
-		allowed, err := access.CanEditSpaceMemoContent(ctx, s.Store, memo, user)
-		if err != nil {
-			return nil, status.Error(codes.Internal, "failed to resolve memo edit permissions")
-		}
-		if !allowed {
-			return nil, status.Error(codes.PermissionDenied, "permission denied")
+		if err := s.requireSpaceAdminMemoContentEdit(ctx, memo, user); err != nil {
+			return nil, err
 		}
 	}
 	sessionHash, err := memoEditSessionHash(user.ID, request.GetSessionId())

@@ -167,6 +167,17 @@ func memoWritePolicy(actorUserID int32, lifecycleOnly bool) *store.MemoWritePoli
 	}
 }
 
+func (s *APIService) requireSpaceAdminMemoContentEdit(ctx context.Context, memo *store.Memo, user *store.User) error {
+	allowed, err := access.CanEditSpaceMemoContent(ctx, s.Store, memo, user)
+	if err != nil {
+		return status.Error(codes.Internal, "failed to resolve memo edit permissions")
+	}
+	if !allowed {
+		return status.Error(codes.PermissionDenied, "permission denied")
+	}
+	return nil
+}
+
 func mapMemoWriteError(err error, operation string) error {
 	switch {
 	case stderrors.Is(err, store.ErrMemoEditLocked):

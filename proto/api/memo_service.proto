@@ -54,23 +54,6 @@ service MemoService {
     option (google.api.method_signature) = "memo,update_mask";
   }
 
-  // AcquireMemoEditLock reserves a memo for an editing session. An editor
-  // renews the lock with the same session ID while the editor is open.
-  rpc AcquireMemoEditLock(AcquireMemoEditLockRequest) returns (MemoEditLock) {
-    option (google.api.http) = {
-      post: "/api/{name=memos/*}:acquireEditLock"
-      body: "*"
-    };
-  }
-
-  // ReleaseMemoEditLock releases a memo's lock if the caller owns the session.
-  rpc ReleaseMemoEditLock(ReleaseMemoEditLockRequest) returns (google.protobuf.Empty) {
-    option (google.api.http) = {
-      post: "/api/{name=memos/*}:releaseEditLock"
-      body: "*"
-    };
-  }
-
   // DeleteMemo deletes the named memo and its comment subtree, including nested
   // replies and their owned resources. It removes incident relations for all
   // deleted memos. Requires the memo creator or an instance administrator.
@@ -189,6 +172,23 @@ service MemoService {
   rpc BatchGetLinkMetadata(BatchGetLinkMetadataRequest) returns (BatchGetLinkMetadataResponse) {
     option (google.api.http) = {
       post: "/api/memos/-/linkMetadata:batchGet"
+      body: "*"
+    };
+  }
+
+  // AcquireMemoEditLock reserves a memo for an editing session. An editor
+  // renews the lock with the same session ID while the editor is open.
+  rpc AcquireMemoEditLock(AcquireMemoEditLockRequest) returns (MemoEditLock) {
+    option (google.api.http) = {
+      post: "/api/{name=memos/*}:acquireEditLock"
+      body: "*"
+    };
+  }
+
+  // ReleaseMemoEditLock releases a memo's lock if the caller owns the session.
+  rpc ReleaseMemoEditLock(ReleaseMemoEditLockRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/api/{name=memos/*}:releaseEditLock"
       body: "*"
     };
   }
@@ -415,39 +415,6 @@ message UpdateMemoRequest {
 
   // Optional. The client ID of the active editing session for this memo.
   string edit_session_id = 3 [(google.api.field_behavior) = OPTIONAL];
-}
-
-// Request message for MemoService.AcquireMemoEditLock.
-message AcquireMemoEditLockRequest {
-  // Required. Format: memos/{memo}.
-  string name = 1 [
-    (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference) = {type: "memos.api/Memo"}
-  ];
-
-  // Required. A unique ID chosen by the editing client for this session.
-  string session_id = 2 [(google.api.field_behavior) = REQUIRED];
-
-  // Optional. Renew only while the session still holds the lock.
-  bool renew = 3 [(google.api.field_behavior) = OPTIONAL];
-}
-
-// The lifetime of an acquired or renewed memo edit lock.
-message MemoEditLock {
-  // Seconds until the lock expires if the session does not renew it.
-  int32 expires_in_seconds = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
-}
-
-// Request message for MemoService.ReleaseMemoEditLock.
-message ReleaseMemoEditLockRequest {
-  // Required. Format: memos/{memo}.
-  string name = 1 [
-    (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference) = {type: "memos.api/Memo"}
-  ];
-
-  // Required. The same ID used to acquire the lock.
-  string session_id = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
 // Request message for MemoService.DeleteMemo.
@@ -802,4 +769,37 @@ message BatchGetLinkMetadataRequest {
 message BatchGetLinkMetadataResponse {
   // The link metadata, in the same order as the requested URLs.
   repeated LinkMetadata link_metadata = 1;
+}
+
+// Request message for MemoService.AcquireMemoEditLock.
+message AcquireMemoEditLockRequest {
+  // Required. Format: memos/{memo}.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "memos.api/Memo"}
+  ];
+
+  // Required. A unique ID chosen by the editing client for this session.
+  string session_id = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Optional. Renew only while the session still holds the lock.
+  bool renew = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The lifetime of an acquired or renewed memo edit lock.
+message MemoEditLock {
+  // Seconds until the lock expires if the session does not renew it.
+  int32 expires_in_seconds = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Request message for MemoService.ReleaseMemoEditLock.
+message ReleaseMemoEditLockRequest {
+  // Required. Format: memos/{memo}.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "memos.api/Memo"}
+  ];
+
+  // Required. The same ID used to acquire the lock.
+  string session_id = 2 [(google.api.field_behavior) = REQUIRED];
 }

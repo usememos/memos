@@ -169,20 +169,17 @@ const InsertMenu = (props: InsertMenuProps) => {
           <Tooltip.Popup>{menuLabel}</Tooltip.Popup>
         </Tooltip.Root>
         <Menu.Popup align="start">
-          {!props.contentOnly && (
-            <>
-              {insertItems.map((item) => (
-                <Menu.Item key={item.key} onClick={item.onClick} disabled={props.isSaving} icon={<item.icon />}>
-                  {item.label}
-                </Menu.Item>
-              ))}
-              <Menu.Separator />
-            </>
-          )}
+          {!props.contentOnly &&
+            insertItems.map((item) => (
+              <Menu.Item key={item.key} onClick={item.onClick} disabled={props.isSaving} icon={<item.icon />}>
+                {item.label}
+              </Menu.Item>
+            ))}
           {/* How the composer presents itself. Focus mode is absent when a host owns the
               editor's presentation; Markdown mode (the editor's source mode) only changes how
               the text is edited, so every composer has it. Checked while on.
               The code glyph says this mode shows the markup. */}
+          {!props.contentOnly && <Menu.Separator />}
           {viewToggles && (
             <Menu.Item onClick={viewToggles.onToggleFocusMode} icon={<Maximize2Icon />}>
               {t("editor.focus-mode")}
