@@ -97,6 +97,28 @@ func TestValidateAIAgainstCatalog(t *testing.T) {
 	}
 }
 
+func TestValidateEmbeddingAgainstCatalog(t *testing.T) {
+	validate := func(providerType storepb.AIProviderType) error {
+		return ValidateSetting(&storepb.InstanceAISetting{
+			Providers: []*storepb.AIProviderConfig{{Id: "p", Title: "p", Type: providerType, Endpoint: "https://example.com", ApiKey: "k"}},
+			Embedding: &storepb.EmbeddingConfig{ProviderId: "p", Model: "m"},
+		})
+	}
+	for _, providerType := range []storepb.AIProviderType{
+		storepb.AIProviderType_OPENAI, storepb.AIProviderType_GEMINI, storepb.AIProviderType_OPENROUTER,
+		storepb.AIProviderType_OLLAMA, storepb.AIProviderType_OPENAI_COMPATIBLE,
+	} {
+		require.NoError(t, validate(providerType), providerType.String())
+	}
+	for _, providerType := range []storepb.AIProviderType{storepb.AIProviderType_ANTHROPIC, storepb.AIProviderType_DEEPSEEK, storepb.AIProviderType_ANTHROPIC_COMPATIBLE} {
+		require.ErrorContains(t, validate(providerType), "cannot be used for embedding", providerType.String())
+	}
+	require.ErrorContains(t, ValidateSetting(&storepb.InstanceAISetting{
+		Providers: []*storepb.AIProviderConfig{{Id: "p", Title: "p", Type: storepb.AIProviderType_OPENAI, ApiKey: "k"}},
+		Embedding: &storepb.EmbeddingConfig{ProviderId: "p"},
+	}), "embedding model must be between")
+}
+
 // Every stored type has a spec, and the store and catalog name types alike.
 func TestCatalogCoversEveryType(t *testing.T) {
 	for value, name := range storepb.AIProviderType_name {

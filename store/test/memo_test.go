@@ -127,7 +127,7 @@ func TestListMemoIDs(t *testing.T) {
 	user, err := createTestingHostUser(ctx, ts)
 	require.NoError(t, err)
 
-	ids, err := ts.ListMemoIDs(ctx)
+	ids, err := ts.ListMemoIDs(ctx, nil)
 	require.NoError(t, err)
 	require.Empty(t, ids)
 
@@ -144,12 +144,24 @@ func TestListMemoIDs(t *testing.T) {
 	archived := store.Archived
 	require.NoError(t, ts.UpdateMemo(ctx, &store.UpdateMemo{ID: created[1], RowStatus: &archived}))
 
-	ids, err = ts.ListMemoIDs(ctx)
+	ids, err = ts.ListMemoIDs(ctx, nil)
 	require.NoError(t, err)
 	require.Equal(t, created, ids, "every row status, in ascending ID order")
 
+	// A query narrows the list as it narrows ListMemos.
+	normal := store.Normal
+	ids, err = ts.ListMemoIDs(ctx, &store.FindMemo{RowStatus: &normal})
+	require.NoError(t, err)
+	require.Equal(t, []int32{created[0], created[2]}, ids)
+	ids, err = ts.ListMemoIDs(ctx, &store.FindMemo{Filters: []string{`pinned == true`}})
+	require.NoError(t, err)
+	require.Empty(t, ids)
+	ids, err = ts.ListMemoIDs(ctx, &store.FindMemo{Access: &store.MemoAccessScope{UserID: &user.ID}, Limit: new(1)})
+	require.NoError(t, err)
+	require.Equal(t, created, ids, "the creator reads every memo, and page fields are ignored")
+
 	require.NoError(t, ts.DeleteMemo(ctx, &store.DeleteMemo{ID: created[0]}))
-	ids, err = ts.ListMemoIDs(ctx)
+	ids, err = ts.ListMemoIDs(ctx, nil)
 	require.NoError(t, err)
 	require.Equal(t, created[1:], ids)
 }

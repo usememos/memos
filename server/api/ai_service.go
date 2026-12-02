@@ -214,7 +214,7 @@ func (*APIService) resolveAIProvider(setting *storepb.InstanceAISetting, provide
 		if provider == nil {
 			continue
 		}
-		providers = append(providers, convertAIProviderConfigFromStore(provider))
+		providers = append(providers, ai.ProviderFromStore(provider))
 	}
 
 	provider, err := ai.FindProvider(providers, providerID)
@@ -250,5 +250,6 @@ func (s *APIService) aiFeatures(ctx context.Context) (*apipb.InstanceProfile_AIF
 	return &apipb.InstanceProfile_AIFeatures{
 		Transcription:  ready(setting.GetTranscription().GetProviderId(), setting.GetTranscription().GetModel()),
 		TagSuggestions: ready(setting.GetTextGeneration().GetProviderId(), setting.GetTextGeneration().GetModel()),
+		SemanticSearch: ready(setting.GetEmbedding().GetProviderId(), setting.GetEmbedding().GetModel()),
 	}, nil
 }

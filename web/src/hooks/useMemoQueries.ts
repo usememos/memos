@@ -23,14 +23,21 @@ import { canQueueMemo, enqueueMemo, getOutboxUser, getPendingMemo, type QueuedFi
 import { requestOutboxDrain } from "@/lib/offline/outbox-drain";
 import { forgetUnavailableMemo } from "@/lib/offline/reading-copy";
 import { shouldRetry } from "@/lib/query-client";
-import type { ListMemosRequest, Memo, Reaction } from "@/types/proto/api/memo_service_pb";
-import { CreateMemoRequestSchema, ListMemosRequestSchema, MemoSchema } from "@/types/proto/api/memo_service_pb";
+import type { ListMemosRequest, Memo, Reaction, SemanticSearchMemosRequest } from "@/types/proto/api/memo_service_pb";
+import {
+  CreateMemoRequestSchema,
+  ListMemosRequestSchema,
+  MemoSchema,
+  SemanticSearchMemosRequestSchema,
+} from "@/types/proto/api/memo_service_pb";
 
 // Query keys factory for consistent cache management
 export const memoKeys = {
   all: ["memos"] as const,
   lists: () => [...memoKeys.all, "list"] as const,
   list: (filters: Partial<ListMemosRequest>) => [...memoKeys.lists(), filters] as const,
+  /** An AI search: memos closest in meaning to a phrase. Kept apart from lists, whose order is by time. */
+  semanticSearch: (request: Partial<SemanticSearchMemosRequest>) => [...memoKeys.all, "semanticSearch", request] as const,
   details: () => [...memoKeys.all, "detail"] as const,
   detail: (name: string) => [...memoKeys.details(), name] as const,
   comments: (name: string) => [...memoKeys.all, "comments", name] as const,
@@ -315,6 +322,28 @@ export function useInfiniteMemos(request: Partial<ListMemosRequest> = {}, option
     },
     initialPageParam: "",
     getNextPageParam: (lastPage) => lastPage.nextPageToken || undefined,
+    staleTime: 1000 * 60,
+    gcTime: 1000 * 60 * 5,
+    enabled: options?.enabled ?? true,
+  });
+}
+
+/**
+ * Memos closest in meaning to a phrase, closest first, through the instance's AI provider. Each page
+ * is a provider call that the server charges to the person's hourly AI search allowance, so a failure
+ * is not retried automatically.
+ */
+export function useInfiniteSemanticSearch(request: Partial<SemanticSearchMemosRequest>, options?: { enabled?: boolean }) {
+  return useInfiniteQuery({
+    queryKey: memoKeys.semanticSearch(request),
+    queryFn: async ({ pageParam, signal }) =>
+      memoServiceClient.semanticSearchMemos(
+        create(SemanticSearchMemosRequestSchema, { ...request, pageToken: pageParam || "" } as Record<string, unknown>),
+        { signal },
+      ),
+    initialPageParam: "",
+    getNextPageParam: (lastPage) => lastPage.nextPageToken || undefined,
+    retry: false,
     staleTime: 1000 * 60,
     gcTime: 1000 * 60 * 5,
     enabled: options?.enabled ?? true,

@@ -18,10 +18,11 @@ func TestAISettingStoredWithoutProviderOrModelReadsAsOff(t *testing.T) {
 		return setting.GetAiSetting()
 	}
 
-	legacy := read(`{"providers":[{"id":"p","type":"OPENAI"}],"transcription":{"providerId":"p","language":"en"},"textGeneration":{"providerId":""}}`)
+	legacy := read(`{"providers":[{"id":"p","type":"OPENAI"}],"transcription":{"providerId":"p","language":"en"},"textGeneration":{"providerId":""},"embedding":{"providerId":"p"}}`)
 	require.Len(t, legacy.Providers, 1)
 	require.Nil(t, legacy.Transcription, "a provider without a model")
 	require.Nil(t, legacy.TextGeneration, "the old way of saying off")
+	require.Nil(t, legacy.Embedding, "a provider without a model")
 
 	complete := read(`{"transcription":{"providerId":"p","model":"speech","language":"en"},"textGeneration":{"providerId":"p","model":"text"}}`)
 	require.Equal(t, "speech", complete.Transcription.Model)

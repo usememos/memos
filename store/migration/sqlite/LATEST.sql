@@ -156,3 +156,12 @@ CREATE TABLE user_identity (
 );
 
 CREATE INDEX idx_user_identity_user_id ON user_identity(user_id);
+
+-- memo_embedding
+CREATE TABLE memo_embedding (
+  memo_id         INTEGER NOT NULL PRIMARY KEY,
+  model           TEXT    NOT NULL,
+  content_hash    TEXT    NOT NULL,
+  embedding       BLOB    NOT NULL,
+  memo_updated_ts BIGINT  NOT NULL
+);

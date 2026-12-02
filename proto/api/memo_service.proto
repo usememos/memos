@@ -61,6 +61,15 @@ service MemoService {
     option (google.api.method_signature) = "name";
   }
 
+  // SemanticSearchMemos lists the memos closest in meaning to a phrase or a
+  // natural-language description, closest first, among the memos the caller can
+  // read. It does not match words; use ListMemos with a content.contains filter
+  // for that. Requires authentication and an embedding model on the instance.
+  rpc SemanticSearchMemos(SemanticSearchMemosRequest) returns (SemanticSearchMemosResponse) {
+    option (google.api.http) = {get: "/api/memos:semanticSearch"};
+    option (google.api.method_signature) = "query";
+  }
+
   // ListMemoAttachments lists the attachments of a memo. Requires read access
   // to the memo.
   rpc ListMemoAttachments(ListMemoAttachmentsRequest) returns (ListMemoAttachmentsResponse) {
@@ -399,6 +408,38 @@ message DeleteMemoRequest {
   // Optional. Currently ignored by the server; deletion always includes the
   // comment subtree.
   bool force = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Request message for MemoService.SemanticSearchMemos.
+message SemanticSearchMemosRequest {
+  // Required. A phrase or a natural-language description of what to find, from
+  // 1 to 1024 characters.
+  string query = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Optional. The maximum number of memos to return. The service may return
+  // fewer. Defaults to 50; values above 1000 are coerced to 1000.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. A page token from a previous call. Provide it to retrieve the
+  // next page.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. A CEL expression to filter memos, in the same grammar and with
+  // the same fields as ListMemosRequest.filter.
+  string filter = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. The state of the memos to search. Defaults to NORMAL. Set to
+  // ARCHIVED to search the caller's own archived memos.
+  State state = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Response message for MemoService.SemanticSearchMemos.
+message SemanticSearchMemosResponse {
+  // The memos, closest to the query in meaning first.
+  repeated Memo memos = 1;
+
+  // A token to retrieve the next page. Empty when there are no more pages.
+  string next_page_token = 2;
 }
 
 // Location is a geographic location attached to a memo.

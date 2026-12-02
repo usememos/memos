@@ -37,8 +37,21 @@ type Driver interface {
 	DeleteMemoWithPolicy(ctx context.Context, delete *DeleteMemoWithPolicy) (*DeleteMemoWithPolicyResult, error)
 	// CountUserMemos counts the memos a user created, comments included, in every row status and Space.
 	CountUserMemos(ctx context.Context, creatorID int32) (int64, error)
-	// ListMemoIDs lists the ID of every memo, comments included, in every row status and Space, in ascending order.
-	ListMemoIDs(ctx context.Context) ([]int32, error)
+	// ListMemoIDs lists, in ascending order, the ID of every memo find describes. Fields that
+	// only shape a page (Limit, Offset, ordering, ExcludeContent) are ignored.
+	ListMemoIDs(ctx context.Context, find *FindMemo) ([]int32, error)
+
+	// Memo embedding model related methods.
+	UpsertMemoEmbedding(ctx context.Context, upsert *MemoEmbedding) error
+	ListMemoEmbeddings(ctx context.Context, find *FindMemoEmbedding) ([]*MemoEmbedding, error)
+	// ListStaleMemoEmbeddingIDs lists, in ascending order and after afterMemoID, up to limit IDs of
+	// memos whose embedding is missing, was made by another model, or predates the memo's last update.
+	ListStaleMemoEmbeddingIDs(ctx context.Context, model string, afterMemoID int32, limit int) ([]int32, error)
+	// DeleteOrphanMemoEmbeddings deletes the embeddings of memos that no longer exist and returns their memo IDs.
+	// On error it returns the IDs it had already deleted.
+	DeleteOrphanMemoEmbeddings(ctx context.Context) ([]int32, error)
+	DeleteAllMemoEmbeddings(ctx context.Context) error
+	GetMemoEmbeddingStats(ctx context.Context, model string) (*MemoEmbeddingStats, error)
 
 	// Space model related methods.
 	CreateSpace(ctx context.Context, create *Space, creatorID int32) (*Space, error)
