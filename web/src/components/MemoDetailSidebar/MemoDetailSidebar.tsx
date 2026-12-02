@@ -27,6 +27,7 @@ import { createMemoNavigationState } from "@/components/MemoView/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
 import { useOverflowTitle } from "@/hooks";
+import { useCanEditMemoContent } from "@/hooks/useCanEditMemoContent";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { MEMO_COMMENTS_ANCHOR_ID } from "@/lib/memo-comments";
 import { isMemoBlurred } from "@/lib/tag";
@@ -114,8 +115,8 @@ const MemoDetailSidebar = ({
   const { userTagsSetting } = useAuth();
   const [sharePanelOpen, setSharePanelOpen] = useState(false);
 
-  const readonly = forceReadonly || !canManageMemo(memo, currentUser);
-  const canEdit = !!onEdit && !readonly && memo.state === State.NORMAL;
+  const canEditContent = useCanEditMemoContent(memo, currentUser);
+  const canEdit = !!onEdit && !forceReadonly && canEditContent && memo.state === State.NORMAL;
   const canComment = !!onCommentCreate && !forceReadonly && !!currentUser && memo.state === State.NORMAL;
   const canManageShares =
     !forceReadonly &&

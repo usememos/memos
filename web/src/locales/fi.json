@@ -438,6 +438,8 @@
     "use-current": "Käytä nykyistä muistiota"
   },
   "memo": {
+    "edit-locked": "Tätä muistiinpanoa muokataan toisessa istunnossa.",
+    "edit-lock-lost": "Muokkausistuntosi on vanhentunut. Avaa muokkain uudelleen jatkaaksesi.",
     "no-memos-yet": "Ei vielä muistioita",
     "no-matching-memos": "Ei vastaavia muistioita",
     "clear-filters": "Tyhjennä suodattimet",

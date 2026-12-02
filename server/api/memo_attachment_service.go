@@ -203,14 +203,14 @@ func (s *APIService) applyMemoMutation(
 	if user == nil {
 		return status.Error(codes.Unauthenticated, "user not authenticated")
 	}
-	if !access.CanManageMemo(user, memo) {
-		return status.Error(codes.PermissionDenied, "permission denied")
-	}
 	policy := memoWritePolicy(user.ID, false)
 	if memoUpdate != nil && memoUpdate.Policy != nil {
 		policy = memoUpdate.Policy
 	} else if memoUpdate != nil {
 		memoUpdate.Policy = policy
+	}
+	if policy.ActorUserID != user.ID || (policy.SpaceAdminEditSpaceID == nil && !access.CanManageMemo(user, memo)) {
+		return status.Error(codes.PermissionDenied, "permission denied")
 	}
 	if prepared == nil {
 		prepared = &preparedMemoAttachments{}

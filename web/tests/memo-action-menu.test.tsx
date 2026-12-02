@@ -41,7 +41,7 @@ const LocationProbe = () => {
   );
 };
 
-const openMenu = async (memo: Memo, props: { readonly?: boolean; parentPage?: string } = {}) => {
+const openMenu = async (memo: Memo, props: { readonly?: boolean; canEditContent?: boolean; parentPage?: string } = {}) => {
   render(
     <MemoryRouter initialEntries={["/explore"]}>
       <MemoActionMenu memo={memo} {...props} />
@@ -126,6 +126,16 @@ describe("MemoActionMenu", () => {
   it("gives a viewer Open and Copy only", async () => {
     await openMenu(memoOf(), { readonly: true });
     expect(menuItemLabels()).toEqual(["common.open", "common.copy"]);
+  });
+
+  it("offers a Space admin Edit and task actions for a memo they do not manage", async () => {
+    await openMenu(memoOf({ space: "spaces/work", property: { hasTaskList: true, hasIncompleteTasks: true } }), {
+      readonly: true,
+      canEditContent: true,
+    });
+    expect(menuItemLabels()).toEqual(["common.edit", "memo.task-actions.check-all", "common.open", "common.copy"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "common.edit" }));
+    expect(handlers.handleEditMemoClick).toHaveBeenCalledOnce();
   });
 
   it("opens the card's own actions on secondary click and returns focus to the card on Escape", async () => {

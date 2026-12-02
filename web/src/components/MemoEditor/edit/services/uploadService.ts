@@ -9,6 +9,11 @@ import type { LocalFile } from "../types/attachment";
 // The server allows eight unfinished uploads per user; stay well under it.
 const MAX_CONCURRENT_UPLOADS = 4;
 
+interface UploadFileOptions {
+  signal?: AbortSignal;
+  editSessionId?: string;
+}
+
 /**
  * What an upload starts with: the file's name, type and metadata. `attachmentId` names the
  * attachment ahead of time, so an upload repeated after a lost reply is recognised by the
@@ -31,8 +36,9 @@ export async function buildUploadSpec(localFile: LocalFile, attachmentId = local
 }
 
 export const uploadService = {
-  async uploadFile(localFile: LocalFile, signal?: AbortSignal): Promise<Attachment> {
+  async uploadFile(localFile: LocalFile, { signal, editSessionId }: UploadFileOptions = {}): Promise<Attachment> {
     const spec = await buildUploadSpec(localFile);
+    if (spec.replaceAttachment && editSessionId) spec.editSessionId = editSessionId;
     try {
       return await uploadWithSpec(spec, localFile.file, signal);
     } catch (error) {
@@ -50,12 +56,16 @@ export const uploadService = {
    * onUploaded runs as each file finishes, so a caller can keep the files that
    * did upload when another upload, or a later step, fails.
    */
-  async uploadFiles(localFiles: LocalFile[], onUploaded?: (localFile: LocalFile, attachment: Attachment) => void): Promise<Attachment[]> {
+  async uploadFiles(
+    localFiles: LocalFile[],
+    onUploaded?: (localFile: LocalFile, attachment: Attachment) => void,
+    editSessionId?: string,
+  ): Promise<Attachment[]> {
     const attachments: Attachment[] = new Array(localFiles.length);
     let next = 0;
     const worker = async () => {
       for (let index = next++; index < localFiles.length; index = next++) {
-        attachments[index] = await this.uploadFile(localFiles[index]);
+        attachments[index] = await this.uploadFile(localFiles[index], { editSessionId });
         onUploaded?.(localFiles[index], attachments[index]);
       }
     };

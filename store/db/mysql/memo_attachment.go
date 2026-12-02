@@ -74,7 +74,10 @@ func (d *DB) ApplyMemoMutation(ctx context.Context, mutation *store.MemoMutation
 
 	var creatorID int32
 	var content string
-	if err := tx.QueryRowContext(ctx, "SELECT `creator_id`, `content` FROM `memo` WHERE `id` = ? FOR UPDATE", mutation.MemoID).Scan(&creatorID, &content); err != nil {
+	var editLock store.MemoEditLockState
+	if err := tx.QueryRowContext(ctx, "SELECT `creator_id`, `content`, "+memoEditLockColumns+
+		" FROM `memo` WHERE `id` = ? FOR UPDATE", mutation.MemoID).
+		Scan(&creatorID, &content, &editLock.SessionHash, &editLock.ExpiresTs, &editLock.NowTs); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return errors.Wrap(store.ErrMemoMutationConflict, "memo no longer exists")
 		}
@@ -82,6 +85,11 @@ func (d *DB) ApplyMemoMutation(ctx context.Context, mutation *store.MemoMutation
 	}
 	if creatorID != mutation.MemoCreatorID || content != mutation.ExpectedMemoContent {
 		return errors.Wrap(store.ErrMemoMutationConflict, "memo changed while applying mutation")
+	}
+	if policy != nil {
+		if err := editLock.Validate(policy.EditSessionHash); err != nil {
+			return err
+		}
 	}
 	removedAttachments, err := listMySQLAttachmentsByIDs(ctx, tx, mutation.RemovedAttachmentIDs)
 	if err != nil {
@@ -219,6 +227,13 @@ func applyMemoUpdate(ctx context.Context, executor memoUpdateExecer, update *sto
 			return errors.Wrap(err, "failed to marshal memo payload")
 		}
 		set, args = append(set, "`payload` = ?"), append(args, string(payload))
+	} else if v := update.DerivedPayload; v != nil {
+		tags, property, err := store.MarshalMemoDerivedPayload(v.Tags, v.Property)
+		if err != nil {
+			return err
+		}
+		set = append(set, memoDerivedPayloadAssignment)
+		args = append(args, tags, property)
 	}
 	if update.ClearSpace {
 		set = append(set, "`space_id` = NULL")

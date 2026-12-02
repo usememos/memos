@@ -438,6 +438,8 @@
     "use-current": "Naudoti dabartinį įrašą"
   },
   "memo": {
+    "edit-locked": "Šis užrašas šiuo metu redaguojamas kitoje sesijoje.",
+    "edit-lock-lost": "Redagavimo sesija baigėsi. Norėdami tęsti, vėl atidarykite redaktorių.",
     "no-memos-yet": "Atmintinių dar nėra",
     "no-matching-memos": "Nėra atitinkančių priminimų",
     "clear-filters": "Išvalyti filtrus",

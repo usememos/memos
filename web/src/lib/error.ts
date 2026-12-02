@@ -96,6 +96,17 @@ export function hasErrorReason(error: unknown, reason: string): boolean {
   return getErrorInfo(error)?.reason === reason;
 }
 
+export function getMemoEditLockMessage(error: unknown): string | undefined {
+  switch (getErrorInfo(error)?.reason) {
+    case "MEMO_EDIT_LOCKED":
+      return translate("memo.edit-locked");
+    case "MEMO_EDIT_LOCK_LOST":
+      return translate("memo.edit-lock-lost");
+    default:
+      return undefined;
+  }
+}
+
 /** Seconds to wait before retrying a rate-limited request, or undefined. */
 export function getRetryAfterSeconds(error: unknown): number | undefined {
   const info = getErrorInfo(error);
@@ -165,6 +176,8 @@ export function getErrorMessage(error: unknown, fallback = translate("common.unk
     if (limitMessage !== undefined) {
       return limitMessage;
     }
+    const editLockMessage = getMemoEditLockMessage(error);
+    if (editLockMessage) return editLockMessage;
     const aiFailure = describeAIFailureReason(getErrorInfo(error)?.reason ?? "");
     if (aiFailure) {
       return aiFailure;

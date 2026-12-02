@@ -1032,8 +1032,9 @@ paths:
             tags:
                 - MemoService
             description: |-
-                UpdateMemo updates the memo fields listed in update_mask. Requires the memo
-                 creator or an instance administrator.
+                UpdateMemo updates the memo fields listed in update_mask. Space admins may
+                 update content on readable memos in their Space. A live edit lock requires
+                 the editor's session ID.
             operationId: MemoService_UpdateMemo
             parameters:
                 - name: memo
@@ -1051,6 +1052,11 @@ paths:
                   schema:
                     type: string
                     format: field-mask
+                - name: editSessionId
+                  in: query
+                  description: Optional. The client ID of the active editing session for this memo.
+                  schema:
+                    type: string
             requestBody:
                 content:
                     application/json:
@@ -1409,6 +1415,69 @@ paths:
                   required: true
                   schema:
                     type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /api/memos/{memo}:acquireEditLock:
+        post:
+            tags:
+                - MemoService
+            description: |-
+                AcquireMemoEditLock reserves a memo for an editing session. An editor
+                 renews the lock with the same session ID while the editor is open.
+            operationId: MemoService_AcquireMemoEditLock
+            parameters:
+                - name: memo
+                  in: path
+                  description: The memo id.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/AcquireMemoEditLockRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/MemoEditLock'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /api/memos/{memo}:releaseEditLock:
+        post:
+            tags:
+                - MemoService
+            description: ReleaseMemoEditLock releases a memo's lock if the caller owns the session.
+            operationId: MemoService_ReleaseMemoEditLock
+            parameters:
+                - name: memo
+                  in: path
+                  description: The memo id.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ReleaseMemoEditLockRequest'
+                required: true
             responses:
                 "200":
                     description: OK
@@ -3378,6 +3447,22 @@ components:
                         Required. The resource name of the invitation.
                          Format: spaces/{space}/invitations/{invitation}
             description: Request message for SpaceService.AcceptSpaceInvitation.
+        AcquireMemoEditLockRequest:
+            required:
+                - name
+                - sessionId
+            type: object
+            properties:
+                name:
+                    type: string
+                    description: 'Required. Format: memos/{memo}.'
+                sessionId:
+                    type: string
+                    description: Required. A unique ID chosen by the editing client for this session.
+                renew:
+                    type: boolean
+                    description: Optional. Renew only while the session still holds the lock.
+            description: Request message for MemoService.AcquireMemoEditLock.
         Attachment:
             required:
                 - filename
@@ -4918,6 +5003,15 @@ components:
                          can read.
                     format: int32
             description: Memo is a Markdown note written by a user.
+        MemoEditLock:
+            type: object
+            properties:
+                expiresInSeconds:
+                    readOnly: true
+                    type: integer
+                    description: Seconds until the lock expires if the session does not renew it.
+                    format: int32
+            description: The lifetime of an acquired or renewed memo edit lock.
         MemoRelation:
             required:
                 - memo
@@ -5253,6 +5347,19 @@ components:
                     description: When the new access token expires.
                     format: date-time
             description: Response message for AuthService.RefreshToken.
+        ReleaseMemoEditLockRequest:
+            required:
+                - name
+                - sessionId
+            type: object
+            properties:
+                name:
+                    type: string
+                    description: 'Required. Format: memos/{memo}.'
+                sessionId:
+                    type: string
+                    description: Required. The same ID used to acquire the lock.
+            description: Request message for MemoService.ReleaseMemoEditLock.
         ReorderMemoViewsRequest:
             required:
                 - parent
@@ -5737,6 +5844,12 @@ components:
                          upload, and its cached thumbnail is dropped. attachment_id and attachment.memo must be empty. Only the uploader of
                          the attachment or an admin may replace it. An external link or part of a motion photo cannot be replaced.
                          Format: attachments/{attachment}
+                editSessionId:
+                    type: string
+                    description: |-
+                        Optional. The client's editing session for the linked memo.
+                         The session must still hold the memo's lock when the replacement commits.
+                         A replacement without a session is accepted while the memo is unlocked.
             description: UploadAttachmentSpec describes the attachment that a new upload creates, or whose content it replaces.
         UpsertMemoReactionRequest:
             required:

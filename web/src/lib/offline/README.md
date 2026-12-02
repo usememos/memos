@@ -43,6 +43,9 @@ and the attachment images that were shown, and never an API response.
   show local bytes. The outbox stops handing those out before a sent memo is drawn; never revoke an object URL the moment a
   file has uploaded, because views memoize the URLs they built.
 
+- **Drawing edit checks read the stored file.** The attachment request's `no-store` policy reaches the service worker
+  in the `Cache-Control` header, so it fetches the file from the server when checking a replacement receipt.
+
 - **The reading copy follows the query cache.** `startViewStore` restores a view when its query is created and writes it when
   a fetch succeeds. `isStoredQuery` is the allowlist, and names each key it keeps: a new query key is left out until it is
   added. A confirmed deletion also removes the memo from stored details and collections. An administrator's views, invitations, notifications and settings stay out. A view with nothing stored shows

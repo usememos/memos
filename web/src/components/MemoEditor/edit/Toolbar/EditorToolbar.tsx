@@ -13,6 +13,7 @@ import InsertMenu from "./InsertMenu";
 export const EditorToolbar: FC<EditorToolbarProps> = ({
   onSave,
   onCancel,
+  contentOnly = false,
   memoName,
   parentMemoName,
   space,
@@ -109,7 +110,8 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
         <InsertMenu
           isUploading={isUploading}
           isSaving={isSaving}
-          location={location}
+          contentOnly={contentOnly}
+          location={contentOnly ? undefined : location}
           onLocationChange={handleLocationChange}
           memoName={memoName}
           onAudioRecorderClick={onAudioRecorderClick}
@@ -118,13 +120,15 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
           onInsertImages={onInsertImages}
           onDrawingClick={onDrawingClick}
         />
-        <AudienceMenu
-          value={visibility}
-          space={space}
-          onChange={handleVisibilityChange}
-          onSpaceChange={canChooseSpace ? handleSpaceChange : undefined}
-          disabled={isSaving}
-        />
+        {!contentOnly && (
+          <AudienceMenu
+            value={visibility}
+            space={space}
+            onChange={handleVisibilityChange}
+            onSpaceChange={canChooseSpace ? handleSpaceChange : undefined}
+            disabled={isSaving}
+          />
+        )}
       </div>
 
       <div className="flex shrink-0 flex-row items-center justify-end gap-1">

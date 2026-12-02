@@ -438,6 +438,8 @@
     "use-current": "Brug det aktuelle memo"
   },
   "memo": {
+    "edit-locked": "Denne note redigeres i en anden session.",
+    "edit-lock-lost": "Redigeringssessionen er udløbet. Åbn editoren igen for at fortsætte.",
     "no-memos-yet": "Ingen notater endnu",
     "no-matching-memos": "Ingen matchende notater",
     "clear-filters": "Ryd filtre",

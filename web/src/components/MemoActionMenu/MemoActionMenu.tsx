@@ -32,13 +32,14 @@ import { useMemoContextMenu } from "./useMemoContextMenu";
  * write on it (Edit, the task action), place it (Pin, Archive), reach it beyond
  * the feed (Open its page, Copy its link or content), then Delete last.
  * A memo's Space is changed in the editor, not here. An archived memo offers
- * only Restore and Delete, and a viewer only Open and Copy.
+ * only Restore and Delete to its author or an instance admin. Space admins
+ * can edit content when their role grants access to the memo.
  */
 /** The open link is a real link, so its row takes the package's menu row classes. */
 const MENU_ROW_CLASSES = menuClasses();
 
 const MemoActionMenu = (props: MemoActionMenuProps) => {
-  const { memo, parentPage, readonly } = props;
+  const { memo, parentPage, readonly, canEditContent = !readonly } = props;
   const t = useTranslate();
   // Changing a saved memo needs the server. While the app is offline those actions stay in
   // place, disabled, and a note at the foot of the menu says why; hiding them would look like
@@ -118,7 +119,7 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
   );
 
   const renderItems = () => {
-    if (readonly) {
+    if (readonly && (!canEditContent || isArchived)) {
       return (
         <>
           {openItem}
@@ -158,7 +159,7 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
           ))}
 
         {/* A comment has no place of its own to pin or archive; it lives under its parent. */}
-        {!isComment && (
+        {!readonly && !isComment && (
           <>
             <Menu.Separator />
             <Menu.Item
@@ -178,8 +179,12 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
         {openItem}
         {copySubmenu}
 
-        <Menu.Separator />
-        {deleteItem}
+        {!readonly && (
+          <>
+            <Menu.Separator />
+            {deleteItem}
+          </>
+        )}
         {pausedNote}
       </>
     );

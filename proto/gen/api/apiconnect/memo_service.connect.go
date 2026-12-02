@@ -86,6 +86,12 @@ const (
 	// MemoServiceBatchGetLinkMetadataProcedure is the fully-qualified name of the MemoService's
 	// BatchGetLinkMetadata RPC.
 	MemoServiceBatchGetLinkMetadataProcedure = "/memos.api.MemoService/BatchGetLinkMetadata"
+	// MemoServiceAcquireMemoEditLockProcedure is the fully-qualified name of the MemoService's
+	// AcquireMemoEditLock RPC.
+	MemoServiceAcquireMemoEditLockProcedure = "/memos.api.MemoService/AcquireMemoEditLock"
+	// MemoServiceReleaseMemoEditLockProcedure is the fully-qualified name of the MemoService's
+	// ReleaseMemoEditLock RPC.
+	MemoServiceReleaseMemoEditLockProcedure = "/memos.api.MemoService/ReleaseMemoEditLock"
 )
 
 // MemoServiceClient is a client for the memos.api.MemoService service.
@@ -101,8 +107,9 @@ type MemoServiceClient interface {
 	// Set memo.parent to create a comment on that memo, which must be readable by
 	// the caller and not archived. Requires authentication.
 	CreateMemo(context.Context, *connect.Request[api.CreateMemoRequest]) (*connect.Response[api.Memo], error)
-	// UpdateMemo updates the memo fields listed in update_mask. Requires the memo
-	// creator or an instance administrator.
+	// UpdateMemo updates the memo fields listed in update_mask. Space admins may
+	// update content on readable memos in their Space. A live edit lock requires
+	// the editor's session ID.
 	UpdateMemo(context.Context, *connect.Request[api.UpdateMemoRequest]) (*connect.Response[api.Memo], error)
 	// DeleteMemo deletes the named memo and its comment subtree, including nested
 	// replies and their owned resources. It removes incident relations for all
@@ -154,6 +161,11 @@ type MemoServiceClient interface {
 	GetLinkMetadata(context.Context, *connect.Request[api.GetLinkMetadataRequest]) (*connect.Response[api.LinkMetadata], error)
 	// BatchGetLinkMetadata fetches the metadata of up to 10 links.
 	BatchGetLinkMetadata(context.Context, *connect.Request[api.BatchGetLinkMetadataRequest]) (*connect.Response[api.BatchGetLinkMetadataResponse], error)
+	// AcquireMemoEditLock reserves a memo for an editing session. An editor
+	// renews the lock with the same session ID while the editor is open.
+	AcquireMemoEditLock(context.Context, *connect.Request[api.AcquireMemoEditLockRequest]) (*connect.Response[api.MemoEditLock], error)
+	// ReleaseMemoEditLock releases a memo's lock if the caller owns the session.
+	ReleaseMemoEditLock(context.Context, *connect.Request[api.ReleaseMemoEditLockRequest]) (*connect.Response[emptypb.Empty], error)
 }
 
 // NewMemoServiceClient constructs a client for the memos.api.MemoService service. By default, it
@@ -281,6 +293,18 @@ func NewMemoServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(memoServiceMethods.ByName("BatchGetLinkMetadata")),
 			connect.WithClientOptions(opts...),
 		),
+		acquireMemoEditLock: connect.NewClient[api.AcquireMemoEditLockRequest, api.MemoEditLock](
+			httpClient,
+			baseURL+MemoServiceAcquireMemoEditLockProcedure,
+			connect.WithSchema(memoServiceMethods.ByName("AcquireMemoEditLock")),
+			connect.WithClientOptions(opts...),
+		),
+		releaseMemoEditLock: connect.NewClient[api.ReleaseMemoEditLockRequest, emptypb.Empty](
+			httpClient,
+			baseURL+MemoServiceReleaseMemoEditLockProcedure,
+			connect.WithSchema(memoServiceMethods.ByName("ReleaseMemoEditLock")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -305,6 +329,8 @@ type memoServiceClient struct {
 	getSharedMemo        *connect.Client[api.GetSharedMemoRequest, api.Memo]
 	getLinkMetadata      *connect.Client[api.GetLinkMetadataRequest, api.LinkMetadata]
 	batchGetLinkMetadata *connect.Client[api.BatchGetLinkMetadataRequest, api.BatchGetLinkMetadataResponse]
+	acquireMemoEditLock  *connect.Client[api.AcquireMemoEditLockRequest, api.MemoEditLock]
+	releaseMemoEditLock  *connect.Client[api.ReleaseMemoEditLockRequest, emptypb.Empty]
 }
 
 // ListMemos calls memos.api.MemoService.ListMemos.
@@ -402,6 +428,16 @@ func (c *memoServiceClient) BatchGetLinkMetadata(ctx context.Context, req *conne
 	return c.batchGetLinkMetadata.CallUnary(ctx, req)
 }
 
+// AcquireMemoEditLock calls memos.api.MemoService.AcquireMemoEditLock.
+func (c *memoServiceClient) AcquireMemoEditLock(ctx context.Context, req *connect.Request[api.AcquireMemoEditLockRequest]) (*connect.Response[api.MemoEditLock], error) {
+	return c.acquireMemoEditLock.CallUnary(ctx, req)
+}
+
+// ReleaseMemoEditLock calls memos.api.MemoService.ReleaseMemoEditLock.
+func (c *memoServiceClient) ReleaseMemoEditLock(ctx context.Context, req *connect.Request[api.ReleaseMemoEditLockRequest]) (*connect.Response[emptypb.Empty], error) {
+	return c.releaseMemoEditLock.CallUnary(ctx, req)
+}
+
 // MemoServiceHandler is an implementation of the memos.api.MemoService service.
 type MemoServiceHandler interface {
 	// ListMemos lists the memos the caller can read, comments included. Narrow
@@ -415,8 +451,9 @@ type MemoServiceHandler interface {
 	// Set memo.parent to create a comment on that memo, which must be readable by
 	// the caller and not archived. Requires authentication.
 	CreateMemo(context.Context, *connect.Request[api.CreateMemoRequest]) (*connect.Response[api.Memo], error)
-	// UpdateMemo updates the memo fields listed in update_mask. Requires the memo
-	// creator or an instance administrator.
+	// UpdateMemo updates the memo fields listed in update_mask. Space admins may
+	// update content on readable memos in their Space. A live edit lock requires
+	// the editor's session ID.
 	UpdateMemo(context.Context, *connect.Request[api.UpdateMemoRequest]) (*connect.Response[api.Memo], error)
 	// DeleteMemo deletes the named memo and its comment subtree, including nested
 	// replies and their owned resources. It removes incident relations for all
@@ -468,6 +505,11 @@ type MemoServiceHandler interface {
 	GetLinkMetadata(context.Context, *connect.Request[api.GetLinkMetadataRequest]) (*connect.Response[api.LinkMetadata], error)
 	// BatchGetLinkMetadata fetches the metadata of up to 10 links.
 	BatchGetLinkMetadata(context.Context, *connect.Request[api.BatchGetLinkMetadataRequest]) (*connect.Response[api.BatchGetLinkMetadataResponse], error)
+	// AcquireMemoEditLock reserves a memo for an editing session. An editor
+	// renews the lock with the same session ID while the editor is open.
+	AcquireMemoEditLock(context.Context, *connect.Request[api.AcquireMemoEditLockRequest]) (*connect.Response[api.MemoEditLock], error)
+	// ReleaseMemoEditLock releases a memo's lock if the caller owns the session.
+	ReleaseMemoEditLock(context.Context, *connect.Request[api.ReleaseMemoEditLockRequest]) (*connect.Response[emptypb.Empty], error)
 }
 
 // NewMemoServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -591,6 +633,18 @@ func NewMemoServiceHandler(svc MemoServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(memoServiceMethods.ByName("BatchGetLinkMetadata")),
 		connect.WithHandlerOptions(opts...),
 	)
+	memoServiceAcquireMemoEditLockHandler := connect.NewUnaryHandler(
+		MemoServiceAcquireMemoEditLockProcedure,
+		svc.AcquireMemoEditLock,
+		connect.WithSchema(memoServiceMethods.ByName("AcquireMemoEditLock")),
+		connect.WithHandlerOptions(opts...),
+	)
+	memoServiceReleaseMemoEditLockHandler := connect.NewUnaryHandler(
+		MemoServiceReleaseMemoEditLockProcedure,
+		svc.ReleaseMemoEditLock,
+		connect.WithSchema(memoServiceMethods.ByName("ReleaseMemoEditLock")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/memos.api.MemoService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case MemoServiceListMemosProcedure:
@@ -631,6 +685,10 @@ func NewMemoServiceHandler(svc MemoServiceHandler, opts ...connect.HandlerOption
 			memoServiceGetLinkMetadataHandler.ServeHTTP(w, r)
 		case MemoServiceBatchGetLinkMetadataProcedure:
 			memoServiceBatchGetLinkMetadataHandler.ServeHTTP(w, r)
+		case MemoServiceAcquireMemoEditLockProcedure:
+			memoServiceAcquireMemoEditLockHandler.ServeHTTP(w, r)
+		case MemoServiceReleaseMemoEditLockProcedure:
+			memoServiceReleaseMemoEditLockHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -714,4 +772,12 @@ func (UnimplementedMemoServiceHandler) GetLinkMetadata(context.Context, *connect
 
 func (UnimplementedMemoServiceHandler) BatchGetLinkMetadata(context.Context, *connect.Request[api.BatchGetLinkMetadataRequest]) (*connect.Response[api.BatchGetLinkMetadataResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.MemoService.BatchGetLinkMetadata is not implemented"))
+}
+
+func (UnimplementedMemoServiceHandler) AcquireMemoEditLock(context.Context, *connect.Request[api.AcquireMemoEditLockRequest]) (*connect.Response[api.MemoEditLock], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.MemoService.AcquireMemoEditLock is not implemented"))
+}
+
+func (UnimplementedMemoServiceHandler) ReleaseMemoEditLock(context.Context, *connect.Request[api.ReleaseMemoEditLockRequest]) (*connect.Response[emptypb.Empty], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.MemoService.ReleaseMemoEditLock is not implemented"))
 }

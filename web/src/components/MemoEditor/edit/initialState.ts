@@ -47,9 +47,9 @@ export const defaultVisibilityFor = ({
 };
 
 export interface InitialEditorStateOptions {
-  /** The memo being edited; its draft is never restored from the cache. */
+  /** The saved memo being edited, used as the base for restoring its draft. */
   memo?: Memo;
-  /** The persisted draft's key, for a new memo or comment. */
+  /** The persisted draft's key for this editor. */
   draftKey: string;
   initialFocusMode?: boolean;
   defaultVisibility?: Visibility;
@@ -57,6 +57,7 @@ export interface InitialEditorStateOptions {
   defaultLocation?: Location;
   /** Whether the draft may carry a Space of its own; a comment's Space is its parent's. */
   canChooseSpace?: boolean;
+  contentOnly?: boolean;
 }
 
 /** A memo's update time as the string an edit draft is stamped with. */
@@ -64,10 +65,9 @@ export const memoUpdateTimeKey = (memo: Pick<Memo, "updateTime">): string =>
   memo.updateTime ? timestampDate(memo.updateTime).toISOString() : "";
 
 /**
- * The draft store's first state, computed once when editing starts: the memo's own
- * fields for an edit, otherwise the persisted draft under `draftKey` over the host's
- * defaults. A cached `null` location is one the user removed, so the default does not
- * come back.
+ * The draft store's first state, computed when editing starts. A persisted draft is
+ * restored over the saved memo or the host's defaults. A cached `null` location
+ * represents an explicitly removed location.
  */
 export function initialEditorState({
   memo,
@@ -77,6 +77,7 @@ export function initialEditorState({
   defaultCreateTime,
   defaultLocation,
   canChooseSpace = false,
+  contentOnly = false,
 }: InitialEditorStateOptions): EditorState {
   const base = createInitialState(initialFocusMode);
   if (memo) {
@@ -85,7 +86,9 @@ export function initialEditorState({
     // its draft behind. It is restored over the memo; a draft with no base time is not one
     // of these and is dropped.
     const draft = cacheService.has(draftKey) ? cacheService.loadDraft(draftKey) : undefined;
-    if (draft?.baseUpdateTime === undefined) {
+    const memoChanged = draft?.baseUpdateTime !== undefined && draft.baseUpdateTime !== memoUpdateTimeKey(memo);
+    // Keep an in-progress clear of the current version. An empty stale draft has no body to recover.
+    if (draft?.baseUpdateTime === undefined || (memoChanged && !draft.content.trim() && draft.attachments.length === 0)) {
       cacheService.clear(draftKey);
       return { ...base, ...fromMemo };
     }
@@ -93,14 +96,16 @@ export function initialEditorState({
       ...base,
       ...fromMemo,
       content: draft.content,
-      metadata: {
-        ...fromMemo.metadata,
-        attachments: draft.attachments,
-        location: draft.location === null ? undefined : (draft.location ?? fromMemo.metadata.location),
-        visibility: draft.visibility ?? fromMemo.metadata.visibility,
-        space: draft.space,
-      },
-      restoredEditDraft: { memoChanged: draft.baseUpdateTime !== memoUpdateTimeKey(memo), baseUpdateTime: draft.baseUpdateTime },
+      metadata: contentOnly
+        ? fromMemo.metadata
+        : {
+            ...fromMemo.metadata,
+            attachments: draft.attachments,
+            location: draft.location === null ? undefined : (draft.location ?? fromMemo.metadata.location),
+            visibility: draft.visibility ?? fromMemo.metadata.visibility,
+            space: draft.space,
+          },
+      restoredEditDraft: { memoChanged, baseUpdateTime: draft.baseUpdateTime },
     };
   }
   const draft = cacheService.loadDraft(draftKey);

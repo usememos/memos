@@ -400,6 +400,8 @@
     "use-current": "Huidige memo gebruiken"
   },
   "memo": {
+    "edit-locked": "Deze notitie wordt momenteel in een andere sessie bewerkt.",
+    "edit-lock-lost": "Je bewerksessie is verlopen. Open de editor opnieuw om verder te gaan.",
     "no-memos-yet": "Nog geen memo’s",
     "no-matching-memos": "Geen overeenkomende memo's",
     "clear-filters": "Filters wissen",

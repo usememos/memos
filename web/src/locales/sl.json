@@ -400,6 +400,8 @@
     "use-current": "Uporabi trenutni zapis"
   },
   "memo": {
+    "edit-locked": "Ta beležka se trenutno ureja v drugi seji.",
+    "edit-lock-lost": "Seja urejanja je potekla. Za nadaljevanje znova odpri urejevalnik.",
     "no-memos-yet": "Še ni zapiskov",
     "no-matching-memos": "Ni ustreznih zapiskov",
     "clear-filters": "Počisti filtre",

@@ -357,6 +357,8 @@
     "empty-comment": "Bình luận trống"
   },
   "memo": {
+    "edit-locked": "Ghi chú này đang được chỉnh sửa trong một phiên khác.",
+    "edit-lock-lost": "Phiên chỉnh sửa của bạn đã hết hạn. Mở lại trình chỉnh sửa để tiếp tục.",
     "no-memos-yet": "Chưa có ghi chú nào",
     "no-matching-memos": "Không có ghi chú phù hợp",
     "clear-filters": "Xóa bộ lọc",

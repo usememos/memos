@@ -1,6 +1,17 @@
 import { Button, Menu, Spinner, Tooltip } from "@usememos/ui";
 import { uniqBy } from "lodash-es";
-import { CodeXmlIcon, ImageIcon, LinkIcon, MapPinIcon, Maximize2Icon, MicIcon, PaletteIcon, PaperclipIcon, PlusIcon } from "lucide-react";
+import {
+  CodeXmlIcon,
+  EllipsisIcon,
+  ImageIcon,
+  LinkIcon,
+  MapPinIcon,
+  Maximize2Icon,
+  MicIcon,
+  PaletteIcon,
+  PaperclipIcon,
+  PlusIcon,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LinkMemoDialog, LocationDialog } from "@/components/MemoMetadata";
 import type { MapPoint } from "@/components/map/types";
@@ -69,6 +80,8 @@ const InsertMenu = (props: InsertMenuProps) => {
 
   const isUploading = selectingFlag || isUploadingProp;
   const insertionDisabled = isUploading || props.isSaving;
+  const menuLabel = t(props.contentOnly ? "common.more" : "common.add");
+  const MenuIcon = props.contentOnly ? EllipsisIcon : PlusIcon;
 
   const handleOpenLinkDialog = useCallback(() => {
     setLinkDialogOpen(true);
@@ -146,26 +159,27 @@ const InsertMenu = (props: InsertMenuProps) => {
                     variant="neutral"
                     size="md"
                     disabled={insertionDisabled}
-                    aria-label={t("common.add")}
-                    icon={isUploading ? <Spinner label={t("editor.blocks.loading")} /> : <PlusIcon />}
+                    aria-label={menuLabel}
+                    icon={isUploading ? <Spinner label={t("editor.blocks.loading")} /> : <MenuIcon />}
                   />
                 }
               />
             }
           />
-          <Tooltip.Popup>{t("common.add")}</Tooltip.Popup>
+          <Tooltip.Popup>{menuLabel}</Tooltip.Popup>
         </Tooltip.Root>
         <Menu.Popup align="start">
-          {insertItems.map((item) => (
-            <Menu.Item key={item.key} onClick={item.onClick} disabled={props.isSaving} icon={<item.icon />}>
-              {item.label}
-            </Menu.Item>
-          ))}
+          {!props.contentOnly &&
+            insertItems.map((item) => (
+              <Menu.Item key={item.key} onClick={item.onClick} disabled={props.isSaving} icon={<item.icon />}>
+                {item.label}
+              </Menu.Item>
+            ))}
           {/* How the composer presents itself. Focus mode is absent when a host owns the
               editor's presentation; Markdown mode (the editor's source mode) only changes how
               the text is edited, so every composer has it. Checked while on.
               The code glyph says this mode shows the markup. */}
-          <Menu.Separator />
+          {!props.contentOnly && <Menu.Separator />}
           {viewToggles && (
             <Menu.Item onClick={viewToggles.onToggleFocusMode} icon={<Maximize2Icon />}>
               {t("editor.focus-mode")}

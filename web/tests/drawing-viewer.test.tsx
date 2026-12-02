@@ -1,13 +1,15 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { create } from "@bufbuild/protobuf";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Code, ConnectError } from "@connectrpc/connect";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, fireEvent, render as renderUI, screen, waitFor } from "@testing-library/react";
 import { insertSceneChunk, type Scene } from "@usememos/canvas";
-import { forwardRef, useImperativeHandle } from "react";
+import { forwardRef, type ReactElement, type ReactNode, useImperativeHandle } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import DrawingViewer from "@/components/DrawingSheet/DrawingViewer";
+import DrawingViewer, { type DrawingViewerProps } from "@/components/DrawingSheet/DrawingViewer";
 import { AttachmentGallery } from "@/components/MemoMetadata/Attachment/AttachmentListView";
-import { AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
+import { type Attachment, AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
 import { MemoSchema } from "@/types/proto/api/memo_service_pb";
 import { User_Role, UserSchema } from "@/types/proto/api/user_service_pb";
 
@@ -16,6 +18,8 @@ const mocks = vi.hoisted(() => ({
   uploadFile: vi.fn(),
   updateMemo: vi.fn(),
   getMemo: vi.fn(),
+  acquireMemoEditLock: vi.fn(),
+  releaseMemoEditLock: vi.fn(),
   currentUser: undefined as unknown,
 }));
 
@@ -31,7 +35,7 @@ const handle = {
   getViewport: () => ({ zoom: 1, scrollX: 0, scrollY: 0 }),
   canUndo: vi.fn(() => false),
   canRedo: () => false,
-  isDirty: () => true,
+  isDirty: vi.fn(),
   markSaved: vi.fn(),
   insertImage: vi.fn(),
   exportPng: vi.fn(),
@@ -45,8 +49,17 @@ vi.mock("@usememos/canvas/react", () => ({
   }),
 }));
 vi.mock("@/components/MemoEditor/edit/services/uploadService", () => ({ uploadService: { uploadFile: mocks.uploadFile } }));
-vi.mock("@/hooks/useMemoQueries", () => ({ useUpdateMemo: () => ({ mutateAsync: mocks.updateMemo }) }));
-vi.mock("@/connect", () => ({ memoServiceClient: { getMemo: mocks.getMemo } }));
+vi.mock("@/hooks/useMemoQueries", () => ({
+  memoKeys: { detail: (name: string) => ["memos", "detail", name] },
+  useUpdateMemo: () => ({ mutateAsync: mocks.updateMemo }),
+}));
+vi.mock("@/connect", () => ({
+  memoServiceClient: {
+    getMemo: mocks.getMemo,
+    acquireMemoEditLock: mocks.acquireMemoEditLock,
+    releaseMemoEditLock: mocks.releaseMemoEditLock,
+  },
+}));
 vi.mock("@/hooks/useCurrentUser", () => ({ default: () => mocks.currentUser }));
 vi.mock("@/utils/i18n", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/utils/i18n")>()),
@@ -54,6 +67,10 @@ vi.mock("@/utils/i18n", async (importOriginal) => ({
 }));
 
 const fixturePng = new Uint8Array(readFileSync(resolve(__dirname, "fixtures/canvas/v1.canvas.png")));
+const plainImage = Uint8Array.from(
+  atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg=="),
+  (character) => character.charCodeAt(0),
+);
 const scene = {
   type: "memos-canvas",
   version: 1,
@@ -92,11 +109,29 @@ const drawing = create(AttachmentSchema, {
 const memo = create(MemoSchema, { name: "memos/m1", creator: author.name, attachments: [drawing] });
 const withScene = async (value = scene) => new Uint8Array(await insertSceneChunk(fixturePng, value));
 
+function sceneAt(x: number) {
+  const edited = structuredClone(scene);
+  edited.elements[0].x = x;
+  return edited;
+}
+
+function render(ui: ReactElement) {
+  const client = new QueryClient();
+  return renderUI(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+  });
+}
+
+function renderDrawing(overrides: Partial<DrawingViewerProps> = {}) {
+  return render(<DrawingViewer attachment={drawing} memo={memo} canEdit onClose={vi.fn()} onNoScene={vi.fn()} {...overrides} />);
+}
+
 /** Edit stays disabled until the drawing's scene has loaded. */
 const startEditing = async () => {
   const edit = await screen.findByRole("button", { name: "common.edit" });
   await waitFor(() => expect(edit).toBeEnabled());
   fireEvent.click(edit);
+  await screen.findByRole("button", { name: /^(common\.save|editor\.drawing\.save-copy)$/ });
 };
 
 beforeAll(() => {
@@ -108,9 +143,12 @@ beforeAll(() => {
 
 beforeEach(async () => {
   handle.canUndo.mockReturnValue(false);
+  handle.isDirty.mockReturnValue(true);
   mocks.canvasProps.length = 0;
   mocks.currentUser = author;
   mocks.getMemo.mockResolvedValue(memo);
+  mocks.acquireMemoEditLock.mockResolvedValue({ expiresInSeconds: 90 });
+  mocks.releaseMemoEditLock.mockResolvedValue({});
   handle.getScene.mockReturnValue(scene);
   const bytes = await withScene();
   vi.stubGlobal(
@@ -141,19 +179,18 @@ describe("DrawingViewer", () => {
     render(<DrawingViewer attachment={drawing} memo={memo} canEdit onClose={vi.fn()} onNoScene={vi.fn()} />);
     handle.canUndo.mockReturnValue(true);
     await startEditing();
-    expect(screen.getByRole("button", { name: "editor.drawing.undo" })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole("button", { name: "editor.drawing.undo" })).toBeEnabled());
   });
 
   it.each(["replacement", "copy"])("returns to the accepted scene after abandoning a failed %s update", async (kind) => {
     const source = create(AttachmentSchema, { ...drawing, creator: kind === "replacement" ? author.name : "users/other" });
     const current = create(MemoSchema, { ...memo, attachments: [source] });
-    const edited = structuredClone(scene);
-    edited.elements[0].x = 30;
+    const edited = sceneAt(30);
     handle.exportPng.mockResolvedValue(new Blob([await withScene(edited)], { type: "image/png" }));
     mocks.getMemo.mockResolvedValue(current);
     mocks.uploadFile.mockResolvedValue(kind === "replacement" ? source : create(AttachmentSchema, { name: "attachments/copy" }));
     mocks.updateMemo.mockRejectedValueOnce(new Error("offline"));
-    render(<DrawingViewer attachment={source} memo={current} canEdit onClose={vi.fn()} onNoScene={vi.fn()} />);
+    renderDrawing({ attachment: source, memo: current });
     await startEditing();
     const save = screen.getByRole("button", { name: kind === "replacement" ? "common.save" : "editor.drawing.save-copy" });
     fireEvent.click(save);
@@ -178,6 +215,7 @@ describe("DrawingViewer", () => {
     expect(screen.getByRole("img")).toBe(surface);
     expect(handle.setScene).toHaveBeenCalledWith(scene);
     expect(onClose).not.toHaveBeenCalled();
+    handle.isDirty.mockReturnValue(false);
     fireEvent.click(screen.getByRole("button", { name: "common.close" }));
     expect(onClose).toHaveBeenCalledOnce();
   });
@@ -231,6 +269,92 @@ describe("DrawingViewer", () => {
     expect(mocks.uploadFile).not.toHaveBeenCalled();
   });
 
+  it("stops a pending save when the viewer unmounts", async () => {
+    handle.exportPng.mockResolvedValue(new Blob([await withScene()], { type: "image/png" }));
+    const { unmount } = renderDrawing();
+    await startEditing();
+
+    const currentMemo = Promise.withResolvers<typeof memo>();
+    mocks.getMemo.mockClear();
+    mocks.getMemo.mockReturnValueOnce(currentMemo.promise);
+    fireEvent.click(screen.getByRole("button", { name: "common.save" }));
+    await waitFor(() => expect(mocks.getMemo).toHaveBeenCalledOnce());
+    unmount();
+    await act(async () => currentMemo.resolve(memo));
+    expect(mocks.uploadFile).not.toHaveBeenCalled();
+  });
+
+  it.each(["replacement", "copy"])("keeps the canvas pending when a %s save resolves after lock loss", async (kind) => {
+    const source = create(AttachmentSchema, { ...drawing, creator: kind === "replacement" ? author.name : "users/other" });
+    const current = create(MemoSchema, { ...memo, attachments: [source] });
+    const edited = sceneAt(30);
+    const update = Promise.withResolvers();
+    handle.exportPng.mockResolvedValue(new Blob([await withScene(edited)], { type: "image/png" }));
+    mocks.getMemo.mockResolvedValue(current);
+    mocks.uploadFile.mockResolvedValue(kind === "replacement" ? source : create(AttachmentSchema, { name: "attachments/copy" }));
+    mocks.updateMemo.mockReturnValueOnce(update.promise);
+    renderDrawing({ attachment: source, memo: current });
+
+    await startEditing();
+    fireEvent.click(screen.getByRole("button", { name: kind === "replacement" ? "common.save" : "editor.drawing.save-copy" }));
+    await waitFor(() => expect(mocks.updateMemo).toHaveBeenCalledOnce());
+    act(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
+    mocks.acquireMemoEditLock.mockRejectedValueOnce(new ConnectError("The edit lock expired.", Code.Aborted));
+    await act(async () => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+    await act(async () => update.resolve(current));
+
+    expect(handle.markSaved).not.toHaveBeenCalled();
+    expect(mocks.canvasProps.at(-1)?.initialScene).toEqual(scene);
+    expect(mocks.canvasProps.at(-1)?.readOnly).toBe(true);
+
+    // Discard must still know which bytes the server accepted if the refresh fails.
+    const fetchFile = vi.fn<typeof fetch>().mockRejectedValue(new TypeError("Failed to fetch"));
+    vi.stubGlobal("fetch", fetchFile);
+    handle.isDirty.mockReturnValue(false);
+    fireEvent.click(screen.getByRole("button", { name: "common.close" }));
+    fireEvent.click(await screen.findByRole("button", { name: "editor.drawing.discard" }));
+    await waitFor(() => expect(handle.setScene).toHaveBeenCalledWith(kind === "replacement" ? edited : scene));
+    if (kind === "replacement") {
+      expect(fetchFile).toHaveBeenCalledExactlyOnceWith(expect.any(String), expect.objectContaining({ cache: "no-store" }));
+    } else {
+      expect(fetchFile).not.toHaveBeenCalled();
+    }
+  });
+
+  it.each(["same session", "new session", "failed refresh"])("discards a conflicted drawing (%s)", async (outcome) => {
+    const snapshot = sceneAt(10);
+    const newer = sceneAt(20);
+    let storedBytes = await withScene();
+    const fetchFile = vi.fn<typeof fetch>(async () => new Response(storedBytes));
+    vi.stubGlobal("fetch", fetchFile);
+    handle.exportPng.mockResolvedValue(new Blob([storedBytes], { type: "image/png" }));
+    renderDrawing();
+
+    await startEditing();
+    storedBytes = await withScene(snapshot);
+    fireEvent.click(screen.getByRole("button", { name: "common.save" }));
+    await screen.findByRole("button", { name: "editor.drawing.save-copy" });
+
+    if (outcome !== "same session") {
+      act(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
+      mocks.acquireMemoEditLock.mockRejectedValueOnce(new ConnectError("The edit lock expired.", Code.Aborted));
+      await act(async () => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+      storedBytes = await withScene(newer);
+      await startEditing();
+    }
+
+    fetchFile.mockClear();
+    if (outcome === "failed refresh") fetchFile.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    fireEvent.click(screen.getByRole("button", { name: "common.close" }));
+    fireEvent.click(await screen.findByRole("button", { name: "editor.drawing.discard" }));
+    await waitFor(() => expect(handle.setScene).toHaveBeenCalledWith(outcome === "new session" ? newer : snapshot));
+    if (outcome === "same session") {
+      expect(fetchFile).not.toHaveBeenCalled();
+    } else {
+      expect(fetchFile).toHaveBeenCalledExactlyOnceWith(expect.any(String), expect.objectContaining({ cache: "no-store" }));
+    }
+  });
+
   it("Edit replaces the drawing in place and stamps the memo", async () => {
     const edited = await withScene();
     handle.exportPng.mockResolvedValue(new Blob([edited], { type: "image/png" }));
@@ -241,8 +365,15 @@ describe("DrawingViewer", () => {
     const surface = screen.getByRole("img");
     fireEvent.click(await screen.findByRole("button", { name: "common.save" }));
 
-    await waitFor(() => expect(mocks.updateMemo).toHaveBeenCalledWith({ update: { name: memo.name }, updateMask: ["update_time"] }));
+    await waitFor(() =>
+      expect(mocks.updateMemo).toHaveBeenCalledWith({
+        update: { name: memo.name },
+        updateMask: ["update_time"],
+        editSessionId: mocks.acquireMemoEditLock.mock.calls[0][0].sessionId,
+      }),
+    );
     expect(mocks.uploadFile.mock.calls[0][0].replaces).toBe(drawing.name);
+    expect(mocks.uploadFile.mock.calls[0][1].editSessionId).toBe(mocks.acquireMemoEditLock.mock.calls[0][0].sessionId);
     // Back in the viewer, read-only again.
     await waitFor(() => expect(screen.getByRole("button", { name: "common.edit" })).toHaveFocus());
     expect(mocks.canvasProps.at(-1)?.readOnly).toBe(true);
@@ -306,6 +437,72 @@ describe("DrawingViewer", () => {
     expect(mocks.uploadFile).toHaveBeenCalledOnce();
   });
 
+  it.each(["unchanged", "overwritten"])("checks an %s replacement receipt after reacquiring the lock", async (result) => {
+    const editedBytes = await withScene(sceneAt(17));
+    let storedBytes = await withScene();
+    const fetchFile = vi.fn(async () => new Response(storedBytes));
+    vi.stubGlobal("fetch", fetchFile);
+    const renewal = Promise.withResolvers();
+    const stamp = Promise.withResolvers();
+    const copy = create(AttachmentSchema, { ...drawing, name: "attachments/retained-copy" });
+    mocks.acquireMemoEditLock.mockResolvedValueOnce({ expiresInSeconds: 1 }).mockReturnValueOnce(renewal.promise);
+    mocks.updateMemo.mockReturnValueOnce(stamp.promise);
+    mocks.uploadFile
+      .mockImplementationOnce(async () => {
+        storedBytes = editedBytes;
+        return drawing;
+      })
+      .mockResolvedValueOnce(copy);
+    handle.exportPng.mockResolvedValue(new Blob([editedBytes], { type: "image/png" }));
+    renderDrawing();
+
+    await startEditing();
+    const surface = screen.getByRole("img");
+    fireEvent.click(screen.getByRole("button", { name: "common.save" }));
+    await waitFor(() => expect(mocks.updateMemo).toHaveBeenCalledOnce());
+    await waitFor(() => expect(mocks.acquireMemoEditLock).toHaveBeenCalledTimes(2));
+    await act(async () => renewal.reject(new ConnectError("The edit lock expired.", Code.FailedPrecondition)));
+    await act(async () => stamp.reject(new Error("The edit no longer holds the lock.")));
+    if (result === "overwritten") storedBytes = await withScene(sceneAt(40));
+
+    await startEditing();
+    const newSessionId = mocks.acquireMemoEditLock.mock.calls[2][0].sessionId;
+    expect(newSessionId).not.toBe(mocks.acquireMemoEditLock.mock.calls[0][0].sessionId);
+    fetchFile.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "common.save" }));
+    await waitFor(() =>
+      expect(fetchFile).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({ cache: "no-store", headers: { "Cache-Control": "no-store" } }),
+      ),
+    );
+
+    if (result === "overwritten") {
+      const saveCopy = await screen.findByRole("button", { name: "editor.drawing.save-copy" });
+      expect(mocks.updateMemo).toHaveBeenCalledOnce();
+      expect(mocks.uploadFile).toHaveBeenCalledOnce();
+      expect(handle.markSaved).not.toHaveBeenCalled();
+      expect(screen.getByRole("img")).toBe(surface);
+      fireEvent.click(saveCopy);
+      await waitFor(() =>
+        expect(mocks.updateMemo).toHaveBeenLastCalledWith({
+          update: { name: memo.name, attachments: [drawing, copy] },
+          updateMask: ["attachments"],
+          editSessionId: newSessionId,
+        }),
+      );
+      expect(mocks.uploadFile.mock.calls[1][0].replaces).toBeUndefined();
+    } else {
+      await waitFor(() => expect(mocks.updateMemo).toHaveBeenCalledTimes(2));
+      expect(mocks.updateMemo).toHaveBeenLastCalledWith({
+        update: { name: memo.name },
+        updateMask: ["update_time"],
+        editSessionId: newSessionId,
+      });
+      expect(mocks.uploadFile).toHaveBeenCalledOnce();
+    }
+  });
+
   it("annotates a plain image as a copy and binds against current membership", async () => {
     const source = create(AttachmentSchema, { ...drawing, name: "attachments/photo", filename: "photo.png" });
     const concurrent = create(AttachmentSchema, { name: "attachments/concurrent", filename: "elsewhere.txt" });
@@ -314,27 +511,8 @@ describe("DrawingViewer", () => {
     mocks.uploadFile.mockResolvedValue(copy);
     handle.insertImage.mockResolvedValue("background");
     handle.exportPng.mockResolvedValue(new Blob([await withScene()], { type: "image/png" }));
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(
-        async () =>
-          new Response(
-            Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg=="), (c) =>
-              c.charCodeAt(0),
-            ),
-          ),
-      ),
-    );
-    render(
-      <DrawingViewer
-        attachment={source}
-        memo={create(MemoSchema, { ...memo, attachments: [source] })}
-        canEdit
-        annotate
-        onClose={vi.fn()}
-        onNoScene={vi.fn()}
-      />,
-    );
+    vi.stubGlobal("fetch", async () => new Response(plainImage));
+    renderDrawing({ attachment: source, memo: create(MemoSchema, { ...memo, attachments: [source] }), annotate: true });
     const save = await screen.findByRole("button", { name: "editor.drawing.save-copy" });
     await waitFor(() => expect(save).toBeEnabled());
     fireEvent.click(save);
@@ -345,6 +523,61 @@ describe("DrawingViewer", () => {
       copy.name,
       concurrent.name,
     ]);
+  });
+
+  it("keeps an annotation and reuses its upload after losing the lock during save", async () => {
+    const source = create(AttachmentSchema, { ...drawing, name: "attachments/photo", filename: "photo.png" });
+    const current = create(MemoSchema, { ...memo, attachments: [source] });
+    const copy = create(AttachmentSchema, { ...drawing, name: "attachments/annotation" });
+    const upload = Promise.withResolvers<Attachment>();
+    const renewal = Promise.withResolvers();
+    const onClose = vi.fn();
+    mocks.getMemo.mockResolvedValue(current);
+    mocks.acquireMemoEditLock.mockResolvedValueOnce({ expiresInSeconds: 1 }).mockReturnValueOnce(renewal.promise);
+    mocks.uploadFile.mockReturnValueOnce(upload.promise);
+    handle.insertImage.mockResolvedValue("background");
+    handle.exportPng.mockResolvedValue(new Blob([await withScene()], { type: "image/png" }));
+    vi.stubGlobal("fetch", async () => new Response(plainImage));
+    renderDrawing({ attachment: source, memo: current, annotate: true, onClose });
+    const save = await screen.findByRole("button", { name: "editor.drawing.save-copy" });
+    const surface = screen.getByRole("img");
+    await waitFor(() => expect(save).toBeEnabled());
+    fireEvent.click(save);
+    await waitFor(() => expect(mocks.uploadFile).toHaveBeenCalledOnce());
+    await waitFor(() => expect(mocks.acquireMemoEditLock).toHaveBeenCalledTimes(2));
+
+    await act(async () => renewal.reject(new ConnectError("The edit lock expired.", Code.FailedPrecondition)));
+    expect(onClose).not.toHaveBeenCalled();
+    const edit = screen.getByRole("button", { name: "common.edit" });
+    expect(edit).toBeDisabled();
+    expect(mocks.canvasProps.at(-1)?.readOnly).toBe(true);
+    expect(screen.getByRole("img")).toBe(surface);
+
+    await act(async () => upload.resolve(copy));
+    await waitFor(() => expect(edit).toBeEnabled());
+    expect(mocks.updateMemo).not.toHaveBeenCalled();
+    expect(handle.markSaved).not.toHaveBeenCalled();
+
+    handle.isDirty.mockReturnValue(false);
+    fireEvent.click(screen.getByRole("button", { name: "common.close" }));
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "editor.drawing.keep-drawing" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+
+    await startEditing();
+    const replacementSessionId = mocks.acquireMemoEditLock.mock.calls[2][0].sessionId;
+    expect(replacementSessionId).not.toBe(mocks.acquireMemoEditLock.mock.calls[0][0].sessionId);
+    fireEvent.click(screen.getByRole("button", { name: "editor.drawing.save-copy" }));
+    await waitFor(() =>
+      expect(mocks.updateMemo).toHaveBeenCalledExactlyOnceWith({
+        update: { name: current.name, attachments: [source, copy] },
+        updateMask: ["attachments"],
+        editSessionId: replacementSessionId,
+      }),
+    );
+    expect(mocks.uploadFile).toHaveBeenCalledOnce();
+    expect(screen.getByRole("img")).toBe(surface);
   });
 });
 

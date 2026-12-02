@@ -1,8 +1,13 @@
 import { type ReactNode, Suspense, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCanEditMemoContent } from "@/hooks/useCanEditMemoContent";
 import useCurrentUser from "@/hooks/useCurrentUser";
+import { useMemoEditLock } from "@/hooks/useMemoEditLock";
 import { useMemoByName, useMemoRecord, useUpdateMemo } from "@/hooks/useMemoQueries";
+import { usePendingMemo } from "@/hooks/useOutbox";
+import { getMemoEditLockMessage } from "@/lib/error";
 import type { MemoSuggestion } from "@/lib/memo-suggestions";
+import { showErrorToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import type { Location, Memo } from "@/types/proto/api/memo_service_pb";
 import { lazyWithReload } from "@/utils/lazy";
@@ -113,7 +118,7 @@ export type MemoEditorProps = MemoEditorViewProps | MemoEditorEditProps | MemoEd
 /**
  * A memo, shown or edited. In view mode it reads the memo by name from whatever query
  * already holds it (a list, a comment page, a detail) and shows it read-only; a viewer
- * who can manage the memo ticks its task items, and each tick is saved through the memo
+ * who can edit its content ticks its task items, and each tick is saved through the memo
  * mutation, so every copy of the memo on the page follows at once. In edit mode, for an
  * existing memo by name or a new memo from a draft seed, it owns the draft store,
  * initialized once from the memo or the persisted draft, and renders the editing
@@ -129,10 +134,20 @@ export const MemoEditor = (props: MemoEditorProps) => {
 const MemoEditorView = ({ name, compact, parentPage, className, contentClassName, onClick, onDoubleClick }: MemoEditorViewProps) => {
   const { data: memo } = useMemoByName(name);
   const currentUser = useCurrentUser();
+  const canEditContent = useCanEditMemoContent(memo, currentUser);
   const { mutate: updateMemo } = useUpdateMemo(name);
   if (!memo) return null;
 
-  const handleTaskToggle = (content: string) => updateMemo({ update: { name, content }, updateMask: ["content", "update_time"] });
+  const handleTaskToggle = (content: string) =>
+    updateMemo(
+      { update: { name, content }, updateMask: ["content", "update_time"] },
+      {
+        onError: (error) => {
+          const message = getMemoEditLockMessage(error);
+          if (message) showErrorToast(message);
+        },
+      },
+    );
 
   return (
     <MemoContentView
@@ -141,7 +156,7 @@ const MemoEditorView = ({ name, compact, parentPage, className, contentClassName
       attachments={memo.attachments}
       parentPage={parentPage}
       compact={compact}
-      onTaskToggle={canManageMemo(memo, currentUser) ? handleTaskToggle : undefined}
+      onTaskToggle={canEditContent ? handleTaskToggle : undefined}
       className={className}
       contentClassName={contentClassName}
       onClick={onClick}
@@ -151,14 +166,23 @@ const MemoEditorView = ({ name, compact, parentPage, className, contentClassName
 };
 
 const MemoEditorEdit = ({ name, ...editing }: MemoEditorEditProps) => {
-  const { data: memo } = useMemoByName(name);
-  // The memo stays readable while the session's code loads, and until the memo itself has.
+  const pending = usePendingMemo(name);
+  const lock = useMemoEditLock(pending ? undefined : name, editing.onCancel);
+  const memo = pending?.memo ?? lock?.memo;
+  // The memo stays readable while the server reserves it and the editor loads.
   const fallback = <MemoEditorView name={name} className={editing.className} />;
   if (!memo) return fallback;
   const identity: MemoEditIdentity = { kind: "edit", name };
   return (
     <Suspense fallback={fallback}>
-      <EditingSession key={draftKeyFor(identity)} identity={identity} memo={memo} {...editing} />
+      <EditingSession
+        key={draftKeyFor(identity)}
+        identity={identity}
+        memo={memo}
+        editSessionId={lock?.sessionId}
+        editLockValidating={lock?.validating}
+        {...editing}
+      />
     </Suspense>
   );
 };
@@ -206,6 +230,8 @@ const CommentEditingSession = ({ parentMemoName, ...session }: EditingSessionPro
 interface EditingSessionProps extends MemoEditingProps {
   identity: MemoEditIdentity;
   memo?: Parameters<typeof initialEditorState>[0]["memo"];
+  editSessionId?: string;
+  editLockValidating?: boolean;
   parentMemoName?: string;
   /** The parent of a new comment, when a query holds it. */
   parentMemo?: Pick<Memo, "visibility" | "space">;
@@ -222,10 +248,7 @@ const EditingSession = (props: EditingSessionProps) => {
   const currentUser = useCurrentUser();
   const [generation, setGeneration] = useState(0);
   const draftKey = cacheService.key(currentUser?.name ?? "", draftKeyFor(props.identity));
-  const useCurrentMemo = () => {
-    cacheService.clear(draftKey);
-    setGeneration((value) => value + 1);
-  };
+  const useCurrentMemo = () => setGeneration((value) => value + 1);
   return <EditingSessionBody key={generation} {...props} draftKey={draftKey} onUseCurrentMemo={props.memo ? useCurrentMemo : undefined} />;
 };
 
@@ -245,6 +268,7 @@ const EditingSessionBody = ({
   const currentUser = useCurrentUser();
   const { userGeneralSetting } = useAuth();
   const username = currentUser?.name ?? "";
+  const contentOnly = Boolean(memo && !canManageMemo(memo, currentUser));
   const defaultVisibility = defaultVisibilityFor({
     userDefault: userGeneralSetting?.memoVisibility ? convertVisibilityFromString(userGeneralSetting.memoVisibility) : undefined,
     space: defaultSpace,
@@ -261,6 +285,7 @@ const EditingSessionBody = ({
       defaultCreateTime,
       defaultLocation,
       canChooseSpace: canChooseSpaceFor({ memo, currentUser, parentMemoName, defaultSpace }),
+      contentOnly,
     });
   });
   const EditSession = loadedEditSession ?? LazyEditSession;
@@ -268,6 +293,7 @@ const EditingSessionBody = ({
     <EditorProvider initialEditorState={initialState}>
       <EditSession
         memo={memo}
+        contentOnly={contentOnly}
         parentMemoName={parentMemoName}
         parentSpace={parentMemo?.space}
         defaultSpace={defaultSpace}

@@ -400,6 +400,8 @@
     "use-current": "Usar o memo atual"
   },
   "memo": {
+    "edit-locked": "Esta nota está a ser editada noutra sessão.",
+    "edit-lock-lost": "A sua sessão de edição expirou. Volte a abrir o editor para continuar.",
     "no-memos-yet": "Ainda sem memorandos",
     "no-matching-memos": "Nenhum memorando correspondente",
     "clear-filters": "Limpar filtros",

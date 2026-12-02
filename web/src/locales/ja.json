@@ -400,6 +400,8 @@
     "use-current": "現在のメモを使用"
   },
   "memo": {
+    "edit-locked": "このメモは別のセッションで編集中です。",
+    "edit-lock-lost": "編集セッションの有効期限が切れました。続けるにはエディターを開き直してください。",
     "no-memos-yet": "まだメモはありません",
     "no-matching-memos": "一致するメモはありません",
     "clear-filters": "フィルターをクリア",

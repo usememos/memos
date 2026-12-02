@@ -194,6 +194,16 @@ func (s *Store) applyMigrations(ctx context.Context, currentSchemaVersion, targe
 		if !shouldApplyMigration(file.parsed, current, target) {
 			continue
 		}
+		if file.version == "26.12.2" {
+			// Earlier builds of the edit-lock PR added these columns at schema 26.11.2.
+			alreadyApplied, err := hasMemoEditLockColumns(ctx, tx)
+			if err != nil {
+				return errors.Wrap(err, "failed to inspect memo edit lock columns")
+			}
+			if alreadyApplied {
+				continue
+			}
+		}
 		slog.Info("applying migration",
 			slog.String("file", file.path),
 			slog.String("version", file.version))
@@ -224,6 +234,19 @@ func (s *Store) applyMigrations(ctx context.Context, currentSchemaVersion, targe
 
 	slog.Info("migration completed", slog.Int("migrationsApplied", migrationsApplied))
 	return nil
+}
+
+func hasMemoEditLockColumns(ctx context.Context, tx *sql.Tx) (bool, error) {
+	rows, err := tx.QueryContext(ctx, "SELECT * FROM memo WHERE 1 = 0")
+	if err != nil {
+		return false, err
+	}
+	defer rows.Close()
+	columns, err := rows.Columns()
+	if err != nil {
+		return false, err
+	}
+	return slices.Contains(columns, "edit_session_hash") && slices.Contains(columns, "edit_session_expires_ts"), nil
 }
 
 // preMigrate checks if the database is initialized and applies the latest schema if not.

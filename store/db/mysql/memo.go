@@ -370,6 +370,9 @@ func (d *DB) UpdateMemo(ctx context.Context, update *store.UpdateMemo) error {
 	if _, err := validateMySQLMemoWritePolicy(ctx, tx, update.ID, update.Policy, update); err != nil {
 		return err
 	}
+	if err := checkMemoEditLock(ctx, tx, update.ID, update.Policy.EditSessionHash); err != nil {
+		return err
+	}
 	if err := applyMemoUpdate(ctx, tx, update); err != nil {
 		return err
 	}
@@ -397,6 +400,8 @@ func (d *DB) DeleteMemo(ctx context.Context, delete *store.DeleteMemo) error {
 	return nil
 }
 
+const memoDerivedPayloadAssignment = "`payload` = JSON_SET(COALESCE(`payload`, JSON_OBJECT()), '$.tags', JSON_EXTRACT(?, '$'), '$.property', JSON_EXTRACT(?, '$'))"
+
 // RefreshMemoDerivedPayload sets the payload's tags and property while the
 // content is unchanged; JSON_SET keeps every other payload key. The content
 // comparison is binary so a case-insensitive collation cannot match an edit.
@@ -406,7 +411,7 @@ func (d *DB) RefreshMemoDerivedPayload(ctx context.Context, refresh *store.Refre
 		return err
 	}
 	if _, err := d.db.ExecContext(ctx,
-		"UPDATE `memo` SET `payload` = JSON_SET(COALESCE(`payload`, JSON_OBJECT()), '$.tags', JSON_EXTRACT(?, '$'), '$.property', JSON_EXTRACT(?, '$')) WHERE `id` = ? AND CAST(`content` AS BINARY) = CAST(? AS BINARY)",
+		"UPDATE `memo` SET "+memoDerivedPayloadAssignment+" WHERE `id` = ? AND CAST(`content` AS BINARY) = CAST(? AS BINARY)",
 		tags, property, refresh.ID, refresh.Content,
 	); err != nil {
 		return errors.Wrap(err, "failed to refresh memo payload")

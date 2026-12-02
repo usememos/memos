@@ -22,6 +22,8 @@ import { restampDefaultCreateTime } from "../utils/deriveDefaultCreateTime";
 
 interface UseMemoSaveOptions {
   memoName?: string;
+  editSessionId?: string;
+  contentOnly?: boolean;
   parentMemoName?: string;
   /** The parent's Space, where a comment shared with a Space is filed. */
   parentSpace?: string;
@@ -41,6 +43,8 @@ interface UseMemoSaveOptions {
  */
 export function useMemoSave({
   memoName,
+  editSessionId,
+  contentOnly,
   parentMemoName,
   parentSpace,
   defaultSpace,
@@ -117,7 +121,7 @@ export function useMemoSave({
         if (!memo) throw new ConnectError("memo not found", Code.NotFound);
         return memo;
       },
-      updateMemo: (update, updateMask) => updateMemo({ update, updateMask }),
+      updateMemo: (update, updateMask) => updateMemo({ update, updateMask, editSessionId }),
       createMemo: (memo, parent, files) => createMemo({ memo, parent, files }),
       canQueueMemo,
       isQueuedMemo: (name) => Boolean(getPendingMemo(name)),
@@ -143,6 +147,8 @@ export function useMemoSave({
         { ...state, timestamps },
         {
           memoName,
+          editSessionId,
+          contentOnly,
           parentMemoName,
           parentSpace,
           space: defaultSpace,
@@ -161,8 +167,6 @@ export function useMemoSave({
         return;
       }
 
-      // Prevent the autosave unmount flush from restoring the saved draft.
-      discardDraft();
       // A moved memo may leave the feed it was edited in; say where it went.
       if (result.moved) {
         toast.add({ title: t("memo.moved"), type: "success" });
@@ -177,6 +181,8 @@ export function useMemoSave({
       if (!memoName && defaultCreateTime) {
         dispatch(actions.setTimestamps({ createTime: defaultCreateTime, updateTime: defaultCreateTime }));
       }
+      // Resetting the editor notifies autosave. Clear that draft before unmount can flush it.
+      discardDraft();
 
       if (!memoName && !parentMemoName) {
         markNewMemo(result.memoName);
@@ -212,12 +218,14 @@ export function useMemoSave({
     }
   }, [
     actions,
+    contentOnly,
     createMemo,
     defaultCreateTime,
     defaultSpace,
     defaultVisibility,
     discardDraft,
     dispatch,
+    editSessionId,
     getState,
     markNewMemo,
     memoName,

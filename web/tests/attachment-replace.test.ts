@@ -34,11 +34,12 @@ describe("replacing an attachment's content", () => {
       replaces: "attachments/drawing",
     };
 
-    await expect(uploadService.uploadFile(edit)).resolves.toBe(replaced);
+    await expect(uploadService.uploadFile(edit, { editSessionId: "drawing-editor" })).resolves.toBe(replaced);
 
     const [request] = mocks.uploadAttachment.mock.calls[0];
     expect(request.upload.case).toBe("spec");
     expect(request.upload.value.replaceAttachment).toBe("attachments/drawing");
+    expect(request.upload.value.editSessionId).toBe("drawing-editor");
   });
 
   it("starts a new attachment when nothing is replaced", async () => {
@@ -46,9 +47,13 @@ describe("replacing an attachment's content", () => {
       .mockResolvedValueOnce({ uploadId: "u2", committedSize: 0n, maxChunkSize: 1024 })
       .mockResolvedValueOnce({ uploadId: "u2", committedSize: 5n, attachment: attachment("attachments/new") });
 
-    await uploadService.uploadFile({ file: new File(["photo"], "photo.png", { type: "image/png" }), previewUrl: "blob:photo" });
+    await uploadService.uploadFile(
+      { file: new File(["photo"], "photo.png", { type: "image/png" }), previewUrl: "blob:photo" },
+      { editSessionId: "drawing-editor" },
+    );
 
     expect(mocks.uploadAttachment.mock.calls[0][0].upload.value.replaceAttachment).toBe("");
+    expect(mocks.uploadAttachment.mock.calls[0][0].upload.value.editSessionId).toBeUndefined();
   });
 
   it("puts a replaced attachment back in its place and appends new ones", () => {
@@ -109,9 +114,10 @@ describe("replacing an attachment's content", () => {
       mockReplacementUpload();
       const ops = operations(async () => create(MemoSchema, { ...memo, content: "changed", attachments: [edited] }));
 
-      const result = await memoService.save(draft("changed"), { memoName: memo.name }, ops);
+      const result = await memoService.save(draft("changed"), { memoName: memo.name, editSessionId: "memo-editor" }, ops);
 
       expect(order).toEqual(["update content,update_time", `upload over ${saved.name}`, "update update_time"]);
+      expect(mocks.uploadAttachment.mock.calls[0][0].upload.value.editSessionId).toBe("memo-editor");
       expect(result.hasChanges).toBe(true);
       // The refresh sends no attachment list, so an attachment added elsewhere meanwhile stays.
       const [refresh] = vi.mocked(ops.updateMemo).mock.calls[1];

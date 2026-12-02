@@ -1,0 +1,2 @@
+ALTER TABLE memo ADD COLUMN edit_session_hash TEXT NOT NULL DEFAULT '';
+ALTER TABLE memo ADD COLUMN edit_session_expires_ts BIGINT NOT NULL DEFAULT 0;

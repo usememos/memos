@@ -86,7 +86,7 @@ describe("chunked attachment uploads", () => {
     uploadAttachment.mockReset().mockResolvedValue(initial);
     const controller = new AbortController();
     controller.abort();
-    await expect(uploadService.uploadFile(localFile("abc"), controller.signal)).rejects.toThrow();
+    await expect(uploadService.uploadFile(localFile("abc"), { signal: controller.signal })).rejects.toThrow();
     expect(uploadAttachment).toHaveBeenCalledTimes(1);
   });
 

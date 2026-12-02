@@ -97,6 +97,7 @@ const DrawingSheet = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const editButtonRef = useRef<HTMLButtonElement>(null);
   const isViewing = mode === "view";
+  const isExistingDrawing = mode === "edit" || (isViewing && initialScene !== undefined);
   const [tool, setTool] = useState<ToolName>("pen");
   const [history, setHistory] = useState({ undo: false, redo: false });
   const [zoom, setZoom] = useState(1);
@@ -163,7 +164,7 @@ const DrawingSheet = ({
       canvas.zoomToFit();
       syncZoom();
       preparing.current = false;
-      canvas.setReadOnly(false);
+      canvas.setReadOnly(Boolean(locked.current));
     } catch {
       if (alive.current) {
         setPrepareFailed(true);
@@ -234,7 +235,7 @@ const DrawingSheet = ({
 
   const requestClose = () => {
     if (busy.current) return;
-    if (!isViewing && canvasRef.current?.isDirty()) setDiscardOpen(true);
+    if (submissionPending || canvasRef.current?.isDirty()) setDiscardOpen(true);
     else onClose();
   };
 
@@ -510,7 +511,14 @@ const DrawingSheet = ({
             <FloatingAction>
               {isViewing
                 ? onEdit && (
-                    <Button ref={editButtonRef} variant="ghost" size={size} icon={<PaletteIcon />} disabled={loading} onClick={onEdit}>
+                    <Button
+                      ref={editButtonRef}
+                      variant="ghost"
+                      size={size}
+                      icon={<PaletteIcon />}
+                      disabled={loading || isExporting}
+                      onClick={onEdit}
+                    >
                       {t("common.edit")}
                     </Button>
                   )
@@ -592,10 +600,10 @@ const DrawingSheet = ({
         <AlertDialog.Root open={discardOpen} onOpenChange={setDiscardOpen}>
           <AlertDialog.Popup>
             <AlertDialog.Title>
-              {t(mode === "edit" ? "editor.drawing.discard-edit-title" : "editor.drawing.discard-title")}
+              {t(isExistingDrawing ? "editor.drawing.discard-edit-title" : "editor.drawing.discard-title")}
             </AlertDialog.Title>
             <AlertDialog.Description>
-              {t(commitError ?? (mode === "edit" ? "editor.drawing.discard-edit-description" : "editor.drawing.discard-description"))}
+              {t(commitError ?? (isExistingDrawing ? "editor.drawing.discard-edit-description" : "editor.drawing.discard-description"))}
             </AlertDialog.Description>
             <AlertDialog.Footer>
               <AlertDialog.Close render={<Button variant="ghost">{t("editor.drawing.keep-drawing")}</Button>} />

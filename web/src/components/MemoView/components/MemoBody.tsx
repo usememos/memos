@@ -36,6 +36,7 @@ const MemoBody: React.FC<MemoBodyProps> = ({ compact, showCreator }) => {
     showBlurredContent,
     blurred,
     readonly,
+    canEditContent,
     isEditing,
     openEditor,
     closeEditor,
@@ -44,7 +45,7 @@ const MemoBody: React.FC<MemoBodyProps> = ({ compact, showCreator }) => {
     toggleBlurVisibility,
   } = useMemoViewContext();
 
-  const { handleMemoContentClick, handleMemoContentDoubleClick } = useMemoHandlers({ readonly, openEditor, openPreview });
+  const { handleMemoContentClick, handleMemoContentDoubleClick } = useMemoHandlers({ readonly: !canEditContent, openEditor, openPreview });
 
   const referencedMemos = memo.relations.filter(isReferenceRelation);
   const hasText = memo.content.trim() !== "";

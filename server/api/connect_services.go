@@ -413,6 +413,24 @@ func (s *ConnectServiceHandler) UpdateMemo(ctx context.Context, req *connect.Req
 	return connect.NewResponse(resp), nil
 }
 
+// AcquireMemoEditLock reserves or renews a memo edit session.
+func (s *ConnectServiceHandler) AcquireMemoEditLock(ctx context.Context, req *connect.Request[apipb.AcquireMemoEditLockRequest]) (*connect.Response[apipb.MemoEditLock], error) {
+	resp, err := s.APIService.AcquireMemoEditLock(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
+// ReleaseMemoEditLock releases the caller's memo edit session.
+func (s *ConnectServiceHandler) ReleaseMemoEditLock(ctx context.Context, req *connect.Request[apipb.ReleaseMemoEditLockRequest]) (*connect.Response[emptypb.Empty], error) {
+	resp, err := s.APIService.ReleaseMemoEditLock(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
 func (s *ConnectServiceHandler) DeleteMemo(ctx context.Context, req *connect.Request[apipb.DeleteMemoRequest]) (*connect.Response[emptypb.Empty], error) {
 	resp, err := s.APIService.DeleteMemo(ctx, req.Msg)
 	if err != nil {
