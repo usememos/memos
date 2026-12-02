@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -15,9 +16,11 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
+	"github.com/usememos/memos/core/memoembedding"
 	"github.com/usememos/memos/internal/ratelimit"
 	apipb "github.com/usememos/memos/proto/gen/api"
 	storepb "github.com/usememos/memos/proto/gen/store"
+	"github.com/usememos/memos/store"
 )
 
 // fakeEmbedder is an OpenAI-compatible embeddings endpoint that embeds a text
@@ -242,4 +245,58 @@ func TestSemanticSearchMemos(t *testing.T) {
 		require.NoError(t, err)
 		require.True(t, profile.GetAiFeatures().GetSemanticSearch())
 	})
+}
+
+// cancelAfterFirstCheck is a context that reports itself canceled from its
+// second Err check on, so an import stops after writing its first memo.
+type cancelAfterFirstCheck struct {
+	context.Context
+	checks atomic.Int32
+}
+
+func (c *cancelAfterFirstCheck) Err() error {
+	if c.checks.Add(1) > 1 {
+		return context.Canceled
+	}
+	return c.Context.Err()
+}
+
+func TestImportedReplacementIsReindexedWhenTheImportStops(t *testing.T) {
+	ctx := context.Background()
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+	embedder := newFakeEmbedder(t)
+	admin, err := ts.CreateHostUser(ctx, "admin")
+	require.NoError(t, err)
+	adminCtx := ts.CreateUserContext(ctx, admin.ID)
+	carol, err := ts.CreateRegularUser(ctx, "carol")
+	require.NoError(t, err)
+	carolCtx := ts.CreateUserContext(ctx, carol.ID)
+	enableSemanticSearch(ctx, t, ts, embedder.server.URL)
+
+	// Both archives carry the same update time, so the replacement does not
+	// change the memo's timestamp.
+	_, err = ts.Service.ImportMemoExport(carolCtx, carol, readArchive(t, buildSingleMemoImportArchive(t, carol.Username, "replaced", "kyoto ryokan", nil)), apipb.ImportMemosRequest_REPLACE)
+	require.NoError(t, err)
+	uid := "replaced"
+	created, err := ts.Store.GetMemo(ctx, &store.FindMemo{UID: &uid})
+	require.NoError(t, err)
+	archiveTime := mustTime(t, "2026-04-01T00:00:00Z").Unix()
+	require.NoError(t, ts.Store.UpdateMemo(ctx, &store.UpdateMemo{ID: created.ID, UpdatedTs: &archiveTime}))
+	runIndexer(adminCtx, t, ts)
+
+	stopping := &cancelAfterFirstCheck{Context: carolCtx}
+	_, err = ts.Service.ImportMemoExport(stopping, carol, readArchive(t, buildSingleMemoImportArchive(t, carol.Username, "replaced", "sourdough bread", nil)), apipb.ImportMemosRequest_REPLACE)
+	require.ErrorIs(t, err, context.Canceled)
+	stored, err := ts.Store.GetMemo(ctx, &store.FindMemo{UID: &uid})
+	require.NoError(t, err)
+	require.Equal(t, "sourdough bread", stored.Content, "the memo was written before the import stopped")
+	require.Equal(t, archiveTime, stored.UpdatedTs, "the replacement kept the update time")
+
+	// The stored embedding is the one of the new text.
+	want := memoembedding.ContentHash(memoembedding.IndexedText("sourdough bread"))
+	require.Eventually(t, func() bool {
+		rows, err := ts.Store.ListMemoEmbeddings(ctx, &store.FindMemoEmbedding{MemoIDList: []int32{created.ID}})
+		return err == nil && len(rows) == 1 && rows[0].ContentHash == want
+	}, 10*time.Second, 20*time.Millisecond)
 }
