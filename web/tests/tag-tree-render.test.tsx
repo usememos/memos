@@ -124,7 +124,7 @@ describe("TagTree rendering", () => {
     render(<TagTree tagAmounts={[["personal/travel/singapore", 1]]} scope="home" onTagClick={vi.fn()} />);
 
     // The row is the disclosure, so it is the only tab stop on that line.
-    const personalDisclosure = screen.getByLabelText(/common\.(expand|collapse) personal$/);
+    const personalDisclosure = screen.getByLabelText(/common\.(expand|collapse)-name personal$/);
     expect(personalDisclosure).toHaveAttribute("aria-expanded", "false");
     const personalLabel = screen.getByText("personal");
     const chevron = personalDisclosure.querySelector("svg") as SVGElement;
