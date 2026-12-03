@@ -1,8 +1,14 @@
+import { getPendingFileUrl } from "@/lib/offline/pending-files";
 import { Attachment, MotionMediaFamily, MotionMediaRole } from "@/types/proto/api/attachment_service_pb";
 
 export const getAttachmentUrl = (attachment: Attachment) => {
   if (attachment.externalLink) {
     return attachment.externalLink;
+  }
+  // A file of an unsent memo has its final name but is not on the server yet: show the local bytes.
+  const pending = getPendingFileUrl(attachment.name);
+  if (pending) {
+    return pending;
   }
 
   return `${window.location.origin}/file/${attachment.name}/${encodeURIComponent(attachment.filename)}`;
@@ -12,8 +18,11 @@ export const getAttachmentUrl = (attachment: Attachment) => {
  * Downloads an attachment's original file (never the thumbnail) with the session's
  * credentials. Rejects when the server refuses it.
  */
-export const fetchAttachmentFile = async (attachment: Attachment, signal?: AbortSignal): Promise<Response> => {
-  const response = await fetch(getAttachmentUrl(attachment), { signal, credentials: "same-origin" });
+export const fetchAttachmentFile = async (attachment: Attachment, options?: Pick<RequestInit, "signal" | "cache">): Promise<Response> => {
+  const url = getAttachmentUrl(attachment);
+  const local = new URL(url, window.location.origin).origin === window.location.origin;
+  const headers = options?.cache === "no-store" && local ? { "Cache-Control": "no-store" } : undefined;
+  const response = await fetch(url, { ...options, headers, credentials: "same-origin" });
   if (!response.ok) throw new Error(`Failed to download ${attachment.filename} (${response.status})`);
   return response;
 };
@@ -36,6 +45,10 @@ export const getAttachmentThumbnailUrl = (attachment: Attachment) => {
   if (shareUrl) {
     return shareUrl;
   }
+  const pending = getPendingFileUrl(attachment.name);
+  if (pending) {
+    return pending;
+  }
 
   return `${window.location.origin}/file/${attachment.name}/${encodeURIComponent(attachment.filename)}?thumbnail=true`;
 };
@@ -44,6 +57,10 @@ export const getAttachmentMotionClipUrl = (attachment: Attachment) => {
   const shareUrl = withShareTokenParam(attachment.externalLink, "motion");
   if (shareUrl) {
     return shareUrl;
+  }
+  const pending = getPendingFileUrl(attachment.name);
+  if (pending) {
+    return pending;
   }
 
   return `${window.location.origin}/file/${attachment.name}/${encodeURIComponent(attachment.filename)}?motion=true`;

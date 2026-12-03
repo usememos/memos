@@ -1,0 +1,143 @@
+import { create } from "@bufbuild/protobuf";
+import { timestampFromDate } from "@bufbuild/protobuf/wkt";
+import { act, render } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { editDraftBaseOf, useAutoSave } from "@/components/MemoEditor/edit/hooks/useAutoSave";
+import { initialEditorState, memoUpdateTimeKey } from "@/components/MemoEditor/edit/initialState";
+import { cacheService } from "@/components/MemoEditor/edit/services/cacheService";
+import { EditorProvider, useEditorContext } from "@/components/MemoEditor/edit/state";
+import { type Memo, MemoSchema, Visibility } from "@/types/proto/api/memo_service_pb";
+
+const KEY = cacheService.key("users/alice", "edit:memos/abc");
+const SAVED_AT = new Date("2026-11-29T08:00:00Z");
+
+const memoOf = (overrides: Partial<Memo> = {}): Memo => ({
+  ...create(MemoSchema, {
+    name: "memos/abc",
+    content: "as saved",
+    visibility: Visibility.PRIVATE,
+    updateTime: timestampFromDate(SAVED_AT),
+  }),
+  ...overrides,
+});
+
+describe("the draft of an edit", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    cacheService.clearAll();
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  describe("when an edit starts", () => {
+    it("starts from the memo when no draft was left behind", () => {
+      const state = initialEditorState({ memo: memoOf(), draftKey: KEY });
+
+      expect(state.content).toBe("as saved");
+      expect(state.restoredEditDraft).toBeUndefined();
+    });
+
+    it("restores the text of an edit that was not finished", () => {
+      const memo = memoOf();
+      cacheService.saveNow(KEY, { content: "typed before the reload", attachments: [], baseUpdateTime: memoUpdateTimeKey(memo) });
+
+      const state = initialEditorState({ memo, draftKey: KEY });
+
+      expect(state.content).toBe("typed before the reload");
+      // Written against the version the memo still has: nothing to choose.
+      expect(state.restoredEditDraft).toEqual({ memoChanged: false, baseUpdateTime: memoUpdateTimeKey(memo) });
+    });
+
+    it("says so when the memo was saved again after the draft was started", () => {
+      cacheService.saveNow(KEY, { content: "my draft", attachments: [], baseUpdateTime: memoUpdateTimeKey(memoOf()) });
+      const savedElsewhere = memoOf({
+        content: "edited on another device",
+        updateTime: timestampFromDate(new Date("2026-11-29T09:00:00Z")),
+      });
+
+      const state = initialEditorState({ memo: savedElsewhere, draftKey: KEY });
+
+      // The draft is shown, and the user is asked which to keep. Nothing is overwritten silently.
+      expect(state.content).toBe("my draft");
+      // It keeps the stamp of the version it was written against, so the question survives a reload.
+      expect(state.restoredEditDraft).toEqual({ memoChanged: true, baseUpdateTime: memoUpdateTimeKey(memoOf()) });
+    });
+
+    it("keeps a draft that emptied the memo", () => {
+      const memo = memoOf();
+      cacheService.saveNow(KEY, { content: "", attachments: [], baseUpdateTime: memoUpdateTimeKey(memo) });
+
+      expect(initialEditorState({ memo, draftKey: KEY }).content).toBe("");
+    });
+
+    it("drops anything under the key that is not the draft of an edit", () => {
+      cacheService.saveNow(KEY, { content: "left by an older version", attachments: [] });
+
+      const state = initialEditorState({ memo: memoOf(), draftKey: KEY });
+
+      expect(state.content).toBe("as saved");
+      expect(cacheService.has(KEY)).toBe(false);
+    });
+  });
+
+  describe("while the edit is open", () => {
+    let api: {
+      dispatch: ReturnType<typeof useEditorContext>["dispatch"];
+      actions: ReturnType<typeof useEditorContext>["actions"];
+      discardDraft: () => void;
+    };
+
+    const Probe = ({ memo }: { memo: Memo }) => {
+      const { dispatch, actions } = useEditorContext();
+      const { discardDraft } = useAutoSave(KEY, true, editDraftBaseOf(memo));
+      api = { dispatch, actions, discardDraft };
+      return null;
+    };
+
+    const open = (memo: Memo) =>
+      render(
+        <EditorProvider initialEditorState={initialEditorState({ memo, draftKey: KEY })}>
+          <Probe memo={memo} />
+        </EditorProvider>,
+      );
+
+    it("keeps no draft for an edit that changed nothing", () => {
+      const view = open(memoOf());
+      view.unmount();
+
+      expect(cacheService.has(KEY)).toBe(false);
+    });
+
+    it("keeps what was typed, stamped with the version it was typed against", () => {
+      const memo = memoOf();
+      const view = open(memo);
+      act(() => api.dispatch(api.actions.updateContent("typed into the edit")));
+      // Closing the page flushes the draft at once.
+      view.unmount();
+
+      const draft = cacheService.loadDraft(KEY);
+      expect(draft.content).toBe("typed into the edit");
+      expect(draft.baseUpdateTime).toBe(memoUpdateTimeKey(memo));
+    });
+
+    it("drops the draft again when the text is put back as it was", () => {
+      const view = open(memoOf());
+      act(() => api.dispatch(api.actions.updateContent("changed")));
+      act(() => api.dispatch(api.actions.updateContent("as saved")));
+      view.unmount();
+
+      expect(cacheService.has(KEY)).toBe(false);
+    });
+
+    it("leaves nothing behind once the edit is saved or cancelled", () => {
+      const view = open(memoOf());
+      act(() => api.dispatch(api.actions.updateContent("about to be saved")));
+      act(() => api.discardDraft());
+      view.unmount();
+
+      expect(cacheService.has(KEY)).toBe(false);
+    });
+  });
+});

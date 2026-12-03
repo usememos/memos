@@ -108,7 +108,10 @@ func mergeMetadata(pageURL *url.URL, sources ...metadataSource) *HTMLMeta {
 		setIfEmpty(&meta.Title, source.title)
 		setIfEmpty(&meta.Description, source.description)
 		if meta.Image == "" {
-			meta.Image = resolveHTTPURL(pageURL, source.image)
+			image := resolveHTTPURL(pageURL, source.image)
+			if len(image) <= maxImageURLBytes {
+				meta.Image = image
+			}
 		}
 	}
 	meta.Title = truncateText(normalizeWhitespace(meta.Title), maxTitleRunes)

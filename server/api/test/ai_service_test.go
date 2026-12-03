@@ -42,7 +42,7 @@ func TestTranscribe(t *testing.T) {
 		userCtx := ts.CreateUserContext(ctx, user.ID)
 
 		openAIServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			require.Equal(t, "/audio/transcriptions", r.URL.Path)
+			require.Equal(t, "/v1/audio/transcriptions", r.URL.Path)
 			require.Equal(t, "Bearer sk-test", r.Header.Get("Authorization"))
 			require.NoError(t, r.ParseMultipartForm(10<<20))
 			require.Equal(t, "whisper-1", r.FormValue("model"))
@@ -122,6 +122,7 @@ func TestTranscribe(t *testing.T) {
 					},
 					Transcription: &storepb.TranscriptionConfig{
 						ProviderId: "openai-main",
+						Model:      "gpt-transcribe",
 					},
 				},
 			},
@@ -179,6 +180,7 @@ func TestTranscribe(t *testing.T) {
 					},
 					Transcription: &storepb.TranscriptionConfig{
 						ProviderId: "gemini-main",
+						Model:      "gemini-2.5-flash",
 					},
 				},
 			},
@@ -225,6 +227,7 @@ func TestTranscribe(t *testing.T) {
 					},
 					Transcription: &storepb.TranscriptionConfig{
 						ProviderId: "gemini-main",
+						Model:      "gemini-2.5-flash",
 					},
 				},
 			},
@@ -244,7 +247,7 @@ func TestTranscribe(t *testing.T) {
 		}
 	})
 
-	t.Run("keeps the Whisper default for a custom OpenAI-compatible endpoint", func(t *testing.T) {
+	t.Run("treats a setting stored without a model as not configured", func(t *testing.T) {
 		ts := NewTestService(t)
 		defer ts.Cleanup()
 
@@ -252,13 +255,9 @@ func TestTranscribe(t *testing.T) {
 		require.NoError(t, err)
 		userCtx := ts.CreateUserContext(ctx, user.ID)
 
-		openAIServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			require.NoError(t, r.ParseMultipartForm(10<<20))
-			require.Equal(t, "whisper-1", r.FormValue("model"))
-			w.Header().Set("Content-Type", "application/json")
-			require.NoError(t, json.NewEncoder(w).Encode(map[string]string{
-				"text": "built-in model",
-			}))
+		openAIServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			t.Error("no model is guessed, so the provider must not be called")
+			w.WriteHeader(http.StatusInternalServerError)
 		}))
 		defer openAIServer.Close()
 
@@ -283,15 +282,20 @@ func TestTranscribe(t *testing.T) {
 		})
 		require.NoError(t, err)
 
-		resp, err := ts.Service.Transcribe(userCtx, &apipb.TranscribeRequest{
+		_, err = ts.Service.Transcribe(userCtx, &apipb.TranscribeRequest{
 			Audio: &apipb.TranscriptionAudio{
 				Source:      &apipb.TranscriptionAudio_Content{Content: []byte("RIFF")},
 				Filename:    "voice.wav",
 				ContentType: "audio/wav",
 			},
 		})
+		require.Equal(t, codes.FailedPrecondition, status.Code(err))
+		require.Contains(t, err.Error(), "transcription is not configured")
+
+		// The same holds for every reader of the setting, including the availability flags.
+		profile, err := ts.Service.GetInstanceProfile(userCtx, &apipb.GetInstanceProfileRequest{})
 		require.NoError(t, err)
-		require.Equal(t, "built-in model", resp.Text)
+		require.False(t, profile.GetAiFeatures().GetTranscription())
 	})
 
 	t.Run("rejects non-audio content before provider call", func(t *testing.T) {
@@ -331,4 +335,36 @@ func TestTranscribe(t *testing.T) {
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "transcription is not configured")
 	})
+}
+
+// The provider catalog and a provider's model list describe the instance's AI
+// connections, so they are the administrator's alone.
+func TestAIProviderCatalogRequiresAdmin(t *testing.T) {
+	ctx := context.Background()
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+
+	user, err := ts.CreateRegularUser(ctx, "alice")
+	require.NoError(t, err)
+	userCtx := ts.CreateUserContext(ctx, user.ID)
+
+	// A stored provider, so a refusal is about the caller and not a missing provider.
+	_, err = ts.Store.UpsertInstanceSetting(ctx, &storepb.InstanceSetting{
+		Key: storepb.InstanceSettingKey_AI,
+		Value: &storepb.InstanceSetting_AiSetting{AiSetting: &storepb.InstanceAISetting{
+			Providers: []*storepb.AIProviderConfig{{Id: "openai-main", Title: "OpenAI", Type: storepb.AIProviderType_OPENAI, ApiKey: "sk-test"}},
+		}},
+	})
+	require.NoError(t, err)
+
+	for name, callerCtx := range map[string]context.Context{"anonymous": ctx, "regular user": userCtx} {
+		want := codes.PermissionDenied
+		if callerCtx == ctx {
+			want = codes.Unauthenticated
+		}
+		_, err = ts.Service.ListAIProviderTypes(callerCtx, &apipb.ListAIProviderTypesRequest{})
+		require.Equal(t, want, status.Code(err), name)
+		_, err = ts.Service.ListAIProviderModels(callerCtx, &apipb.ListAIProviderModelsRequest{ProviderId: "openai-main"})
+		require.Equal(t, want, status.Code(err), name)
+	}
 }

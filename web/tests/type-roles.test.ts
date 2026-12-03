@@ -21,12 +21,16 @@ const filesUsing = (pattern: RegExp) =>
     .sort();
 
 describe("type roles", () => {
-  it("keeps the title style on dialog, panel and empty-state titles", () => {
+  it("keeps the title style on dialog, panel, sidebar and empty-state titles", () => {
     // A new use is fine when it is one of those roles: add it here. Page titles use `mu-heading`,
     // section titles `mu-label`, body text `mu-body`.
     expect(filesUsing(/\bmu-title\b/)).toEqual([
+      // The sidebar title: a place, Space, person or custom instance name.
+      "components/IdentityLabel.tsx",
       "components/MemoActionMenu/MemoShareImagePreview.tsx",
       "components/MemoPanel/MemoPanel.tsx",
+      // An empty-state title: the screen shown when the app starts and the server does not answer.
+      "components/ServerUnreachable.tsx",
       "components/WelcomeGuide/WelcomeGuideDialog.tsx",
     ]);
   });
@@ -56,9 +60,9 @@ describe("type roles", () => {
         "pages/MemoViews.tsx",
         // The serif wordmark.
         "components/IdentityLabel.tsx",
-        // Sizes relative to memo text (inline code, tag pills, the welcome guide's memo specimen).
+        // Sizes relative to memo text (inline code, tag pills, the welcome guide's memo scenes).
         "lib/markdownStyles.ts",
-        "components/WelcomeGuide/headers.tsx",
+        "components/WelcomeGuide/scenes.tsx",
         // Drawn into images: the share card.
         "components/MemoActionMenu/MemoShareImagePreview.tsx",
         "components/MemoPreview/MemoPreview.tsx",

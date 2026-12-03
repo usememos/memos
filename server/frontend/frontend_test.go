@@ -54,6 +54,18 @@ func TestFrontendService_CacheHeaderRules(t *testing.T) {
 			path:         "/logo.webp",
 			cacheControl: frontendStaticAssetCacheControl,
 		},
+		{
+			// A cached worker script would keep a browser on an old app version after an upgrade.
+			name:         "service worker script is always revalidated",
+			path:         "/sw.js",
+			cacheControl: frontendServiceWorkerCacheControl,
+		},
+		{
+			// An installed app takes its name and icons from the manifest.
+			name:         "web app manifest is always revalidated",
+			path:         "/site.webmanifest",
+			cacheControl: frontendManifestCacheControl,
+		},
 	}
 
 	for _, tt := range tests {
@@ -67,6 +79,13 @@ func TestFrontendService_CacheHeaderRules(t *testing.T) {
 			require.Equal(t, tt.expires, rec.Header().Get("Expires"))
 		})
 	}
+}
+
+func TestFrontendContentType(t *testing.T) {
+	// The standard library has no type for .webmanifest; every other file keeps its own.
+	require.Equal(t, "application/manifest+json", frontendContentType("site.webmanifest"))
+	require.Empty(t, frontendContentType("index.html"))
+	require.Empty(t, frontendContentType("assets/site.webmanifest"))
 }
 
 func TestFrontendService_StaticCacheHeaders(t *testing.T) {

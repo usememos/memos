@@ -94,7 +94,7 @@ function CreateUserDialog({ open, onOpenChange, user: initialUser, onSuccess }: 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Popup closeLabel={t("common.close")}>
-        <Dialog.Title>{`${isCreating ? t("common.create") : t("common.edit")} ${t("common.user")}`}</Dialog.Title>
+        <Dialog.Title>{isCreating ? t("setting.member.create-user") : t("setting.member.edit-user")}</Dialog.Title>
         {managed ? (
           <div className="flex">
             <ManagedByConfigurationChip resource={managed} />

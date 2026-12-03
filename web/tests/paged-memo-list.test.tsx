@@ -66,6 +66,10 @@ vi.mock("@/hooks/useDevicePreferences", () => ({
   useDevicePreferences: () => ({ compactMode: view.compactMode }),
 }));
 
+// The list reads the language to write the time its offline copy is from. The real module
+// would start loading a locale through the mocked helpers below.
+vi.mock("@/i18n", () => ({ default: { language: "en" } }));
+
 vi.mock("@/utils/i18n", () => ({
   useTranslate: () => (key: string) => (key === "message.no-data" ? "No data found." : key),
   translate: (key: string) => key,

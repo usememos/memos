@@ -10,9 +10,15 @@ import {
 describe("device preferences", () => {
   beforeEach(() => localStorage.clear());
 
-  it("defaults to link previews on and everything else off", () => {
+  it("defaults to link previews and the reading copy on, and everything else off", () => {
     const { result } = renderHook(() => useDevicePreferences());
-    expect(result.current).toEqual({ linkPreview: true, doubleClickEdit: false, compactMode: false, includeComments: false });
+    expect(result.current).toEqual({
+      linkPreview: true,
+      doubleClickEdit: false,
+      compactMode: false,
+      includeComments: false,
+      keepOnDevice: true,
+    });
   });
 
   it("carries over a compact mode choice saved as a Timeline view option, once", () => {
@@ -20,7 +26,13 @@ describe("device preferences", () => {
     localStorage.setItem("memos-view-setting", JSON.stringify({ compactMode: true, maxColumns: 1 }));
     carryOverTimelineCompactMode();
     const { result } = renderHook(() => useDevicePreferences());
-    expect(result.current).toEqual({ linkPreview: false, doubleClickEdit: false, compactMode: true, includeComments: false });
+    expect(result.current).toEqual({
+      linkPreview: false,
+      doubleClickEdit: false,
+      compactMode: true,
+      includeComments: false,
+      keepOnDevice: true,
+    });
 
     // The Timeline options are saved again without it; the copied choice stays.
     localStorage.setItem("memos-view-setting", JSON.stringify({ maxColumns: 2 }));
@@ -43,14 +55,20 @@ describe("device preferences", () => {
   it("reads saved values and ignores malformed ones", () => {
     localStorage.setItem(DEVICE_PREFERENCES_KEY, JSON.stringify({ linkPreview: false, doubleClickEdit: "yes" }));
     const { result } = renderHook(() => useDevicePreferences());
-    expect(result.current).toEqual({ linkPreview: false, doubleClickEdit: false, compactMode: false, includeComments: false });
+    expect(result.current).toEqual({
+      linkPreview: false,
+      doubleClickEdit: false,
+      compactMode: false,
+      includeComments: false,
+      keepOnDevice: true,
+    });
   });
 
   it("persists updates and shares them with every reader", () => {
     const first = renderHook(() => useDevicePreferences());
     const second = renderHook(() => useDevicePreferences());
     act(() => updateDevicePreferences({ doubleClickEdit: true, includeComments: true }));
-    const expected = { linkPreview: true, doubleClickEdit: true, compactMode: false, includeComments: true };
+    const expected = { linkPreview: true, doubleClickEdit: true, compactMode: false, includeComments: true, keepOnDevice: true };
     expect(first.result.current).toEqual(expected);
     expect(second.result.current).toEqual(expected);
     expect(JSON.parse(localStorage.getItem(DEVICE_PREFERENCES_KEY) ?? "null")).toEqual(expected);

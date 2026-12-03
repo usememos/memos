@@ -77,6 +77,14 @@ describe("CreateUserDialog", () => {
     expect(state.updateUser.mock.calls[0][0].updateMask.paths).toEqual(["role"]);
   });
 
+  it("titles the dialog with one phrase per mode, so each locale can order the words", () => {
+    const { rerender } = render(<CreateUserDialog open onOpenChange={vi.fn()} />);
+    expect(screen.getByText("setting.member.create-user")).toBeInTheDocument();
+
+    rerender(<CreateUserDialog open onOpenChange={vi.fn()} user={user} />);
+    expect(screen.getByText("setting.member.edit-user")).toBeInTheDocument();
+  });
+
   it("starts empty when reopened after creating a user", async () => {
     const onOpenChange = vi.fn();
     const { rerender } = render(<CreateUserDialog open onOpenChange={onOpenChange} />);

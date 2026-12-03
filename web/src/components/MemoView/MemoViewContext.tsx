@@ -2,6 +2,7 @@ import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { createContext, useContext } from "react";
 import { useLocation } from "react-router-dom";
 import { useView } from "@/contexts/ViewContext";
+import type { OutboxItem } from "@/lib/offline/outbox";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
 import type { User } from "@/types/proto/api/user_service_pb";
 import type { PreviewMediaItem } from "@/utils/media-item";
@@ -16,6 +17,11 @@ export interface MemoViewContextValue {
   cardWidth: number;
   isArchived: boolean;
   readonly: boolean;
+  /**
+   * Set while the memo is still in the outbox: it was written here and the server does not
+   * have it yet. Such a memo can only be discarded or, once refused, retried.
+   */
+  pending: OutboxItem | undefined;
   showBlurredContent: boolean;
   blurred: boolean;
   /** Whether the card shows the memo's editing session in place of its body. */

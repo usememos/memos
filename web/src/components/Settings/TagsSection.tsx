@@ -192,7 +192,11 @@ const TagsSection = () => {
                     setNewTagName(e.target.value);
                     setNewTagError(undefined);
                   }}
-                  onKeyDown={(e) => e.key === "Enter" && handleAddTag()}
+                  onKeyDown={(e) => {
+                    // Enter that commits an IME composition must not also add the rule.
+                    if (e.key !== "Enter" || e.nativeEvent.isComposing || e.keyCode === 229) return;
+                    handleAddTag();
+                  }}
                   list="known-tags"
                 />
                 <datalist id="known-tags">

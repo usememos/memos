@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - "web/**"
+      - "server/frontend/**"
       - ".github/actions/setup-web/**"
       - ".github/workflows/frontend-tests.yml"
 
@@ -46,3 +47,28 @@ jobs:
       - name: Build frontend
         working-directory: web
         run: pnpm build
+
+  offline:
+    name: Offline
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup Go
+        uses: ./.github/actions/setup-go
+
+      - name: Setup web
+        uses: ./.github/actions/setup-web
+
+      # The suite starts the server with `go run`; compiling it first keeps that start short.
+      - name: Build server
+        run: go build -o /dev/null ./cmd/memos
+
+      - name: Install test browser
+        working-directory: web
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run offline browser tests
+        working-directory: web
+        run: pnpm test:offline

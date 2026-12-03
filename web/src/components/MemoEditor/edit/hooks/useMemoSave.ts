@@ -4,8 +4,12 @@ import { useCallback } from "react";
 import { useNewMemo } from "@/contexts/NewMemoContext";
 import { attachmentKeys } from "@/hooks/useAttachmentQueries";
 import { memoDetailQueryOptions, useCreateMemo, useUpdateMemo } from "@/hooks/useMemoQueries";
-import { userKeys } from "@/hooks/useUserQueries";
-import { handleError } from "@/lib/error";
+import { userKeys, userUsageQueryOptions } from "@/hooks/useUserQueries";
+import { describeQuota, handleError } from "@/lib/error";
+import { findSizeLimitRefusal } from "@/lib/offline/limits";
+import { canQueueMemo, getOutboxUser, getPendingMemo, updateQueuedMemo } from "@/lib/offline/outbox";
+import { requestOutboxDrain } from "@/lib/offline/outbox-drain";
+import { extractMemoIdFromName } from "@/lib/resource-names";
 import { showErrorToast, toast } from "@/lib/toast";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
 import type { Visibility } from "@/types/proto/api/memo_service_pb";
@@ -62,6 +66,22 @@ export function useMemoSave({
       return;
     }
 
+    // A memo headed for the outbox is checked against the size limits now. The server would
+    // refuse it all the same, but only when the queue reaches it.
+    const user = getOutboxUser();
+    if (user && canQueueMemo() && (!memoName || getPendingMemo(memoName))) {
+      const limits = queryClient.getQueryData(userUsageQueryOptions(user).queryKey)?.limits;
+      const refusal = findSizeLimitRefusal(
+        state.content,
+        state.localFiles.map((file) => file.file.size),
+        limits,
+      );
+      if (refusal) {
+        showErrorToast(describeQuota(refusal.metric, refusal.limit));
+        return;
+      }
+    }
+
     dispatch(actions.setLoading("saving", true));
 
     // Files that finished uploading, keyed by preview URL. If the save fails
@@ -89,12 +109,24 @@ export function useMemoSave({
     const operations: MemoSaveOperations = {
       // The server's current copy, fetched afresh into the detail cache.
       getMemo: async (name) => {
-        const memo = await queryClient.fetchQuery({ ...memoDetailQueryOptions(name), staleTime: 0 });
+        // A memo still in the outbox is read from there: the server does not have it.
+        const pending = getPendingMemo(name);
+        if (pending) return pending;
+        // Part of the save, so it runs even while queries are paused: a save fails, it never hangs.
+        const memo = await queryClient.fetchQuery({ ...memoDetailQueryOptions(name), staleTime: 0, networkMode: "always" });
         if (!memo) throw new ConnectError("memo not found", Code.NotFound);
         return memo;
       },
       updateMemo: (update, updateMask) => updateMemo({ update, updateMask }),
-      createMemo: (memo, parent) => createMemo({ memo, parent }),
+      createMemo: (memo, parent, files) => createMemo({ memo, parent, files }),
+      canQueueMemo,
+      isQueuedMemo: (name) => Boolean(getPendingMemo(name)),
+      updateQueuedMemo: async (update, updateMask, files) => {
+        const memo = update.name ? await updateQueuedMemo(extractMemoIdFromName(update.name), update, updateMask, files) : undefined;
+        if (!memo) throw new ConnectError("memo not found", Code.NotFound);
+        requestOutboxDrain();
+        return memo;
+      },
     };
 
     try {
