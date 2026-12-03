@@ -5,6 +5,7 @@ import { Link, useLocation } from "react-router-dom";
 import OutboxDiscardDialog from "@/components/OutboxDiscardDialog";
 import RelativeTime from "@/components/RelativeTime";
 import { useNewMemo } from "@/contexts/NewMemoContext";
+import { useSpaceContext } from "@/contexts/SpaceContext";
 import { useOutboxActions, useShowsAsWaiting } from "@/hooks/useOutbox";
 import { useReachability } from "@/hooks/useReachability";
 import i18n from "@/i18n";
@@ -118,6 +119,7 @@ interface SavedActionsProps {
 const SavedActions = ({ cardRef, showReactions, showVisibility, parentPage, readonly, onEdit }: SavedActionsProps) => {
   const t = useTranslate();
   const { memo } = useMemoViewContext();
+  const { spaceByName } = useSpaceContext();
   const visibilityOption = getVisibilityOption(memo.visibility);
   const unreachable = useReachability() === "unreachable";
 
@@ -146,7 +148,11 @@ const SavedActions = ({ cardRef, showReactions, showVisibility, parentPage, read
           {visibilityOption && (
             <Popover.Popup align="end" variant="list" className="w-56">
               <Popover.Title>{t(visibilityOption.labelKey)}</Popover.Title>
-              <Popover.Description>{t(visibilityOption.descriptionKey)}</Popover.Description>
+              <Popover.Description>
+                {memo.visibility === Visibility.SPACE && memo.space
+                  ? t("memo.visibility.space-description", { space: spaceByName.get(memo.space)?.title || memo.space })
+                  : t(visibilityOption.descriptionKey)}
+              </Popover.Description>
             </Popover.Popup>
           )}
         </Popover.Root>
@@ -331,3 +337,4 @@ const TimeDisplay: React.FC<TimeDisplayProps> = ({ displayTime, timeTooltip, mem
 );
 
 export default MemoHeader;
+
