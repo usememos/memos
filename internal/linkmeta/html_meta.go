@@ -10,11 +10,15 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/pkg/errors"
 	"golang.org/x/net/html"
+	"golang.org/x/net/html/charset"
 	"golang.org/x/sync/semaphore"
 	"golang.org/x/sync/singleflight"
+	textencoding "golang.org/x/text/encoding"
+	"golang.org/x/text/transform"
 )
 
 // ErrInternalIP indicates that a link preview target resolves to a disallowed internal address.
@@ -259,9 +263,17 @@ func (f *HTMLMetaFetcher) fetch(ctx context.Context, urlStr string) (*HTMLMeta, 
 		return nil, errors.New("not a HTML page")
 	}
 
-	htmlBody, err := io.ReadAll(io.LimitReader(response.Body, initialHTMLMetaBytes))
+	// The HTML parser assumes UTF-8, but a page may declare another charset in
+	// its Content-Type header, a BOM or its own meta tag. Decoding keeps
+	// non-ASCII titles and descriptions intact instead of rendering mojibake.
+	// Each chunk is decoded from the raw bytes so the read caps still apply.
+	rawBody, err := io.ReadAll(io.LimitReader(response.Body, initialHTMLMetaBytes))
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to read HTML")
+	}
+	htmlBody, err := decodeHTML(rawBody, response.Header.Get("Content-Type"))
+	if err != nil {
+		return nil, err
 	}
 	pageURL, err := finalResponseURL(response, urlStr)
 	if err != nil {
@@ -291,21 +303,48 @@ func (f *HTMLMetaFetcher) fetch(ctx context.Context, urlStr string) (*HTMLMeta, 
 	}
 
 	meta, err := extract()
-	if err != nil || (meta.Title != "" && meta.Image != "") || len(htmlBody) < initialHTMLMetaBytes {
+	if err != nil || (meta.Title != "" && meta.Image != "") || len(rawBody) < initialHTMLMetaBytes {
 		return meta, err
 	}
 
 	// Metadata can follow a large inline script. Read further only when the
 	// initial document lacks a title or image, while keeping a hard byte cap.
-	rest, err := io.ReadAll(io.LimitReader(response.Body, maxHTMLMetaBytes-int64(len(htmlBody))))
+	rest, err := io.ReadAll(io.LimitReader(response.Body, maxHTMLMetaBytes-int64(len(rawBody))))
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to read HTML")
 	}
 	if len(rest) == 0 {
 		return meta, nil
 	}
-	htmlBody = append(htmlBody, rest...)
+	rawBody = append(rawBody, rest...)
+	htmlBody, err = decodeHTML(rawBody, response.Header.Get("Content-Type"))
+	if err != nil {
+		return nil, err
+	}
 	return extract()
+}
+
+// decodeHTML converts a document to UTF-8 using the charset declared in the
+// Content-Type header, a byte order mark, or the document itself.
+func decodeHTML(raw []byte, contentType string) ([]byte, error) {
+	if len(raw) == 0 {
+		return raw, nil
+	}
+	encoding, name, certain := charset.DetermineEncoding(raw, contentType)
+	if encoding == nil || encoding == textencoding.Nop {
+		return raw, nil
+	}
+	// With no declaration, DetermineEncoding falls back to windows-1252 whenever
+	// the first 1 KiB holds no multi-byte rune. The HTML default is UTF-8, so keep
+	// a document that is valid UTF-8 instead of garbling its later text.
+	if !certain && name == "windows-1252" && utf8.Valid(raw) {
+		return raw, nil
+	}
+	decoded, _, err := transform.Bytes(encoding.NewDecoder(), raw)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to decode HTML")
+	}
+	return decoded, nil
 }
 
 func (f *HTMLMetaFetcher) fetchOEmbed(ctx context.Context, endpoint string) (metadataSource, error) {
