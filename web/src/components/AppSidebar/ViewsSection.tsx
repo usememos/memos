@@ -114,7 +114,7 @@ const ViewsSection = ({ manageActive = false }: { manageActive?: boolean }) => {
                   <span
                     role="button"
                     tabIndex={0}
-                    aria-label={`${t("common.edit")} ${memoView.title}`}
+                    aria-label={t("common.edit-name", { name: memoView.title })}
                     className={VIEW_MENU_TRIGGER_CLASSES}
                   />
                 }

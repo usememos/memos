@@ -149,7 +149,7 @@ export function EditorSuggestions({
       switch (suggestion.kind) {
         case "tag": {
           const label = `#${suggestion.tag}`;
-          return { ...suggestion, label, accessibleLabel: `${t("common.add")} ${label}` };
+          return { ...suggestion, label, accessibleLabel: t("common.add-name", { name: label }) };
         }
         case "checklist":
           return { ...suggestion, label: t("editor.format.task-list"), icon: ListTodoIcon };
