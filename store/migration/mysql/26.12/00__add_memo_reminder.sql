@@ -1,5 +1,5 @@
 -- memo_reminder
-CREATE TABLE `memo_reminder` (
+CREATE TABLE IF NOT EXISTS `memo_reminder` (
   `id`                  INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
   `memo_id`             INT          NOT NULL UNIQUE,
   `creator_id`          INT          NOT NULL,
@@ -11,13 +11,12 @@ CREATE TABLE `memo_reminder` (
   `recurrence_until_ts` BIGINT       DEFAULT NULL,
   `created_ts`          BIGINT       NOT NULL DEFAULT (UNIX_TIMESTAMP()),
   `updated_ts`          BIGINT       NOT NULL DEFAULT (UNIX_TIMESTAMP()),
+  INDEX `idx_memo_reminder_creator_remind` (`creator_id`, `remind_ts`),
   FOREIGN KEY (`memo_id`) REFERENCES `memo`(`id`) ON DELETE CASCADE
 );
 
-CREATE INDEX `idx_memo_reminder_creator_remind` ON `memo_reminder`(`creator_id`, `remind_ts`);
-
 -- memo_reminder_occurrence
-CREATE TABLE `memo_reminder_occurrence` (
+CREATE TABLE IF NOT EXISTS `memo_reminder_occurrence` (
   `id`              INT         NOT NULL AUTO_INCREMENT PRIMARY KEY,
   `reminder_id`     INT         NOT NULL,
   `occurrence_date` VARCHAR(10) NOT NULL,
