@@ -1245,6 +1245,8 @@
       "token-endpoint": "Token endpoint",
       "update-sso": "Update SSO",
       "update-sso-description": "Review the provider configuration, then save the fields that should change.",
+      "user-agent": "User-Agent",
+      "user-agent-description": "Sent with token and user info requests. Some providers reject the default User-Agent; leave empty to use the Memos default.",
       "user-endpoint": "User endpoint",
       "invalid-config": "Identity provider configuration is invalid.",
       "provider-id-placeholder": "e.g. github, okta-corp"

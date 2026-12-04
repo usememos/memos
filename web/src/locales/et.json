@@ -1027,6 +1027,8 @@
       "token-endpoint": "Märgi lõpp-punkt",
       "update-sso": "Värskendage SSO",
       "update-sso-description": "Vaadake üle teenusepakkuja konfiguratsioon ja seejärel salvestage väljad, mida tuleks muuta.",
+      "user-agent": "User-Agent",
+      "user-agent-description": "Saadetakse koos loa- ja kasutajateabe päringutega. Mõned teenusepakkujad keelduvad vaikimisi User-Agentist; jätke tühjaks, et kasutada Memose vaikimisi väärtust.",
       "user-endpoint": "Kasutaja lõpp-punkt",
       "invalid-config": "Identiteedipakkuja seadistus on vigane.",
       "provider-id-placeholder": "nt github, okta-corp"

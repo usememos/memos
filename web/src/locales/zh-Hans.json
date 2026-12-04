@@ -871,6 +871,8 @@
       "token-endpoint": "令牌端点（Token Endpoint）",
       "update-sso": "更新单点登录",
       "update-sso-description": "检查当前 provider 配置，只保存你需要变更的字段。",
+      "user-agent": "User-Agent",
+      "user-agent-description": "随令牌和用户信息请求发送。部分服务商会拒绝默认的 User-Agent；留空则使用 Memos 默认值。",
       "user-endpoint": "用户端点（User Endpoint）",
       "invalid-config": "身份提供商配置无效。",
       "provider-id-placeholder": "例如 github, okta-corp"

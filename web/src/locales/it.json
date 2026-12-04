@@ -826,6 +826,8 @@
       "template": "Template",
       "token-endpoint": "Token endpoint",
       "update-sso": "Aggiorna SSO",
+      "user-agent": "User-Agent",
+      "user-agent-description": "Inviato con le richieste di token e informazioni utente. Alcuni provider rifiutano lo User-Agent predefinito; lascia vuoto per usare quello di Memos.",
       "user-endpoint": "User endpoint",
       "account": "Account",
       "accounts-description": "Esamina ciascun provider di identità, visualizza lo stato corrente del collegamento e connetti o disconnetti le identità esterne da questo account.",

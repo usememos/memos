@@ -1027,6 +1027,8 @@
       "token-endpoint": "Token slutpunkt",
       "update-sso": "Opdater SSO",
       "update-sso-description": "Gennemgå udbyderens konfiguration, og gem derefter de felter, der skal ændres.",
+      "user-agent": "User-Agent",
+      "user-agent-description": "Sendes med token- og brugerinformationsanmodninger. Nogle udbydere afviser standard-User-Agenten; lad feltet stå tomt for at bruge Memos-standard.",
       "user-endpoint": "Bruger slutpunkt",
       "invalid-config": "Konfigurationen af identitetsudbyderen er ugyldig.",
       "provider-id-placeholder": "f.eks. github, okta-corp"

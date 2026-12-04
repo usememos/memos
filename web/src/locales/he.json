@@ -1063,6 +1063,8 @@
       "token-endpoint": "נקודת קצה של אסימון",
       "update-sso": "עדכן SSO",
       "update-sso-description": "בדקו את תצורת הספק, ואז שמרו את השדות שצריכים להשתנות.",
+      "user-agent": "User-Agent",
+      "user-agent-description": "נשלח עם בקשות האסימון ומידע המשתמש. ספקים מסוימים דוחים את ה-User-Agent המוגדר כברירת מחדל; השאירו ריק כדי להשתמש בברירת המחדל של Memos.",
       "user-endpoint": "נקודת קצה של משתמש",
       "invalid-config": "תצורת ספק הזהות אינה תקינה.",
       "provider-id-placeholder": "לדוגמה: github, okta-corp"

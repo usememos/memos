@@ -825,6 +825,8 @@
       "template": "Sjabloon",
       "token-endpoint": "Token-eindpunt",
       "update-sso": "SSO bijwerken",
+      "user-agent": "User-Agent",
+      "user-agent-description": "Wordt meegestuurd met token- en gebruikersinformatieverzoeken. Sommige providers weigeren de standaard User-Agent; laat leeg om die van Memos te gebruiken.",
       "user-endpoint": "Gebruikers-eindpunt",
       "account": "Rekening",
       "accounts-description": "Controleer elke identiteitsprovider, bekijk de huidige koppelingsstatus en koppel externe identiteiten aan dit account of ontkoppel deze.",

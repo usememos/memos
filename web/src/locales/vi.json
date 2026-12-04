@@ -705,6 +705,8 @@
       "template": "Mẫu",
       "token-endpoint": "Điểm cuối token",
       "update-sso": "Cập nhật SSO",
+      "user-agent": "User-Agent",
+      "user-agent-description": "Được gửi cùng yêu cầu token và thông tin người dùng. Một số nhà cung cấp từ chối User-Agent mặc định; để trống để dùng mặc định của Memos.",
       "user-endpoint": "Điểm cuối người dùng",
       "label": "SSO",
       "provider-uid": "UID",

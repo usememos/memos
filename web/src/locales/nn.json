@@ -1263,6 +1263,8 @@
       "unlink-success": "Tilknytinga til {{name}} er fjerna.",
       "update-sso": "Oppdater SSO",
       "update-sso-description": "Sjå gjennom tilbydaroppsettet, og lagre så felta som skal endrast.",
+      "user-agent": "User-Agent",
+      "user-agent-description": "Vert sendt med token- og brukarinformasjonsførespurnader. Nokre leverandørar avviser standard User-Agent; la stå tomt for å bruke Memos-standard.",
       "user-endpoint": "Brukarendepunkt",
       "invalid-config": "Konfigurasjonen av identitetsleverandøren er ugyldig.",
       "provider-id-placeholder": "t.d. github, okta-corp"
