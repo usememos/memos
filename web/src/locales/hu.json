@@ -825,6 +825,8 @@
       "template": "Sablon",
       "token-endpoint": "Token végpont",
       "update-sso": "SSO frissítése",
+      "user-agent": "User-Agent",
+      "user-agent-description": "A token- és felhasználói információ kérésekkel együtt kerül elküldésre. Egyes szolgáltatók elutasítják az alapértelmezett User-Agentet; hagyja üresen a Memos alapértelmezéséhez.",
       "user-endpoint": "Felhasználói végpont",
       "account": "fiók",
       "accounts-description": "Tekintse át az egyes identitásszolgáltatókat, tekintse meg az aktuális kapcsolódási állapotot, és csatlakoztasson külső identitásokat ehhez a fiókhoz vagy válassza le azt.",

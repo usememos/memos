@@ -825,6 +825,8 @@
       "template": "テンプレート",
       "token-endpoint": "トークンエンドポイント",
       "update-sso": "SSOを更新する",
+      "user-agent": "User-Agent",
+      "user-agent-description": "トークンとユーザー情報のリクエストに付与されます。デフォルトの User-Agent を拒否するプロバイダーもあります。空欄の場合は Memos のデフォルトを使用します。",
       "user-endpoint": "ユーザーエンドポイント",
       "account": "アカウント",
       "accounts-description": "各 ID プロバイダーを確認し、現在のリンク状態を確認して、このアカウントから外部 ID を接続または切断します。",

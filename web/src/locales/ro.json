@@ -1030,6 +1030,8 @@
       "token-endpoint": "Punct final de simbol",
       "update-sso": "Actualizați SSO",
       "update-sso-description": "Examinați configurația furnizorului, apoi salvați câmpurile care ar trebui să se modifice.",
+      "user-agent": "User-Agent",
+      "user-agent-description": "Se trimite cu cererile de token și informații despre utilizator. Unii furnizori resping User-Agentul implicit; lăsați gol pentru a folosi valoarea implicită Memos.",
       "user-endpoint": "Punct final utilizator",
       "invalid-config": "Configurația furnizorului de identitate nu este validă.",
       "provider-id-placeholder": "de ex. github, okta-corp"

@@ -706,6 +706,8 @@
       "template": "Modelo",
       "token-endpoint": "Endpoint de token",
       "update-sso": "Atualizar SSO",
+      "user-agent": "User-Agent",
+      "user-agent-description": "Enviado com as solicitações de token e de informações do usuário. Alguns provedores rejeitam o User-Agent padrão; deixe vazio para usar o padrão do Memos.",
       "user-endpoint": "Endpoint do usuário",
       "label": "SSO",
       "provider-uid": "UID",

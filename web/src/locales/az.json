@@ -1245,6 +1245,8 @@
       "token-endpoint": "Token endpoint-i",
       "update-sso": "SSO-nu yenilə",
       "update-sso-description": "Provayder konfiqurasiyasını nəzərdən keçirin, sonra dəyişməli olan sahələri yadda saxlayın.",
+      "user-agent": "User-Agent",
+      "user-agent-description": "Token və istifadəçi məlumatı sorğuları ilə göndərilir. Bəzi provayderlər standart User-Agent-i rədd edir; Memos standartını istifadə etmək üçün boş buraxın.",
       "user-endpoint": "İstifadəçi endpoint-i",
       "invalid-config": "Kimlik provayderinin konfiqurasiyası etibarsızdır.",
       "provider-id-placeholder": "məs. github, okta-corp"

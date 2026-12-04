@@ -45,6 +45,7 @@ func ConfigToStore(providerType apipb.IdentityProvider_Type, config *apipb.Ident
 				TokenUrl:     oauth2Config.TokenUrl,
 				UserInfoUrl:  oauth2Config.UserInfoUrl,
 				Scopes:       oauth2Config.Scopes,
+				UserAgent:    oauth2Config.UserAgent,
 				FieldMapping: &storepb.FieldMapping{
 					Identifier:  fieldMapping.GetIdentifier(),
 					DisplayName: fieldMapping.GetDisplayName(),
@@ -80,6 +81,7 @@ func FromStore(provider *storepb.IdentityProvider) *apipb.IdentityProvider {
 					TokenUrl:     oauth2Config.GetTokenUrl(),
 					UserInfoUrl:  oauth2Config.GetUserInfoUrl(),
 					Scopes:       oauth2Config.GetScopes(),
+					UserAgent:    oauth2Config.GetUserAgent(),
 					FieldMapping: &apipb.FieldMapping{
 						Identifier:  fieldMapping.GetIdentifier(),
 						DisplayName: fieldMapping.GetDisplayName(),

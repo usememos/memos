@@ -531,7 +531,10 @@ type OAuth2Config struct {
 	// The scopes to request.
 	Scopes []string `protobuf:"bytes,6,rep,name=scopes,proto3" json:"scopes,omitempty"`
 	// How user info claims map to user fields.
-	FieldMapping  *FieldMapping `protobuf:"bytes,7,opt,name=field_mapping,json=fieldMapping,proto3" json:"field_mapping,omitempty"`
+	FieldMapping *FieldMapping `protobuf:"bytes,7,opt,name=field_mapping,json=fieldMapping,proto3" json:"field_mapping,omitempty"`
+	// The User-Agent sent with token and user info requests. Some providers
+	// reject the default User-Agent. Empty uses the Memos default.
+	UserAgent     string `protobuf:"bytes,8,opt,name=user_agent,json=userAgent,proto3" json:"user_agent,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -613,6 +616,13 @@ func (x *OAuth2Config) GetFieldMapping() *FieldMapping {
 		return x.FieldMapping
 	}
 	return nil
+}
+
+func (x *OAuth2Config) GetUserAgent() string {
+	if x != nil {
+		return x.UserAgent
+	}
+	return ""
 }
 
 // FieldMapping maps user info claims of an OAuth2 identity provider to user fields.
@@ -723,7 +733,7 @@ const file_api_idp_service_proto_rawDesc = "" +
 	"\x1amemos.api/IdentityProviderR\x04name\"b\n" +
 	"\x16IdentityProviderConfig\x12>\n" +
 	"\roauth2_config\x18\x01 \x01(\v2\x17.memos.api.OAuth2ConfigH\x00R\foauth2ConfigB\b\n" +
-	"\x06config\"\x82\x02\n" +
+	"\x06config\"\xa1\x02\n" +
 	"\fOAuth2Config\x12\x1b\n" +
 	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12#\n" +
 	"\rclient_secret\x18\x02 \x01(\tR\fclientSecret\x12\x19\n" +
@@ -731,7 +741,9 @@ const file_api_idp_service_proto_rawDesc = "" +
 	"\ttoken_url\x18\x04 \x01(\tR\btokenUrl\x12\"\n" +
 	"\ruser_info_url\x18\x05 \x01(\tR\vuserInfoUrl\x12\x16\n" +
 	"\x06scopes\x18\x06 \x03(\tR\x06scopes\x12<\n" +
-	"\rfield_mapping\x18\a \x01(\v2\x17.memos.api.FieldMappingR\ffieldMapping\"\x86\x01\n" +
+	"\rfield_mapping\x18\a \x01(\v2\x17.memos.api.FieldMappingR\ffieldMapping\x12\x1d\n" +
+	"\n" +
+	"user_agent\x18\b \x01(\tR\tuserAgent\"\x86\x01\n" +
 	"\fFieldMapping\x12\x1e\n" +
 	"\n" +
 	"identifier\x18\x01 \x01(\tR\n" +

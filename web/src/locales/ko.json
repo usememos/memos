@@ -705,6 +705,8 @@
       "template": "템플릿",
       "token-endpoint": "토큰 엔드포인트",
       "update-sso": "SSO 수정",
+      "user-agent": "User-Agent",
+      "user-agent-description": "토큰 및 사용자 정보 요청과 함께 전송됩니다. 일부 공급자는 기본 User-Agent를 거부합니다. 비워 두면 Memos 기본값을 사용합니다.",
       "user-endpoint": "유저 엔드포인트",
       "label": "SSO",
       "provider-uid": "UID",

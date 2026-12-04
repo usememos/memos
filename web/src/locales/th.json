@@ -705,6 +705,8 @@
       "template": "เทมเพลต",
       "token-endpoint": "Endpoint โทเค็น",
       "update-sso": "อัปเดต SSO",
+      "user-agent": "User-Agent",
+      "user-agent-description": "ส่งไปพร้อมคำขอโทเค็นและข้อมูลผู้ใช้ ผู้ให้บริการบางรายปฏิเสธ User-Agent ค่าเริ่มต้น เว้นว่างไว้เพื่อใช้ค่าเริ่มต้นของ Memos",
       "user-endpoint": "Endpoint ผู้ใช้",
       "label": "SSO",
       "provider-uid": "UID",

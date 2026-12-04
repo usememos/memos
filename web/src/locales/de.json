@@ -825,6 +825,8 @@
       "template": "Vorlage",
       "token-endpoint": "Token-Endpunkt",
       "update-sso": "SSO aktualisieren",
+      "user-agent": "User-Agent",
+      "user-agent-description": "Wird mit Token- und Benutzerinfo-Anfragen gesendet. Einige Anbieter lehnen den Standard-User-Agent ab; leer lassen, um den Memos-Standard zu verwenden.",
       "user-endpoint": "Benutzer-Endpunkt",
       "account": "Konto",
       "accounts-description": "Überprüfen Sie jeden Identitätsanbieter, sehen Sie sich den aktuellen Verbindungsstatus an und verbinden oder trennen Sie externe Identitäten mit diesem Konto.",

@@ -826,6 +826,8 @@
       "template": "Plantilla",
       "token-endpoint": "Punto final de token",
       "update-sso": "Actualizar SSO",
+      "user-agent": "User-Agent",
+      "user-agent-description": "Se envía con las solicitudes de token y de información del usuario. Algunos proveedores rechazan el User-Agent predeterminado; déjalo vacío para usar el de Memos.",
       "user-endpoint": "Punto final de usuario",
       "account": "Cuenta",
       "accounts-description": "Revise cada proveedor de identidad, vea el estado actual del enlace y conecte o desconecte identidades externas de esta cuenta.",
