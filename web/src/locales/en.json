@@ -74,8 +74,8 @@
     "totp-required-description": "Two-factor authentication is enabled for {{username}}. Enter the code from your authenticator app (or a backup code).",
     "totp-code-label": "One-time code",
     "verify-totp": "Verify",
-    "sign-in-with-passkey": "Sign in with passkey",
-    "sign-up-with-passkey": "Sign up with passkey",
+    "sign-in-with-passkey": "Sign in with Passkey",
+    "sign-up-with-passkey": "Sign up with Passkey",
     "passkey-signin-failed": "Passkey sign-in failed.",
     "passkey-signup-failed": "Passkey sign-up failed."
   },

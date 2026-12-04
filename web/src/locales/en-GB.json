@@ -47,8 +47,8 @@
     "welcome-back": "Welcome back.",
     "passkey-signin-failed": "Passkey sign-in failed.",
     "passkey-signup-failed": "Passkey sign-up failed.",
-    "sign-in-with-passkey": "Sign in with passkey",
-    "sign-up-with-passkey": "Sign up with passkey",
+    "sign-in-with-passkey": "Sign in with Passkey",
+    "sign-up-with-passkey": "Sign up with Passkey",
     "totp-code-label": "One-time code",
     "totp-required-description": "Two-factor authentication is enabled for {{username}}. Enter the code from your authenticator app (or a backup code).",
     "verify-totp": "Verify"
