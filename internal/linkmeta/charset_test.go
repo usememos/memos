@@ -31,6 +31,12 @@ func TestHTMLMetaFetcherDecodesDeclaredCharset(t *testing.T) {
 			wantTitle: "Na\u00efve d\u00e9j\u00e0 vu",
 		},
 		{
+			name:        "a meta declaration takes precedence over valid UTF-8 bytes",
+			contentType: "text/html",
+			body:        `<html><head><meta charset="windows-1252"><title>` + "\xc2\xa3" + `</title></head></html>`,
+			wantTitle:   "\u00c2\u00a3",
+		},
+		{
 			name:        "a UTF-8 page that declares nothing",
 			contentType: "text/html",
 			body:        `<html><head><title>Caf` + "\u00e9" + `</title></head><body></body></html>`,
@@ -56,6 +62,19 @@ func TestHTMLMetaFetcherDecodesDeclaredCharset(t *testing.T) {
 			require.Equal(t, test.wantTitle, meta.Title)
 		})
 	}
+}
+
+func TestHTMLMetaFetcherPreservesUTF8AtReadLimit(t *testing.T) {
+	head := `<html><head><!--` + strings.Repeat("a", 1100) + `--><title>Caf` + "\u00e9" +
+		`</title><meta property="og:image" content="/cover.png"></head><body>`
+	body := head + strings.Repeat("a", initialHTMLMetaBytes-len(head)-1) + "\u00e9</body></html>"
+	fetcher := newTestFetcher(roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		return response(req, http.StatusOK, "text/html", body), nil
+	}))
+
+	meta, err := fetcher.Get(context.Background(), "http://93.184.216.34/page")
+	require.NoError(t, err)
+	require.Equal(t, "Caf\u00e9", meta.Title)
 }
 
 func TestHTMLMetaFetcherHandlesEmptyBody(t *testing.T) {

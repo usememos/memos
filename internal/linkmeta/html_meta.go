@@ -18,6 +18,7 @@ import (
 	"golang.org/x/sync/semaphore"
 	"golang.org/x/sync/singleflight"
 	textencoding "golang.org/x/text/encoding"
+	"golang.org/x/text/encoding/charmap"
 	"golang.org/x/text/transform"
 )
 
@@ -271,7 +272,7 @@ func (f *HTMLMetaFetcher) fetch(ctx context.Context, urlStr string) (*HTMLMeta, 
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to read HTML")
 	}
-	htmlBody, err := decodeHTML(rawBody, response.Header.Get("Content-Type"))
+	htmlBody, err := decodeHTML(rawBody, response.Header.Get("Content-Type"), len(rawBody) == initialHTMLMetaBytes)
 	if err != nil {
 		return nil, err
 	}
@@ -317,7 +318,7 @@ func (f *HTMLMetaFetcher) fetch(ctx context.Context, urlStr string) (*HTMLMeta, 
 		return meta, nil
 	}
 	rawBody = append(rawBody, rest...)
-	htmlBody, err = decodeHTML(rawBody, response.Header.Get("Content-Type"))
+	htmlBody, err = decodeHTML(rawBody, response.Header.Get("Content-Type"), len(rawBody) == maxHTMLMetaBytes)
 	if err != nil {
 		return nil, err
 	}
@@ -326,19 +327,32 @@ func (f *HTMLMetaFetcher) fetch(ctx context.Context, urlStr string) (*HTMLMeta, 
 
 // decodeHTML converts a document to UTF-8 using the charset declared in the
 // Content-Type header, a byte order mark, or the document itself.
-func decodeHTML(raw []byte, contentType string) ([]byte, error) {
+func decodeHTML(raw []byte, contentType string, atReadLimit bool) ([]byte, error) {
 	if len(raw) == 0 {
 		return raw, nil
 	}
-	encoding, name, certain := charset.DetermineEncoding(raw, contentType)
+	encoding, _, _ := charset.DetermineEncoding(raw, contentType)
 	if encoding == nil || encoding == textencoding.Nop {
 		return raw, nil
 	}
-	// With no declaration, DetermineEncoding falls back to windows-1252 whenever
-	// the first 1 KiB holds no multi-byte rune. The HTML default is UTF-8, so keep
-	// a document that is valid UTF-8 instead of garbling its later text.
-	if !certain && name == "windows-1252" && utf8.Valid(raw) {
-		return raw, nil
+	// DetermineEncoding returns the bare charmap only for its Windows-1252
+	// fallback. Declarations use the wrapper returned by charset.Lookup.
+	if encoding == charmap.Windows1252 {
+		sample := raw
+		if atReadLimit {
+			// The byte cap can cut off the last rune without invalidating the prefix.
+			for i := len(sample) - 1; i >= max(0, len(sample)-utf8.UTFMax+1); i-- {
+				if utf8.RuneStart(sample[i]) {
+					if !utf8.FullRune(sample[i:]) {
+						sample = sample[:i]
+					}
+					break
+				}
+			}
+		}
+		if utf8.Valid(sample) {
+			return sample, nil
+		}
 	}
 	decoded, _, err := transform.Bytes(encoding.NewDecoder(), raw)
 	if err != nil {
