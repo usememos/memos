@@ -333,6 +333,6 @@ Exports record `application/octet-stream` when an attachment's stored type is no
 `image/*`. The attachment contents and the stored attachment record are unchanged. Archive readers still reject invalid
 media types.
 
-The import steps and security considerations above incorrectly describe the importer as re-sniffing attachment bytes.
-When import creates an attachment, it validates and normalizes the recorded `type` and stores it without re-sniffing.
-An attachment exported as `application/octet-stream` therefore keeps that type when created on import.
+When import creates an attachment, it validates and normalizes the recorded `type` and stores that value. It sniffs
+attachment bytes to decide whether to strip EXIF metadata, not to choose the stored type. An attachment exported as
+`application/octet-stream` therefore keeps that type when created on import.
