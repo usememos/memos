@@ -351,6 +351,7 @@
     "comment": {
       "self": "Comments",
       "write-a-comment": "Write a comment",
+      "reply": "Reply",
       "view-all-count_one": "View {{count}} comment",
       "view-all-count_other": "View all {{count}} comments"
     },

@@ -275,6 +275,7 @@
     "comment": {
       "self": "评论",
       "write-a-comment": "写评论",
+      "reply": "回复",
       "view-all-count_one": "查看全部 {{count}} 条评论",
       "view-all-count_other": "查看全部 {{count}} 条评论"
     },

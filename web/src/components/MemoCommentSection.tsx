@@ -1,4 +1,4 @@
-import { LoaderCircleIcon, MessageCircleIcon } from "lucide-react";
+import { LoaderCircleIcon, MessageCircleIcon, ReplyIcon } from "lucide-react";
 import { type ComponentType, forwardRef, useCallback, useImperativeHandle, useRef, useState } from "react";
 import { loadMemoEditor } from "@/components/MemoEditor/loader";
 import type { MemoEditorProps } from "@/components/MemoEditor/types";
@@ -33,6 +33,8 @@ const MemoCommentSection = forwardRef<MemoCommentSectionHandle, Props>(
     const [showEditor, setShowEditor] = useState(false);
     const [isEditorLoading, setIsEditorLoading] = useState(false);
     const [EditorComponent, setEditorComponent] = useState<ComponentType<MemoEditorProps>>();
+    // Name of the comment a reply is being composed for, or null when replying to the memo itself.
+    const [replyingTo, setReplyingTo] = useState<string | null>(null);
     const sectionRef = useRef<HTMLDivElement>(null);
 
     const canCreateComment = !!currentUser && memo.state === State.NORMAL;
@@ -41,6 +43,31 @@ const MemoCommentSection = forwardRef<MemoCommentSectionHandle, Props>(
     const handleCommentCreated = async (_memoCommentName: string) => {
       setShowEditor(false);
     };
+
+    const handleReplyCreated = async (_memoCommentName: string) => {
+      setReplyingTo(null);
+    };
+
+    const ensureEditor = useCallback(async () => {
+      if (EditorComponent) {
+        return true;
+      }
+      if (isEditorLoading) {
+        return false;
+      }
+
+      setIsEditorLoading(true);
+      try {
+        const { default: MemoEditor } = await loadMemoEditor();
+        setEditorComponent(() => MemoEditor);
+        return true;
+      } catch {
+        // Chunk failures are handled by loadWithReload; keep the current UI mounted.
+        return false;
+      } finally {
+        setIsEditorLoading(false);
+      }
+    }, [EditorComponent, isEditorLoading]);
 
     const preloadEditor = useCallback(() => {
       void loadMemoEditor().catch(() => undefined);
@@ -61,17 +88,25 @@ const MemoCommentSection = forwardRef<MemoCommentSectionHandle, Props>(
         return;
       }
 
-      setIsEditorLoading(true);
-      try {
-        const { default: MemoEditor } = await loadMemoEditor();
-        setEditorComponent(() => MemoEditor);
+      if (await ensureEditor()) {
+        setReplyingTo(null);
         setShowEditor(true);
-      } catch {
-        // Chunk failures are handled by loadWithReload; keep the current UI mounted.
-      } finally {
-        setIsEditorLoading(false);
       }
-    }, [EditorComponent, canCreateComment, focusMountedEditor, isEditorLoading, showEditor]);
+    }, [EditorComponent, canCreateComment, ensureEditor, focusMountedEditor, isEditorLoading, showEditor]);
+
+    const handleReplyClick = useCallback(
+      async (commentName: string) => {
+        if (!canCreateComment || isEditorLoading || replyingTo === commentName) {
+          return;
+        }
+
+        if (await ensureEditor()) {
+          setShowEditor(false);
+          setReplyingTo(commentName);
+        }
+      },
+      [canCreateComment, ensureEditor, isEditorLoading, replyingTo],
+    );
 
     const scrollIntoView = useCallback(() => {
       sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -141,6 +176,33 @@ const MemoCommentSection = forwardRef<MemoCommentSectionHandle, Props>(
           {comments.map((comment) => (
             <div className="w-full" key={comment.name} id={extractMemoIdFromName(comment.name)}>
               <MemoView memo={comment} parentPage={parentPage} showCreator showSpace compact />
+              {canCreateComment && replyingTo !== comment.name && (
+                <div className="flex w-full justify-end">
+                  <Button
+                    variant="quiet"
+                    size="sm"
+                    onPointerEnter={preloadEditor}
+                    onFocus={preloadEditor}
+                    onClick={() => void handleReplyClick(comment.name)}
+                    disabled={isEditorLoading}
+                  >
+                    <ReplyIcon />
+                    {t("memo.comment.reply")}
+                  </Button>
+                </div>
+              )}
+              {replyingTo === comment.name && EditorComponent && (
+                <div className="w-full mb-2">
+                  <EditorComponent
+                    cacheKey={`${comment.name}-comment`}
+                    placeholder={t("editor.add-your-comment-here")}
+                    parentMemoName={comment.name}
+                    autoFocus
+                    onConfirm={handleReplyCreated}
+                    onCancel={() => setReplyingTo(null)}
+                  />
+                </div>
+              )}
             </div>
           ))}
           {hasMoreComments && (
