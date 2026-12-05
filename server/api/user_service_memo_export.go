@@ -212,7 +212,7 @@ func (s *APIService) buildMemoExportRecord(ctx context.Context, writer *memoexpo
 		entry := memoexport.Attachment{
 			UID:        attachment.UID,
 			Filename:   attachment.Filename,
-			Type:       attachment.Type,
+			Type:       memoexport.AttachmentMediaType(attachment.Type),
 			Size:       attachment.Size,
 			CreateTime: memoexport.FormatTime(attachment.CreatedTs),
 		}

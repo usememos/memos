@@ -326,3 +326,13 @@ the reader rejects.
 
 The export route is a plain HTTP route and no longer appears in the generated clients or the OpenAPI document. The
 `Export semantics` and `Transport` sections above describe the RPC as it shipped in 26.10.0-rc.2.
+
+### 2026-12-05 (Unreleased): attachments with invalid stored media types
+
+Exports record `application/octet-stream` when an attachment's stored type is not a concrete media type, such as
+`image/*`. The attachment contents and the stored attachment record are unchanged. Archive readers still reject invalid
+media types.
+
+The import steps and security considerations above incorrectly describe the importer as re-sniffing attachment bytes.
+When import creates an attachment, it validates and normalizes the recorded `type` and stores it without re-sniffing.
+An attachment exported as `application/octet-stream` therefore keeps that type when created on import.
