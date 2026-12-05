@@ -111,8 +111,9 @@ export const EditSession: React.FC<EditSessionProps> = ({
   const sourceMode = { isSourceMode, onToggle: () => setEditorMode(isSourceMode ? "rich" : "source") };
 
   const { isInitialized } = useMemoInit({ editorRef, draftKey, autoFocus, mode: editorMode });
+  const isComment = Boolean(parentMemoName || memo?.parent);
   const contextualSuggestions = memo || parentMemoName ? [] : suggestions;
-  const canSuggestTags = Boolean(currentUser && !parentMemoName && isInitialized && profile.aiFeatures?.tagSuggestions);
+  const canSuggestTags = Boolean(currentUser && !isComment && isInitialized && profile.aiFeatures?.tagSuggestions);
   const requestTags = useTagSuggestions();
   const suggestTags = canSuggestTags && !isSaving ? requestTags : undefined;
   // An edit keeps a draft too, stamped with the memo's update time when the edit began, so
@@ -433,7 +434,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
             onEditDrawing={drawing.openExisting}
             openingDrawing={drawing.opening}
           />
-          {!parentMemoName && isInitialized && (contextualSuggestions.length > 0 || canSuggestTags) && (
+          {!isComment && isInitialized && (contextualSuggestions.length > 0 || canSuggestTags) && (
             <EditorSuggestions onRetry={suggestTags} suggestions={contextualSuggestions} controllerRef={editorRef} space={editorSpace} />
           )}
           <EditorToolbar

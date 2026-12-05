@@ -73,8 +73,8 @@ function StateProbe({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-const existingMemo = (name = "memos/existing", content = "Existing note #already"): Memo =>
-  create(MemoSchema, { name, creator: "users/test", content, visibility: Visibility.PRIVATE });
+const existingMemo = (name = "memos/existing", content = "Existing note #already", parent?: string): Memo =>
+  create(MemoSchema, { name, creator: "users/test", content, visibility: Visibility.PRIVATE, parent });
 
 function renderEditSession(options: {
   memo?: Memo;
@@ -160,6 +160,16 @@ describe("EditSession AI tag suggestions for existing memos (#6710)", () => {
   it("keeps AI tag suggestions disabled for replies/comments", () => {
     renderEditSession({
       parentMemoName: "memos/parent",
+      suggestions: [{ id: "checklist", kind: "checklist", source: "view" }],
+    });
+
+    expect(mocks.lastOnSuggestTags).toBeUndefined();
+    expect(screen.queryByRole("group", { name: "editor.suggestions" })).not.toBeInTheDocument();
+  });
+
+  it("keeps AI tag suggestions disabled when editing an existing comment", () => {
+    renderEditSession({
+      memo: existingMemo("memos/reply", "Existing reply", "memos/parent"),
       suggestions: [{ id: "checklist", kind: "checklist", source: "view" }],
     });
 
