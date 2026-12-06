@@ -573,8 +573,7 @@ func (s *APIService) validateAttachmentMotionGroupDeletion(
 		return nil, status.Error(codes.InvalidArgument, "attachments are required")
 	}
 	deletingUIDs := make(map[string]struct{}, len(attachments))
-	motionGroupIDs := make(map[string]struct{})
-	creatorIDs := make(map[int32]struct{})
+	motionGroupsByCreator := make(map[int32]map[string]struct{})
 	for _, attachment := range attachments {
 		if attachment == nil || attachment.ID <= 0 || attachment.UID == "" {
 			return nil, status.Error(codes.InvalidArgument, "invalid attachment")
@@ -583,20 +582,19 @@ func (s *APIService) validateAttachmentMotionGroupDeletion(
 			return nil, status.Error(codes.PermissionDenied, "permission denied")
 		}
 		deletingUIDs[attachment.UID] = struct{}{}
-		creatorIDs[attachment.CreatorID] = struct{}{}
 		if motion := getAttachmentMotionMedia(attachment); motion != nil && motion.GroupId != "" {
-			motionGroupIDs[motion.GroupId] = struct{}{}
+			groups := motionGroupsByCreator[attachment.CreatorID]
+			if groups == nil {
+				groups = make(map[string]struct{})
+				motionGroupsByCreator[attachment.CreatorID] = groups
+			}
+			groups[motion.GroupId] = struct{}{}
 		}
 	}
-	if len(motionGroupIDs) == 0 {
-		return deletingUIDs, nil
-	}
 
-	// A group is owned by its creator, which is not the acting user when an
-	// administrator deletes someone else's attachment. Scan every selected
-	// creator's attachments, or the completeness check misses the siblings it
-	// is meant to protect.
-	for creatorID := range creatorIDs {
+	// Group IDs are client-supplied and can repeat across creators. An
+	// administrator can select attachments belonging to several creators.
+	for creatorID, selectedGroups := range motionGroupsByCreator {
 		creatorAttachments, err := s.Store.ListAttachments(ctx, &store.FindAttachment{CreatorID: &creatorID, SkipDefaultLimit: true})
 		if err != nil {
 			return nil, status.Errorf(codes.Internal, "failed to list motion media group: %v", err)
@@ -606,7 +604,7 @@ func (s *APIService) validateAttachmentMotionGroupDeletion(
 			if motion == nil {
 				continue
 			}
-			if _, selectedGroup := motionGroupIDs[motion.GroupId]; !selectedGroup {
+			if _, selectedGroup := selectedGroups[motion.GroupId]; !selectedGroup {
 				continue
 			}
 			if _, deleting := deletingUIDs[candidate.UID]; !deleting {

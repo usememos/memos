@@ -1017,6 +1017,49 @@ func TestAdminDeleteMotionMediaGroupRequiresWholeGroup(t *testing.T) {
 	require.NoError(t, err)
 }
 
+func TestAdminBatchDeleteScopesMotionGroupToCreator(t *testing.T) {
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+	ctx := context.Background()
+	owner, err := ts.CreateRegularUser(ctx, "motion-owner")
+	require.NoError(t, err)
+	other, err := ts.CreateRegularUser(ctx, "motion-other")
+	require.NoError(t, err)
+	admin, err := ts.CreateHostUser(ctx, "motion-admin")
+	require.NoError(t, err)
+	ownerCtx := ts.CreateUserContext(ctx, owner.ID)
+	otherCtx := ts.CreateUserContext(ctx, other.ID)
+	adminCtx := ts.CreateUserContext(ctx, admin.ID)
+
+	create := func(userCtx context.Context, filename, mediaType string, motion *apipb.MotionMedia) string {
+		t.Helper()
+		attachment, err := ts.Service.CreateAttachment(userCtx, &apipb.CreateAttachmentRequest{Attachment: &apipb.Attachment{
+			Filename: filename, Type: mediaType, Content: []byte("fixture"), MotionMedia: motion,
+		}})
+		require.NoError(t, err)
+		return attachment.Name
+	}
+	motion := func(role apipb.MotionMediaRole) *apipb.MotionMedia {
+		return &apipb.MotionMedia{
+			Family: apipb.MotionMediaFamily_APPLE_LIVE_PHOTO, Role: role, GroupId: "shared-group-id",
+		}
+	}
+	still := create(ownerCtx, "live.jpg", "image/jpeg", motion(apipb.MotionMediaRole_STILL))
+	video := create(ownerCtx, "live.mov", "video/quicktime", motion(apipb.MotionMediaRole_VIDEO))
+	otherStill := create(otherCtx, "other.jpg", "image/jpeg", motion(apipb.MotionMediaRole_STILL))
+	otherVideo := create(otherCtx, "other.mov", "video/quicktime", motion(apipb.MotionMediaRole_VIDEO))
+	unrelated := create(otherCtx, "note.txt", "text/plain", nil)
+
+	_, err = ts.Service.BatchDeleteAttachments(adminCtx, &apipb.BatchDeleteAttachmentsRequest{
+		Names: []string{still, video, unrelated},
+	})
+	require.NoError(t, err)
+	remaining, err := ts.Service.ListAttachments(otherCtx, &apipb.ListAttachmentsRequest{})
+	require.NoError(t, err)
+	require.Len(t, remaining.Attachments, 2)
+	require.ElementsMatch(t, []string{otherStill, otherVideo}, []string{remaining.Attachments[0].Name, remaining.Attachments[1].Name})
+}
+
 func TestDeleteMotionMediaGroupChecksBeyondDefaultAttachmentPage(t *testing.T) {
 	ts := NewTestService(t)
 	defer ts.Cleanup()
