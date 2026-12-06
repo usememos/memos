@@ -294,4 +294,91 @@ describe("memo plain-text clipboard", () => {
     expect(data.getData("text/html")).toBe("");
     expect(data.getData(MEMO_CLIPBOARD_MARKDOWN_MIME)).toContain("**after**");
   });
+
+  it("resets ordered list counters when crossing into or out of a blockquote", () => {
+    expect(markdownToPlainText("1. Outside\n\n> 1. Inside\n> 2. Second")).toBe("1. Outside\n\n1. Inside\n2. Second");
+    expect(markdownToPlainText("> 1. Quoted\n\n1. After")).toBe("1. Quoted\n\n1. After");
+  });
+
+  it("inserts literal text on non-Latin Mod+Shift+V even when text/plain contains Markdown syntax", () => {
+    const source = createEditor("```\n**not bold**\n```", { editable: false });
+    source.editor.setSelection({ anchor: { block: 0, offset: 0 }, focus: { block: 0, offset: 12 } });
+    const data = dispatchClipboard(source.root, "copy");
+
+    const target = createEditor("");
+    target.root.dispatchEvent(new KeyboardEvent("keydown", { key: "М", code: "KeyV", ctrlKey: true, shiftKey: true, bubbles: true }));
+    dispatchClipboard(target.root, "paste", data);
+
+    expect(target.root.querySelector("strong")).toBeNull();
+    expect(target.editor.getMarkdown()).toBe("\\*\\*not bold\\*\\*\n");
+  });
+
+  it("clears Mod+Shift+V intent on keyup and focusout so a later paste keeps formatting", () => {
+    const source = createEditor("**example**", { editable: false });
+    source.editor.commands.selectAll();
+    const data = dispatchClipboard(source.root, "copy");
+
+    const target = createEditor("");
+    target.root.dispatchEvent(new KeyboardEvent("keydown", { key: "v", code: "KeyV", ctrlKey: true, shiftKey: true, bubbles: true }));
+    target.root.dispatchEvent(new KeyboardEvent("keyup", { key: "v", code: "KeyV", ctrlKey: true, shiftKey: true, bubbles: true }));
+    dispatchClipboard(target.root, "paste", data);
+    expect(target.root.querySelector("strong")?.textContent).toBe("example");
+
+    const second = createEditor("");
+    second.root.dispatchEvent(new KeyboardEvent("keydown", { key: "v", code: "KeyV", ctrlKey: true, shiftKey: true, bubbles: true }));
+    second.root.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    dispatchClipboard(second.root, "paste", data);
+    expect(second.root.querySelector("strong")?.textContent).toBe("example");
+  });
+
+  it("replaces a block-selected code block when pasting copied Markdown formatting", () => {
+    const source = createEditor("**example**", { editable: false });
+    source.editor.commands.selectAll();
+    const data = dispatchClipboard(source.root, "copy");
+
+    const target = createEditor("```ts\nconst x = 1;\n```\n\nsecond block");
+    target.editor.setSelection({ anchor: { block: 0, offset: 0 }, focus: { block: 1, offset: 6 } });
+    target.editor.commands.selectBlocks();
+    dispatchClipboard(target.root, "paste", data);
+
+    expect(target.root.querySelector("pre")).toBeNull();
+    expect(target.root.querySelector(".mbe-block-selected")).toBeNull();
+    expect(target.root.querySelector("strong")?.textContent).toBe("example");
+    expect(target.editor.getMarkdown()).toBe("**example**");
+  });
+
+  it("inserts literal plain text at the caret in the middle of a paragraph on Mod+Shift+V", () => {
+    const data = new MockDataTransfer();
+    data.setData("text/plain", "**raw**");
+    data.setData(MEMO_CLIPBOARD_MARKDOWN_MIME, "**raw**");
+
+    const target = createEditor("hello world");
+    target.editor.setSelection({ anchor: { block: 0, offset: 5 }, focus: { block: 0, offset: 5 } });
+    target.root.dispatchEvent(new KeyboardEvent("keydown", { key: "v", code: "KeyV", ctrlKey: true, shiftKey: true, bubbles: true }));
+    dispatchClipboard(target.root, "paste", data);
+
+    expect(target.root.querySelector("strong")).toBeNull();
+    expect(target.editor.getMarkdown()).toBe("hello\\*\\*raw\\*\\* world");
+  });
+
+  it("does not fall back to rich paste when Mod+Shift+V runs with empty text/plain", () => {
+    const data = new MockDataTransfer();
+    data.setData(MEMO_CLIPBOARD_MARKDOWN_MIME, "**example**");
+
+    const target = createEditor("");
+    target.root.dispatchEvent(new KeyboardEvent("keydown", { key: "v", code: "KeyV", ctrlKey: true, shiftKey: true, bubbles: true }));
+    dispatchClipboard(target.root, "paste", data);
+
+    expect(target.editor.getMarkdown()).toBe("");
+  });
+
+  it("does not add a backslash before dollar signs when copying plain commands (#6683)", () => {
+    const readOnly = createEditor("rm -rf $(brew --cache)", { editable: false });
+    readOnly.editor.commands.selectAll();
+    expect(dispatchClipboard(readOnly.root, "copy").getData("text/plain")).toBe("rm -rf $(brew --cache)");
+
+    const editable = createEditor("rm -rf $(brew --cache)", { editable: true });
+    editable.editor.commands.selectAll();
+    expect(dispatchClipboard(editable.root, "copy").getData("text/plain")).toBe("rm -rf $(brew --cache)");
+  });
 });

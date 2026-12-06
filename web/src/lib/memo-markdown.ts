@@ -1,5 +1,7 @@
 import {
   type Block,
+  blockIndex,
+  commands,
   type Doc,
   type Editor,
   type Extension,
@@ -12,7 +14,10 @@ import {
   type ListItemBlock,
   math,
   mentions,
+  paragraph,
   parseMarkdown,
+  plain,
+  quoteKind,
   type ResolveUrl,
   type SanitizeHtml,
   type Span,
@@ -451,15 +456,21 @@ export const markdownToPlainText = (markdown: string): string => {
   const counters: (ListCounter | undefined)[] = [];
   let prevBlock: Block | null = null;
   for (const block of blocks) {
+    const sameQuoteContext =
+      prevBlock !== null && quoteKind(prevBlock) === quoteKind(block) && !(block.type === "listItem" && block.quoteStart);
+    if (block.type === "listItem" && prevBlock?.type === "listItem" && !sameQuoteContext) {
+      counters.length = 0;
+    }
     const outerIsOrdered = counters[0]?.type === "ordered";
     const text = blockToPlainText(block, counters);
     const previous = prevBlock;
     prevBlock = block;
     if (text === null) continue;
     if (parts.length > 0) {
-      // Keep nested items (indent > 0) and consecutive top-level items of the same list kind tight;
-      // separate top-level ordered <-> unordered transitions with a blank line.
+      // Keep nested items (indent > 0) and consecutive top-level items of the same list kind and quote context tight;
+      // separate top-level ordered <-> unordered or quote transitions with a blank line.
       const sameListRun =
+        sameQuoteContext &&
         previous?.type === "listItem" &&
         block.type === "listItem" &&
         (block.indent > 0 || (block.listType === "ordered") === outerIsOrdered);
@@ -470,12 +481,27 @@ export const markdownToPlainText = (markdown: string): string => {
   return parts.join("");
 };
 
+// SHORTCUT(revisit-when: @usememos/editor exposes a public block-selection helper on Editor)
+const hasBlockSelection = (editor: Editor): boolean => editor.root.querySelector(".mbe-block-selected") !== null;
+
 const isSinglePlainTextBlock = (editor: Editor): boolean => {
   const { anchor, focus } = editor.state.selection;
   const focusBlock = getBlock(editor.state.doc, focus.blockId);
-  const hasBlockSelection = editor.root.querySelector(".mbe-block-selected") !== null;
-  return !hasBlockSelection && anchor.blockId === focus.blockId && Boolean(focusBlock && isPlainTextBlock(focusBlock));
+  return !hasBlockSelection(editor) && anchor.blockId === focus.blockId && Boolean(focusBlock && isPlainTextBlock(focusBlock));
 };
+
+const replaceSelectedBlocks = (editor: Editor, fragment: readonly Block[]): boolean => {
+  return editor.run((state) => {
+    const anchorIndex = blockIndex(state.doc, state.selection.anchor.blockId);
+    const focusIndex = blockIndex(state.doc, state.selection.focus.blockId);
+    if (anchorIndex < 0 || focusIndex < 0) return state;
+    const range = { from: Math.min(anchorIndex, focusIndex), to: Math.max(anchorIndex, focusIndex) };
+    return commands.replaceBlocks(state, range, fragment);
+  });
+};
+
+const isPlainPasteShortcut = (event: KeyboardEvent): boolean =>
+  (event.ctrlKey || event.metaKey) && !event.altKey && event.shiftKey && (event.key.toLowerCase() === "v" || event.code === "KeyV");
 
 /**
  * Copies visible plain text by default while keeping lossless Memos Markdown in a
@@ -490,13 +516,23 @@ const plainTextClipboard = (): Extension => {
       let cutInsidePlainBlock: boolean | null = null;
 
       const onKeyDown = (event: KeyboardEvent) => {
-        if ((event.ctrlKey || event.metaKey) && !event.altKey && event.shiftKey && event.key.toLowerCase() === "v") {
+        if (isPlainPasteShortcut(event)) {
           plainPasteNext.add(editor);
           return;
         }
         if (!["Control", "Meta", "Shift", "Alt"].includes(event.key)) {
           plainPasteNext.delete(editor);
         }
+      };
+
+      const onKeyUp = (event: KeyboardEvent) => {
+        if (event.key.toLowerCase() === "v" || event.code === "KeyV" || ["Control", "Meta", "Shift"].includes(event.key)) {
+          plainPasteNext.delete(editor);
+        }
+      };
+
+      const onFocusOut = () => {
+        plainPasteNext.delete(editor);
       };
 
       // Record pre-deletion selection before Editor.onCopy(e, true) deletes the cut range.
@@ -535,12 +571,16 @@ const plainTextClipboard = (): Extension => {
       };
 
       editor.root.addEventListener("keydown", onKeyDown);
+      editor.root.addEventListener("keyup", onKeyUp);
+      editor.root.addEventListener("focusout", onFocusOut);
       editor.root.addEventListener("cut", onBeforeCut, true);
       editor.root.addEventListener("copy", onCopyOrCut);
       editor.root.addEventListener("cut", onCopyOrCut);
       return () => {
         plainPasteNext.delete(editor);
         editor.root.removeEventListener("keydown", onKeyDown);
+        editor.root.removeEventListener("keyup", onKeyUp);
+        editor.root.removeEventListener("focusout", onFocusOut);
         editor.root.removeEventListener("cut", onBeforeCut, true);
         editor.root.removeEventListener("copy", onCopyOrCut);
         editor.root.removeEventListener("cut", onCopyOrCut);
@@ -548,13 +588,30 @@ const plainTextClipboard = (): Extension => {
     },
     handlePaste: ({ editor, event }) => {
       const plainOnly = plainPasteNext.delete(editor);
-      if (plainOnly) return false;
+      if (plainOnly) {
+        const text = event.clipboardData?.getData("text/plain");
+        if (!text) return true;
+        const normalized = text.replace(/\r\n?/g, "\n");
+        if (editor.mode === "source" || isSinglePlainTextBlock(editor) || editor.isActive("code")) {
+          return editor.commands.insertText(normalized);
+        }
+        const fragment = normalized.split("\n").map((line) => paragraph(plain(line)));
+        if (hasBlockSelection(editor)) {
+          return replaceSelectedBlocks(editor, fragment);
+        }
+        return editor.run((state) => commands.insertBlocks(state, fragment));
+      }
 
       const markdown = event.clipboardData?.getData(MEMO_CLIPBOARD_MARKDOWN_MIME);
       if (!markdown) return false;
 
-      if (editor.mode === "rich" && (isSinglePlainTextBlock(editor) || editor.isActive("code"))) {
-        return false;
+      if (editor.mode === "rich") {
+        if (hasBlockSelection(editor)) {
+          return replaceSelectedBlocks(editor, parseMemoMarkdown(markdown).blocks);
+        }
+        if (isSinglePlainTextBlock(editor) || editor.isActive("code")) {
+          return false;
+        }
       }
 
       return editor.commands.insertMarkdown(markdown);
