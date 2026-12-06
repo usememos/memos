@@ -976,6 +976,47 @@ func TestDeleteMotionMediaGroupRequiresWholeGroup(t *testing.T) {
 	require.NoError(t, err)
 }
 
+func TestAdminDeleteMotionMediaGroupRequiresWholeGroup(t *testing.T) {
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+	ctx := context.Background()
+	user, err := ts.CreateRegularUser(ctx, "delete-motion-group-owner")
+	require.NoError(t, err)
+	userCtx := ts.CreateUserContext(ctx, user.ID)
+	admin, err := ts.CreateHostUser(ctx, "delete-motion-group-admin")
+	require.NoError(t, err)
+	adminCtx := ts.CreateUserContext(ctx, admin.ID)
+
+	still, err := ts.Service.CreateAttachment(userCtx, &apipb.CreateAttachmentRequest{Attachment: &apipb.Attachment{
+		Filename: "live.jpg",
+		Type:     "image/jpeg",
+		Content:  []byte("still"),
+		MotionMedia: &apipb.MotionMedia{
+			Family:  apipb.MotionMediaFamily_APPLE_LIVE_PHOTO,
+			Role:    apipb.MotionMediaRole_STILL,
+			GroupId: "admin-delete-live-group",
+		},
+	}})
+	require.NoError(t, err)
+	video, err := ts.Service.CreateAttachment(userCtx, &apipb.CreateAttachmentRequest{Attachment: &apipb.Attachment{
+		Filename: "live.mov",
+		Type:     "video/quicktime",
+		Content:  []byte("video"),
+		MotionMedia: &apipb.MotionMedia{
+			Family:  apipb.MotionMediaFamily_APPLE_LIVE_PHOTO,
+			Role:    apipb.MotionMediaRole_VIDEO,
+			GroupId: "admin-delete-live-group",
+		},
+	}})
+	require.NoError(t, err)
+
+	_, err = ts.Service.BatchDeleteAttachments(adminCtx, &apipb.BatchDeleteAttachmentsRequest{Names: []string{still.Name}})
+	require.Equal(t, codes.FailedPrecondition, status.Code(err))
+
+	_, err = ts.Service.BatchDeleteAttachments(adminCtx, &apipb.BatchDeleteAttachmentsRequest{Names: []string{still.Name, video.Name}})
+	require.NoError(t, err)
+}
+
 func TestDeleteMotionMediaGroupChecksBeyondDefaultAttachmentPage(t *testing.T) {
 	ts := NewTestService(t)
 	defer ts.Cleanup()
