@@ -1,11 +1,15 @@
 import {
   type Block,
   type Doc,
+  type Editor,
   type Extension,
   footnotes,
+  getBlock,
+  inlineText,
   isPlainTextBlock,
   isTextBlock,
   type Labels,
+  type ListItemBlock,
   math,
   mentions,
   parseMarkdown,
@@ -205,6 +209,7 @@ export const memoExtensions = (options: MemoExtensionOptions = {}): Extension[] 
   tags(options.tags),
   mentions(options.mentions),
   codeHighlight(),
+  plainTextClipboard(),
   { name: "memoViews", views: { "code:mermaid": renderDiagram } },
 ];
 
@@ -390,6 +395,172 @@ const collectMatches = (blocks: readonly Block[], scan: TagScanner): string[] =>
 
 /** Tags written in a document, as highlighted: `#work/project` gives `work/project`. */
 export const collectTags = (blocks: readonly Block[]): string[] => collectMatches(blocks, scanTags);
+
+/** Custom clipboard MIME type carrying Memos Markdown without triggering HTML formatting in external apps. */
+export const MEMO_CLIPBOARD_MARKDOWN_MIME = "application/x-memos-markdown";
+
+const INTERNAL_MARKDOWN_HTML_RE = /data-mbe-markdown="([^"]*)"/;
+
+const spansToPlainText = (spans: readonly Span[]): string => spans.map((span) => (span.image ? span.image.alt : span.text)).join("");
+
+interface ListCounter {
+  readonly type: ListItemBlock["listType"];
+  next: number;
+}
+
+const listItemToPlainText = (block: ListItemBlock, counters: (ListCounter | undefined)[]): string => {
+  counters.length = block.indent + 1;
+  const indent = "  ".repeat(block.indent);
+  if (block.listType !== "ordered") {
+    counters[block.indent] = { type: block.listType, next: 1 };
+    return `${indent}${spansToPlainText(block.content)}`;
+  }
+  const previous = counters[block.indent];
+  const number = block.start ?? (previous?.type === "ordered" ? previous.next : 1);
+  counters[block.indent] = { type: "ordered", next: number + 1 };
+  return `${indent}${number}. ${spansToPlainText(block.content)}`;
+};
+
+const blockToPlainText = (block: Block, counters: (ListCounter | undefined)[]): string | null => {
+  if (block.type !== "listItem") {
+    counters.length = 0;
+  }
+  switch (block.type) {
+    case "paragraph":
+    case "heading":
+    case "quote":
+    case "details":
+      return spansToPlainText(block.content);
+    case "listItem":
+      return listItemToPlainText(block, counters);
+    case "code":
+    case "raw":
+      return inlineText(block.content);
+    case "table":
+      return block.rows.map((row) => row.map(spansToPlainText).join("\t")).join("\n");
+    case "divider":
+    case "detailsEnd":
+      return null;
+  }
+};
+
+/** Renders memo Markdown as visible plain text without formatting markers. */
+export const markdownToPlainText = (markdown: string): string => {
+  const { blocks } = parseMemoMarkdown(markdown);
+  const parts: string[] = [];
+  const counters: (ListCounter | undefined)[] = [];
+  let prevBlock: Block | null = null;
+  for (const block of blocks) {
+    const outerIsOrdered = counters[0]?.type === "ordered";
+    const text = blockToPlainText(block, counters);
+    const previous = prevBlock;
+    prevBlock = block;
+    if (text === null) continue;
+    if (parts.length > 0) {
+      // Keep nested items (indent > 0) and consecutive top-level items of the same list kind tight;
+      // separate top-level ordered <-> unordered transitions with a blank line.
+      const sameListRun =
+        previous?.type === "listItem" &&
+        block.type === "listItem" &&
+        (block.indent > 0 || (block.listType === "ordered") === outerIsOrdered);
+      parts.push(sameListRun ? "\n" : "\n\n");
+    }
+    parts.push(text);
+  }
+  return parts.join("");
+};
+
+const isSinglePlainTextBlock = (editor: Editor): boolean => {
+  const { anchor, focus } = editor.state.selection;
+  const focusBlock = getBlock(editor.state.doc, focus.blockId);
+  const hasBlockSelection = editor.root.querySelector(".mbe-block-selected") !== null;
+  return !hasBlockSelection && anchor.blockId === focus.blockId && Boolean(focusBlock && isPlainTextBlock(focusBlock));
+};
+
+/**
+ * Copies visible plain text by default while keeping lossless Memos Markdown in a
+ * custom clipboard type for pastes back into Memos (unless `Mod+Shift+V` is used).
+ */
+const plainTextClipboard = (): Extension => {
+  const plainPasteNext = new WeakSet<Editor>();
+
+  return {
+    name: "plainTextClipboard",
+    onCreate: ({ editor }) => {
+      let cutInsidePlainBlock: boolean | null = null;
+
+      const onKeyDown = (event: KeyboardEvent) => {
+        if ((event.ctrlKey || event.metaKey) && !event.altKey && event.shiftKey && event.key.toLowerCase() === "v") {
+          plainPasteNext.add(editor);
+          return;
+        }
+        if (!["Control", "Meta", "Shift", "Alt"].includes(event.key)) {
+          plainPasteNext.delete(editor);
+        }
+      };
+
+      // Record pre-deletion selection before Editor.onCopy(e, true) deletes the cut range.
+      const onBeforeCut = () => {
+        cutInsidePlainBlock = isSinglePlainTextBlock(editor);
+      };
+
+      // Relies on Editor registering its copy/cut listeners on editor.root before onCreate() without stopPropagation().
+      // SHORTCUT(revisit-when: @usememos/editor exposes a native onCopy or clipboard serialization extension hook)
+      const onCopyOrCut = (event: ClipboardEvent) => {
+        const preCutInsidePlainBlock = cutInsidePlainBlock;
+        cutInsidePlainBlock = null;
+        if (editor.mode !== "rich" || !event.defaultPrevented || !event.clipboardData) return;
+        const html = event.clipboardData.getData("text/html");
+        const match = INTERNAL_MARKDOWN_HTML_RE.exec(html);
+        if (!match) return;
+
+        let markdown: string;
+        try {
+          markdown = decodeURIComponent(match[1]!);
+        } catch {
+          return;
+        }
+
+        const currentPlain = event.clipboardData.getData("text/plain");
+        const insidePlainBlock =
+          event.type === "cut" ? (preCutInsidePlainBlock ?? isSinglePlainTextBlock(editor)) : isSinglePlainTextBlock(editor);
+        // Editor already writes unescaped text for plain-text blocks (`code`/`raw`/`details`) when it differs from serialized Markdown.
+        const plain = currentPlain && (currentPlain !== markdown || insidePlainBlock) ? currentPlain : markdownToPlainText(markdown);
+
+        event.clipboardData.clearData?.("text/html");
+        event.clipboardData.setData("text/plain", plain);
+        if (markdown !== plain) {
+          event.clipboardData.setData(MEMO_CLIPBOARD_MARKDOWN_MIME, markdown);
+        }
+      };
+
+      editor.root.addEventListener("keydown", onKeyDown);
+      editor.root.addEventListener("cut", onBeforeCut, true);
+      editor.root.addEventListener("copy", onCopyOrCut);
+      editor.root.addEventListener("cut", onCopyOrCut);
+      return () => {
+        plainPasteNext.delete(editor);
+        editor.root.removeEventListener("keydown", onKeyDown);
+        editor.root.removeEventListener("cut", onBeforeCut, true);
+        editor.root.removeEventListener("copy", onCopyOrCut);
+        editor.root.removeEventListener("cut", onCopyOrCut);
+      };
+    },
+    handlePaste: ({ editor, event }) => {
+      const plainOnly = plainPasteNext.delete(editor);
+      if (plainOnly) return false;
+
+      const markdown = event.clipboardData?.getData(MEMO_CLIPBOARD_MARKDOWN_MIME);
+      if (!markdown) return false;
+
+      if (editor.mode === "rich" && (isSinglePlainTextBlock(editor) || editor.isActive("code"))) {
+        return false;
+      }
+
+      return editor.commands.insertMarkdown(markdown);
+    },
+  };
+};
 
 /** Parses a memo the way the composer and the memo view read it. */
 export const parseMemoMarkdown = (markdown: string): Doc => parseMarkdown(markdown, { ...MEMO_MARKDOWN, syntax: MEMO_SYNTAX });
