@@ -45,11 +45,7 @@ docker run -d \
 
 Open http://localhost:5230 and create the first account. Everything Memos keeps is in `~/.memos`, so back up that one folder.
 
-Other ways to run Memos, including Docker Compose, Kubernetes, and a plain binary, are in the [deployment guide](https://usememos.com/docs/deploy).
-
-[![Deploy on Weeny Cloud](https://weeny.cloud/deploy-on-weeny-cloud.svg)](https://weeny.cloud/deploy/memos)
-
-The template runs the official Memos image with persistent SQLite storage and a private HTTPS URL for creating the first account.
+Other ways to run Memos, including Docker Compose, Kubernetes, and a plain binary, are in the [deployment guide](https://usememos.com/docs/deploy). You can also use the [Weeny Cloud template](https://weeny.cloud/deploy/memos) to run Memos with persistent SQLite storage on your own server.
 
 ## Upgrading
 
