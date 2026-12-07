@@ -99,9 +99,9 @@ export function getSpaceOrder(userName?: string): readonly string[] {
   return value;
 }
 
-export function setSpaceOrder(userName: string | undefined, order: readonly string[]): void {
+export function setSpaceOrder(userName: string | undefined, order: readonly string[]): boolean {
   if (!userName || typeof window === "undefined") {
-    return;
+    return false;
   }
   const key = keyFor(userName);
   const deduped = dedupeNames(order);
@@ -109,11 +109,11 @@ export function setSpaceOrder(userName: string | undefined, order: readonly stri
   try {
     window.localStorage.setItem(key, raw);
   } catch {
-    // SHORTCUT(revisit-when: storage quota errors should surface a user toast): keep in-app switcher functional without throwing.
-    return;
+    return false;
   }
   snapshotCache.set(key, { raw, value: deduped.length > 0 ? deduped : EMPTY_ORDER });
   notify();
+  return true;
 }
 
 export function subscribeSpaceOrder(listener: () => void): () => void {
@@ -129,7 +129,7 @@ export function subscribeSpaceOrder(listener: () => void): () => void {
   };
 }
 
-export function useSpaceOrder(userName?: string): readonly [readonly string[], (order: readonly string[]) => void] {
+export function useSpaceOrder(userName?: string): readonly [readonly string[], (order: readonly string[]) => boolean] {
   const getSnapshot = useCallback(() => getSpaceOrder(userName), [userName]);
   const order = useSyncExternalStore(subscribeSpaceOrder, getSnapshot, () => EMPTY_ORDER);
   const update = useCallback((next: readonly string[]) => setSpaceOrder(userName, next), [userName]);

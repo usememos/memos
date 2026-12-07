@@ -61,14 +61,15 @@ describe("space-order", () => {
     expect(result.current[0]).toEqual(["spaces/product", "spaces/research"]);
   });
 
-  it("ignores storage write errors safely when persistence fails", () => {
+  it("returns false and preserves state when storage writes fail", () => {
+    expect(setSpaceOrder("users/steven", ["spaces/a", "spaces/b"])).toBe(true);
     const originalSetItem = Storage.prototype.setItem;
     Storage.prototype.setItem = () => {
       throw new Error("QuotaExceededError");
     };
     try {
-      expect(() => setSpaceOrder("users/steven", ["spaces/a", "spaces/b"])).not.toThrow();
-      expect(getSpaceOrder("users/steven")).toEqual([]);
+      expect(setSpaceOrder("users/steven", ["spaces/b", "spaces/a"])).toBe(false);
+      expect(getSpaceOrder("users/steven")).toEqual(["spaces/a", "spaces/b"]);
     } finally {
       Storage.prototype.setItem = originalSetItem;
     }

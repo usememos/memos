@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import SpaceSwitcher from "@/components/AppSidebar/SpaceSwitcher";
@@ -16,6 +16,11 @@ const state = vi.hoisted(() => ({
   selectedSpaceName: undefined as string | undefined,
   selectSpace: vi.fn(),
   setMobileOpen: vi.fn(),
+  showErrorToast: vi.fn(),
+}));
+
+vi.mock("@/lib/toast", () => ({
+  showErrorToast: (...args: unknown[]) => state.showErrorToast(...args),
 }));
 
 vi.mock("@/contexts/InstanceContext", () => ({ useInstance: () => ({ generalSetting: {} }) }));
@@ -90,6 +95,7 @@ describe("SpaceSwitcher", () => {
     state.selectedSpaceName = undefined;
     state.selectSpace.mockClear();
     state.setMobileOpen.mockClear();
+    state.showErrorToast.mockClear();
   });
 
   it("names Home in the title and lists Home, Explore and every Space as one list of places", () => {
@@ -344,6 +350,7 @@ describe("SpaceSwitcher", () => {
     fireEvent.keyDown(grips[0], { key: "ArrowDown" });
     expect(places.getAllByRole("link").map((link) => link.textContent)).toEqual(["common.home", "common.explore", "Research", "Product"]);
     expect(grips[0]).toHaveFocus();
+    expect(screen.getByText("editor.attachments.reorder (2/2)")).toHaveAttribute("aria-live", "polite");
     expect(JSON.parse(window.localStorage.getItem("memos-space-order:users/steven") ?? "[]")).toEqual([
       "spaces/research",
       "spaces/product",
@@ -360,10 +367,31 @@ describe("SpaceSwitcher", () => {
     fireEvent.keyDown(linksAfterGrip[3], { key: "ArrowUp", altKey: true });
     expect(places.getAllByRole("link").map((link) => link.textContent)).toEqual(["common.home", "common.explore", "Product", "Research"]);
     expect(places.getByRole("link", { name: "Product" })).toHaveFocus();
+    expect(screen.getByText("editor.attachments.reorder (1/2)")).toHaveAttribute("aria-live", "polite");
     expect(JSON.parse(window.localStorage.getItem("memos-space-order:users/steven") ?? "[]")).toEqual([
       "spaces/product",
       "spaces/research",
     ]);
+  });
+
+  it("shows error toast, omits announcement, and clears pending focus when persistence fails on keyboard move", () => {
+    const originalSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => {
+      throw new Error("QuotaExceededError");
+    };
+    try {
+      renderAt();
+      openSwitcher();
+      const places = within(screen.getByRole("navigation", { name: "space.switch" }));
+      const grips = places.getAllByRole("button", { name: "editor.attachments.reorder" });
+      grips[0].focus();
+      fireEvent.keyDown(grips[0], { key: "ArrowDown" });
+      expect(state.showErrorToast).toHaveBeenCalledWith("error.title");
+      expect(places.getAllByRole("link").map((link) => link.textContent)).toEqual(["common.home", "common.explore", "Product", "Research"]);
+      expect(screen.queryByText(/editor\.attachments\.reorder \(/)).not.toBeInTheDocument();
+    } finally {
+      Storage.prototype.setItem = originalSetItem;
+    }
   });
 
   it("reorders spaces via pointer drag on the reorder grip handle without interfering with link drag or zero-move taps", async () => {
@@ -449,6 +477,10 @@ describe("SpaceSwitcher", () => {
 
       fireEvent.pointerDown(grips[0], { pointerId: 2, button: 0, clientX: 180, clientY: 14, pointerType: "mouse" });
       fireEvent.pointerMove(window, { pointerId: 2, clientX: 180, clientY: 44, pointerType: "mouse" });
+      // Drag ghost uses physical left-0 so viewport translate coordinates align in both LTR and RTL.
+      const ghost = document.body.querySelector(".fixed.left-0.top-0");
+      expect(ghost).not.toBeNull();
+      expect(ghost).toHaveTextContent("Product");
       fireEvent.pointerUp(window, { pointerId: 2, clientX: 180, clientY: 44, pointerType: "mouse" });
 
       expect(
@@ -456,6 +488,7 @@ describe("SpaceSwitcher", () => {
           .getAllByRole("link")
           .map((link) => link.textContent),
       ).toEqual(["common.home", "common.explore", "Research", "Product"]);
+      expect(screen.getByText("editor.attachments.reorder (2/2)")).toHaveAttribute("aria-live", "polite");
       expect(JSON.parse(window.localStorage.getItem("memos-space-order:users/steven") ?? "[]")).toEqual([
         "spaces/research",
         "spaces/product",
@@ -495,5 +528,58 @@ describe("SpaceSwitcher", () => {
     renderAt("/");
     openSwitcher();
     expect(screen.queryByRole("button", { name: /editor\.attachments\.reorder/ })).not.toBeInTheDocument();
+  });
+
+  it("aborts drag commit cleanly without moving another Space if member list changes mid-drag", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    try {
+      const router = renderAt("/");
+      openSwitcher();
+      const placesEl = screen.getByRole("navigation", { name: "space.switch" });
+      const rows = [...placesEl.querySelectorAll<HTMLElement>("[data-reorder-position]")];
+      const container = rows[0].parentElement as HTMLElement;
+      vi.spyOn(container, "getBoundingClientRect").mockReturnValue({
+        left: 0,
+        top: 0,
+        right: 200,
+        bottom: 60,
+        width: 200,
+        height: 60,
+      } as DOMRect);
+      vi.spyOn(rows[0], "getBoundingClientRect").mockReturnValue({
+        left: 0,
+        top: 0,
+        right: 200,
+        bottom: 28,
+        width: 200,
+        height: 28,
+      } as DOMRect);
+      vi.spyOn(rows[1], "getBoundingClientRect").mockReturnValue({
+        left: 0,
+        top: 30,
+        right: 200,
+        bottom: 58,
+        width: 200,
+        height: 28,
+      } as DOMRect);
+
+      const grips = within(placesEl).getAllByRole("button", { name: "editor.attachments.reorder" });
+      fireEvent.pointerDown(grips[0], { pointerId: 1, button: 0, clientX: 180, clientY: 14, pointerType: "mouse" });
+      fireEvent.pointerMove(window, { pointerId: 1, clientX: 180, clientY: 44, pointerType: "mouse" });
+
+      // Simulate member spaces updating mid-drag (e.g. background query removes Product and adds Ops).
+      state.spaces = [
+        { name: "spaces/research", title: "Research", description: "" },
+        { name: "spaces/ops", title: "Ops", description: "" },
+      ];
+      await act(async () => {
+        await router.navigate("/?refresh=1");
+      });
+
+      fireEvent.pointerUp(window, { pointerId: 1, clientX: 180, clientY: 44, pointerType: "mouse" });
+      expect(window.localStorage.getItem("memos-space-order:users/steven")).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

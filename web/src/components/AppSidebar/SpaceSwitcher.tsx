@@ -1,6 +1,6 @@
 import { Button, menuClasses, Popover, Spinner, Tooltip } from "@usememos/ui";
 import { ChevronsUpDownIcon, CompassIcon, GripVerticalIcon, HouseIcon, type LucideIcon, PlusIcon } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router-dom";
 import CreateSpaceDialog from "@/components/CreateSpaceDialog";
@@ -14,6 +14,7 @@ import useCurrentUser from "@/hooks/useCurrentUser";
 import { useUser } from "@/hooks/useUserQueries";
 import { extractSpaceUidFromName } from "@/lib/space-display";
 import { applySpaceOrder, moveSpaceInOrder, useSpaceOrder } from "@/lib/space-order";
+import { showErrorToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { getPlaceSwitchPath, getSpaceSwitchPath, resolveCollectionRoute } from "@/router/routes";
 import type { Space_Icon } from "@/types/proto/api/space_service_pb";
@@ -167,16 +168,48 @@ function SpaceSwitcher({ className, size = "md" }: { className?: string; size?: 
 
   const gripRefs = useRef(new Map<string, HTMLElement>());
   const pendingFocusRef = useRef<{ name: string; target: "grip" | "link" } | null>(null);
+  const dragOriginRef = useRef<{ name: string; names: readonly string[] } | null>(null);
   const memberSpaceNames = useMemo(() => memberSpaceRows.map((space) => space.name), [memberSpaceRows]);
-  const handleMoveSpace = useCallback(
-    (from: number, to: number) => {
-      setSavedOrder(moveSpaceInOrder(memberSpaceNames, from, to));
+
+  const commitSpaceMove = useCallback(
+    (from: number, to: number): boolean => {
+      if (!setSavedOrder(moveSpaceInOrder(memberSpaceNames, from, to))) {
+        showErrorToast(t("error.title"));
+        return false;
+      }
+      const movedLabel = memberSpaceRows[from]?.label ?? "";
+      setAnnouncement(`${t("editor.attachments.reorder", { name: movedLabel })} (${to + 1}/${memberSpaceNames.length})`);
+      return true;
     },
-    [memberSpaceNames, setSavedOrder],
+    [memberSpaceNames, memberSpaceRows, setSavedOrder, t],
   );
-  const drag = useDragReorder(memberSpaceRows.length, handleMoveSpace);
+
+  const handleDragMoveSpace = useCallback(
+    (from: number, to: number) => {
+      const origin = dragOriginRef.current;
+      // Abort without committing if the Spaces list changed while dragging so indices never drift onto another Space.
+      if (origin && (origin.names.length !== memberSpaceNames.length || origin.names.some((name, idx) => name !== memberSpaceNames[idx]))) {
+        return;
+      }
+      commitSpaceMove(from, to);
+    },
+    [commitSpaceMove, memberSpaceNames],
+  );
+
+  const drag = useDragReorder(memberSpaceRows.length, handleDragMoveSpace);
   const shownMemberSpaces = previewOrder(memberSpaceRows, drag.dragging, drag.over);
-  const draggedSpace = drag.dragging !== null ? memberSpaceRows[drag.dragging] : undefined;
+  const draggedSpace =
+    drag.dragging !== null
+      ? dragOriginRef.current
+        ? memberSpaceRows.find((space) => space.name === dragOriginRef.current?.name)
+        : memberSpaceRows[drag.dragging]
+      : undefined;
+
+  useEffect(() => {
+    if (drag.dragging === null) {
+      dragOriginRef.current = null;
+    }
+  }, [drag.dragging]);
 
   useLayoutEffect(() => {
     const target = pendingFocusRef.current;
@@ -190,20 +223,17 @@ function SpaceSwitcher({ className, size = "md" }: { className?: string; size?: 
     link?.focus();
   }, [drag.containerRef, memberSpaceNames]);
 
-  const handleSpaceMoveKeyDown =
-    (index: number, spaceName: string, spaceTitle: string, target: "grip" | "link") => (event: KeyboardEvent<HTMLElement>) => {
-      if (target === "link" && !event.altKey) return;
-      if (target === "grip" && (event.altKey || event.ctrlKey || event.metaKey)) return;
-      const step = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
-      if (step === 0) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const nextIndex = index + step;
-      if (nextIndex < 0 || nextIndex >= memberSpaceNames.length) return;
-      pendingFocusRef.current = { name: spaceName, target };
-      setAnnouncement(t("editor.attachments.reorder", { name: spaceTitle }));
-      handleMoveSpace(index, nextIndex);
-    };
+  const handleSpaceMoveKeyDown = (index: number, spaceName: string, target: "grip" | "link") => (event: KeyboardEvent<HTMLElement>) => {
+    if (target === "link" && !event.altKey) return;
+    if (target === "grip" && (event.altKey || event.ctrlKey || event.metaKey)) return;
+    const step = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
+    if (step === 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const nextIndex = index + step;
+    if (nextIndex < 0 || nextIndex >= memberSpaceNames.length) return;
+    pendingFocusRef.current = commitSpaceMove(index, nextIndex) ? { name: spaceName, target } : null;
+  };
 
   const handleOpenChange = (next: boolean) => {
     setOpen(next);
@@ -340,6 +370,7 @@ function SpaceSwitcher({ className, size = "md" }: { className?: string; size?: 
                             canReorder
                               ? (event) => {
                                   if (!(event.target as HTMLElement).closest("[data-reorder-handle]")) return;
+                                  dragOriginRef.current = { name: space.name, names: memberSpaceNames };
                                   drag.pointerDown(index)(event);
                                 }
                               : undefined
@@ -360,7 +391,7 @@ function SpaceSwitcher({ className, size = "md" }: { className?: string; size?: 
                             title={space.detail ? `${space.label} (${space.detail})` : space.label}
                             className={canReorder ? "min-w-0 flex-1 pe-7" : undefined}
                             spaceKey={space.name}
-                            onKeyDown={canReorder ? handleSpaceMoveKeyDown(index, space.name, space.label, "link") : undefined}
+                            onKeyDown={canReorder ? handleSpaceMoveKeyDown(index, space.name, "link") : undefined}
                             onNavigate={close}
                           />
                           {canReorder && (
@@ -377,7 +408,7 @@ function SpaceSwitcher({ className, size = "md" }: { className?: string; size?: 
                               data-reorder-handle=""
                               aria-label={t("editor.attachments.reorder", { name: space.label })}
                               title={t("editor.attachments.reorder-hint")}
-                              onKeyDown={handleSpaceMoveKeyDown(index, space.name, space.label, "grip")}
+                              onKeyDown={handleSpaceMoveKeyDown(index, space.name, "grip")}
                               className="absolute end-1 cursor-grab touch-none text-mu-text-secondary transition-opacity md:opacity-0 md:group-hover/space:opacity-100 md:focus-visible:opacity-100"
                               icon={<GripVerticalIcon />}
                             />
@@ -399,7 +430,7 @@ function SpaceSwitcher({ className, size = "md" }: { className?: string; size?: 
                           aria-hidden="true"
                           className={cn(
                             SCOPE_PANEL_ROW_CLASSES,
-                            "pointer-events-none fixed start-0 top-0 z-(--mu-layer-popup) bg-mu-surface shadow-sm [scale:1.03]",
+                            "pointer-events-none fixed left-0 top-0 z-(--mu-layer-popup) bg-mu-surface shadow-sm [scale:1.03]",
                           )}
                           style={{
                             width: drag.grab.width,
