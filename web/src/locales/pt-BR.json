@@ -186,7 +186,8 @@
       "keep-as-attachments": "Manter como anexos",
       "retry-image-upload": "Tentar novamente",
       "uploading-inline-image": "Carregando conteúdo",
-      "uploading-images": "Carregando imagens {{completed}}/{{total}}"
+      "uploading-images": "Carregando imagens {{completed}}/{{total}}",
+      "poll": "Enquete"
     },
     "drawing": {
       "edit": "Editar marcação",
@@ -354,7 +355,9 @@
     "comment-heading": "Comentário",
     "memo-heading": "Memo",
     "empty-memo": "Memorando vazio",
-    "empty-comment": "Comentário vazio"
+    "empty-comment": "Comentário vazio",
+    "reminder-title": "Lembrete",
+    "reminder-due": "Vence {{time}}"
   },
   "memo": {
     "no-memos-yet": "Nenhum memorando ainda",
@@ -1234,6 +1237,40 @@
       "last-updated": "Última atualização {{ago}}",
       "refresh": "Atualizar",
       "load-error": "Falha ao carregar estatísticas"
+    },
+    "addons": {
+      "label": "Complementos",
+      "description": "Recursos opcionais incluídos neste servidor. Desativar um mantém tudo o que já foi criado com ele.",
+      "installed": "Complementos disponíveis",
+      "load-error": "Não foi possível carregar os complementos.",
+      "empty": "Esta versão não tem complementos.",
+      "save-failed": "Não foi possível alterar o complemento",
+      "saving": "Salvando",
+      "server-commit": "Commit",
+      "server-started": "Em execução desde",
+      "status-active": "Ativo",
+      "status-off": "Desativado",
+      "status-restart": "Reinício necessário",
+      "status-missing": "Não está nesta versão",
+      "restart-hint": "Salvo, mas este processo do servidor foi iniciado sem ele. Reinicie o servidor para aplicá-lo.",
+      "missing-hint": "Salvo como ativado, mas esta versão do servidor não o inclui. Use uma versão que o traga ou desative-o.",
+      "category-content": "Conteúdo",
+      "category-notifications": "Notificações",
+      "polls": {
+        "title": "Enquetes",
+        "description": "Adiciona “Enquete” ao menu de inserção do editor. Quem pode ver um memo vê os resultados; usuários conectados podem votar.",
+        "note": "Vale na hora. Desativar encerra a votação; enquetes, votos e resultados são mantidos."
+      },
+      "reminders": {
+        "title": "Lembretes",
+        "description": "Escreva !due(2026-12-31) ou !due(2026-12-31:09:30) em um memo (UTC). O autor recebe uma notificação na caixa de entrada nesse horário.",
+        "note": "Vale em até um minuto. Desativar pausa as notificações; os vencimentos continuam, e lembretes perdidos enquanto desativado não são enviados depois."
+      },
+      "build-title": "Recompile e reinicie para mudanças no servidor",
+      "build-description": "As chaves acima valem para o servidor em execução. Alterar o código Go de um complemento, ou adicionar um novo, muda o binário do servidor: recompile-o e reinicie o servidor para que a mudança tenha efeito.",
+      "build-binary": "A partir do código-fonte:",
+      "build-docker": "Com Docker:",
+      "build-verify": "Depois de reiniciar, recarregue esta página e confira se o commit e o horário de início acima mudaram."
     }
   },
   "tooltip": {
@@ -1560,5 +1597,42 @@
     "back": "Voltar {{seconds}} segundos",
     "forward": "Avançar {{seconds}} segundos",
     "speed": "Velocidade de reprodução {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Lembrete às {{time}}",
+    "badge-past": "Venceu {{time}}",
+    "badge-disabled": "Vence {{time}}. Os lembretes estão desativados nesta instância."
+  },
+  "poll": {
+    "single-choice": "Escolha única",
+    "multiple-choice": "Múltipla escolha",
+    "vote": "Votar",
+    "change-vote": "Mudar voto",
+    "withdraw": "Retirar voto",
+    "vote-failed": "Não foi possível salvar seu voto",
+    "loading": "Carregando resultados…",
+    "load-error": "Não foi possível carregar os resultados.",
+    "not-found": "Esta enquete não está mais no memo.",
+    "copied-hint": "Esta enquete foi copiada de outro memo. Insira uma nova enquete para receber votos aqui.",
+    "disabled-hint": "As enquetes estão desativadas nesta instância. Os resultados continuam visíveis.",
+    "sign-in-hint": "Entre para votar.",
+    "preview-hint": "A votação abre quando o memo for salvo.",
+    "create": {
+      "title": "Nova enquete",
+      "description": "Adiciona um bloco de enquete ao seu memo. A votação abre quando o memo for salvo.",
+      "question": "Pergunta",
+      "question-required": "Escreva uma pergunta.",
+      "options": "Opções",
+      "option-label": "Opção {{number}}",
+      "add-option": "Adicionar opção",
+      "remove-option": "Remover opção",
+      "options-too-few": "Adicione pelo menos duas opções.",
+      "options-duplicate": "Cada opção deve ser diferente.",
+      "allow-multiple": "Permitir mais de uma escolha",
+      "insert": "Inserir enquete"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "{{count}} votante",
+    "voter-count_other": "{{count}} votantes"
   }
 }

@@ -181,7 +181,8 @@
       "drawing": "Markieren",
       "keep-as-attachments": "Als Anhänge beibehalten",
       "uploading-inline-image": "Inhalt wird hochgeladen",
-      "uploading-images": "Bilder werden hochgeladen {{completed}}/{{total}}"
+      "uploading-images": "Bilder werden hochgeladen {{completed}}/{{total}}",
+      "poll": "Umfrage"
     },
     "drawing": {
       "edit": "Markierung bearbeiten",
@@ -354,7 +355,9 @@
     "comment-heading": "Kommentar",
     "memo-heading": "Memo",
     "empty-memo": "Leeres Memo",
-    "empty-comment": "Leerer Kommentar"
+    "empty-comment": "Leerer Kommentar",
+    "reminder-title": "Erinnerung",
+    "reminder-due": "Fällig {{time}}"
   },
   "live-update": {
     "connected": "Live-Updates aktiv",
@@ -1275,6 +1278,40 @@
       "you": "Sie",
       "your-access": "Ihr Zugriff",
       "your-spaces": "Ihre Bereiche"
+    },
+    "addons": {
+      "label": "Add-ons",
+      "description": "Optionale Funktionen, die in diesen Server eingebaut sind. Beim Ausschalten bleibt alles erhalten, was damit erstellt wurde.",
+      "installed": "Verfügbare Add-ons",
+      "load-error": "Add-ons konnten nicht geladen werden.",
+      "empty": "Dieser Build enthält keine Add-ons.",
+      "save-failed": "Das Add-on konnte nicht geändert werden",
+      "saving": "Wird gespeichert",
+      "server-commit": "Commit",
+      "server-started": "Läuft seit",
+      "status-active": "Aktiv",
+      "status-off": "Aus",
+      "status-restart": "Neustart erforderlich",
+      "status-missing": "Nicht in diesem Build",
+      "restart-hint": "Gespeichert, aber dieser Serverprozess wurde ohne es gestartet. Starte den Server neu, um es anzuwenden.",
+      "missing-hint": "Als eingeschaltet gespeichert, aber dieser Server-Build enthält es nicht. Verwende einen Build, der es mitbringt, oder schalte es aus.",
+      "category-content": "Inhalt",
+      "category-notifications": "Benachrichtigungen",
+      "polls": {
+        "title": "Umfragen",
+        "description": "Fügt dem Einfügemenü des Editors „Umfrage“ hinzu. Wer ein Memo sehen kann, sieht die Ergebnisse; angemeldete Nutzer können abstimmen.",
+        "note": "Gilt sofort. Ausschalten beendet die Abstimmung; Umfragen, Stimmen und Ergebnisse bleiben erhalten."
+      },
+      "reminders": {
+        "title": "Erinnerungen",
+        "description": "Schreibe !due(2026-12-31) oder !due(2026-12-31:09:30) in ein Memo (UTC). Die Autorin oder der Autor erhält zu dieser Zeit eine Benachrichtigung im Posteingang.",
+        "note": "Gilt innerhalb einer Minute. Ausschalten pausiert Benachrichtigungen; Fälligkeiten bleiben, und während der Pause verpasste Erinnerungen werden nicht nachgeholt."
+      },
+      "build-title": "Für Serveränderungen neu bauen und neu starten",
+      "build-description": "Die Schalter oben wirken auf den laufenden Server. Wer den Go-Code eines Add-ons ändert oder ein neues Add-on hinzufügt, ändert die Server-Binärdatei: Baue sie neu und starte den Server neu, bevor die Änderung wirkt.",
+      "build-binary": "Aus dem Quellcode:",
+      "build-docker": "Mit Docker:",
+      "build-verify": "Lade diese Seite nach dem Neustart neu und prüfe, ob sich Commit und Startzeit oben geändert haben."
     }
   },
   "tooltip": {
@@ -1557,5 +1594,42 @@
     "back": "{{seconds}} Sekunden zurück",
     "forward": "{{seconds}} Sekunden vor",
     "speed": "Wiedergabegeschwindigkeit {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Erinnerung um {{time}}",
+    "badge-past": "War fällig {{time}}",
+    "badge-disabled": "Fällig {{time}}. Erinnerungen sind auf dieser Instanz ausgeschaltet."
+  },
+  "poll": {
+    "single-choice": "Einfachauswahl",
+    "multiple-choice": "Mehrfachauswahl",
+    "vote": "Abstimmen",
+    "change-vote": "Stimme ändern",
+    "withdraw": "Stimme zurückziehen",
+    "vote-failed": "Deine Stimme konnte nicht gespeichert werden",
+    "loading": "Ergebnisse werden geladen…",
+    "load-error": "Ergebnisse konnten nicht geladen werden.",
+    "not-found": "Diese Umfrage ist nicht mehr im Memo.",
+    "copied-hint": "Diese Umfrage wurde aus einem anderen Memo kopiert. Füge eine neue Umfrage ein, um hier Stimmen zu sammeln.",
+    "disabled-hint": "Umfragen sind auf dieser Instanz ausgeschaltet. Die Ergebnisse bleiben sichtbar.",
+    "sign-in-hint": "Melde dich an, um abzustimmen.",
+    "preview-hint": "Die Abstimmung beginnt, sobald das Memo gespeichert ist.",
+    "create": {
+      "title": "Neue Umfrage",
+      "description": "Fügt deinem Memo einen Umfrageblock hinzu. Die Abstimmung beginnt, sobald das Memo gespeichert ist.",
+      "question": "Frage",
+      "question-required": "Schreibe eine Frage.",
+      "options": "Optionen",
+      "option-label": "Option {{number}}",
+      "add-option": "Option hinzufügen",
+      "remove-option": "Option entfernen",
+      "options-too-few": "Füge mindestens zwei Optionen hinzu.",
+      "options-duplicate": "Jede Option muss anders sein.",
+      "allow-multiple": "Mehr als eine Auswahl erlauben",
+      "insert": "Umfrage einfügen"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "{{count}} Stimme",
+    "voter-count_other": "{{count}} Stimmen"
   }
 }

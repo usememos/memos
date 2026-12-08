@@ -2,6 +2,7 @@ import {
   ArrowLeftRightIcon,
   AstroidIcon,
   BarChart3Icon,
+  BlocksIcon,
   CogIcon,
   DatabaseIcon,
   FileCogIcon,
@@ -20,6 +21,7 @@ import {
 } from "lucide-react";
 import { type ComponentType } from "react";
 import AccessTokenSection from "@/components/Settings/AccessTokenSection";
+import AddonsSection from "@/components/Settings/AddonsSection";
 import AISection from "@/components/Settings/AISection";
 import ConfigurationSection from "@/components/Settings/ConfigurationSection";
 import EditorSection from "@/components/Settings/EditorSection";
@@ -54,6 +56,7 @@ export type SettingSectionKey =
   | "sso"
   | "tags"
   | "ai"
+  | "addons"
   | "resource-stats"
   | "configuration";
 
@@ -132,6 +135,13 @@ export const SETTINGS_SECTIONS: SettingSectionDefinition[] = [
     icon: SparklesIcon,
     component: AISection,
     preloadSettingKeys: [InstanceSetting_Key.AI],
+  },
+  {
+    key: "addons",
+    scope: "admin",
+    labelKey: "setting.addons.label",
+    icon: BlocksIcon,
+    component: AddonsSection,
   },
   {
     key: "tags",

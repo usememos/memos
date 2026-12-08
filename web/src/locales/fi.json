@@ -219,7 +219,8 @@
       "drawing": "Merkintä",
       "keep-as-attachments": "Säilytä liitteinä",
       "uploading-inline-image": "Ladataan sisältöön",
-      "uploading-images": "Kuvien lataus {{completed}}/{{total}}"
+      "uploading-images": "Kuvien lataus {{completed}}/{{total}}",
+      "poll": "Kysely"
     },
     "drawing": {
       "edit": "Muokkaa merkintää",
@@ -392,7 +393,9 @@
     "comment-heading": "Kommentti",
     "memo-heading": "Muistio",
     "empty-memo": "Tyhjä muistio",
-    "empty-comment": "Tyhjä kommentti"
+    "empty-comment": "Tyhjä kommentti",
+    "reminder-title": "Muistutus",
+    "reminder-due": "Erääntyy {{time}}"
   },
   "live-update": {
     "connected": "Live-päivitykset aktiivisia",
@@ -1313,6 +1316,40 @@
       "your-spaces": "Tilasi",
       "delete-confirm-description": "Tämä poistaa pysyvästi tilan ja siihen sijoitetut muistiot. Toimintoa ei voi kumota.",
       "delete-confirm-title": "Poistetaanko {{space}}?"
+    },
+    "addons": {
+      "label": "Lisäosat",
+      "description": "Valinnaisia ominaisuuksia, jotka on rakennettu tähän palvelimeen. Poistaminen käytöstä säilyttää kaiken, mitä sillä on jo luotu.",
+      "installed": "Saatavilla olevat lisäosat",
+      "load-error": "Lisäosien lataaminen epäonnistui.",
+      "empty": "Tässä versiossa ei ole lisäosia.",
+      "save-failed": "Lisäosan muuttaminen epäonnistui",
+      "saving": "Tallennetaan",
+      "server-commit": "Commit",
+      "server-started": "Käynnissä alkaen",
+      "status-active": "Käytössä",
+      "status-off": "Pois",
+      "status-restart": "Uudelleenkäynnistys tarvitaan",
+      "status-missing": "Ei tässä versiossa",
+      "restart-hint": "Tallennettu, mutta tämä palvelinprosessi käynnistyi ilman sitä. Käynnistä palvelin uudelleen ottaaksesi sen käyttöön.",
+      "missing-hint": "Tallennettu päälle, mutta tämä palvelinversio ei sisällä sitä. Käytä versiota, jossa se on, tai poista se käytöstä.",
+      "category-content": "Sisältö",
+      "category-notifications": "Ilmoitukset",
+      "polls": {
+        "title": "Kyselyt",
+        "description": "Lisää ”Kysely”-kohdan editorin lisäysvalikkoon. Jokainen, joka näkee muistiinpanon, näkee tulokset; kirjautuneet käyttäjät voivat äänestää.",
+        "note": "Tulee voimaan heti. Poistaminen käytöstä sulkee äänestyksen; kyselyt, äänet ja tulokset säilyvät."
+      },
+      "reminders": {
+        "title": "Muistutukset",
+        "description": "Kirjoita muistiinpanoon !due(2026-12-31) tai !due(2026-12-31:09:30) (UTC). Kirjoittaja saa silloin ilmoituksen saapuneisiin.",
+        "note": "Tulee voimaan minuutin kuluessa. Poistaminen käytöstä keskeyttää ilmoitukset; eräpäivät säilyvät, eikä tauon aikana väliin jääneitä muistutuksia lähetetä myöhemmin."
+      },
+      "build-title": "Kokoa ja käynnistä uudelleen palvelinmuutoksia varten",
+      "build-description": "Yllä olevat kytkimet koskevat käynnissä olevaa palvelinta. Lisäosan Go-koodin muuttaminen tai uuden lisääminen muuttaa palvelimen binääriä: kokoa se uudelleen ja käynnistä palvelin uudelleen ennen kuin muutos tulee voimaan.",
+      "build-binary": "Lähdekoodista:",
+      "build-docker": "Dockerilla:",
+      "build-verify": "Lataa sivu uudelleenkäynnistyksen jälkeen ja tarkista, että yllä oleva commit ja käynnistysaika ovat muuttuneet."
     }
   },
   "tooltip": {
@@ -1557,5 +1594,42 @@
     "back": "{{seconds}} sekuntia taaksepäin",
     "forward": "{{seconds}} sekuntia eteenpäin",
     "speed": "Toistonopeus {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Muistutus klo {{time}}",
+    "badge-past": "Erääntyi {{time}}",
+    "badge-disabled": "Erääntyy {{time}}. Muistutukset ovat pois päältä tässä instanssissa."
+  },
+  "poll": {
+    "single-choice": "Yksi valinta",
+    "multiple-choice": "Monivalinta",
+    "vote": "Äänestä",
+    "change-vote": "Muuta ääntä",
+    "withdraw": "Peru ääni",
+    "vote-failed": "Äänesi tallentaminen epäonnistui",
+    "loading": "Ladataan tuloksia…",
+    "load-error": "Tulosten lataaminen epäonnistui.",
+    "not-found": "Tämä kysely ei ole enää muistiinpanossa.",
+    "copied-hint": "Tämä kysely on kopioitu toisesta muistiinpanosta. Lisää uusi kysely kerätäksesi ääniä tähän.",
+    "disabled-hint": "Kyselyt ovat pois päältä tässä instanssissa. Tulokset näkyvät edelleen.",
+    "sign-in-hint": "Kirjaudu sisään äänestääksesi.",
+    "preview-hint": "Äänestys avautuu, kun muistiinpano on tallennettu.",
+    "create": {
+      "title": "Uusi kysely",
+      "description": "Lisää muistiinpanoon kyselylohkon. Äänestys avautuu, kun muistiinpano on tallennettu.",
+      "question": "Kysymys",
+      "question-required": "Kirjoita kysymys.",
+      "options": "Vaihtoehdot",
+      "option-label": "Vaihtoehto {{number}}",
+      "add-option": "Lisää vaihtoehto",
+      "remove-option": "Poista vaihtoehto",
+      "options-too-few": "Lisää vähintään kaksi vaihtoehtoa.",
+      "options-duplicate": "Jokaisen vaihtoehdon on oltava erilainen.",
+      "allow-multiple": "Salli useampi valinta",
+      "insert": "Lisää kysely"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "{{count}} äänestäjä",
+    "voter-count_other": "{{count}} äänestäjää"
   }
 }

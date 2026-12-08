@@ -181,7 +181,8 @@
       "drawing": "Markering",
       "keep-as-attachments": "Behåll som bilagor",
       "uploading-inline-image": "Uppladdning till innehåll",
-      "uploading-images": "Uppladdning av bilder {{completed}}/{{total}}"
+      "uploading-images": "Uppladdning av bilder {{completed}}/{{total}}",
+      "poll": "Omröstning"
     },
     "drawing": {
       "edit": "Redigera markering",
@@ -354,7 +355,9 @@
     "comment-heading": "Kommentar",
     "memo-heading": "Anteckning",
     "empty-memo": "Tom anteckning",
-    "empty-comment": "Tom kommentar"
+    "empty-comment": "Tom kommentar",
+    "reminder-title": "Påminnelse",
+    "reminder-due": "Förfaller {{time}}"
   },
   "live-update": {
     "connected": "Liveuppdateringar aktiva",
@@ -1275,6 +1278,40 @@
       "you": "Du",
       "your-access": "Din åtkomst",
       "your-spaces": "Dina utrymmen"
+    },
+    "addons": {
+      "label": "Tillägg",
+      "description": "Valfria funktioner som är inbyggda i servern. Att stänga av ett behåller allt som redan skapats med det.",
+      "installed": "Tillgängliga tillägg",
+      "load-error": "Det gick inte att läsa in tilläggen.",
+      "empty": "Den här versionen har inga tillägg.",
+      "save-failed": "Det gick inte att ändra tillägget",
+      "saving": "Sparar",
+      "server-commit": "Commit",
+      "server-started": "Körs sedan",
+      "status-active": "Aktivt",
+      "status-off": "Av",
+      "status-restart": "Omstart krävs",
+      "status-missing": "Finns inte i den här versionen",
+      "restart-hint": "Sparat, men den här serverprocessen startades utan det. Starta om servern för att tillämpa det.",
+      "missing-hint": "Sparat som på, men den här serverversionen innehåller det inte. Kör en version som har det, eller stäng av det.",
+      "category-content": "Innehåll",
+      "category-notifications": "Aviseringar",
+      "polls": {
+        "title": "Omröstningar",
+        "description": "Lägger till ”Omröstning” i redigerarens infogningsmeny. Den som kan se en anteckning ser resultaten; inloggade användare kan rösta.",
+        "note": "Gäller direkt. Att stänga av avslutar röstningen; omröstningar, röster och resultat finns kvar."
+      },
+      "reminders": {
+        "title": "Påminnelser",
+        "description": "Skriv !due(2026-12-31) eller !due(2026-12-31:09:30) i en anteckning (UTC). Författaren får en avisering i inkorgen vid den tiden.",
+        "note": "Gäller inom en minut. Att stänga av pausar aviseringar; förfallotider finns kvar och påminnelser som missas under tiden skickas inte i efterhand."
+      },
+      "build-title": "Bygg om och starta om för serverändringar",
+      "build-description": "Reglagen ovan gäller den server som körs. Att ändra ett tilläggs Go-kod, eller lägga till ett nytt, ändrar serverns binärfil: bygg om den och starta om servern innan ändringen gäller.",
+      "build-binary": "Från källkod:",
+      "build-docker": "Med Docker:",
+      "build-verify": "Ladda om sidan efter omstarten och kontrollera att commit och starttid ovan har ändrats."
     }
   },
   "tooltip": {
@@ -1557,5 +1594,42 @@
     "back": "Bakåt {{seconds}} sekunder",
     "forward": "Framåt {{seconds}} sekunder",
     "speed": "Uppspelningshastighet {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Påminnelse kl. {{time}}",
+    "badge-past": "Förföll {{time}}",
+    "badge-disabled": "Förfaller {{time}}. Påminnelser är avstängda på den här instansen."
+  },
+  "poll": {
+    "single-choice": "Ett val",
+    "multiple-choice": "Flera val",
+    "vote": "Rösta",
+    "change-vote": "Ändra röst",
+    "withdraw": "Dra tillbaka röst",
+    "vote-failed": "Det gick inte att spara din röst",
+    "loading": "Läser in resultat…",
+    "load-error": "Det gick inte att läsa in resultaten.",
+    "not-found": "Den här omröstningen finns inte längre i anteckningen.",
+    "copied-hint": "Den här omröstningen kopierades från en annan anteckning. Infoga en ny omröstning för att samla röster här.",
+    "disabled-hint": "Omröstningar är avstängda på den här instansen. Resultaten syns fortfarande.",
+    "sign-in-hint": "Logga in för att rösta.",
+    "preview-hint": "Röstningen öppnar när anteckningen har sparats.",
+    "create": {
+      "title": "Ny omröstning",
+      "description": "Lägger till ett omröstningsblock i anteckningen. Röstningen öppnar när anteckningen har sparats.",
+      "question": "Fråga",
+      "question-required": "Skriv en fråga.",
+      "options": "Alternativ",
+      "option-label": "Alternativ {{number}}",
+      "add-option": "Lägg till alternativ",
+      "remove-option": "Ta bort alternativ",
+      "options-too-few": "Lägg till minst två alternativ.",
+      "options-duplicate": "Varje alternativ måste vara olika.",
+      "allow-multiple": "Tillåt fler än ett val",
+      "insert": "Infoga omröstning"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "{{count}} röst",
+    "voter-count_other": "{{count}} röster"
   }
 }

@@ -3,6 +3,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { DrawingSheet } from "@/components/DrawingSheet";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
+import { POLLS_ADDON_ID, useAddonEnabled } from "@/hooks/useAddonQueries";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { useSourceMode } from "@/hooks/useSourceMode";
 import { showErrorToast, toast } from "@/lib/toast";
@@ -157,6 +158,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
   }, [defaultCreateTime, memo, isInitialized, actions, dispatch]);
 
   const insertTranscribedText = useCallback((text: string) => editorRef.current?.insertMarkdown(text), []);
+  const pollsEnabled = useAddonEnabled(POLLS_ADDON_ID);
 
   const { transcribeAttachment, transcribingAttachment } = useAttachmentTranscription(insertTranscribedText);
 
@@ -448,6 +450,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
             sourceMode={sourceMode}
             onInsertImages={handleInsertImages}
             onDrawingClick={drawing.openNew}
+            onInsertPoll={pollsEnabled ? insertTranscribedText : undefined}
           />
         </div>
       </div>

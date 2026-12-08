@@ -301,7 +301,8 @@
       "link-memo": "Qeydə keçid əlavə et",
       "retry-image-upload": "Yenidən cəhd et",
       "uploading-inline-image": "Məzmuna yüklənir",
-      "uploading-images": "Şəkillər yüklənir {{completed}}/{{total}}"
+      "uploading-images": "Şəkillər yüklənir {{completed}}/{{total}}",
+      "poll": "Sorğu"
     },
     "drawing": {
       "edit": "İşarələməni redaktə et",
@@ -456,7 +457,9 @@
     "comment-heading": "Şərh",
     "memo-heading": "Qeyd",
     "empty-memo": "Boş qeyd",
-    "empty-comment": "Boş şərh"
+    "empty-comment": "Boş şərh",
+    "reminder-title": "Xatırlatma",
+    "reminder-due": "Son tarix {{time}}"
   },
   "live-update": {
     "connected": "Canlı yeniləmələr aktivdir",
@@ -1408,6 +1411,40 @@
       "last-updated": "Son yenilənmə {{ago}}",
       "refresh": "Yenilə",
       "load-error": "Statistikanı yükləmək alınmadı"
+    },
+    "addons": {
+      "label": "Əlavələr",
+      "description": "Bu serverə daxil edilmiş istəyə bağlı funksiyalar. Söndürmək onunla artıq yaradılan hər şeyi saxlayır.",
+      "installed": "Mövcud əlavələr",
+      "load-error": "Əlavələr yüklənmədi.",
+      "empty": "Bu yığımda əlavə yoxdur.",
+      "save-failed": "Əlavəni dəyişmək mümkün olmadı",
+      "saving": "Yadda saxlanılır",
+      "server-commit": "Commit",
+      "server-started": "İşləyir:",
+      "status-active": "Aktiv",
+      "status-off": "Sönülü",
+      "status-restart": "Yenidən başlatma tələb olunur",
+      "status-missing": "Bu yığımda yoxdur",
+      "restart-hint": "Yadda saxlanıldı, amma bu server prosesi onsuz başladılıb. Tətbiq etmək üçün serveri yenidən başladın.",
+      "missing-hint": "Açıq kimi yadda saxlanıldı, amma bu server yığımı onu ehtiva etmir. Onu ehtiva edən yığımı işə salın və ya söndürün.",
+      "category-content": "Məzmun",
+      "category-notifications": "Bildirişlər",
+      "polls": {
+        "title": "Sorğular",
+        "description": "Redaktorun əlavə et menyusuna \"Sorğu\" əlavə edir. Qeydi görən hər kəs nəticələri görür; daxil olmuş istifadəçilər səs verə bilər.",
+        "note": "Dərhal tətbiq olunur. Söndürmək səsverməni bağlayır; sorğular, səslər və nəticələr qalır."
+      },
+      "reminders": {
+        "title": "Xatırlatmalar",
+        "description": "Qeydə !due(2026-12-31) və ya !due(2026-12-31:09:30) yazın (UTC). Həmin vaxt müəllif gələnlər qutusunda bildiriş alır.",
+        "note": "Bir dəqiqə ərzində tətbiq olunur. Söndürmək bildirişləri dayandırır; son tarixlər qalır, söndürülü ikən buraxılan xatırlatmalar sonra göndərilmir."
+      },
+      "build-title": "Server dəyişiklikləri üçün yenidən yığın və yenidən başladın",
+      "build-description": "Yuxarıdakı açarlar işləyən serverə aiddir. Əlavənin Go kodunu dəyişmək və ya yeni əlavə əlavə etmək serverin icra faylını dəyişir: dəyişikliyin qüvvəyə minməsi üçün onu yenidən yığın və serveri yenidən başladın.",
+      "build-binary": "Mənbə kodundan:",
+      "build-docker": "Docker ilə:",
+      "build-verify": "Yenidən başladandan sonra bu səhifəni yeniləyin və yuxarıdakı commit və başlama vaxtının dəyişdiyini yoxlayın."
     }
   },
   "space": {
@@ -1557,5 +1594,42 @@
     "back": "{{seconds}} saniyə geri",
     "forward": "{{seconds}} saniyə irəli",
     "speed": "Oynatma sürəti {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Xatırlatma: {{time}}",
+    "badge-past": "Vaxtı keçib: {{time}}",
+    "badge-disabled": "Son tarix {{time}}. Bu nümunədə xatırlatmalar söndürülüb."
+  },
+  "poll": {
+    "single-choice": "Tək seçim",
+    "multiple-choice": "Çoxlu seçim",
+    "vote": "Səs ver",
+    "change-vote": "Səsi dəyiş",
+    "withdraw": "Səsi geri götür",
+    "vote-failed": "Səsiniz yadda saxlanmadı",
+    "loading": "Nəticələr yüklənir…",
+    "load-error": "Nəticələr yüklənmədi.",
+    "not-found": "Bu sorğu artıq qeyddə yoxdur.",
+    "copied-hint": "Bu sorğu başqa qeyddən kopyalanıb. Burada səs toplamaq üçün yeni sorğu əlavə edin.",
+    "disabled-hint": "Bu nümunədə sorğular söndürülüb. Nəticələr görünməyə davam edir.",
+    "sign-in-hint": "Səs vermək üçün daxil olun.",
+    "preview-hint": "Qeyd yadda saxlanandan sonra səsvermə açılır.",
+    "create": {
+      "title": "Yeni sorğu",
+      "description": "Qeydinizə sorğu bloku əlavə edir. Qeyd yadda saxlanandan sonra səsvermə açılır.",
+      "question": "Sual",
+      "question-required": "Sual yazın.",
+      "options": "Seçimlər",
+      "option-label": "Seçim {{number}}",
+      "add-option": "Seçim əlavə et",
+      "remove-option": "Seçimi sil",
+      "options-too-few": "Ən azı iki seçim əlavə edin.",
+      "options-duplicate": "Hər seçim fərqli olmalıdır.",
+      "allow-multiple": "Birdən çox seçimə icazə ver",
+      "insert": "Sorğu əlavə et"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "{{count}} səs verən",
+    "voter-count_other": "{{count}} səs verən"
   }
 }

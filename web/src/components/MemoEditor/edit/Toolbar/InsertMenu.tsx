@@ -1,10 +1,22 @@
 import { Button, Menu, Spinner, Tooltip } from "@usememos/ui";
 import { uniqBy } from "lodash-es";
-import { CodeXmlIcon, ImageIcon, LinkIcon, MapPinIcon, Maximize2Icon, MicIcon, PaletteIcon, PaperclipIcon, PlusIcon } from "lucide-react";
+import {
+  ChartBarIcon,
+  CodeXmlIcon,
+  ImageIcon,
+  LinkIcon,
+  MapPinIcon,
+  Maximize2Icon,
+  MicIcon,
+  PaletteIcon,
+  PaperclipIcon,
+  PlusIcon,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LinkMemoDialog, LocationDialog } from "@/components/MemoMetadata";
 import type { MapPoint } from "@/components/map/types";
 import { useReverseGeocoding } from "@/components/map/useReverseGeocoding";
+import CreatePollDialog from "@/components/Poll/CreatePollDialog";
 import { useDebouncedEffect } from "@/hooks";
 import type { MemoRelation } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
@@ -21,6 +33,7 @@ const InsertMenu = (props: InsertMenuProps) => {
 
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [locationDialogOpen, setLocationDialogOpen] = useState(false);
+  const [pollDialogOpen, setPollDialogOpen] = useState(false);
   const inlineImageInputRef = useRef<HTMLInputElement>(null);
 
   const { fileInputRef, selectingFlag, handleFileInputChange, handleUploadClick } = useFileUpload((newFiles: LocalFile[]) => {
@@ -132,6 +145,9 @@ const InsertMenu = (props: InsertMenuProps) => {
     { key: "audio", label: t("editor.audio-recorder.trigger"), icon: MicIcon, onClick: props.onAudioRecorderClick },
     { key: "link", label: t("editor.insert-menu.link-memo"), icon: LinkIcon, onClick: handleOpenLinkDialog },
     { key: "location", label: t("editor.insert-menu.add-location"), icon: MapPinIcon, onClick: handleLocationClick },
+    ...(props.onInsertPoll
+      ? [{ key: "poll", label: t("editor.insert-menu.poll"), icon: ChartBarIcon, onClick: () => setPollDialogOpen(true) }]
+      : []),
   ];
 
   return (
@@ -208,6 +224,8 @@ const InsertMenu = (props: InsertMenuProps) => {
         onSelectMemo={linkMemo.addMemoRelation}
         isAlreadyLinked={linkMemo.isAlreadyLinked}
       />
+
+      {props.onInsertPoll && <CreatePollDialog open={pollDialogOpen} onOpenChange={setPollDialogOpen} onCreate={props.onInsertPoll} />}
 
       <LocationDialog
         open={locationDialogOpen}

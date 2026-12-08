@@ -68,6 +68,11 @@ const (
 	// MemoServiceUpsertMemoReactionProcedure is the fully-qualified name of the MemoService's
 	// UpsertMemoReaction RPC.
 	MemoServiceUpsertMemoReactionProcedure = "/memos.api.MemoService/UpsertMemoReaction"
+	// MemoServiceGetMemoPollProcedure is the fully-qualified name of the MemoService's GetMemoPoll RPC.
+	MemoServiceGetMemoPollProcedure = "/memos.api.MemoService/GetMemoPoll"
+	// MemoServiceVoteMemoPollProcedure is the fully-qualified name of the MemoService's VoteMemoPoll
+	// RPC.
+	MemoServiceVoteMemoPollProcedure = "/memos.api.MemoService/VoteMemoPoll"
 	// MemoServiceListMemoSharesProcedure is the fully-qualified name of the MemoService's
 	// ListMemoShares RPC.
 	MemoServiceListMemoSharesProcedure = "/memos.api.MemoService/ListMemoShares"
@@ -137,6 +142,14 @@ type MemoServiceClient interface {
 	// UpsertMemoReaction adds or updates the authenticated user's reaction on a
 	// memo. Requires read access to the memo.
 	UpsertMemoReaction(context.Context, *connect.Request[api.UpsertMemoReactionRequest]) (*connect.Response[api.Reaction], error)
+	// GetMemoPoll gets the votes of a poll written as a ```poll block in a memo.
+	// Requires read access to the memo. Results stay readable when the polls
+	// addon is off.
+	GetMemoPoll(context.Context, *connect.Request[api.GetMemoPollRequest]) (*connect.Response[api.MemoPoll], error)
+	// VoteMemoPoll replaces the authenticated user's selection on a poll. An
+	// empty selection withdraws the vote. Requires read access to the memo and
+	// the polls addon to be on.
+	VoteMemoPoll(context.Context, *connect.Request[api.VoteMemoPollRequest]) (*connect.Response[api.MemoPoll], error)
 	// ListMemoShares lists all share links for a memo. Requires the memo creator
 	// or an instance administrator.
 	ListMemoShares(context.Context, *connect.Request[api.ListMemoSharesRequest]) (*connect.Response[api.ListMemoSharesResponse], error)
@@ -245,6 +258,18 @@ func NewMemoServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(memoServiceMethods.ByName("UpsertMemoReaction")),
 			connect.WithClientOptions(opts...),
 		),
+		getMemoPoll: connect.NewClient[api.GetMemoPollRequest, api.MemoPoll](
+			httpClient,
+			baseURL+MemoServiceGetMemoPollProcedure,
+			connect.WithSchema(memoServiceMethods.ByName("GetMemoPoll")),
+			connect.WithClientOptions(opts...),
+		),
+		voteMemoPoll: connect.NewClient[api.VoteMemoPollRequest, api.MemoPoll](
+			httpClient,
+			baseURL+MemoServiceVoteMemoPollProcedure,
+			connect.WithSchema(memoServiceMethods.ByName("VoteMemoPoll")),
+			connect.WithClientOptions(opts...),
+		),
 		listMemoShares: connect.NewClient[api.ListMemoSharesRequest, api.ListMemoSharesResponse](
 			httpClient,
 			baseURL+MemoServiceListMemoSharesProcedure,
@@ -299,6 +324,8 @@ type memoServiceClient struct {
 	listMemoReactions    *connect.Client[api.ListMemoReactionsRequest, api.ListMemoReactionsResponse]
 	deleteMemoReaction   *connect.Client[api.DeleteMemoReactionRequest, emptypb.Empty]
 	upsertMemoReaction   *connect.Client[api.UpsertMemoReactionRequest, api.Reaction]
+	getMemoPoll          *connect.Client[api.GetMemoPollRequest, api.MemoPoll]
+	voteMemoPoll         *connect.Client[api.VoteMemoPollRequest, api.MemoPoll]
 	listMemoShares       *connect.Client[api.ListMemoSharesRequest, api.ListMemoSharesResponse]
 	createMemoShare      *connect.Client[api.CreateMemoShareRequest, api.MemoShare]
 	deleteMemoShare      *connect.Client[api.DeleteMemoShareRequest, emptypb.Empty]
@@ -370,6 +397,16 @@ func (c *memoServiceClient) DeleteMemoReaction(ctx context.Context, req *connect
 // UpsertMemoReaction calls memos.api.MemoService.UpsertMemoReaction.
 func (c *memoServiceClient) UpsertMemoReaction(ctx context.Context, req *connect.Request[api.UpsertMemoReactionRequest]) (*connect.Response[api.Reaction], error) {
 	return c.upsertMemoReaction.CallUnary(ctx, req)
+}
+
+// GetMemoPoll calls memos.api.MemoService.GetMemoPoll.
+func (c *memoServiceClient) GetMemoPoll(ctx context.Context, req *connect.Request[api.GetMemoPollRequest]) (*connect.Response[api.MemoPoll], error) {
+	return c.getMemoPoll.CallUnary(ctx, req)
+}
+
+// VoteMemoPoll calls memos.api.MemoService.VoteMemoPoll.
+func (c *memoServiceClient) VoteMemoPoll(ctx context.Context, req *connect.Request[api.VoteMemoPollRequest]) (*connect.Response[api.MemoPoll], error) {
+	return c.voteMemoPoll.CallUnary(ctx, req)
 }
 
 // ListMemoShares calls memos.api.MemoService.ListMemoShares.
@@ -451,6 +488,14 @@ type MemoServiceHandler interface {
 	// UpsertMemoReaction adds or updates the authenticated user's reaction on a
 	// memo. Requires read access to the memo.
 	UpsertMemoReaction(context.Context, *connect.Request[api.UpsertMemoReactionRequest]) (*connect.Response[api.Reaction], error)
+	// GetMemoPoll gets the votes of a poll written as a ```poll block in a memo.
+	// Requires read access to the memo. Results stay readable when the polls
+	// addon is off.
+	GetMemoPoll(context.Context, *connect.Request[api.GetMemoPollRequest]) (*connect.Response[api.MemoPoll], error)
+	// VoteMemoPoll replaces the authenticated user's selection on a poll. An
+	// empty selection withdraws the vote. Requires read access to the memo and
+	// the polls addon to be on.
+	VoteMemoPoll(context.Context, *connect.Request[api.VoteMemoPollRequest]) (*connect.Response[api.MemoPoll], error)
 	// ListMemoShares lists all share links for a memo. Requires the memo creator
 	// or an instance administrator.
 	ListMemoShares(context.Context, *connect.Request[api.ListMemoSharesRequest]) (*connect.Response[api.ListMemoSharesResponse], error)
@@ -555,6 +600,18 @@ func NewMemoServiceHandler(svc MemoServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(memoServiceMethods.ByName("UpsertMemoReaction")),
 		connect.WithHandlerOptions(opts...),
 	)
+	memoServiceGetMemoPollHandler := connect.NewUnaryHandler(
+		MemoServiceGetMemoPollProcedure,
+		svc.GetMemoPoll,
+		connect.WithSchema(memoServiceMethods.ByName("GetMemoPoll")),
+		connect.WithHandlerOptions(opts...),
+	)
+	memoServiceVoteMemoPollHandler := connect.NewUnaryHandler(
+		MemoServiceVoteMemoPollProcedure,
+		svc.VoteMemoPoll,
+		connect.WithSchema(memoServiceMethods.ByName("VoteMemoPoll")),
+		connect.WithHandlerOptions(opts...),
+	)
 	memoServiceListMemoSharesHandler := connect.NewUnaryHandler(
 		MemoServiceListMemoSharesProcedure,
 		svc.ListMemoShares,
@@ -619,6 +676,10 @@ func NewMemoServiceHandler(svc MemoServiceHandler, opts ...connect.HandlerOption
 			memoServiceDeleteMemoReactionHandler.ServeHTTP(w, r)
 		case MemoServiceUpsertMemoReactionProcedure:
 			memoServiceUpsertMemoReactionHandler.ServeHTTP(w, r)
+		case MemoServiceGetMemoPollProcedure:
+			memoServiceGetMemoPollHandler.ServeHTTP(w, r)
+		case MemoServiceVoteMemoPollProcedure:
+			memoServiceVoteMemoPollHandler.ServeHTTP(w, r)
 		case MemoServiceListMemoSharesProcedure:
 			memoServiceListMemoSharesHandler.ServeHTTP(w, r)
 		case MemoServiceCreateMemoShareProcedure:
@@ -690,6 +751,14 @@ func (UnimplementedMemoServiceHandler) DeleteMemoReaction(context.Context, *conn
 
 func (UnimplementedMemoServiceHandler) UpsertMemoReaction(context.Context, *connect.Request[api.UpsertMemoReactionRequest]) (*connect.Response[api.Reaction], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.MemoService.UpsertMemoReaction is not implemented"))
+}
+
+func (UnimplementedMemoServiceHandler) GetMemoPoll(context.Context, *connect.Request[api.GetMemoPollRequest]) (*connect.Response[api.MemoPoll], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.MemoService.GetMemoPoll is not implemented"))
+}
+
+func (UnimplementedMemoServiceHandler) VoteMemoPoll(context.Context, *connect.Request[api.VoteMemoPollRequest]) (*connect.Response[api.MemoPoll], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.MemoService.VoteMemoPoll is not implemented"))
 }
 
 func (UnimplementedMemoServiceHandler) ListMemoShares(context.Context, *connect.Request[api.ListMemoSharesRequest]) (*connect.Response[api.ListMemoSharesResponse], error) {

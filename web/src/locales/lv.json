@@ -219,7 +219,8 @@
       "drawing": "Anotācija",
       "keep-as-attachments": "Saglabāt kā pielikumus",
       "uploading-inline-image": "Augšupielādē saturu",
-      "uploading-images": "Attēlu augšupielāde {{completed}}/{{total}}"
+      "uploading-images": "Attēlu augšupielāde {{completed}}/{{total}}",
+      "poll": "Aptauja"
     },
     "drawing": {
       "edit": "Rediģēt anotāciju",
@@ -392,7 +393,9 @@
     "comment-heading": "Komentārs",
     "memo-heading": "Piezīme",
     "empty-memo": "Tukša piezīme",
-    "empty-comment": "Tukšs komentārs"
+    "empty-comment": "Tukšs komentārs",
+    "reminder-title": "Atgādinājums",
+    "reminder-due": "Termiņš {{time}}"
   },
   "live-update": {
     "connected": "Aktīvi tiešraides atjauninājumi",
@@ -1316,6 +1319,40 @@
       "you": "Jūs",
       "your-access": "Jūsu piekļuve",
       "your-spaces": "Jūsu telpas"
+    },
+    "addons": {
+      "label": "Papildinājumi",
+      "description": "Šajā serverī iebūvētas neobligātas funkcijas. Izslēdzot tiek saglabāts viss, kas ar tām jau izveidots.",
+      "installed": "Pieejamie papildinājumi",
+      "load-error": "Neizdevās ielādēt papildinājumus.",
+      "empty": "Šajā būvējumā nav papildinājumu.",
+      "save-failed": "Neizdevās mainīt papildinājumu",
+      "saving": "Saglabā",
+      "server-commit": "Commit",
+      "server-started": "Darbojas kopš",
+      "status-active": "Aktīvs",
+      "status-off": "Izslēgts",
+      "status-restart": "Nepieciešama restartēšana",
+      "status-missing": "Nav šajā būvējumā",
+      "restart-hint": "Saglabāts, bet šis servera process tika palaists bez tā. Restartējiet serveri, lai to piemērotu.",
+      "missing-hint": "Saglabāts kā ieslēgts, bet šis servera būvējums to neietver. Palaidiet būvējumu, kurā tas ir, vai izslēdziet to.",
+      "category-content": "Saturs",
+      "category-notifications": "Paziņojumi",
+      "polls": {
+        "title": "Aptaujas",
+        "description": "Pievieno “Aptauja” redaktora ievietošanas izvēlnei. Ikviens, kas redz piezīmi, redz rezultātus; pieteikušies lietotāji var balsot.",
+        "note": "Darbojas uzreiz. Izslēdzot balsošana tiek slēgta; aptaujas, balsis un rezultāti saglabājas."
+      },
+      "reminders": {
+        "title": "Atgādinājumi",
+        "description": "Ierakstiet piezīmē !due(2026-12-31) vai !due(2026-12-31:09:30) (UTC). Autors tajā laikā saņems paziņojumu iesūtnē.",
+        "note": "Darbojas minūtes laikā. Izslēdzot paziņojumi tiek apturēti; termiņi saglabājas, un tikmēr nokavētie atgādinājumi vēlāk netiek sūtīti."
+      },
+      "build-title": "Servera izmaiņām nepieciešams jauns būvējums un restartēšana",
+      "build-description": "Slēdži augstāk attiecas uz strādājošo serveri. Mainot papildinājuma Go kodu vai pievienojot jaunu, mainās servera binārais fails: izveidojiet to no jauna un restartējiet serveri, pirms izmaiņas stājas spēkā.",
+      "build-binary": "No pirmkoda:",
+      "build-docker": "Ar Docker:",
+      "build-verify": "Pēc restartēšanas pārlādējiet šo lapu un pārbaudiet, vai augstāk redzamais commit un palaišanas laiks ir mainījies."
     }
   },
   "tooltip": {
@@ -1561,5 +1598,43 @@
     "back": "Atpakaļ {{seconds}} sekundes",
     "forward": "Uz priekšu {{seconds}} sekundes",
     "speed": "Atskaņošanas ātrums {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Atgādinājums {{time}}",
+    "badge-past": "Termiņš beidzās {{time}}",
+    "badge-disabled": "Termiņš {{time}}. Atgādinājumi šajā instancē ir izslēgti."
+  },
+  "poll": {
+    "single-choice": "Viena izvēle",
+    "multiple-choice": "Vairākas izvēles",
+    "vote": "Balsot",
+    "change-vote": "Mainīt balsi",
+    "withdraw": "Atsaukt balsi",
+    "vote-failed": "Neizdevās saglabāt jūsu balsi",
+    "loading": "Ielādē rezultātus…",
+    "load-error": "Neizdevās ielādēt rezultātus.",
+    "not-found": "Šīs aptaujas piezīmē vairs nav.",
+    "copied-hint": "Šī aptauja ir nokopēta no citas piezīmes. Ievietojiet jaunu aptauju, lai vāktu balsis šeit.",
+    "disabled-hint": "Aptaujas šajā instancē ir izslēgtas. Rezultāti paliek redzami.",
+    "sign-in-hint": "Piesakieties, lai balsotu.",
+    "preview-hint": "Balsošana sākas, kad piezīme ir saglabāta.",
+    "create": {
+      "title": "Jauna aptauja",
+      "description": "Pievieno piezīmei aptaujas bloku. Balsošana sākas, kad piezīme ir saglabāta.",
+      "question": "Jautājums",
+      "question-required": "Uzrakstiet jautājumu.",
+      "options": "Iespējas",
+      "option-label": "Iespēja {{number}}",
+      "add-option": "Pievienot iespēju",
+      "remove-option": "Noņemt iespēju",
+      "options-too-few": "Pievienojiet vismaz divas iespējas.",
+      "options-duplicate": "Katrai iespējai jābūt atšķirīgai.",
+      "allow-multiple": "Atļaut vairāk nekā vienu izvēli",
+      "insert": "Ievietot aptauju"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_zero": "Balsojuši: {{count}}",
+    "voter-count_one": "Balsojuši: {{count}}",
+    "voter-count_other": "Balsojuši: {{count}}"
   }
 }

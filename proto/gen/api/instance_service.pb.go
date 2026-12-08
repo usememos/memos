@@ -340,6 +340,58 @@ func (InstanceSetting_StorageSetting_StorageType) EnumDescriptor() ([]byte, []in
 	return file_api_instance_service_proto_rawDescGZIP(), []int{2, 1, 0}
 }
 
+// Activation says when a change of `enabled` reaches the running server.
+type InstanceAddon_Activation int32
+
+const (
+	InstanceAddon_ACTIVATION_UNSPECIFIED InstanceAddon_Activation = 0
+	// The running server applies the change at once.
+	InstanceAddon_IMMEDIATE InstanceAddon_Activation = 1
+	// Turning the addon off applies at once; turning it on starts background work only after a restart.
+	InstanceAddon_RESTART_TO_ENABLE InstanceAddon_Activation = 2
+)
+
+// Enum value maps for InstanceAddon_Activation.
+var (
+	InstanceAddon_Activation_name = map[int32]string{
+		0: "ACTIVATION_UNSPECIFIED",
+		1: "IMMEDIATE",
+		2: "RESTART_TO_ENABLE",
+	}
+	InstanceAddon_Activation_value = map[string]int32{
+		"ACTIVATION_UNSPECIFIED": 0,
+		"IMMEDIATE":              1,
+		"RESTART_TO_ENABLE":      2,
+	}
+)
+
+func (x InstanceAddon_Activation) Enum() *InstanceAddon_Activation {
+	p := new(InstanceAddon_Activation)
+	*p = x
+	return p
+}
+
+func (x InstanceAddon_Activation) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (InstanceAddon_Activation) Descriptor() protoreflect.EnumDescriptor {
+	return file_api_instance_service_proto_enumTypes[5].Descriptor()
+}
+
+func (InstanceAddon_Activation) Type() protoreflect.EnumType {
+	return &file_api_instance_service_proto_enumTypes[5]
+}
+
+func (x InstanceAddon_Activation) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use InstanceAddon_Activation.Descriptor instead.
+func (InstanceAddon_Activation) EnumDescriptor() ([]byte, []int) {
+	return file_api_instance_service_proto_rawDescGZIP(), []int{12, 0}
+}
+
 // InstanceProfile is the basic information about the instance.
 type InstanceProfile struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -367,7 +419,10 @@ type InstanceProfile struct {
 	Challenge *InstanceProfile_Challenge `protobuf:"bytes,8,opt,name=challenge,proto3" json:"challenge,omitempty"`
 	// The AI features that are ready to use, derived from the AI setting.
 	// Only set for signed-in callers.
-	AiFeatures    *InstanceProfile_AIFeatures `protobuf:"bytes,9,opt,name=ai_features,json=aiFeatures,proto3" json:"ai_features,omitempty"`
+	AiFeatures *InstanceProfile_AIFeatures `protobuf:"bytes,9,opt,name=ai_features,json=aiFeatures,proto3" json:"ai_features,omitempty"`
+	// The identifiers of the optional addons that are compiled into the running server and turned on,
+	// such as "polls" and "reminders". Clients show an addon's features only when it is listed.
+	EnabledAddons []string `protobuf:"bytes,10,rep,name=enabled_addons,json=enabledAddons,proto3" json:"enabled_addons,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -461,6 +516,13 @@ func (x *InstanceProfile) GetChallenge() *InstanceProfile_Challenge {
 func (x *InstanceProfile) GetAiFeatures() *InstanceProfile_AIFeatures {
 	if x != nil {
 		return x.AiFeatures
+	}
+	return nil
+}
+
+func (x *InstanceProfile) GetEnabledAddons() []string {
+	if x != nil {
+		return x.EnabledAddons
 	}
 	return nil
 }
@@ -1164,6 +1226,311 @@ func (x *ConfigurationStatus) GetApplyTime() *timestamppb.Timestamp {
 	return nil
 }
 
+// InstanceAddon is an optional feature compiled into the server binary that an admin can turn on or off.
+// Addons are Go code: a new addon, or a change to one, takes effect only after the server is rebuilt and
+// restarted. Turning an addon on or off is saved in the database.
+type InstanceAddon struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Identifier. The resource name of the addon. {addon} is its stable identifier, such as polls.
+	// Format: instance/addons/{addon}
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The display name, in English.
+	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	// What the addon adds, in English.
+	Description string `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	// A short category label, such as "Content" or "Notifications".
+	Category string `protobuf:"bytes,4,opt,name=category,proto3" json:"category,omitempty"`
+	// The saved state: whether an admin turned the addon on.
+	Enabled bool `protobuf:"varint,5,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	// The running state: whether the addon's features are serving in this process now.
+	Active bool `protobuf:"varint,6,opt,name=active,proto3" json:"active,omitempty"`
+	// Whether the running server must be restarted before the saved state is fully in effect.
+	RestartRequired bool `protobuf:"varint,7,opt,name=restart_required,json=restartRequired,proto3" json:"restart_required,omitempty"`
+	// What changing `enabled` does while the server runs.
+	Activation InstanceAddon_Activation `protobuf:"varint,8,opt,name=activation,proto3,enum=memos.api.InstanceAddon_Activation" json:"activation,omitempty"`
+	// Whether this binary compiles the addon in. False for a saved addon this build does not ship, such as after a
+	// downgrade; such an addon cannot be turned on until a binary that includes it is built and started.
+	CompiledIn bool `protobuf:"varint,9,opt,name=compiled_in,json=compiledIn,proto3" json:"compiled_in,omitempty"`
+	// When `enabled` last changed. Unset when it never changed.
+	UpdateTime *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
+	// Notes on what turning the addon on or off does, in English.
+	ToggleNote    string `protobuf:"bytes,11,opt,name=toggle_note,json=toggleNote,proto3" json:"toggle_note,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InstanceAddon) Reset() {
+	*x = InstanceAddon{}
+	mi := &file_api_instance_service_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InstanceAddon) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InstanceAddon) ProtoMessage() {}
+
+func (x *InstanceAddon) ProtoReflect() protoreflect.Message {
+	mi := &file_api_instance_service_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InstanceAddon.ProtoReflect.Descriptor instead.
+func (*InstanceAddon) Descriptor() ([]byte, []int) {
+	return file_api_instance_service_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *InstanceAddon) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *InstanceAddon) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *InstanceAddon) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *InstanceAddon) GetCategory() string {
+	if x != nil {
+		return x.Category
+	}
+	return ""
+}
+
+func (x *InstanceAddon) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *InstanceAddon) GetActive() bool {
+	if x != nil {
+		return x.Active
+	}
+	return false
+}
+
+func (x *InstanceAddon) GetRestartRequired() bool {
+	if x != nil {
+		return x.RestartRequired
+	}
+	return false
+}
+
+func (x *InstanceAddon) GetActivation() InstanceAddon_Activation {
+	if x != nil {
+		return x.Activation
+	}
+	return InstanceAddon_ACTIVATION_UNSPECIFIED
+}
+
+func (x *InstanceAddon) GetCompiledIn() bool {
+	if x != nil {
+		return x.CompiledIn
+	}
+	return false
+}
+
+func (x *InstanceAddon) GetUpdateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdateTime
+	}
+	return nil
+}
+
+func (x *InstanceAddon) GetToggleNote() string {
+	if x != nil {
+		return x.ToggleNote
+	}
+	return ""
+}
+
+// Request message for InstanceService.ListInstanceAddons.
+type ListInstanceAddonsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListInstanceAddonsRequest) Reset() {
+	*x = ListInstanceAddonsRequest{}
+	mi := &file_api_instance_service_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListInstanceAddonsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListInstanceAddonsRequest) ProtoMessage() {}
+
+func (x *ListInstanceAddonsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_instance_service_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListInstanceAddonsRequest.ProtoReflect.Descriptor instead.
+func (*ListInstanceAddonsRequest) Descriptor() ([]byte, []int) {
+	return file_api_instance_service_proto_rawDescGZIP(), []int{13}
+}
+
+// Response message for InstanceService.ListInstanceAddons.
+type ListInstanceAddonsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The addons this binary compiles in, then saved addons it does not.
+	Addons []*InstanceAddon `protobuf:"bytes,1,rep,name=addons,proto3" json:"addons,omitempty"`
+	// The version of the running binary, so a client can say which build the addons came with.
+	Version string `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
+	// The build commit of the running binary.
+	Commit string `protobuf:"bytes,3,opt,name=commit,proto3" json:"commit,omitempty"`
+	// When the running server process started.
+	StartTime     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=start_time,json=startTime,proto3" json:"start_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListInstanceAddonsResponse) Reset() {
+	*x = ListInstanceAddonsResponse{}
+	mi := &file_api_instance_service_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListInstanceAddonsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListInstanceAddonsResponse) ProtoMessage() {}
+
+func (x *ListInstanceAddonsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_instance_service_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListInstanceAddonsResponse.ProtoReflect.Descriptor instead.
+func (*ListInstanceAddonsResponse) Descriptor() ([]byte, []int) {
+	return file_api_instance_service_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *ListInstanceAddonsResponse) GetAddons() []*InstanceAddon {
+	if x != nil {
+		return x.Addons
+	}
+	return nil
+}
+
+func (x *ListInstanceAddonsResponse) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+func (x *ListInstanceAddonsResponse) GetCommit() string {
+	if x != nil {
+		return x.Commit
+	}
+	return ""
+}
+
+func (x *ListInstanceAddonsResponse) GetStartTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.StartTime
+	}
+	return nil
+}
+
+// Request message for InstanceService.UpdateInstanceAddon.
+type UpdateInstanceAddonRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Required. The addon to update. Only `enabled` is read.
+	Addon *InstanceAddon `protobuf:"bytes,1,opt,name=addon,proto3" json:"addon,omitempty"`
+	// Optional. The fields to update; only "enabled" is supported.
+	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateInstanceAddonRequest) Reset() {
+	*x = UpdateInstanceAddonRequest{}
+	mi := &file_api_instance_service_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateInstanceAddonRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateInstanceAddonRequest) ProtoMessage() {}
+
+func (x *UpdateInstanceAddonRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_instance_service_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateInstanceAddonRequest.ProtoReflect.Descriptor instead.
+func (*UpdateInstanceAddonRequest) Descriptor() ([]byte, []int) {
+	return file_api_instance_service_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *UpdateInstanceAddonRequest) GetAddon() *InstanceAddon {
+	if x != nil {
+		return x.Addon
+	}
+	return nil
+}
+
+func (x *UpdateInstanceAddonRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
 // Challenge describes a proof-of-humanity challenge widget.
 type InstanceProfile_Challenge struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1177,7 +1544,7 @@ type InstanceProfile_Challenge struct {
 
 func (x *InstanceProfile_Challenge) Reset() {
 	*x = InstanceProfile_Challenge{}
-	mi := &file_api_instance_service_proto_msgTypes[12]
+	mi := &file_api_instance_service_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1189,7 +1556,7 @@ func (x *InstanceProfile_Challenge) String() string {
 func (*InstanceProfile_Challenge) ProtoMessage() {}
 
 func (x *InstanceProfile_Challenge) ProtoReflect() protoreflect.Message {
-	mi := &file_api_instance_service_proto_msgTypes[12]
+	mi := &file_api_instance_service_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1234,7 +1601,7 @@ type InstanceProfile_AIFeatures struct {
 
 func (x *InstanceProfile_AIFeatures) Reset() {
 	*x = InstanceProfile_AIFeatures{}
-	mi := &file_api_instance_service_proto_msgTypes[13]
+	mi := &file_api_instance_service_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1246,7 +1613,7 @@ func (x *InstanceProfile_AIFeatures) String() string {
 func (*InstanceProfile_AIFeatures) ProtoMessage() {}
 
 func (x *InstanceProfile_AIFeatures) ProtoReflect() protoreflect.Message {
-	mi := &file_api_instance_service_proto_msgTypes[13]
+	mi := &file_api_instance_service_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1310,7 +1677,7 @@ type InstanceSetting_GeneralSetting struct {
 
 func (x *InstanceSetting_GeneralSetting) Reset() {
 	*x = InstanceSetting_GeneralSetting{}
-	mi := &file_api_instance_service_proto_msgTypes[14]
+	mi := &file_api_instance_service_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1322,7 +1689,7 @@ func (x *InstanceSetting_GeneralSetting) String() string {
 func (*InstanceSetting_GeneralSetting) ProtoMessage() {}
 
 func (x *InstanceSetting_GeneralSetting) ProtoReflect() protoreflect.Message {
-	mi := &file_api_instance_service_proto_msgTypes[14]
+	mi := &file_api_instance_service_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1414,7 +1781,7 @@ type InstanceSetting_StorageSetting struct {
 
 func (x *InstanceSetting_StorageSetting) Reset() {
 	*x = InstanceSetting_StorageSetting{}
-	mi := &file_api_instance_service_proto_msgTypes[15]
+	mi := &file_api_instance_service_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1426,7 +1793,7 @@ func (x *InstanceSetting_StorageSetting) String() string {
 func (*InstanceSetting_StorageSetting) ProtoMessage() {}
 
 func (x *InstanceSetting_StorageSetting) ProtoReflect() protoreflect.Message {
-	mi := &file_api_instance_service_proto_msgTypes[15]
+	mi := &file_api_instance_service_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1498,7 +1865,7 @@ type InstanceSetting_Storage struct {
 
 func (x *InstanceSetting_Storage) Reset() {
 	*x = InstanceSetting_Storage{}
-	mi := &file_api_instance_service_proto_msgTypes[16]
+	mi := &file_api_instance_service_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1510,7 +1877,7 @@ func (x *InstanceSetting_Storage) String() string {
 func (*InstanceSetting_Storage) ProtoMessage() {}
 
 func (x *InstanceSetting_Storage) ProtoReflect() protoreflect.Message {
-	mi := &file_api_instance_service_proto_msgTypes[16]
+	mi := &file_api_instance_service_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1589,7 +1956,7 @@ type InstanceSetting_TagsSetting struct {
 
 func (x *InstanceSetting_TagsSetting) Reset() {
 	*x = InstanceSetting_TagsSetting{}
-	mi := &file_api_instance_service_proto_msgTypes[17]
+	mi := &file_api_instance_service_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1601,7 +1968,7 @@ func (x *InstanceSetting_TagsSetting) String() string {
 func (*InstanceSetting_TagsSetting) ProtoMessage() {}
 
 func (x *InstanceSetting_TagsSetting) ProtoReflect() protoreflect.Message {
-	mi := &file_api_instance_service_proto_msgTypes[17]
+	mi := &file_api_instance_service_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1637,7 +2004,7 @@ type InstanceSetting_TagMetadata struct {
 
 func (x *InstanceSetting_TagMetadata) Reset() {
 	*x = InstanceSetting_TagMetadata{}
-	mi := &file_api_instance_service_proto_msgTypes[18]
+	mi := &file_api_instance_service_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1649,7 +2016,7 @@ func (x *InstanceSetting_TagMetadata) String() string {
 func (*InstanceSetting_TagMetadata) ProtoMessage() {}
 
 func (x *InstanceSetting_TagMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_api_instance_service_proto_msgTypes[18]
+	mi := &file_api_instance_service_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1690,7 +2057,7 @@ type InstanceSetting_NotificationSetting struct {
 
 func (x *InstanceSetting_NotificationSetting) Reset() {
 	*x = InstanceSetting_NotificationSetting{}
-	mi := &file_api_instance_service_proto_msgTypes[19]
+	mi := &file_api_instance_service_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1702,7 +2069,7 @@ func (x *InstanceSetting_NotificationSetting) String() string {
 func (*InstanceSetting_NotificationSetting) ProtoMessage() {}
 
 func (x *InstanceSetting_NotificationSetting) ProtoReflect() protoreflect.Message {
-	mi := &file_api_instance_service_proto_msgTypes[19]
+	mi := &file_api_instance_service_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1744,7 +2111,7 @@ type InstanceSetting_AISetting struct {
 
 func (x *InstanceSetting_AISetting) Reset() {
 	*x = InstanceSetting_AISetting{}
-	mi := &file_api_instance_service_proto_msgTypes[20]
+	mi := &file_api_instance_service_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1756,7 +2123,7 @@ func (x *InstanceSetting_AISetting) String() string {
 func (*InstanceSetting_AISetting) ProtoMessage() {}
 
 func (x *InstanceSetting_AISetting) ProtoReflect() protoreflect.Message {
-	mi := &file_api_instance_service_proto_msgTypes[20]
+	mi := &file_api_instance_service_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1830,7 +2197,7 @@ type InstanceSetting_AIProviderConfig struct {
 
 func (x *InstanceSetting_AIProviderConfig) Reset() {
 	*x = InstanceSetting_AIProviderConfig{}
-	mi := &file_api_instance_service_proto_msgTypes[21]
+	mi := &file_api_instance_service_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1842,7 +2209,7 @@ func (x *InstanceSetting_AIProviderConfig) String() string {
 func (*InstanceSetting_AIProviderConfig) ProtoMessage() {}
 
 func (x *InstanceSetting_AIProviderConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_api_instance_service_proto_msgTypes[21]
+	mi := &file_api_instance_service_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1924,7 +2291,7 @@ type InstanceSetting_TranscriptionConfig struct {
 
 func (x *InstanceSetting_TranscriptionConfig) Reset() {
 	*x = InstanceSetting_TranscriptionConfig{}
-	mi := &file_api_instance_service_proto_msgTypes[22]
+	mi := &file_api_instance_service_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1936,7 +2303,7 @@ func (x *InstanceSetting_TranscriptionConfig) String() string {
 func (*InstanceSetting_TranscriptionConfig) ProtoMessage() {}
 
 func (x *InstanceSetting_TranscriptionConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_api_instance_service_proto_msgTypes[22]
+	mi := &file_api_instance_service_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1993,7 +2360,7 @@ type InstanceSetting_TextGenerationConfig struct {
 
 func (x *InstanceSetting_TextGenerationConfig) Reset() {
 	*x = InstanceSetting_TextGenerationConfig{}
-	mi := &file_api_instance_service_proto_msgTypes[23]
+	mi := &file_api_instance_service_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2005,7 +2372,7 @@ func (x *InstanceSetting_TextGenerationConfig) String() string {
 func (*InstanceSetting_TextGenerationConfig) ProtoMessage() {}
 
 func (x *InstanceSetting_TextGenerationConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_api_instance_service_proto_msgTypes[23]
+	mi := &file_api_instance_service_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2048,7 +2415,7 @@ type InstanceSetting_EmbeddingConfig struct {
 
 func (x *InstanceSetting_EmbeddingConfig) Reset() {
 	*x = InstanceSetting_EmbeddingConfig{}
-	mi := &file_api_instance_service_proto_msgTypes[24]
+	mi := &file_api_instance_service_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2060,7 +2427,7 @@ func (x *InstanceSetting_EmbeddingConfig) String() string {
 func (*InstanceSetting_EmbeddingConfig) ProtoMessage() {}
 
 func (x *InstanceSetting_EmbeddingConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_api_instance_service_proto_msgTypes[24]
+	mi := &file_api_instance_service_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2101,7 +2468,7 @@ type InstanceSetting_AccessSetting struct {
 
 func (x *InstanceSetting_AccessSetting) Reset() {
 	*x = InstanceSetting_AccessSetting{}
-	mi := &file_api_instance_service_proto_msgTypes[25]
+	mi := &file_api_instance_service_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2113,7 +2480,7 @@ func (x *InstanceSetting_AccessSetting) String() string {
 func (*InstanceSetting_AccessSetting) ProtoMessage() {}
 
 func (x *InstanceSetting_AccessSetting) ProtoReflect() protoreflect.Message {
-	mi := &file_api_instance_service_proto_msgTypes[25]
+	mi := &file_api_instance_service_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2151,7 +2518,7 @@ type InstanceSetting_UsageLimitsSetting struct {
 
 func (x *InstanceSetting_UsageLimitsSetting) Reset() {
 	*x = InstanceSetting_UsageLimitsSetting{}
-	mi := &file_api_instance_service_proto_msgTypes[26]
+	mi := &file_api_instance_service_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2163,7 +2530,7 @@ func (x *InstanceSetting_UsageLimitsSetting) String() string {
 func (*InstanceSetting_UsageLimitsSetting) ProtoMessage() {}
 
 func (x *InstanceSetting_UsageLimitsSetting) ProtoReflect() protoreflect.Message {
-	mi := &file_api_instance_service_proto_msgTypes[26]
+	mi := &file_api_instance_service_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2201,7 +2568,7 @@ type InstanceSetting_GeneralSetting_CustomProfile struct {
 
 func (x *InstanceSetting_GeneralSetting_CustomProfile) Reset() {
 	*x = InstanceSetting_GeneralSetting_CustomProfile{}
-	mi := &file_api_instance_service_proto_msgTypes[27]
+	mi := &file_api_instance_service_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2213,7 +2580,7 @@ func (x *InstanceSetting_GeneralSetting_CustomProfile) String() string {
 func (*InstanceSetting_GeneralSetting_CustomProfile) ProtoMessage() {}
 
 func (x *InstanceSetting_GeneralSetting_CustomProfile) ProtoReflect() protoreflect.Message {
-	mi := &file_api_instance_service_proto_msgTypes[27]
+	mi := &file_api_instance_service_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2276,7 +2643,7 @@ type InstanceSetting_StorageSetting_S3Config struct {
 
 func (x *InstanceSetting_StorageSetting_S3Config) Reset() {
 	*x = InstanceSetting_StorageSetting_S3Config{}
-	mi := &file_api_instance_service_proto_msgTypes[28]
+	mi := &file_api_instance_service_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2288,7 +2655,7 @@ func (x *InstanceSetting_StorageSetting_S3Config) String() string {
 func (*InstanceSetting_StorageSetting_S3Config) ProtoMessage() {}
 
 func (x *InstanceSetting_StorageSetting_S3Config) ProtoReflect() protoreflect.Message {
-	mi := &file_api_instance_service_proto_msgTypes[28]
+	mi := &file_api_instance_service_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2379,7 +2746,7 @@ type InstanceSetting_Storage_S3Config struct {
 
 func (x *InstanceSetting_Storage_S3Config) Reset() {
 	*x = InstanceSetting_Storage_S3Config{}
-	mi := &file_api_instance_service_proto_msgTypes[29]
+	mi := &file_api_instance_service_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2391,7 +2758,7 @@ func (x *InstanceSetting_Storage_S3Config) String() string {
 func (*InstanceSetting_Storage_S3Config) ProtoMessage() {}
 
 func (x *InstanceSetting_Storage_S3Config) ProtoReflect() protoreflect.Message {
-	mi := &file_api_instance_service_proto_msgTypes[29]
+	mi := &file_api_instance_service_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2486,7 +2853,7 @@ type InstanceSetting_NotificationSetting_EmailSetting struct {
 
 func (x *InstanceSetting_NotificationSetting_EmailSetting) Reset() {
 	*x = InstanceSetting_NotificationSetting_EmailSetting{}
-	mi := &file_api_instance_service_proto_msgTypes[31]
+	mi := &file_api_instance_service_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2498,7 +2865,7 @@ func (x *InstanceSetting_NotificationSetting_EmailSetting) String() string {
 func (*InstanceSetting_NotificationSetting_EmailSetting) ProtoMessage() {}
 
 func (x *InstanceSetting_NotificationSetting_EmailSetting) ProtoReflect() protoreflect.Message {
-	mi := &file_api_instance_service_proto_msgTypes[31]
+	mi := &file_api_instance_service_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2610,7 +2977,7 @@ type InstanceSetting_UsageLimitsSetting_UsageLimit struct {
 
 func (x *InstanceSetting_UsageLimitsSetting_UsageLimit) Reset() {
 	*x = InstanceSetting_UsageLimitsSetting_UsageLimit{}
-	mi := &file_api_instance_service_proto_msgTypes[32]
+	mi := &file_api_instance_service_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2622,7 +2989,7 @@ func (x *InstanceSetting_UsageLimitsSetting_UsageLimit) String() string {
 func (*InstanceSetting_UsageLimitsSetting_UsageLimit) ProtoMessage() {}
 
 func (x *InstanceSetting_UsageLimitsSetting_UsageLimit) ProtoReflect() protoreflect.Message {
-	mi := &file_api_instance_service_proto_msgTypes[32]
+	mi := &file_api_instance_service_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2693,7 +3060,7 @@ type InstanceStats_DatabaseStats struct {
 
 func (x *InstanceStats_DatabaseStats) Reset() {
 	*x = InstanceStats_DatabaseStats{}
-	mi := &file_api_instance_service_proto_msgTypes[33]
+	mi := &file_api_instance_service_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2705,7 +3072,7 @@ func (x *InstanceStats_DatabaseStats) String() string {
 func (*InstanceStats_DatabaseStats) ProtoMessage() {}
 
 func (x *InstanceStats_DatabaseStats) ProtoReflect() protoreflect.Message {
-	mi := &file_api_instance_service_proto_msgTypes[33]
+	mi := &file_api_instance_service_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2753,7 +3120,7 @@ type ConfigurationStatus_ManagedResource struct {
 
 func (x *ConfigurationStatus_ManagedResource) Reset() {
 	*x = ConfigurationStatus_ManagedResource{}
-	mi := &file_api_instance_service_proto_msgTypes[34]
+	mi := &file_api_instance_service_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2765,7 +3132,7 @@ func (x *ConfigurationStatus_ManagedResource) String() string {
 func (*ConfigurationStatus_ManagedResource) ProtoMessage() {}
 
 func (x *ConfigurationStatus_ManagedResource) ProtoReflect() protoreflect.Message {
-	mi := &file_api_instance_service_proto_msgTypes[34]
+	mi := &file_api_instance_service_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2813,7 +3180,7 @@ var File_api_instance_service_proto protoreflect.FileDescriptor
 
 const file_api_instance_service_proto_rawDesc = "" +
 	"\n" +
-	"\x1aapi/instance_service.proto\x12\tmemos.api\x1a\x16api/user_service.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17google/type/color.proto\"\xd9\x04\n" +
+	"\x1aapi/instance_service.proto\x12\tmemos.api\x1a\x16api/user_service.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17google/type/color.proto\"\x80\x05\n" +
 	"\x0fInstanceProfile\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\tR\aversion\x12\x16\n" +
 	"\x06commit\x18\x02 \x01(\tR\x06commit\x12\x12\n" +
@@ -2826,7 +3193,9 @@ const file_api_instance_service_proto_rawDesc = "" +
 	"\x05admin\x18\a \x01(\v2\x0f.memos.api.UserR\x05admin\x12B\n" +
 	"\tchallenge\x18\b \x01(\v2$.memos.api.InstanceProfile.ChallengeR\tchallenge\x12F\n" +
 	"\vai_features\x18\t \x01(\v2%.memos.api.InstanceProfile.AIFeaturesR\n" +
-	"aiFeatures\x1aB\n" +
+	"aiFeatures\x12%\n" +
+	"\x0eenabled_addons\x18\n" +
+	" \x03(\tR\renabledAddons\x1aB\n" +
 	"\tChallenge\x12\x1a\n" +
 	"\bprovider\x18\x01 \x01(\tR\bprovider\x12\x19\n" +
 	"\bsite_key\x18\x02 \x01(\tR\asiteKey\x1a\x84\x01\n" +
@@ -3031,11 +3400,47 @@ const file_api_instance_service_proto_rawDesc = "" +
 	"\bresource\x18\x01 \x01(\tR\bresource\x12\x16\n" +
 	"\x06source\x18\x02 \x01(\tR\x06source\x12%\n" +
 	"\x0emanaged_fields\x18\x03 \x03(\tR\rmanagedFields\x12%\n" +
-	"\x0eignored_fields\x18\x04 \x03(\tR\rignoredFields*}\n" +
+	"\x0eignored_fields\x18\x04 \x03(\tR\rignoredFields\"\xf0\x04\n" +
+	"\rInstanceAddon\x12\x17\n" +
+	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12\x19\n" +
+	"\x05title\x18\x02 \x01(\tB\x03\xe0A\x03R\x05title\x12%\n" +
+	"\vdescription\x18\x03 \x01(\tB\x03\xe0A\x03R\vdescription\x12\x1f\n" +
+	"\bcategory\x18\x04 \x01(\tB\x03\xe0A\x03R\bcategory\x12\x18\n" +
+	"\aenabled\x18\x05 \x01(\bR\aenabled\x12\x1b\n" +
+	"\x06active\x18\x06 \x01(\bB\x03\xe0A\x03R\x06active\x12.\n" +
+	"\x10restart_required\x18\a \x01(\bB\x03\xe0A\x03R\x0frestartRequired\x12H\n" +
+	"\n" +
+	"activation\x18\b \x01(\x0e2#.memos.api.InstanceAddon.ActivationB\x03\xe0A\x03R\n" +
+	"activation\x12$\n" +
+	"\vcompiled_in\x18\t \x01(\bB\x03\xe0A\x03R\n" +
+	"compiledIn\x12@\n" +
+	"\vupdate_time\x18\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
+	"updateTime\x12$\n" +
+	"\vtoggle_note\x18\v \x01(\tB\x03\xe0A\x03R\n" +
+	"toggleNote\"N\n" +
+	"\n" +
+	"Activation\x12\x1a\n" +
+	"\x16ACTIVATION_UNSPECIFIED\x10\x00\x12\r\n" +
+	"\tIMMEDIATE\x10\x01\x12\x15\n" +
+	"\x11RESTART_TO_ENABLE\x10\x02:T\xeaAQ\n" +
+	"\x17memos.api/InstanceAddon\x12\x17instance/addons/{addon}*\x0einstanceAddons2\rinstanceAddon\"\x1b\n" +
+	"\x19ListInstanceAddonsRequest\"\xbb\x01\n" +
+	"\x1aListInstanceAddonsResponse\x120\n" +
+	"\x06addons\x18\x01 \x03(\v2\x18.memos.api.InstanceAddonR\x06addons\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\tR\aversion\x12\x16\n" +
+	"\x06commit\x18\x03 \x01(\tR\x06commit\x129\n" +
+	"\n" +
+	"start_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tstartTime\"\x93\x01\n" +
+	"\x1aUpdateInstanceAddonRequest\x123\n" +
+	"\x05addon\x18\x01 \x01(\v2\x18.memos.api.InstanceAddonB\x03\xe0A\x02R\x05addon\x12@\n" +
+	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x03\xe0A\x01R\n" +
+	"updateMask*}\n" +
 	"\x12InstanceAccessMode\x12$\n" +
 	" INSTANCE_ACCESS_MODE_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cINSTANCE_ACCESS_MODE_PRIVATE\x10\x01\x12\x1f\n" +
-	"\x1bINSTANCE_ACCESS_MODE_PUBLIC\x10\x022\x91\b\n" +
+	"\x1bINSTANCE_ACCESS_MODE_PUBLIC\x10\x022\xb3\n" +
+	"\n" +
 	"\x0fInstanceService\x12u\n" +
 	"\x12GetInstanceProfile\x12$.memos.api.GetInstanceProfileRequest\x1a\x1a.memos.api.InstanceProfile\"\x1d\x82\xd3\xe4\x93\x02\x17\x12\x15/api/instance/profile\x12\x86\x01\n" +
 	"\x12GetInstanceSetting\x12$.memos.api.GetInstanceSettingRequest\x1a\x1a.memos.api.InstanceSetting\".\xdaA\x04name\x82\xd3\xe4\x93\x02!\x12\x1f/api/{name=instance/settings/*}\x12\x9f\x01\n" +
@@ -3043,7 +3448,9 @@ const file_api_instance_service_proto_rawDesc = "" +
 	"\x15UpdateInstanceSetting\x12'.memos.api.UpdateInstanceSettingRequest\x1a\x1a.memos.api.InstanceSetting\"i\xdaA\x1cinstance_setting,update_mask\x82\xd3\xe4\x93\x02D:\x10instance_setting20/api/{instance_setting.name=instance/settings/*}\x12\x98\x01\n" +
 	"\x18TestInstanceEmailSetting\x12*.memos.api.TestInstanceEmailSettingRequest\x1a\x16.google.protobuf.Empty\"8\x82\xd3\xe4\x93\x022:\x01*\"-/api/instance/settings/notification:testEmail\x12m\n" +
 	"\x10GetInstanceStats\x12\".memos.api.GetInstanceStatsRequest\x1a\x18.memos.api.InstanceStats\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/api/instance/stats\x12\x87\x01\n" +
-	"\x16GetConfigurationStatus\x12(.memos.api.GetConfigurationStatusRequest\x1a\x1e.memos.api.ConfigurationStatus\"#\x82\xd3\xe4\x93\x02\x1d\x12\x1b/api/instance/configurationB\x93\x01\n" +
+	"\x16GetConfigurationStatus\x12(.memos.api.GetConfigurationStatusRequest\x1a\x1e.memos.api.ConfigurationStatus\"#\x82\xd3\xe4\x93\x02\x1d\x12\x1b/api/instance/configuration\x12\x7f\n" +
+	"\x12ListInstanceAddons\x12$.memos.api.ListInstanceAddonsRequest\x1a%.memos.api.ListInstanceAddonsResponse\"\x1c\x82\xd3\xe4\x93\x02\x16\x12\x14/api/instance/addons\x12\x9e\x01\n" +
+	"\x13UpdateInstanceAddon\x12%.memos.api.UpdateInstanceAddonRequest\x1a\x18.memos.api.InstanceAddon\"F\xdaA\x11addon,update_mask\x82\xd3\xe4\x93\x02,:\x05addon2#/api/{addon.name=instance/addons/*}B\x93\x01\n" +
 	"\rcom.memos.apiB\x14InstanceServiceProtoP\x01Z'github.com/usememos/memos/proto/gen/api\xa2\x02\x03MAX\xaa\x02\tMemos.Api\xca\x02\tMemos\\Api\xe2\x02\x15Memos\\Api\\GPBMetadata\xea\x02\n" +
 	"Memos::Apib\x06proto3"
 
@@ -3059,111 +3466,126 @@ func file_api_instance_service_proto_rawDescGZIP() []byte {
 	return file_api_instance_service_proto_rawDescData
 }
 
-var file_api_instance_service_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_api_instance_service_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
+var file_api_instance_service_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
+var file_api_instance_service_proto_msgTypes = make([]protoimpl.MessageInfo, 39)
 var file_api_instance_service_proto_goTypes = []any{
 	(InstanceAccessMode)(0),                                  // 0: memos.api.InstanceAccessMode
 	(InstanceSetting_Key)(0),                                 // 1: memos.api.InstanceSetting.Key
 	(InstanceSetting_StorageType)(0),                         // 2: memos.api.InstanceSetting.StorageType
 	(InstanceSetting_AIProviderType)(0),                      // 3: memos.api.InstanceSetting.AIProviderType
 	(InstanceSetting_StorageSetting_StorageType)(0),          // 4: memos.api.InstanceSetting.StorageSetting.StorageType
-	(*InstanceProfile)(nil),                                  // 5: memos.api.InstanceProfile
-	(*GetInstanceProfileRequest)(nil),                        // 6: memos.api.GetInstanceProfileRequest
-	(*InstanceSetting)(nil),                                  // 7: memos.api.InstanceSetting
-	(*GetInstanceSettingRequest)(nil),                        // 8: memos.api.GetInstanceSettingRequest
-	(*BatchGetInstanceSettingsRequest)(nil),                  // 9: memos.api.BatchGetInstanceSettingsRequest
-	(*BatchGetInstanceSettingsResponse)(nil),                 // 10: memos.api.BatchGetInstanceSettingsResponse
-	(*UpdateInstanceSettingRequest)(nil),                     // 11: memos.api.UpdateInstanceSettingRequest
-	(*TestInstanceEmailSettingRequest)(nil),                  // 12: memos.api.TestInstanceEmailSettingRequest
-	(*InstanceStats)(nil),                                    // 13: memos.api.InstanceStats
-	(*GetInstanceStatsRequest)(nil),                          // 14: memos.api.GetInstanceStatsRequest
-	(*GetConfigurationStatusRequest)(nil),                    // 15: memos.api.GetConfigurationStatusRequest
-	(*ConfigurationStatus)(nil),                              // 16: memos.api.ConfigurationStatus
-	(*InstanceProfile_Challenge)(nil),                        // 17: memos.api.InstanceProfile.Challenge
-	(*InstanceProfile_AIFeatures)(nil),                       // 18: memos.api.InstanceProfile.AIFeatures
-	(*InstanceSetting_GeneralSetting)(nil),                   // 19: memos.api.InstanceSetting.GeneralSetting
-	(*InstanceSetting_StorageSetting)(nil),                   // 20: memos.api.InstanceSetting.StorageSetting
-	(*InstanceSetting_Storage)(nil),                          // 21: memos.api.InstanceSetting.Storage
-	(*InstanceSetting_TagsSetting)(nil),                      // 22: memos.api.InstanceSetting.TagsSetting
-	(*InstanceSetting_TagMetadata)(nil),                      // 23: memos.api.InstanceSetting.TagMetadata
-	(*InstanceSetting_NotificationSetting)(nil),              // 24: memos.api.InstanceSetting.NotificationSetting
-	(*InstanceSetting_AISetting)(nil),                        // 25: memos.api.InstanceSetting.AISetting
-	(*InstanceSetting_AIProviderConfig)(nil),                 // 26: memos.api.InstanceSetting.AIProviderConfig
-	(*InstanceSetting_TranscriptionConfig)(nil),              // 27: memos.api.InstanceSetting.TranscriptionConfig
-	(*InstanceSetting_TextGenerationConfig)(nil),             // 28: memos.api.InstanceSetting.TextGenerationConfig
-	(*InstanceSetting_EmbeddingConfig)(nil),                  // 29: memos.api.InstanceSetting.EmbeddingConfig
-	(*InstanceSetting_AccessSetting)(nil),                    // 30: memos.api.InstanceSetting.AccessSetting
-	(*InstanceSetting_UsageLimitsSetting)(nil),               // 31: memos.api.InstanceSetting.UsageLimitsSetting
-	(*InstanceSetting_GeneralSetting_CustomProfile)(nil),     // 32: memos.api.InstanceSetting.GeneralSetting.CustomProfile
-	(*InstanceSetting_StorageSetting_S3Config)(nil),          // 33: memos.api.InstanceSetting.StorageSetting.S3Config
-	(*InstanceSetting_Storage_S3Config)(nil),                 // 34: memos.api.InstanceSetting.Storage.S3Config
-	nil,                                                      // 35: memos.api.InstanceSetting.TagsSetting.TagsEntry
-	(*InstanceSetting_NotificationSetting_EmailSetting)(nil), // 36: memos.api.InstanceSetting.NotificationSetting.EmailSetting
-	(*InstanceSetting_UsageLimitsSetting_UsageLimit)(nil),    // 37: memos.api.InstanceSetting.UsageLimitsSetting.UsageLimit
-	(*InstanceStats_DatabaseStats)(nil),                      // 38: memos.api.InstanceStats.DatabaseStats
-	(*ConfigurationStatus_ManagedResource)(nil),              // 39: memos.api.ConfigurationStatus.ManagedResource
-	(*User)(nil),                  // 40: memos.api.User
-	(*fieldmaskpb.FieldMask)(nil), // 41: google.protobuf.FieldMask
-	(*timestamppb.Timestamp)(nil), // 42: google.protobuf.Timestamp
-	(*color.Color)(nil),           // 43: google.type.Color
-	(*emptypb.Empty)(nil),         // 44: google.protobuf.Empty
+	(InstanceAddon_Activation)(0),                            // 5: memos.api.InstanceAddon.Activation
+	(*InstanceProfile)(nil),                                  // 6: memos.api.InstanceProfile
+	(*GetInstanceProfileRequest)(nil),                        // 7: memos.api.GetInstanceProfileRequest
+	(*InstanceSetting)(nil),                                  // 8: memos.api.InstanceSetting
+	(*GetInstanceSettingRequest)(nil),                        // 9: memos.api.GetInstanceSettingRequest
+	(*BatchGetInstanceSettingsRequest)(nil),                  // 10: memos.api.BatchGetInstanceSettingsRequest
+	(*BatchGetInstanceSettingsResponse)(nil),                 // 11: memos.api.BatchGetInstanceSettingsResponse
+	(*UpdateInstanceSettingRequest)(nil),                     // 12: memos.api.UpdateInstanceSettingRequest
+	(*TestInstanceEmailSettingRequest)(nil),                  // 13: memos.api.TestInstanceEmailSettingRequest
+	(*InstanceStats)(nil),                                    // 14: memos.api.InstanceStats
+	(*GetInstanceStatsRequest)(nil),                          // 15: memos.api.GetInstanceStatsRequest
+	(*GetConfigurationStatusRequest)(nil),                    // 16: memos.api.GetConfigurationStatusRequest
+	(*ConfigurationStatus)(nil),                              // 17: memos.api.ConfigurationStatus
+	(*InstanceAddon)(nil),                                    // 18: memos.api.InstanceAddon
+	(*ListInstanceAddonsRequest)(nil),                        // 19: memos.api.ListInstanceAddonsRequest
+	(*ListInstanceAddonsResponse)(nil),                       // 20: memos.api.ListInstanceAddonsResponse
+	(*UpdateInstanceAddonRequest)(nil),                       // 21: memos.api.UpdateInstanceAddonRequest
+	(*InstanceProfile_Challenge)(nil),                        // 22: memos.api.InstanceProfile.Challenge
+	(*InstanceProfile_AIFeatures)(nil),                       // 23: memos.api.InstanceProfile.AIFeatures
+	(*InstanceSetting_GeneralSetting)(nil),                   // 24: memos.api.InstanceSetting.GeneralSetting
+	(*InstanceSetting_StorageSetting)(nil),                   // 25: memos.api.InstanceSetting.StorageSetting
+	(*InstanceSetting_Storage)(nil),                          // 26: memos.api.InstanceSetting.Storage
+	(*InstanceSetting_TagsSetting)(nil),                      // 27: memos.api.InstanceSetting.TagsSetting
+	(*InstanceSetting_TagMetadata)(nil),                      // 28: memos.api.InstanceSetting.TagMetadata
+	(*InstanceSetting_NotificationSetting)(nil),              // 29: memos.api.InstanceSetting.NotificationSetting
+	(*InstanceSetting_AISetting)(nil),                        // 30: memos.api.InstanceSetting.AISetting
+	(*InstanceSetting_AIProviderConfig)(nil),                 // 31: memos.api.InstanceSetting.AIProviderConfig
+	(*InstanceSetting_TranscriptionConfig)(nil),              // 32: memos.api.InstanceSetting.TranscriptionConfig
+	(*InstanceSetting_TextGenerationConfig)(nil),             // 33: memos.api.InstanceSetting.TextGenerationConfig
+	(*InstanceSetting_EmbeddingConfig)(nil),                  // 34: memos.api.InstanceSetting.EmbeddingConfig
+	(*InstanceSetting_AccessSetting)(nil),                    // 35: memos.api.InstanceSetting.AccessSetting
+	(*InstanceSetting_UsageLimitsSetting)(nil),               // 36: memos.api.InstanceSetting.UsageLimitsSetting
+	(*InstanceSetting_GeneralSetting_CustomProfile)(nil),     // 37: memos.api.InstanceSetting.GeneralSetting.CustomProfile
+	(*InstanceSetting_StorageSetting_S3Config)(nil),          // 38: memos.api.InstanceSetting.StorageSetting.S3Config
+	(*InstanceSetting_Storage_S3Config)(nil),                 // 39: memos.api.InstanceSetting.Storage.S3Config
+	nil,                                                      // 40: memos.api.InstanceSetting.TagsSetting.TagsEntry
+	(*InstanceSetting_NotificationSetting_EmailSetting)(nil), // 41: memos.api.InstanceSetting.NotificationSetting.EmailSetting
+	(*InstanceSetting_UsageLimitsSetting_UsageLimit)(nil),    // 42: memos.api.InstanceSetting.UsageLimitsSetting.UsageLimit
+	(*InstanceStats_DatabaseStats)(nil),                      // 43: memos.api.InstanceStats.DatabaseStats
+	(*ConfigurationStatus_ManagedResource)(nil),              // 44: memos.api.ConfigurationStatus.ManagedResource
+	(*User)(nil),                  // 45: memos.api.User
+	(*fieldmaskpb.FieldMask)(nil), // 46: google.protobuf.FieldMask
+	(*timestamppb.Timestamp)(nil), // 47: google.protobuf.Timestamp
+	(*color.Color)(nil),           // 48: google.type.Color
+	(*emptypb.Empty)(nil),         // 49: google.protobuf.Empty
 }
 var file_api_instance_service_proto_depIdxs = []int32{
 	0,  // 0: memos.api.InstanceProfile.access_mode:type_name -> memos.api.InstanceAccessMode
-	40, // 1: memos.api.InstanceProfile.admin:type_name -> memos.api.User
-	17, // 2: memos.api.InstanceProfile.challenge:type_name -> memos.api.InstanceProfile.Challenge
-	18, // 3: memos.api.InstanceProfile.ai_features:type_name -> memos.api.InstanceProfile.AIFeatures
-	19, // 4: memos.api.InstanceSetting.general_setting:type_name -> memos.api.InstanceSetting.GeneralSetting
-	20, // 5: memos.api.InstanceSetting.storage_setting:type_name -> memos.api.InstanceSetting.StorageSetting
-	22, // 6: memos.api.InstanceSetting.tags_setting:type_name -> memos.api.InstanceSetting.TagsSetting
-	24, // 7: memos.api.InstanceSetting.notification_setting:type_name -> memos.api.InstanceSetting.NotificationSetting
-	25, // 8: memos.api.InstanceSetting.ai_setting:type_name -> memos.api.InstanceSetting.AISetting
-	30, // 9: memos.api.InstanceSetting.access_setting:type_name -> memos.api.InstanceSetting.AccessSetting
-	31, // 10: memos.api.InstanceSetting.usage_limits_setting:type_name -> memos.api.InstanceSetting.UsageLimitsSetting
-	7,  // 11: memos.api.BatchGetInstanceSettingsResponse.instance_settings:type_name -> memos.api.InstanceSetting
-	7,  // 12: memos.api.UpdateInstanceSettingRequest.instance_setting:type_name -> memos.api.InstanceSetting
-	41, // 13: memos.api.UpdateInstanceSettingRequest.update_mask:type_name -> google.protobuf.FieldMask
-	36, // 14: memos.api.TestInstanceEmailSettingRequest.email:type_name -> memos.api.InstanceSetting.NotificationSetting.EmailSetting
-	38, // 15: memos.api.InstanceStats.database:type_name -> memos.api.InstanceStats.DatabaseStats
-	42, // 16: memos.api.InstanceStats.generated_time:type_name -> google.protobuf.Timestamp
-	39, // 17: memos.api.ConfigurationStatus.managed_resources:type_name -> memos.api.ConfigurationStatus.ManagedResource
-	42, // 18: memos.api.ConfigurationStatus.apply_time:type_name -> google.protobuf.Timestamp
-	32, // 19: memos.api.InstanceSetting.GeneralSetting.custom_profile:type_name -> memos.api.InstanceSetting.GeneralSetting.CustomProfile
-	21, // 20: memos.api.InstanceSetting.StorageSetting.storages:type_name -> memos.api.InstanceSetting.Storage
-	4,  // 21: memos.api.InstanceSetting.StorageSetting.storage_type:type_name -> memos.api.InstanceSetting.StorageSetting.StorageType
-	33, // 22: memos.api.InstanceSetting.StorageSetting.s3_config:type_name -> memos.api.InstanceSetting.StorageSetting.S3Config
-	2,  // 23: memos.api.InstanceSetting.Storage.type:type_name -> memos.api.InstanceSetting.StorageType
-	34, // 24: memos.api.InstanceSetting.Storage.s3_config:type_name -> memos.api.InstanceSetting.Storage.S3Config
-	35, // 25: memos.api.InstanceSetting.TagsSetting.tags:type_name -> memos.api.InstanceSetting.TagsSetting.TagsEntry
-	43, // 26: memos.api.InstanceSetting.TagMetadata.background_color:type_name -> google.type.Color
-	36, // 27: memos.api.InstanceSetting.NotificationSetting.email:type_name -> memos.api.InstanceSetting.NotificationSetting.EmailSetting
-	26, // 28: memos.api.InstanceSetting.AISetting.providers:type_name -> memos.api.InstanceSetting.AIProviderConfig
-	27, // 29: memos.api.InstanceSetting.AISetting.transcription:type_name -> memos.api.InstanceSetting.TranscriptionConfig
-	28, // 30: memos.api.InstanceSetting.AISetting.text_generation:type_name -> memos.api.InstanceSetting.TextGenerationConfig
-	29, // 31: memos.api.InstanceSetting.AISetting.embedding:type_name -> memos.api.InstanceSetting.EmbeddingConfig
-	3,  // 32: memos.api.InstanceSetting.AIProviderConfig.type:type_name -> memos.api.InstanceSetting.AIProviderType
-	0,  // 33: memos.api.InstanceSetting.AccessSetting.access_mode:type_name -> memos.api.InstanceAccessMode
-	37, // 34: memos.api.InstanceSetting.UsageLimitsSetting.limits:type_name -> memos.api.InstanceSetting.UsageLimitsSetting.UsageLimit
-	23, // 35: memos.api.InstanceSetting.TagsSetting.TagsEntry.value:type_name -> memos.api.InstanceSetting.TagMetadata
-	6,  // 36: memos.api.InstanceService.GetInstanceProfile:input_type -> memos.api.GetInstanceProfileRequest
-	8,  // 37: memos.api.InstanceService.GetInstanceSetting:input_type -> memos.api.GetInstanceSettingRequest
-	9,  // 38: memos.api.InstanceService.BatchGetInstanceSettings:input_type -> memos.api.BatchGetInstanceSettingsRequest
-	11, // 39: memos.api.InstanceService.UpdateInstanceSetting:input_type -> memos.api.UpdateInstanceSettingRequest
-	12, // 40: memos.api.InstanceService.TestInstanceEmailSetting:input_type -> memos.api.TestInstanceEmailSettingRequest
-	14, // 41: memos.api.InstanceService.GetInstanceStats:input_type -> memos.api.GetInstanceStatsRequest
-	15, // 42: memos.api.InstanceService.GetConfigurationStatus:input_type -> memos.api.GetConfigurationStatusRequest
-	5,  // 43: memos.api.InstanceService.GetInstanceProfile:output_type -> memos.api.InstanceProfile
-	7,  // 44: memos.api.InstanceService.GetInstanceSetting:output_type -> memos.api.InstanceSetting
-	10, // 45: memos.api.InstanceService.BatchGetInstanceSettings:output_type -> memos.api.BatchGetInstanceSettingsResponse
-	7,  // 46: memos.api.InstanceService.UpdateInstanceSetting:output_type -> memos.api.InstanceSetting
-	44, // 47: memos.api.InstanceService.TestInstanceEmailSetting:output_type -> google.protobuf.Empty
-	13, // 48: memos.api.InstanceService.GetInstanceStats:output_type -> memos.api.InstanceStats
-	16, // 49: memos.api.InstanceService.GetConfigurationStatus:output_type -> memos.api.ConfigurationStatus
-	43, // [43:50] is the sub-list for method output_type
-	36, // [36:43] is the sub-list for method input_type
-	36, // [36:36] is the sub-list for extension type_name
-	36, // [36:36] is the sub-list for extension extendee
-	0,  // [0:36] is the sub-list for field type_name
+	45, // 1: memos.api.InstanceProfile.admin:type_name -> memos.api.User
+	22, // 2: memos.api.InstanceProfile.challenge:type_name -> memos.api.InstanceProfile.Challenge
+	23, // 3: memos.api.InstanceProfile.ai_features:type_name -> memos.api.InstanceProfile.AIFeatures
+	24, // 4: memos.api.InstanceSetting.general_setting:type_name -> memos.api.InstanceSetting.GeneralSetting
+	25, // 5: memos.api.InstanceSetting.storage_setting:type_name -> memos.api.InstanceSetting.StorageSetting
+	27, // 6: memos.api.InstanceSetting.tags_setting:type_name -> memos.api.InstanceSetting.TagsSetting
+	29, // 7: memos.api.InstanceSetting.notification_setting:type_name -> memos.api.InstanceSetting.NotificationSetting
+	30, // 8: memos.api.InstanceSetting.ai_setting:type_name -> memos.api.InstanceSetting.AISetting
+	35, // 9: memos.api.InstanceSetting.access_setting:type_name -> memos.api.InstanceSetting.AccessSetting
+	36, // 10: memos.api.InstanceSetting.usage_limits_setting:type_name -> memos.api.InstanceSetting.UsageLimitsSetting
+	8,  // 11: memos.api.BatchGetInstanceSettingsResponse.instance_settings:type_name -> memos.api.InstanceSetting
+	8,  // 12: memos.api.UpdateInstanceSettingRequest.instance_setting:type_name -> memos.api.InstanceSetting
+	46, // 13: memos.api.UpdateInstanceSettingRequest.update_mask:type_name -> google.protobuf.FieldMask
+	41, // 14: memos.api.TestInstanceEmailSettingRequest.email:type_name -> memos.api.InstanceSetting.NotificationSetting.EmailSetting
+	43, // 15: memos.api.InstanceStats.database:type_name -> memos.api.InstanceStats.DatabaseStats
+	47, // 16: memos.api.InstanceStats.generated_time:type_name -> google.protobuf.Timestamp
+	44, // 17: memos.api.ConfigurationStatus.managed_resources:type_name -> memos.api.ConfigurationStatus.ManagedResource
+	47, // 18: memos.api.ConfigurationStatus.apply_time:type_name -> google.protobuf.Timestamp
+	5,  // 19: memos.api.InstanceAddon.activation:type_name -> memos.api.InstanceAddon.Activation
+	47, // 20: memos.api.InstanceAddon.update_time:type_name -> google.protobuf.Timestamp
+	18, // 21: memos.api.ListInstanceAddonsResponse.addons:type_name -> memos.api.InstanceAddon
+	47, // 22: memos.api.ListInstanceAddonsResponse.start_time:type_name -> google.protobuf.Timestamp
+	18, // 23: memos.api.UpdateInstanceAddonRequest.addon:type_name -> memos.api.InstanceAddon
+	46, // 24: memos.api.UpdateInstanceAddonRequest.update_mask:type_name -> google.protobuf.FieldMask
+	37, // 25: memos.api.InstanceSetting.GeneralSetting.custom_profile:type_name -> memos.api.InstanceSetting.GeneralSetting.CustomProfile
+	26, // 26: memos.api.InstanceSetting.StorageSetting.storages:type_name -> memos.api.InstanceSetting.Storage
+	4,  // 27: memos.api.InstanceSetting.StorageSetting.storage_type:type_name -> memos.api.InstanceSetting.StorageSetting.StorageType
+	38, // 28: memos.api.InstanceSetting.StorageSetting.s3_config:type_name -> memos.api.InstanceSetting.StorageSetting.S3Config
+	2,  // 29: memos.api.InstanceSetting.Storage.type:type_name -> memos.api.InstanceSetting.StorageType
+	39, // 30: memos.api.InstanceSetting.Storage.s3_config:type_name -> memos.api.InstanceSetting.Storage.S3Config
+	40, // 31: memos.api.InstanceSetting.TagsSetting.tags:type_name -> memos.api.InstanceSetting.TagsSetting.TagsEntry
+	48, // 32: memos.api.InstanceSetting.TagMetadata.background_color:type_name -> google.type.Color
+	41, // 33: memos.api.InstanceSetting.NotificationSetting.email:type_name -> memos.api.InstanceSetting.NotificationSetting.EmailSetting
+	31, // 34: memos.api.InstanceSetting.AISetting.providers:type_name -> memos.api.InstanceSetting.AIProviderConfig
+	32, // 35: memos.api.InstanceSetting.AISetting.transcription:type_name -> memos.api.InstanceSetting.TranscriptionConfig
+	33, // 36: memos.api.InstanceSetting.AISetting.text_generation:type_name -> memos.api.InstanceSetting.TextGenerationConfig
+	34, // 37: memos.api.InstanceSetting.AISetting.embedding:type_name -> memos.api.InstanceSetting.EmbeddingConfig
+	3,  // 38: memos.api.InstanceSetting.AIProviderConfig.type:type_name -> memos.api.InstanceSetting.AIProviderType
+	0,  // 39: memos.api.InstanceSetting.AccessSetting.access_mode:type_name -> memos.api.InstanceAccessMode
+	42, // 40: memos.api.InstanceSetting.UsageLimitsSetting.limits:type_name -> memos.api.InstanceSetting.UsageLimitsSetting.UsageLimit
+	28, // 41: memos.api.InstanceSetting.TagsSetting.TagsEntry.value:type_name -> memos.api.InstanceSetting.TagMetadata
+	7,  // 42: memos.api.InstanceService.GetInstanceProfile:input_type -> memos.api.GetInstanceProfileRequest
+	9,  // 43: memos.api.InstanceService.GetInstanceSetting:input_type -> memos.api.GetInstanceSettingRequest
+	10, // 44: memos.api.InstanceService.BatchGetInstanceSettings:input_type -> memos.api.BatchGetInstanceSettingsRequest
+	12, // 45: memos.api.InstanceService.UpdateInstanceSetting:input_type -> memos.api.UpdateInstanceSettingRequest
+	13, // 46: memos.api.InstanceService.TestInstanceEmailSetting:input_type -> memos.api.TestInstanceEmailSettingRequest
+	15, // 47: memos.api.InstanceService.GetInstanceStats:input_type -> memos.api.GetInstanceStatsRequest
+	16, // 48: memos.api.InstanceService.GetConfigurationStatus:input_type -> memos.api.GetConfigurationStatusRequest
+	19, // 49: memos.api.InstanceService.ListInstanceAddons:input_type -> memos.api.ListInstanceAddonsRequest
+	21, // 50: memos.api.InstanceService.UpdateInstanceAddon:input_type -> memos.api.UpdateInstanceAddonRequest
+	6,  // 51: memos.api.InstanceService.GetInstanceProfile:output_type -> memos.api.InstanceProfile
+	8,  // 52: memos.api.InstanceService.GetInstanceSetting:output_type -> memos.api.InstanceSetting
+	11, // 53: memos.api.InstanceService.BatchGetInstanceSettings:output_type -> memos.api.BatchGetInstanceSettingsResponse
+	8,  // 54: memos.api.InstanceService.UpdateInstanceSetting:output_type -> memos.api.InstanceSetting
+	49, // 55: memos.api.InstanceService.TestInstanceEmailSetting:output_type -> google.protobuf.Empty
+	14, // 56: memos.api.InstanceService.GetInstanceStats:output_type -> memos.api.InstanceStats
+	17, // 57: memos.api.InstanceService.GetConfigurationStatus:output_type -> memos.api.ConfigurationStatus
+	20, // 58: memos.api.InstanceService.ListInstanceAddons:output_type -> memos.api.ListInstanceAddonsResponse
+	18, // 59: memos.api.InstanceService.UpdateInstanceAddon:output_type -> memos.api.InstanceAddon
+	51, // [51:60] is the sub-list for method output_type
+	42, // [42:51] is the sub-list for method input_type
+	42, // [42:42] is the sub-list for extension type_name
+	42, // [42:42] is the sub-list for extension extendee
+	0,  // [0:42] is the sub-list for field type_name
 }
 
 func init() { file_api_instance_service_proto_init() }
@@ -3181,17 +3603,17 @@ func file_api_instance_service_proto_init() {
 		(*InstanceSetting_AccessSetting_)(nil),
 		(*InstanceSetting_UsageLimitsSetting_)(nil),
 	}
-	file_api_instance_service_proto_msgTypes[16].OneofWrappers = []any{
+	file_api_instance_service_proto_msgTypes[20].OneofWrappers = []any{
 		(*InstanceSetting_Storage_S3Config_)(nil),
 	}
-	file_api_instance_service_proto_msgTypes[32].OneofWrappers = []any{}
+	file_api_instance_service_proto_msgTypes[36].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_instance_service_proto_rawDesc), len(file_api_instance_service_proto_rawDesc)),
-			NumEnums:      5,
-			NumMessages:   35,
+			NumEnums:      6,
+			NumMessages:   39,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

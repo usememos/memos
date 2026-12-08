@@ -219,7 +219,8 @@
       "drawing": "Žymėjimas",
       "keep-as-attachments": "Išsaugoti kaip priedus",
       "uploading-inline-image": "Įkeliama į turinį",
-      "uploading-images": "Įkeliami vaizdai {{completed}}/{{total}}"
+      "uploading-images": "Įkeliami vaizdai {{completed}}/{{total}}",
+      "poll": "Apklausa"
     },
     "drawing": {
       "edit": "Redaguoti žymėjimą",
@@ -392,7 +393,9 @@
     "comment-heading": "Komentaras",
     "memo-heading": "Atmintinė",
     "empty-memo": "Tuščia atmintinė",
-    "empty-comment": "Tuščias komentaras"
+    "empty-comment": "Tuščias komentaras",
+    "reminder-title": "Priminimas",
+    "reminder-due": "Terminas {{time}}"
   },
   "live-update": {
     "connected": "Aktyvūs tiesioginiai atnaujinimai",
@@ -1319,6 +1322,40 @@
       "your-spaces": "Jūsų erdvės",
       "delete-confirm-description": "Erdvė ir visi joje esantys užrašai bus visam laikui ištrinti. Šio veiksmo negalima atšaukti.",
       "delete-confirm-title": "Ištrinti {{space}}?"
+    },
+    "addons": {
+      "label": "Priedai",
+      "description": "Pasirenkamos funkcijos, įdiegtos šiame serveryje. Išjungus išsaugoma viskas, kas su jomis jau sukurta.",
+      "installed": "Galimi priedai",
+      "load-error": "Nepavyko įkelti priedų.",
+      "empty": "Šiame leidime priedų nėra.",
+      "save-failed": "Nepavyko pakeisti priedo",
+      "saving": "Išsaugoma",
+      "server-commit": "Commit",
+      "server-started": "Veikia nuo",
+      "status-active": "Aktyvus",
+      "status-off": "Išjungtas",
+      "status-restart": "Reikia paleisti iš naujo",
+      "status-missing": "Nėra šiame leidime",
+      "restart-hint": "Išsaugota, bet šis serverio procesas paleistas be jo. Paleiskite serverį iš naujo, kad pakeitimas įsigaliotų.",
+      "missing-hint": "Išsaugota kaip įjungta, bet šis serverio leidimas jo neturi. Paleiskite leidimą, kuriame jis yra, arba jį išjunkite.",
+      "category-content": "Turinys",
+      "category-notifications": "Pranešimai",
+      "polls": {
+        "title": "Apklausos",
+        "description": "Į redaktoriaus įterpimo meniu įtraukia „Apklausa“. Kas mato užrašą, mato rezultatus; prisijungę naudotojai gali balsuoti.",
+        "note": "Įsigalioja iš karto. Išjungus balsavimas uždaromas; apklausos, balsai ir rezultatai lieka."
+      },
+      "reminders": {
+        "title": "Priminimai",
+        "description": "Užraše parašykite !due(2026-12-31) arba !due(2026-12-31:09:30) (UTC). Tuo metu autorius gaus pranešimą į gautuosius.",
+        "note": "Įsigalioja per minutę. Išjungus pranešimai sustabdomi; terminai lieka, o per tą laiką praleisti priminimai vėliau nesiunčiami."
+      },
+      "build-title": "Serverio pakeitimams reikia perkompiliuoti ir paleisti iš naujo",
+      "build-description": "Jungikliai aukščiau veikia veikiantį serverį. Pakeitus priedo Go kodą ar pridėjus naują, pasikeičia serverio vykdomasis failas: perkompiliuokite jį ir paleiskite serverį iš naujo, kad pakeitimas įsigaliotų.",
+      "build-binary": "Iš šaltinio kodo:",
+      "build-docker": "Su Docker:",
+      "build-verify": "Paleidę iš naujo, perkraukite šį puslapį ir patikrinkite, ar pasikeitė aukščiau esantis commit ir paleidimo laikas."
     }
   },
   "tooltip": {
@@ -1565,5 +1602,44 @@
     "back": "Atgal {{seconds}} sekundžių",
     "forward": "Pirmyn {{seconds}} sekundžių",
     "speed": "Atkūrimo greitis {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Priminimas {{time}}",
+    "badge-past": "Terminas baigėsi {{time}}",
+    "badge-disabled": "Terminas {{time}}. Priminimai šiame egzemplioriuje išjungti."
+  },
+  "poll": {
+    "single-choice": "Vienas pasirinkimas",
+    "multiple-choice": "Keli pasirinkimai",
+    "vote": "Balsuoti",
+    "change-vote": "Keisti balsą",
+    "withdraw": "Atšaukti balsą",
+    "vote-failed": "Nepavyko išsaugoti jūsų balso",
+    "loading": "Įkeliami rezultatai…",
+    "load-error": "Nepavyko įkelti rezultatų.",
+    "not-found": "Šios apklausos nebėra užrašuose.",
+    "copied-hint": "Ši apklausa nukopijuota iš kito užrašo. Įterpkite naują apklausą, kad rinktumėte balsus čia.",
+    "disabled-hint": "Apklausos šiame egzemplioriuje išjungtos. Rezultatai lieka matomi.",
+    "sign-in-hint": "Prisijunkite, kad galėtumėte balsuoti.",
+    "preview-hint": "Balsavimas prasideda išsaugojus užrašą.",
+    "create": {
+      "title": "Nauja apklausa",
+      "description": "Į užrašą įtraukia apklausos bloką. Balsavimas prasideda išsaugojus užrašą.",
+      "question": "Klausimas",
+      "question-required": "Parašykite klausimą.",
+      "options": "Parinktys",
+      "option-label": "Parinktis {{number}}",
+      "add-option": "Pridėti parinktį",
+      "remove-option": "Pašalinti parinktį",
+      "options-too-few": "Pridėkite bent dvi parinktis.",
+      "options-duplicate": "Kiekviena parinktis turi skirtis.",
+      "allow-multiple": "Leisti rinktis daugiau nei vieną",
+      "insert": "Įterpti apklausą"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "Balsavo: {{count}}",
+    "voter-count_few": "Balsavo: {{count}}",
+    "voter-count_many": "Balsavo: {{count}}",
+    "voter-count_other": "Balsavo: {{count}}"
   }
 }

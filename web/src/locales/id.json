@@ -186,7 +186,8 @@
       "keep-as-attachments": "Simpan sebagai lampiran",
       "retry-image-upload": "Coba lagi",
       "uploading-inline-image": "Mengunggah ke konten",
-      "uploading-images": "Mengunggah gambar {{completed}}/{{total}}"
+      "uploading-images": "Mengunggah gambar {{completed}}/{{total}}",
+      "poll": "Polling"
     },
     "drawing": {
       "edit": "Edit anotasi",
@@ -354,7 +355,9 @@
     "comment-heading": "Komentar",
     "memo-heading": "Memo",
     "empty-memo": "Memo kosong",
-    "empty-comment": "Komentar kosong"
+    "empty-comment": "Komentar kosong",
+    "reminder-title": "Pengingat",
+    "reminder-due": "Jatuh tempo {{time}}"
   },
   "memo": {
     "no-memos-yet": "Belum ada memo",
@@ -1232,6 +1235,40 @@
       "last-updated": "Terakhir diperbarui {{ago}}",
       "refresh": "Segarkan",
       "load-error": "Gagal memuat statistik"
+    },
+    "addons": {
+      "label": "Add-on",
+      "description": "Fitur opsional yang ada di server ini. Menonaktifkannya tetap menyimpan semua yang sudah dibuat dengannya.",
+      "installed": "Add-on yang tersedia",
+      "load-error": "Add-on tidak dapat dimuat.",
+      "empty": "Build ini tidak memiliki add-on.",
+      "save-failed": "Add-on tidak dapat diubah",
+      "saving": "Menyimpan",
+      "server-commit": "Commit",
+      "server-started": "Berjalan sejak",
+      "status-active": "Aktif",
+      "status-off": "Nonaktif",
+      "status-restart": "Perlu dimulai ulang",
+      "status-missing": "Tidak ada di build ini",
+      "restart-hint": "Tersimpan, tetapi proses server ini dimulai tanpanya. Mulai ulang server untuk menerapkannya.",
+      "missing-hint": "Tersimpan sebagai aktif, tetapi build server ini tidak menyertakannya. Jalankan build yang memuatnya, atau nonaktifkan.",
+      "category-content": "Konten",
+      "category-notifications": "Notifikasi",
+      "polls": {
+        "title": "Polling",
+        "description": "Menambahkan \"Polling\" ke menu sisipkan editor. Siapa pun yang dapat melihat memo dapat melihat hasilnya; pengguna yang masuk dapat memilih.",
+        "note": "Berlaku langsung. Menonaktifkannya menutup pemungutan suara; polling, suara, dan hasil tetap ada."
+      },
+      "reminders": {
+        "title": "Pengingat",
+        "description": "Tulis !due(2026-12-31) atau !due(2026-12-31:09:30) di memo (UTC). Penulisnya mendapat notifikasi di kotak masuk pada waktu itu.",
+        "note": "Berlaku dalam satu menit. Menonaktifkannya menjeda notifikasi; tenggat tetap ada, dan pengingat yang terlewat selama nonaktif tidak dikirim belakangan."
+      },
+      "build-title": "Bangun ulang dan mulai ulang untuk perubahan server",
+      "build-description": "Sakelar di atas berlaku untuk server yang sedang berjalan. Mengubah kode Go sebuah add-on, atau menambahkan yang baru, mengubah biner server: bangun ulang dan mulai ulang server sebelum perubahan berlaku.",
+      "build-binary": "Dari kode sumber:",
+      "build-docker": "Dengan Docker:",
+      "build-verify": "Setelah dimulai ulang, muat ulang halaman ini dan pastikan commit dan waktu mulai di atas sudah berubah."
     }
   },
   "tooltip": {
@@ -1557,5 +1594,42 @@
     "back": "Mundur {{seconds}} detik",
     "forward": "Maju {{seconds}} detik",
     "speed": "Kecepatan putar {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Pengingat pukul {{time}}",
+    "badge-past": "Jatuh tempo pada {{time}}",
+    "badge-disabled": "Jatuh tempo {{time}}. Pengingat dinonaktifkan di instans ini."
+  },
+  "poll": {
+    "single-choice": "Pilihan tunggal",
+    "multiple-choice": "Pilihan ganda",
+    "vote": "Pilih",
+    "change-vote": "Ubah pilihan",
+    "withdraw": "Tarik pilihan",
+    "vote-failed": "Pilihan Anda tidak dapat disimpan",
+    "loading": "Memuat hasil…",
+    "load-error": "Hasil tidak dapat dimuat.",
+    "not-found": "Polling ini sudah tidak ada di memo.",
+    "copied-hint": "Polling ini disalin dari memo lain. Sisipkan polling baru untuk mengumpulkan suara di sini.",
+    "disabled-hint": "Polling dinonaktifkan di instans ini. Hasilnya tetap terlihat.",
+    "sign-in-hint": "Masuk untuk memilih.",
+    "preview-hint": "Pemungutan suara dibuka setelah memo disimpan.",
+    "create": {
+      "title": "Polling baru",
+      "description": "Menambahkan blok polling ke memo Anda. Pemungutan suara dibuka setelah memo disimpan.",
+      "question": "Pertanyaan",
+      "question-required": "Tulis pertanyaan.",
+      "options": "Opsi",
+      "option-label": "Opsi {{number}}",
+      "add-option": "Tambah opsi",
+      "remove-option": "Hapus opsi",
+      "options-too-few": "Tambahkan setidaknya dua opsi.",
+      "options-duplicate": "Setiap opsi harus berbeda.",
+      "allow-multiple": "Izinkan lebih dari satu pilihan",
+      "insert": "Sisipkan polling"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "{{count}} pemilih",
+    "voter-count_other": "{{count}} pemilih"
   }
 }

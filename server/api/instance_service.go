@@ -74,6 +74,10 @@ func (s *APIService) GetInstanceProfile(ctx context.Context, _ *apipb.GetInstanc
 		AccessMode:  instancesetting.AccessModeFromStore(accessSetting.AccessMode),
 		Challenge:   s.challengeProfile(),
 	}
+	instanceProfile.EnabledAddons, err = s.enabledAddonIDs(ctx)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to get enabled addons: %v", err)
+	}
 	if currentUser != nil {
 		instanceProfile.AiFeatures, err = s.aiFeatures(ctx)
 		if err != nil {

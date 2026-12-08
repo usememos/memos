@@ -181,7 +181,8 @@
       "keep-as-attachments": "Mantieni come allegati",
       "uploading-inline-image": "Caricamento nel contenuto",
       "uploading-images": "Caricamento immagini {{completed}}/{{total}}",
-      "image-upload-failed": "Impossibile caricare alcune immagini. Riprova o mantieni i file caricati come allegati."
+      "image-upload-failed": "Impossibile caricare alcune immagini. Riprova o mantieni i file caricati come allegati.",
+      "poll": "Sondaggio"
     },
     "drawing": {
       "edit": "Modifica annotazione",
@@ -354,7 +355,9 @@
     "comment-heading": "Commento",
     "memo-heading": "Memo",
     "empty-memo": "Memo vuoto",
-    "empty-comment": "Commento vuoto"
+    "empty-comment": "Commento vuoto",
+    "reminder-title": "Promemoria",
+    "reminder-due": "Scadenza {{time}}"
   },
   "live-update": {
     "connected": "Aggiornamenti live attivi",
@@ -1277,6 +1280,40 @@
       "you": "Tu",
       "your-access": "Il tuo accesso",
       "your-spaces": "I tuoi spazi"
+    },
+    "addons": {
+      "label": "Componenti aggiuntivi",
+      "description": "Funzioni facoltative integrate in questo server. Disattivarne una conserva tutto ciò che è già stato creato con essa.",
+      "installed": "Componenti aggiuntivi disponibili",
+      "load-error": "Impossibile caricare i componenti aggiuntivi.",
+      "empty": "Questa build non contiene componenti aggiuntivi.",
+      "save-failed": "Impossibile modificare il componente aggiuntivo",
+      "saving": "Salvataggio",
+      "server-commit": "Commit",
+      "server-started": "In esecuzione dal",
+      "status-active": "Attivo",
+      "status-off": "Disattivato",
+      "status-restart": "Riavvio necessario",
+      "status-missing": "Non presente in questa build",
+      "restart-hint": "Salvato, ma questo processo del server è stato avviato senza di esso. Riavvia il server per applicarlo.",
+      "missing-hint": "Salvato come attivo, ma questa build del server non lo include. Usa una build che lo contiene oppure disattivalo.",
+      "category-content": "Contenuti",
+      "category-notifications": "Notifiche",
+      "polls": {
+        "title": "Sondaggi",
+        "description": "Aggiunge «Sondaggio» al menu Inserisci dell'editor. Chi può vedere un memo ne vede i risultati; gli utenti che hanno effettuato l'accesso possono votare.",
+        "note": "Si applica subito. Disattivarlo chiude le votazioni; sondaggi, voti e risultati restano."
+      },
+      "reminders": {
+        "title": "Promemoria",
+        "description": "Scrivi !due(2026-12-31) o !due(2026-12-31:09:30) in un memo (UTC). L'autore riceve una notifica nella posta in arrivo a quell'ora.",
+        "note": "Si applica entro un minuto. Disattivarlo sospende le notifiche; le scadenze restano e i promemoria persi nel frattempo non vengono inviati in seguito."
+      },
+      "build-title": "Ricompila e riavvia per le modifiche al server",
+      "build-description": "Gli interruttori qui sopra agiscono sul server in esecuzione. Modificare il codice Go di un componente aggiuntivo, o aggiungerne uno nuovo, cambia il binario del server: ricompilalo e riavvia il server prima che la modifica abbia effetto.",
+      "build-binary": "Dal codice sorgente:",
+      "build-docker": "Con Docker:",
+      "build-verify": "Dopo il riavvio, ricarica questa pagina e verifica che il commit e l'ora di avvio qui sopra siano cambiati."
     }
   },
   "tooltip": {
@@ -1560,5 +1597,42 @@
     "back": "Indietro di {{seconds}} secondi",
     "forward": "Avanti di {{seconds}} secondi",
     "speed": "Velocità di riproduzione {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Promemoria alle {{time}}",
+    "badge-past": "Scaduto {{time}}",
+    "badge-disabled": "Scadenza {{time}}. I promemoria sono disattivati su questa istanza."
+  },
+  "poll": {
+    "single-choice": "Scelta singola",
+    "multiple-choice": "Scelta multipla",
+    "vote": "Vota",
+    "change-vote": "Cambia voto",
+    "withdraw": "Ritira voto",
+    "vote-failed": "Impossibile salvare il tuo voto",
+    "loading": "Caricamento dei risultati…",
+    "load-error": "Impossibile caricare i risultati.",
+    "not-found": "Questo sondaggio non è più nel memo.",
+    "copied-hint": "Questo sondaggio è stato copiato da un altro memo. Inserisci un nuovo sondaggio per raccogliere voti qui.",
+    "disabled-hint": "I sondaggi sono disattivati su questa istanza. I risultati restano visibili.",
+    "sign-in-hint": "Accedi per votare.",
+    "preview-hint": "Le votazioni si aprono quando il memo viene salvato.",
+    "create": {
+      "title": "Nuovo sondaggio",
+      "description": "Aggiunge un blocco sondaggio al tuo memo. Le votazioni si aprono quando il memo viene salvato.",
+      "question": "Domanda",
+      "question-required": "Scrivi una domanda.",
+      "options": "Opzioni",
+      "option-label": "Opzione {{number}}",
+      "add-option": "Aggiungi opzione",
+      "remove-option": "Rimuovi opzione",
+      "options-too-few": "Aggiungi almeno due opzioni.",
+      "options-duplicate": "Ogni opzione deve essere diversa.",
+      "allow-multiple": "Consenti più di una scelta",
+      "insert": "Inserisci sondaggio"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "{{count}} votante",
+    "voter-count_other": "{{count}} votanti"
   }
 }

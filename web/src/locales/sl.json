@@ -181,7 +181,8 @@
       "drawing": "Označevanje",
       "keep-as-attachments": "Obdrži kot priloge",
       "uploading-inline-image": "Nalaganje v vsebino",
-      "uploading-images": "Nalaganje slik {{completed}}/{{total}}"
+      "uploading-images": "Nalaganje slik {{completed}}/{{total}}",
+      "poll": "Anketa"
     },
     "drawing": {
       "edit": "Uredi oznake",
@@ -354,7 +355,9 @@
     "comment-heading": "Komentar",
     "memo-heading": "Beležka",
     "empty-memo": "Prazna beležka",
-    "empty-comment": "Prazen komentar"
+    "empty-comment": "Prazen komentar",
+    "reminder-title": "Opomnik",
+    "reminder-due": "Rok {{time}}"
   },
   "live-update": {
     "connected": "Posodobitve v živo so aktivne",
@@ -1281,6 +1284,40 @@
       "you": "Vi",
       "your-access": "Vaš dostop",
       "your-spaces": "Vaši prostori"
+    },
+    "addons": {
+      "label": "Dodatki",
+      "description": "Izbirne funkcije, vgrajene v ta strežnik. Izklop ohrani vse, kar je bilo z njimi že ustvarjeno.",
+      "installed": "Razpoložljivi dodatki",
+      "load-error": "Dodatkov ni bilo mogoče naložiti.",
+      "empty": "Ta različica nima dodatkov.",
+      "save-failed": "Dodatka ni bilo mogoče spremeniti",
+      "saving": "Shranjevanje",
+      "server-commit": "Commit",
+      "server-started": "Teče od",
+      "status-active": "Aktivno",
+      "status-off": "Izklopljeno",
+      "status-restart": "Potreben je ponovni zagon",
+      "status-missing": "Ni v tej različici",
+      "restart-hint": "Shranjeno, vendar se je ta proces strežnika zagnal brez njega. Znova zaženite strežnik, da ga uveljavite.",
+      "missing-hint": "Shranjeno kot vklopljeno, vendar ta različica strežnika ga ne vsebuje. Zaženite različico, ki ga vsebuje, ali ga izklopite.",
+      "category-content": "Vsebina",
+      "category-notifications": "Obvestila",
+      "polls": {
+        "title": "Ankete",
+        "description": "Doda »Anketa« v meni za vstavljanje v urejevalniku. Kdor vidi zapisek, vidi rezultate; prijavljeni uporabniki lahko glasujejo.",
+        "note": "Velja takoj. Izklop zapre glasovanje; ankete, glasovi in rezultati ostanejo."
+      },
+      "reminders": {
+        "title": "Opomniki",
+        "description": "V zapisek napišite !due(2026-12-31) ali !due(2026-12-31:09:30) (UTC). Avtor ob tem času dobi obvestilo v nabiralnik.",
+        "note": "Velja v eni minuti. Izklop zaustavi obvestila; roki ostanejo, opomniki, zamujeni medtem, pa pozneje ne bodo poslani."
+      },
+      "build-title": "Za spremembe strežnika ga znova zgradite in zaženite",
+      "build-description": "Stikala zgoraj veljajo za strežnik, ki teče. Sprememba kode Go dodatka ali dodajanje novega spremeni binarno datoteko strežnika: znova jo zgradite in znova zaženite strežnik, preden sprememba začne veljati.",
+      "build-binary": "Iz izvorne kode:",
+      "build-docker": "Z Dockerjem:",
+      "build-verify": "Po ponovnem zagonu znova naložite to stran in preverite, ali sta se commit in čas zagona zgoraj spremenila."
     }
   },
   "tooltip": {
@@ -1565,5 +1602,44 @@
     "back": "Nazaj za {{seconds}} sekund",
     "forward": "Naprej za {{seconds}} sekund",
     "speed": "Hitrost predvajanja {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Opomnik ob {{time}}",
+    "badge-past": "Rok je potekel {{time}}",
+    "badge-disabled": "Rok {{time}}. Opomniki so na tej instanci izklopljeni."
+  },
+  "poll": {
+    "single-choice": "Ena izbira",
+    "multiple-choice": "Več izbir",
+    "vote": "Glasuj",
+    "change-vote": "Spremeni glas",
+    "withdraw": "Umakni glas",
+    "vote-failed": "Glasu ni bilo mogoče shraniti",
+    "loading": "Nalaganje rezultatov…",
+    "load-error": "Rezultatov ni bilo mogoče naložiti.",
+    "not-found": "Te ankete ni več v zapisku.",
+    "copied-hint": "Ta anketa je kopirana iz drugega zapiska. Vstavite novo anketo, da tukaj zbirate glasove.",
+    "disabled-hint": "Ankete so na tej instanci izklopljene. Rezultati ostanejo vidni.",
+    "sign-in-hint": "Za glasovanje se prijavite.",
+    "preview-hint": "Glasovanje se odpre, ko je zapisek shranjen.",
+    "create": {
+      "title": "Nova anketa",
+      "description": "Zapisku doda blok ankete. Glasovanje se odpre, ko je zapisek shranjen.",
+      "question": "Vprašanje",
+      "question-required": "Napišite vprašanje.",
+      "options": "Možnosti",
+      "option-label": "Možnost {{number}}",
+      "add-option": "Dodaj možnost",
+      "remove-option": "Odstrani možnost",
+      "options-too-few": "Dodajte vsaj dve možnosti.",
+      "options-duplicate": "Vsaka možnost mora biti drugačna.",
+      "allow-multiple": "Dovoli več kot eno izbiro",
+      "insert": "Vstavi anketo"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "Glasovalo: {{count}}",
+    "voter-count_two": "Glasovalo: {{count}}",
+    "voter-count_few": "Glasovalo: {{count}}",
+    "voter-count_other": "Glasovalo: {{count}}"
   }
 }

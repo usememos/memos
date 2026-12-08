@@ -219,7 +219,8 @@
       "drawing": "Märgistus",
       "keep-as-attachments": "Säilita manusena",
       "uploading-inline-image": "Üleslaadimine sisusse",
-      "uploading-images": "Piltide üleslaadimine {{completed}}/{{total}}"
+      "uploading-images": "Piltide üleslaadimine {{completed}}/{{total}}",
+      "poll": "Küsitlus"
     },
     "drawing": {
       "edit": "Muuda märgistust",
@@ -392,7 +393,9 @@
     "comment-heading": "Kommentaar",
     "memo-heading": "Memo",
     "empty-memo": "Tühi memo",
-    "empty-comment": "Tühi kommentaar"
+    "empty-comment": "Tühi kommentaar",
+    "reminder-title": "Meeldetuletus",
+    "reminder-due": "Tähtaeg {{time}}"
   },
   "live-update": {
     "connected": "Reaalajas värskendused on aktiivsed",
@@ -1313,6 +1316,40 @@
       "you": "Sina",
       "your-access": "Sinu juurdepääs",
       "your-spaces": "Sinu ruumid"
+    },
+    "addons": {
+      "label": "Lisad",
+      "description": "Sellesse serverisse ehitatud valikulised funktsioonid. Väljalülitamine säilitab kõik, mis sellega on juba loodud.",
+      "installed": "Saadaolevad lisad",
+      "load-error": "Lisasid ei saanud laadida.",
+      "empty": "Selles versioonis pole lisasid.",
+      "save-failed": "Lisa ei saanud muuta",
+      "saving": "Salvestamine",
+      "server-commit": "Commit",
+      "server-started": "Töötab alates",
+      "status-active": "Aktiivne",
+      "status-off": "Väljas",
+      "status-restart": "Vajab taaskäivitust",
+      "status-missing": "Pole selles versioonis",
+      "restart-hint": "Salvestatud, kuid see serveriprotsess käivitus ilma selleta. Rakendamiseks taaskäivita server.",
+      "missing-hint": "Salvestatud sisselülitatuna, kuid see serveri versioon ei sisalda seda. Kasuta versiooni, kus see on, või lülita see välja.",
+      "category-content": "Sisu",
+      "category-notifications": "Teavitused",
+      "polls": {
+        "title": "Küsitlused",
+        "description": "Lisab redaktori lisamismenüüsse valiku „Küsitlus“. Kõik, kes näevad märget, näevad tulemusi; sisseloginud kasutajad saavad hääletada.",
+        "note": "Kehtib kohe. Väljalülitamine sulgeb hääletuse; küsitlused, hääled ja tulemused jäävad alles."
+      },
+      "reminders": {
+        "title": "Meeldetuletused",
+        "description": "Kirjuta märkmesse !due(2026-12-31) või !due(2026-12-31:09:30) (UTC). Autor saab sel ajal postkasti teavituse.",
+        "note": "Kehtib minuti jooksul. Väljalülitamine peatab teavitused; tähtajad jäävad alles ja vahepeal vahele jäänud meeldetuletusi hiljem ei saadeta."
+      },
+      "build-title": "Serveri muudatuste jaoks ehita uuesti ja taaskäivita",
+      "build-description": "Ülal olevad lülitid kehtivad töötavale serverile. Lisa Go-koodi muutmine või uue lisa lisamine muudab serveri binaarfaili: ehita see uuesti ja taaskäivita server, enne kui muudatus jõustub.",
+      "build-binary": "Lähtekoodist:",
+      "build-docker": "Dockeriga:",
+      "build-verify": "Pärast taaskäivitust laadi see leht uuesti ja kontrolli, et ülal olev commit ja käivitusaeg on muutunud."
     }
   },
   "tooltip": {
@@ -1557,5 +1594,42 @@
     "back": "{{seconds}} sekundit tagasi",
     "forward": "{{seconds}} sekundit edasi",
     "speed": "Taasesituse kiirus {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Meeldetuletus kell {{time}}",
+    "badge-past": "Tähtaeg oli {{time}}",
+    "badge-disabled": "Tähtaeg {{time}}. Meeldetuletused on selles eksemplaris välja lülitatud."
+  },
+  "poll": {
+    "single-choice": "Üks valik",
+    "multiple-choice": "Mitu valikut",
+    "vote": "Hääleta",
+    "change-vote": "Muuda häält",
+    "withdraw": "Võta hääl tagasi",
+    "vote-failed": "Sinu häält ei saanud salvestada",
+    "loading": "Tulemuste laadimine…",
+    "load-error": "Tulemusi ei saanud laadida.",
+    "not-found": "Seda küsitlust pole enam märkmes.",
+    "copied-hint": "See küsitlus on kopeeritud teisest märkmest. Lisa uus küsitlus, et siin hääli koguda.",
+    "disabled-hint": "Küsitlused on selles eksemplaris välja lülitatud. Tulemused jäävad nähtavaks.",
+    "sign-in-hint": "Hääletamiseks logi sisse.",
+    "preview-hint": "Hääletus avaneb, kui märge on salvestatud.",
+    "create": {
+      "title": "Uus küsitlus",
+      "description": "Lisab märkmesse küsitlusploki. Hääletus avaneb, kui märge on salvestatud.",
+      "question": "Küsimus",
+      "question-required": "Kirjuta küsimus.",
+      "options": "Valikud",
+      "option-label": "Valik {{number}}",
+      "add-option": "Lisa valik",
+      "remove-option": "Eemalda valik",
+      "options-too-few": "Lisa vähemalt kaks valikut.",
+      "options-duplicate": "Iga valik peab olema erinev.",
+      "allow-multiple": "Luba mitu valikut",
+      "insert": "Lisa küsitlus"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "{{count}} hääletaja",
+    "voter-count_other": "{{count}} hääletajat"
   }
 }

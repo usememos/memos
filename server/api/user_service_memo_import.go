@@ -163,6 +163,7 @@ func (s *APIService) ImportMemoExport(ctx context.Context, user *store.User, arc
 		writtenIDs := make([]int32, 0, len(importer.written))
 		for _, written := range importer.written {
 			writtenIDs = append(writtenIDs, written.memo.ID)
+			s.recordMemoDueTimeBestEffort(ctx, written.memo)
 		}
 		s.MemoEmbedding.NotifyMemos(writtenIDs...)
 	}()

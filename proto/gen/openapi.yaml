@@ -602,6 +602,27 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/Status'
+    /api/instance/addons:
+        get:
+            tags:
+                - InstanceService
+            description: |-
+                ListInstanceAddons lists the optional addons compiled into the running server, with their saved and
+                 running state. Admin only.
+            operationId: InstanceService_ListInstanceAddons
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListInstanceAddonsResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
     /api/instance/configuration:
         get:
             tags:
@@ -741,17 +762,8 @@ paths:
         patch:
             tags:
                 - InstanceService
-            description: |-
-                UpdateInstanceSetting replaces an instance setting. Admin only. Fields declarative configuration manages cannot be
-                 changed. Empty write-only credentials keep the stored values.
-
-                 Saving the AI setting lists the models of each provider that is new or whose type, endpoint or key changed. A
-                 rejected key, an unreachable or redirecting endpoint, or no answer in time refuses the save with a
-                 google.rpc.ErrorInfo in the "memos.api" domain: AI_PROVIDER_AUTH_FAILED or AI_PROVIDER_REDIRECTED with
-                 FAILED_PRECONDITION, AI_PROVIDER_UNREACHABLE with UNAVAILABLE, AI_PROVIDER_TIMEOUT with DEADLINE_EXCEEDED.
-                 Metadata "upstream_status" carries the provider's HTTP status when there was one. Other provider answers do not
-                 refuse the save.
-            operationId: InstanceService_UpdateInstanceSetting
+            description: UpdateInstanceAddon turns an addon on or off. Admin only. Only `enabled` can be updated.
+            operationId: InstanceService_UpdateInstanceAddon
             parameters:
                 - name: instance
                   in: path
@@ -761,7 +773,7 @@ paths:
                     type: string
                 - name: updateMask
                   in: query
-                  description: Optional. The list of fields to update. Currently ignored; the whole setting is replaced.
+                  description: Optional. The fields to update; only "enabled" is supported.
                   schema:
                     type: string
                     format: field-mask
@@ -769,7 +781,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/InstanceSetting'
+                            $ref: '#/components/schemas/InstanceAddon'
                 required: true
             responses:
                 "200":
@@ -777,7 +789,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/InstanceSetting'
+                                $ref: '#/components/schemas/InstanceAddon'
                 default:
                     description: Default error response
                     content:
@@ -1139,6 +1151,82 @@ paths:
                 "200":
                     description: OK
                     content: {}
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /api/memos/{memo}/polls/{poll}:
+        get:
+            tags:
+                - MemoService
+            description: |-
+                GetMemoPoll gets the votes of a poll written as a ```poll block in a memo.
+                 Requires read access to the memo. Results stay readable when the polls
+                 addon is off.
+            operationId: MemoService_GetMemoPoll
+            parameters:
+                - name: memo
+                  in: path
+                  description: The memo id.
+                  required: true
+                  schema:
+                    type: string
+                - name: poll
+                  in: path
+                  description: The poll id.
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/MemoPoll'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /api/memos/{memo}/polls/{poll}:vote:
+        post:
+            tags:
+                - MemoService
+            description: |-
+                VoteMemoPoll replaces the authenticated user's selection on a poll. An
+                 empty selection withdraws the vote. Requires read access to the memo and
+                 the polls addon to be on.
+            operationId: MemoService_VoteMemoPoll
+            parameters:
+                - name: memo
+                  in: path
+                  description: The memo id.
+                  required: true
+                  schema:
+                    type: string
+                - name: poll
+                  in: path
+                  description: The poll id.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/VoteMemoPollRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/MemoPoll'
                 default:
                     description: Default error response
                     content:
@@ -4067,6 +4155,65 @@ components:
                     type: string
                     description: Optional. Total size of the archive in bytes.
             description: ImportMemosSpec describes a new memo import upload.
+        InstanceAddon:
+            type: object
+            properties:
+                name:
+                    type: string
+                    description: |-
+                        Identifier. The resource name of the addon. {addon} is its stable identifier, such as polls.
+                         Format: instance/addons/{addon}
+                title:
+                    readOnly: true
+                    type: string
+                    description: The display name, in English.
+                description:
+                    readOnly: true
+                    type: string
+                    description: What the addon adds, in English.
+                category:
+                    readOnly: true
+                    type: string
+                    description: A short category label, such as "Content" or "Notifications".
+                enabled:
+                    type: boolean
+                    description: 'The saved state: whether an admin turned the addon on.'
+                active:
+                    readOnly: true
+                    type: boolean
+                    description: 'The running state: whether the addon''s features are serving in this process now.'
+                restartRequired:
+                    readOnly: true
+                    type: boolean
+                    description: Whether the running server must be restarted before the saved state is fully in effect.
+                activation:
+                    readOnly: true
+                    enum:
+                        - ACTIVATION_UNSPECIFIED
+                        - IMMEDIATE
+                        - RESTART_TO_ENABLE
+                    type: string
+                    description: What changing `enabled` does while the server runs.
+                    format: enum
+                compiledIn:
+                    readOnly: true
+                    type: boolean
+                    description: |-
+                        Whether this binary compiles the addon in. False for a saved addon this build does not ship, such as after a
+                         downgrade; such an addon cannot be turned on until a binary that includes it is built and started.
+                updateTime:
+                    readOnly: true
+                    type: string
+                    description: When `enabled` last changed. Unset when it never changed.
+                    format: date-time
+                toggleNote:
+                    readOnly: true
+                    type: string
+                    description: Notes on what turning the addon on or off does, in English.
+            description: |-
+                InstanceAddon is an optional feature compiled into the server binary that an admin can turn on or off.
+                 Addons are Go code: a new addon, or a change to one, takes effect only after the server is rebuilt and
+                 restarted. Turning an addon on or off is saved in the database.
         InstanceProfile:
             type: object
             properties:
@@ -4116,6 +4263,13 @@ components:
                     description: |-
                         The AI features that are ready to use, derived from the AI setting.
                          Only set for signed-in callers.
+                enabledAddons:
+                    type: array
+                    items:
+                        type: string
+                    description: |-
+                        The identifiers of the optional addons that are compiled into the running server and turned on,
+                         such as "polls" and "reminders". Clients show an addon's features only when it is listed.
             description: InstanceProfile is the basic information about the instance.
         InstanceProfile_AIFeatures:
             type: object
@@ -4547,6 +4701,25 @@ components:
                         $ref: '#/components/schemas/IdentityProvider'
                     description: The identity providers.
             description: Response message for IdentityProviderService.ListIdentityProviders.
+        ListInstanceAddonsResponse:
+            type: object
+            properties:
+                addons:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/InstanceAddon'
+                    description: The addons this binary compiles in, then saved addons it does not.
+                version:
+                    type: string
+                    description: The version of the running binary, so a client can say which build the addons came with.
+                commit:
+                    type: string
+                    description: The build commit of the running binary.
+                startTime:
+                    type: string
+                    description: When the running server process started.
+                    format: date-time
+            description: Response message for InstanceService.ListInstanceAddons.
         ListLinkedIdentitiesResponse:
             type: object
             properties:
@@ -4917,7 +5090,47 @@ components:
                         Output only. The number of comments directly on this memo that the caller
                          can read.
                     format: int32
+                dueTime:
+                    readOnly: true
+                    type: string
+                    description: |-
+                        Output only. The reminder due time written as `!due(YYYY-MM-DD)` or
+                         `!due(YYYY-MM-DD:HH:MM)` (UTC) in the content, from the reminders addon.
+                         Unset when the content has no valid reminder token.
+                    format: date-time
             description: Memo is a Markdown note written by a user.
+        MemoPoll:
+            type: object
+            properties:
+                name:
+                    type: string
+                    description: 'Identifier. Format: memos/{memo}/polls/{poll}, where {poll} is the id in the ```poll block.'
+                optionCounts:
+                    readOnly: true
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+                    description: The number of votes per option, in the block's option order.
+                selectedOptionIndexes:
+                    readOnly: true
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+                    description: The option indexes the caller selected. Empty for an anonymous caller.
+                voterCount:
+                    readOnly: true
+                    type: integer
+                    description: The number of distinct users who voted.
+                    format: int32
+                canVote:
+                    readOnly: true
+                    type: boolean
+                    description: 'Whether the caller may vote now: signed in, and the polls addon is on.'
+            description: |-
+                MemoPoll is the vote tally of a poll written in a memo's content. The poll's
+                 question and options live in the memo's ```poll block; only votes are stored.
         MemoRelation:
             required:
                 - memo
@@ -5879,6 +6092,7 @@ components:
                         - MEMO_COMMENT
                         - MEMO_MENTION
                         - SPACE_INVITATION
+                        - REMINDER
                     type: string
                     description: Output only. The type of the notification.
                     format: enum
@@ -5897,6 +6111,11 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/UserNotification_SpaceInvitationPayload'
                     description: Output only. Details of a SPACE_INVITATION notification.
+                reminder:
+                    readOnly: true
+                    allOf:
+                        - $ref: '#/components/schemas/UserNotification_ReminderPayload'
+                    description: Output only. Details of a REMINDER notification.
                 status:
                     enum:
                         - STATUS_UNSPECIFIED
@@ -5951,6 +6170,22 @@ components:
                     type: string
                     description: Preview text of the related parent memo.
             description: MemoMentionPayload holds the details of a MEMO_MENTION notification.
+        UserNotification_ReminderPayload:
+            type: object
+            properties:
+                memo:
+                    type: string
+                    description: |-
+                        The memo whose reminder came due.
+                         Format: memos/{memo}
+                memoSnippet:
+                    type: string
+                    description: Preview text of the memo.
+                dueTime:
+                    type: string
+                    description: The due time that triggered the reminder.
+                    format: date-time
+            description: ReminderPayload holds the details of a REMINDER notification.
         UserNotification_SpaceInvitationPayload:
             type: object
             properties:
@@ -6238,6 +6473,23 @@ components:
                     description: The duration of the video in seconds.
                     format: double
             description: VideoMetadata is metadata recorded by the source of a video.
+        VoteMemoPollRequest:
+            required:
+                - name
+            type: object
+            properties:
+                name:
+                    type: string
+                    description: 'Required. Format: memos/{memo}/polls/{poll}'
+                optionIndexes:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+                    description: |-
+                        The option indexes to select, replacing the caller's previous selection.
+                         A single-choice poll takes at most one.
+            description: Request message for MemoService.VoteMemoPoll.
 tags:
     - name: AIService
       description: AIService runs AI tasks through the AI providers configured on the instance.
