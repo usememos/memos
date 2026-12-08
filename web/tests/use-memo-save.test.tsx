@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   newMemoName: null as string | null,
   timestamps: {} as { createTime?: Date; updateTime?: Date },
   saving: false,
+  calls: [] as string[],
 }));
 
 vi.mock("@/connect", () => ({
@@ -53,7 +54,9 @@ describe("useMemoSave", () => {
     mocks.newMemoName = null;
     mocks.timestamps = {};
     mocks.saving = false;
+    mocks.calls.length = 0;
     mocks.dispatch.mockImplementation((action) => {
+      mocks.calls.push(action.type);
       if (action.type === "set-loading" && action.key === "saving") mocks.saving = action.value;
       if (action.type === "reset") mocks.saving = false;
     });
@@ -122,6 +125,27 @@ describe("useMemoSave", () => {
       }
     },
   );
+
+  it("discards the draft only after the editor has been reset", async () => {
+    // The reset writes the fresh (empty) editor state to the draft store, so a
+    // discard that runs before it leaves an empty draft behind stamped with the
+    // pre-save update time, and the next edit reports a conflict with a blank
+    // body. The order is the fix, so assert the order and not only its effect.
+    const defaultCreateTime = new Date(2026, 8, 20, 9, 30, 0);
+    mocks.memoSave.mockResolvedValue({ hasChanges: true, memoName: "memos/new" });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+    const discardDraft = vi.fn(() => mocks.calls.push("discard-draft"));
+    const { result } = renderHook(() => useMemoSave({ defaultCreateTime, discardDraft }), { wrapper });
+
+    await act(async () => result.current());
+
+    expect(mocks.calls).toContain("reset");
+    expect(mocks.calls).toContain("set-timestamps");
+    expect(mocks.calls).toContain("discard-draft");
+    expect(mocks.calls.indexOf("reset")).toBeLessThan(mocks.calls.indexOf("discard-draft"));
+    expect(mocks.calls.indexOf("set-timestamps")).toBeLessThan(mocks.calls.indexOf("discard-draft"));
+  });
 
   it("blocks another save while pending and preserves the draft for a failed save's retry", async () => {
     let failSave!: (error: Error) => void;
