@@ -401,8 +401,18 @@ func (r *renderer) renderScalarComparison(field Field, op ComparisonOperator, ri
 	}
 
 	return renderResult{
-		sql: fmt.Sprintf("%s %s %s", columnExpr, sqlOperator(op), placeholder),
+		sql: nullSafe(field, fmt.Sprintf("%s %s %s", columnExpr, sqlOperator(op), placeholder)),
 	}, nil
+}
+
+// nullSafe turns a comparison on a Nullable field into FALSE where the field
+// is NULL, as CEL evaluates `null == "x"` to false. Left as SQL NULL, the
+// comparison would stay NULL under NOT and drop those rows from `!(...)`.
+func nullSafe(field Field, predicate string) string {
+	if !field.Nullable {
+		return predicate
+	}
+	return fmt.Sprintf("COALESCE(%s, FALSE)", predicate)
 }
 
 func (r *renderer) renderBoolColumnComparison(field Field, op ComparisonOperator, right ValueExpr) (renderResult, error) {
@@ -550,7 +560,7 @@ func (r *renderer) renderScalarInCondition(field Field, values []ValueExpr) (ren
 
 	column := field.columnExpr(r.dialect)
 	return renderResult{
-		sql: fmt.Sprintf("%s IN (%s)", column, strings.Join(placeholders, ",")),
+		sql: nullSafe(field, fmt.Sprintf("%s IN (%s)", column, strings.Join(placeholders, ","))),
 	}, nil
 }
 
