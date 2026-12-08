@@ -139,5 +139,25 @@ describe("the draft of an edit", () => {
 
       expect(cacheService.has(KEY)).toBe(false);
     });
+
+    it("leaves nothing behind when the save resets the editor", () => {
+      const memo = memoOf();
+      const view = open(memo);
+      act(() => api.dispatch(api.actions.updateContent("edited text")));
+      // What useMemoSave does after a successful save: reset the store back to
+      // its initial (empty) state, then discard the draft.
+      act(() => api.dispatch(api.actions.reset()));
+      act(() => api.discardDraft());
+      view.unmount();
+
+      // The reset must not write a leftover empty draft stamped with the
+      // pre-save update time, or the next edit reports a false conflict.
+      expect(cacheService.has(KEY)).toBe(false);
+
+      const savedAgain = memoOf({ content: "edited text", updateTime: timestampFromDate(new Date("2026-11-29T09:00:00Z")) });
+      const state = initialEditorState({ memo: savedAgain, draftKey: KEY });
+      expect(state.restoredEditDraft).toBeUndefined();
+      expect(state.content).toBe("edited text");
+    });
   });
 });
