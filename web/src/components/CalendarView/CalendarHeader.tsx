@@ -1,22 +1,33 @@
-import { Button, buttonClasses } from "@usememos/ui";
-import { ChevronLeftIcon, ChevronRightIcon, ChevronsLeftIcon, ChevronsRightIcon } from "lucide-react";
+import { buttonClasses, Popover, Toggle } from "@usememos/ui";
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronsLeftIcon, ChevronsRightIcon } from "lucide-react";
+import { useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import type { FilteredMemoStats } from "@/hooks/useFilteredMemoStats";
 import { addMonths } from "@/lib/calendar-utils";
+import { cn } from "@/lib/utils";
 import { collectionPathForLocation } from "@/router/routes";
 import { useTranslate } from "@/utils/i18n";
 import { CalendarLink } from "./CalendarLink";
-import { MonthPicker } from "./MonthPicker";
+import { CalendarYear } from "./CalendarYear";
 import { buildCalendarPath, getMonthOfDate } from "./paths";
 
 export interface CalendarHeaderProps {
   month: string;
   monthLabel: string;
+  stats: FilteredMemoStats;
+  pickerYear?: string;
+  date?: string;
   /** `YYYY-MM-DD` */
   today: string;
   /** `YYYY-MM-DD` of the day being shown, whether the URL names it or the layout defaulted to it. */
   activeDate?: string;
   /** Whether the shown day can be dismissed: a panel or sheet can, the phone's inline list cannot. */
   closable: boolean;
+  /**
+   * Control size, chosen by the layout's width and never by input type: the compact phone grid
+   * leaves the header its full row, so it takes the default 32px controls there.
+   */
+  size?: "sm" | "md";
 }
 
 /**
@@ -30,19 +41,72 @@ export const getTodayPath = (month: string, activeDate: string | undefined, toda
   return closable && activeDate === today ? buildCalendarPath(currentMonth) : buildCalendarPath(currentMonth, today);
 };
 
-export const CalendarHeader = ({ month, monthLabel, today, activeDate, closable }: CalendarHeaderProps) => {
+export const CalendarHeader = ({
+  month,
+  monthLabel,
+  today,
+  activeDate,
+  closable,
+  size = "sm",
+  stats,
+  pickerYear,
+  date,
+}: CalendarHeaderProps) => {
   const t = useTranslate();
   const navigate = useNavigate();
-  const { pathname, search } = useLocation();
+  const { pathname, search, state } = useLocation();
+  const popupRef = useRef<HTMLDivElement>(null);
+  // The popup stays mounted while it animates closed, after the URL has dropped the year.
+  const [lastPickerYear, setLastPickerYear] = useState(pickerYear);
+  if (pickerYear && pickerYear !== lastPickerYear) setLastPickerYear(pickerYear);
   const todayOpen = activeDate === today;
-  const iconControlClassName = buttonClasses({ variant: "ghost", size: "sm", iconOnly: true });
+  const iconControlClassName = buttonClasses({ variant: "ghost", size, iconOnly: true });
 
   return (
-    // The title's text starts on the grid's text axis (border + cell padding); the month
-    // controls sit at the trailing edge so they never move as the title's width changes.
-    <header className="flex h-9 shrink-0 items-center ps-px">
-      <MonthPicker month={month} monthLabel={monthLabel} today={today} />
-      <div className="ms-auto flex shrink-0 items-center gap-0.5 pointer-coarse:gap-4">
+    // The title and controls stay aligned to the calendar grid while the title can shrink.
+    <header className="-ms-1 flex h-9 shrink-0 items-center sm:ms-0 sm:ps-0.5">
+      <h1 className="min-w-0">
+        {/* Modal: closing steps back through history, which a click on a link outside would race. */}
+        <Popover.Root
+          modal
+          open={Boolean(pickerYear)}
+          onOpenChange={(open) => {
+            if (!open && state?.calendarOrigin) {
+              navigate(-1);
+              return;
+            }
+            const path = buildCalendarPath(open ? month.slice(0, 4) : month, open ? undefined : date);
+            navigate(
+              { pathname: collectionPathForLocation(path, pathname), search },
+              {
+                replace: !open,
+                preventScrollReset: true,
+                state: open ? { calendarOrigin: true, calendarMonth: month, calendarDate: date } : null,
+              },
+            );
+          }}
+        >
+          <Popover.Trigger
+            aria-label={`${monthLabel}, ${t("calendar.select-month")}`}
+            className={cn(buttonClasses({ variant: "ghost", size: "md" }), "max-w-full mu-heading text-mu-text")}
+          >
+            <span className="mu-button-label">{monthLabel}</span>
+            <ChevronDownIcon aria-hidden="true" className="mu-icon shrink-0" />
+          </Popover.Trigger>
+          <Popover.Popup
+            ref={popupRef}
+            initialFocus={(input) =>
+              input === "keyboard" ? popupRef.current?.querySelector<HTMLAnchorElement>('a[tabindex="0"]') : popupRef.current
+            }
+            align="start"
+            aria-label={t("calendar.select-month")}
+            className="w-[30rem] max-w-[calc(100vw-1.5rem)] max-h-(--available-height) overflow-auto overscroll-contain p-0"
+          >
+            <CalendarYear year={pickerYear ?? lastPickerYear ?? month.slice(0, 4)} month={month} today={today} stats={stats} />
+          </Popover.Popup>
+        </Popover.Root>
+      </h1>
+      <nav className="ms-auto flex shrink-0 items-center gap-1 md:gap-0.5" aria-label={t("common.month-navigation")}>
         <CalendarLink to={buildCalendarPath(addMonths(month, -12))} aria-label={t("calendar.previous-year")} className={iconControlClassName}>
           <ChevronsLeftIcon className="mu-icon rtl:rotate-180" />
         </CalendarLink>
@@ -55,20 +119,17 @@ export const CalendarHeader = ({ month, monthLabel, today, activeDate, closable 
         <CalendarLink to={buildCalendarPath(addMonths(month, 12))} aria-label={t("calendar.next-year")} className={iconControlClassName}>
           <ChevronsRightIcon className="mu-icon rtl:rotate-180" />
         </CalendarLink>
-        {/* Today is a toggle, so it is a button that navigates; the search keeps the filter query.
-            Its pressed state is the quiet variant's accent fill, keyed off aria-pressed. */}
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-pressed={todayOpen}
+        <Toggle
+          size={size}
+          pressed={todayOpen}
           className="ms-1.5"
-          onClick={() =>
+          onPressedChange={() =>
             navigate({ pathname: collectionPathForLocation(getTodayPath(month, activeDate, today, closable), pathname), search })
           }
         >
           {t("common.today")}
-        </Button>
-      </div>
+        </Toggle>
+      </nav>
     </header>
   );
 };

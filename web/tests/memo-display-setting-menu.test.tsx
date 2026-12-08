@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import MemoDisplaySettingMenu from "@/components/MemoDisplaySettingMenu";
 import { ViewProvider } from "@/contexts/ViewContext";
+import { getDevicePreferences } from "@/hooks/useDevicePreferences";
 
 vi.mock("@/utils/i18n", () => ({
   useTranslate: () => (key: string, params?: Record<string, number>) => {
@@ -12,7 +13,6 @@ vi.mock("@/utils/i18n", () => ({
       "common.last-updated-at": "Last updated",
       "memo.compact-mode": "Compact mode",
       "memo.direction": "Direction",
-      "memo.grid-compact-hint": "Grid layouts always use compact cards.",
       "memo.layout": "Layout",
       "memo.layout-auto": "Auto",
       "memo.layout-auto-description": "As many columns as fit",
@@ -35,7 +35,7 @@ describe("MemoDisplaySettingMenu", () => {
     localStorage.clear();
   });
 
-  it("opens from an accessible trigger and explains the compact grid constraint", () => {
+  it("opens from an accessible trigger and holds only the Timeline's own options", () => {
     render(
       <ViewProvider>
         <MemoDisplaySettingMenu />
@@ -53,15 +53,38 @@ describe("MemoDisplaySettingMenu", () => {
     // Each option is a horizontal Field: its label names the Select or Switch at the end of the row.
     expect(screen.getByRole("combobox", { name: "Order by" })).toHaveTextContent("Created");
     expect(screen.getByRole("combobox", { name: "Direction" })).toHaveTextContent("Newest first");
-    const compactMode = screen.getByRole("switch", { name: "Compact mode" });
-    expect(compactMode).not.toBeChecked();
-    expect(compactMode).toBeEnabled();
+    // Choices that apply to every memo list live in Settings, not in the Timeline's options.
+    expect(screen.queryByRole("switch", { name: "Compact mode" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: "memo.include-comments" })).not.toBeInTheDocument();
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: "2 columns" }));
+  it("offers Full width beside the layout and saves it as a device preference", () => {
+    render(
+      <ViewProvider>
+        <MemoDisplaySettingMenu />
+      </ViewProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Timeline · View options" }));
 
-    expect(compactMode).toBeChecked();
-    expect(compactMode).toHaveAttribute("aria-disabled", "true");
-    expect(compactMode).toHaveAccessibleDescription("Grid layouts always use compact cards.");
+    const layout = screen.getByRole("group", { name: "Layout" });
+    const fullWidth = screen.getByRole("switch", { name: "memo.full-width" });
+    const orderBy = screen.getByRole("combobox", { name: "Order by" });
+    // Layout, then Full width, then the sort options.
+    expect(layout.compareDocumentPosition(fullWidth) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(fullWidth.compareDocumentPosition(orderBy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The description says the switch reaches past the Timeline, to an opened memo.
+    expect(screen.getByText("memo.full-width-hint")).toBeInTheDocument();
+    expect(fullWidth).toHaveAttribute("aria-checked", "false");
+
+    fireEvent.click(fullWidth);
+    expect(fullWidth).toHaveAttribute("aria-checked", "true");
+    expect(getDevicePreferences().fullWidth).toBe(true);
+    // It is not a Timeline option: those are saved without it.
+    expect(localStorage.getItem("memos-view-setting") ?? "").not.toContain("fullWidth");
+
+    // The Auto layout fills the list itself, but the switch still sets an opened memo's width.
+    fireEvent.click(screen.getByRole("button", { name: "Auto" }));
+    expect(fullWidth).not.toHaveAttribute("aria-disabled", "true");
   });
 
   it("opens only from the arrow, not the adjacent Timeline link", () => {

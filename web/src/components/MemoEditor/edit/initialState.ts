@@ -1,4 +1,5 @@
-import type { Location, Memo, Visibility } from "@/types/proto/api/memo_service_pb";
+import { timestampDate } from "@bufbuild/protobuf/wkt";
+import { type Location, type Memo, Visibility } from "@/types/proto/api/memo_service_pb";
 import type { User } from "@/types/proto/api/user_service_pb";
 import { canManageMemo } from "@/utils/user";
 import { cacheService } from "./services/cacheService";
@@ -23,6 +24,28 @@ export const canChooseSpaceFor = ({
   defaultSpace?: string;
 }): boolean => (memo ? !memo.parent && canManageMemo(memo, currentUser) : !parentMemoName && !defaultSpace);
 
+/**
+ * The audience a new memo starts with, taken from where it is written: a comment takes
+ * its parent's, a memo composed into a Space is for the Space's members, and anything
+ * else takes the author's own default. The Space audience needs the parent's Space, which
+ * only its members are given: without it the comment falls back to the author's default.
+ */
+export const defaultVisibilityFor = ({
+  userDefault,
+  space,
+  parent,
+}: {
+  userDefault?: Visibility;
+  /** The Space a new top-level memo is composed into. */
+  space?: string;
+  /** The memo a comment is written on, when a query holds it. */
+  parent?: Pick<Memo, "visibility" | "space">;
+}): Visibility | undefined => {
+  if (!parent) return space ? Visibility.SPACE : userDefault;
+  if (parent.visibility === Visibility.SPACE) return parent.space ? Visibility.SPACE : userDefault;
+  return parent.visibility === Visibility.VISIBILITY_UNSPECIFIED ? userDefault : parent.visibility;
+};
+
 export interface InitialEditorStateOptions {
   /** The memo being edited; its draft is never restored from the cache. */
   memo?: Memo;
@@ -35,6 +58,10 @@ export interface InitialEditorStateOptions {
   /** Whether the draft may carry a Space of its own; a comment's Space is its parent's. */
   canChooseSpace?: boolean;
 }
+
+/** A memo's update time as the string an edit draft is stamped with. */
+export const memoUpdateTimeKey = (memo: Pick<Memo, "updateTime">): string =>
+  memo.updateTime ? timestampDate(memo.updateTime).toISOString() : "";
 
 /**
  * The draft store's first state, computed once when editing starts: the memo's own
@@ -53,8 +80,28 @@ export function initialEditorState({
 }: InitialEditorStateOptions): EditorState {
   const base = createInitialState(initialFocusMode);
   if (memo) {
-    cacheService.clear(draftKey);
-    return { ...base, ...memoService.fromMemo(memo) };
+    const fromMemo = memoService.fromMemo(memo);
+    // An edit that was not finished, because the page reloaded or the server went away, left
+    // its draft behind. It is restored over the memo; a draft with no base time is not one
+    // of these and is dropped.
+    const draft = cacheService.has(draftKey) ? cacheService.loadDraft(draftKey) : undefined;
+    if (draft?.baseUpdateTime === undefined) {
+      cacheService.clear(draftKey);
+      return { ...base, ...fromMemo };
+    }
+    return {
+      ...base,
+      ...fromMemo,
+      content: draft.content,
+      metadata: {
+        ...fromMemo.metadata,
+        attachments: draft.attachments,
+        location: draft.location === null ? undefined : (draft.location ?? fromMemo.metadata.location),
+        visibility: draft.visibility ?? fromMemo.metadata.visibility,
+        space: draft.space,
+      },
+      restoredEditDraft: { memoChanged: draft.baseUpdateTime !== memoUpdateTimeKey(memo), baseUpdateTime: draft.baseUpdateTime },
+    };
   }
   const draft = cacheService.loadDraft(draftKey);
   const visibility = draft.visibility ?? defaultVisibility ?? base.metadata.visibility;

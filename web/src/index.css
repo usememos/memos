@@ -15,6 +15,15 @@
 @custom-variant rich (&:not(.mbe-source-mode *));
 /* The package switches themes with data-theme, so `dark:` follows the app's choice, not the OS. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* Forced colors drop background images and some people ask for less transparency: a blurred or faded layer becomes a plain one. */
+@custom-variant opaque {
+  @media (forced-colors: active) {
+    @slot;
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    @slot;
+  }
+}
 
 @layer base {
   .memos-theme-changing,
@@ -48,8 +57,10 @@
     background-color: color-mix(in oklch, var(--mu-text-secondary) 65%, transparent);
   }
 
+  /* Antialiased everywhere, as @usememos/ui sets on its own controls: one rendering mode for
+     the whole app, so plain text never sits heavier than the control beside it. */
   body {
-    @apply bg-mu-canvas text-mu-text;
+    @apply bg-mu-canvas text-mu-text antialiased;
   }
 
   /* Search hits in memo bodies (CSS Custom Highlight API, registered by useSearchMatchHighlight).
@@ -72,6 +83,8 @@
     --pele-accent: var(--mu-primary);
     --pele-critical: var(--mu-danger);
     --pele-radius: var(--mu-radius-md);
+    /* Pele drops a font list it cannot write into the SVG (a family with parentheses), so the font the text was measured in is set here. */
+    --pele-font: var(--mu-font-sans);
   }
 
   @media (prefers-reduced-motion: no-preference) {

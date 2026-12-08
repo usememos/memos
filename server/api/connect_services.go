@@ -370,6 +370,15 @@ func (s *ConnectServiceHandler) DeleteMemoView(ctx context.Context, req *connect
 	return connect.NewResponse(resp), nil
 }
 
+// ReorderMemoViews sets the order of the saved memo views owned by a user.
+func (s *ConnectServiceHandler) ReorderMemoViews(ctx context.Context, req *connect.Request[apipb.ReorderMemoViewsRequest]) (*connect.Response[apipb.ReorderMemoViewsResponse], error) {
+	resp, err := s.APIService.ReorderMemoViews(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
 // MemoService
 
 func (s *ConnectServiceHandler) CreateMemo(ctx context.Context, req *connect.Request[apipb.CreateMemoRequest]) (*connect.Response[apipb.Memo], error) {
@@ -412,6 +421,14 @@ func (s *ConnectServiceHandler) DeleteMemo(ctx context.Context, req *connect.Req
 	return connect.NewResponse(resp), nil
 }
 
+func (s *ConnectServiceHandler) SemanticSearchMemos(ctx context.Context, req *connect.Request[apipb.SemanticSearchMemosRequest]) (*connect.Response[apipb.SemanticSearchMemosResponse], error) {
+	resp, err := s.APIService.SemanticSearchMemos(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
 func (s *ConnectServiceHandler) SetMemoAttachments(ctx context.Context, req *connect.Request[apipb.SetMemoAttachmentsRequest]) (*connect.Response[emptypb.Empty], error) {
 	resp, err := s.APIService.SetMemoAttachments(ctx, req.Msg)
 	if err != nil {
@@ -438,22 +455,6 @@ func (s *ConnectServiceHandler) SetMemoRelations(ctx context.Context, req *conne
 
 func (s *ConnectServiceHandler) ListMemoRelations(ctx context.Context, req *connect.Request[apipb.ListMemoRelationsRequest]) (*connect.Response[apipb.ListMemoRelationsResponse], error) {
 	resp, err := s.APIService.ListMemoRelations(ctx, req.Msg)
-	if err != nil {
-		return nil, convertGRPCError(err)
-	}
-	return connect.NewResponse(resp), nil
-}
-
-func (s *ConnectServiceHandler) CreateMemoComment(ctx context.Context, req *connect.Request[apipb.CreateMemoCommentRequest]) (*connect.Response[apipb.Memo], error) {
-	resp, err := s.APIService.CreateMemoComment(ctx, req.Msg)
-	if err != nil {
-		return nil, convertGRPCError(err)
-	}
-	return connect.NewResponse(resp), nil
-}
-
-func (s *ConnectServiceHandler) ListMemoComments(ctx context.Context, req *connect.Request[apipb.ListMemoCommentsRequest]) (*connect.Response[apipb.ListMemoCommentsResponse], error) {
-	resp, err := s.APIService.ListMemoComments(ctx, req.Msg)
 	if err != nil {
 		return nil, convertGRPCError(err)
 	}
@@ -724,6 +725,38 @@ func (s *ConnectServiceHandler) BatchDeleteAttachments(ctx context.Context, req 
 
 func (s *ConnectServiceHandler) Transcribe(ctx context.Context, req *connect.Request[apipb.TranscribeRequest]) (*connect.Response[apipb.TranscribeResponse], error) {
 	resp, err := s.APIService.Transcribe(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
+func (s *ConnectServiceHandler) SuggestTags(ctx context.Context, req *connect.Request[apipb.SuggestTagsRequest]) (*connect.Response[apipb.SuggestTagsResponse], error) {
+	resp, err := s.APIService.SuggestTags(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
+func (s *ConnectServiceHandler) ListAIProviderTypes(ctx context.Context, req *connect.Request[apipb.ListAIProviderTypesRequest]) (*connect.Response[apipb.ListAIProviderTypesResponse], error) {
+	resp, err := s.APIService.ListAIProviderTypes(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
+func (s *ConnectServiceHandler) ListAIProviderModels(ctx context.Context, req *connect.Request[apipb.ListAIProviderModelsRequest]) (*connect.Response[apipb.ListAIProviderModelsResponse], error) {
+	resp, err := s.APIService.ListAIProviderModels(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
+func (s *ConnectServiceHandler) GetEmbeddingIndexStatus(ctx context.Context, req *connect.Request[apipb.GetEmbeddingIndexStatusRequest]) (*connect.Response[apipb.EmbeddingIndexStatus], error) {
+	resp, err := s.APIService.GetEmbeddingIndexStatus(ctx, req.Msg)
 	if err != nil {
 		return nil, convertGRPCError(err)
 	}

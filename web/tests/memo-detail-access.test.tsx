@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { updateDevicePreferences } from "@/hooks/useDevicePreferences";
 import { memoKeys } from "@/hooks/useMemoQueries";
 import MemoDetail from "@/pages/MemoDetail";
 import { type Memo, MemoSchema } from "@/types/proto/api/memo_service_pb";
@@ -21,7 +22,6 @@ vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ currentUser: state.
 vi.mock("@/contexts/InstanceContext", () => ({ useInstance: () => ({ isInitialized: true }) }));
 vi.mock("@/contexts/AppSidebarContext", () => ({ useAppSidebar: () => ({ setMemoDetail: state.setMemoDetail }) }));
 vi.mock("@/components/MemoView", () => ({ default: ({ memo }: { memo: Memo }) => <article>{memo.content}</article> }));
-vi.mock("@/components/MemoView/MemoViewContext", () => ({ computeCommentAmount: () => 0 }));
 vi.mock("@/components/MemoCommentSection", () => ({ default: () => null }));
 vi.mock("@/contexts/MentionResolutionContext", () => ({
   MentionResolutionProvider: ({ children }: { children: ReactNode }) => children,
@@ -140,6 +140,19 @@ describe("memo detail access recovery", () => {
     fireEvent.click(retry);
     expect(await screen.findByRole("link", { name: "Parent memo" })).toBeInTheDocument();
     expect(screen.getByText("Public comment")).toBeInTheDocument();
+    client.clear();
+  });
+
+  it("keeps the memo at reading width unless Full width is on", async () => {
+    localStorage.clear();
+    const client = createClient();
+    state.getMemo.mockResolvedValue(create(MemoSchema, { name: "memos/restored", content: "Wide memo" }));
+    renderDetail(client);
+    const column = (await screen.findByText("Wide memo")).parentElement;
+    expect(column).toHaveClass("mx-auto", "w-full", "max-w-2xl");
+    act(() => updateDevicePreferences({ fullWidth: true }));
+    expect(column).not.toHaveClass("max-w-2xl");
+    localStorage.clear();
     client.clear();
   });
 });

@@ -21,6 +21,11 @@ export interface EditorDraft {
   visibility?: Visibility;
   /** Undefined for legacy drafts; null explicitly remembers a removed location. */
   location?: Location | null;
+  /**
+   * Only on the draft of an edit: the memo's update time when the edit began, as an ISO
+   * string. A different time on the memo later means it was saved again in between.
+   */
+  baseUpdateTime?: string;
 }
 
 function deserializeDraft(raw: string): EditorDraft {
@@ -33,6 +38,7 @@ function deserializeDraft(raw: string): EditorDraft {
       location?: unknown;
       space?: unknown;
       visibility?: unknown;
+      baseUpdateTime?: unknown;
     };
     if (parsed.kind === STRUCTURED_CACHE_ENTRY_KIND && parsed.version === 1 && typeof parsed.content === "string") {
       return { content: parsed.content, attachments: [] };
@@ -68,7 +74,15 @@ function deserializeDraft(raw: string): EditorDraft {
       )
         ? (parsed.visibility as Visibility)
         : undefined;
-      return { content: parsed.content, attachments, ...(location !== undefined ? { location } : {}), space, visibility };
+      const baseUpdateTime = typeof parsed.baseUpdateTime === "string" ? parsed.baseUpdateTime : undefined;
+      return {
+        content: parsed.content,
+        attachments,
+        ...(location !== undefined ? { location } : {}),
+        space,
+        visibility,
+        ...(baseUpdateTime !== undefined ? { baseUpdateTime } : {}),
+      };
     }
   } catch {
     // Drafts have historically been stored as raw markdown strings.
@@ -77,10 +91,11 @@ function deserializeDraft(raw: string): EditorDraft {
   return { content: raw, attachments: [] };
 }
 
-function serializeDraft({ content, attachments, location, space, visibility }: EditorDraft): string {
+function serializeDraft({ content, attachments, location, space, visibility, baseUpdateTime }: EditorDraft): string {
   return JSON.stringify({
     kind: STRUCTURED_CACHE_ENTRY_KIND,
     version: STRUCTURED_CACHE_ENTRY_VERSION,
+    baseUpdateTime,
     location: location ? toJson(LocationSchema, location) : null,
     space,
     visibility,
@@ -90,7 +105,8 @@ function serializeDraft({ content, attachments, location, space, visibility }: E
 }
 
 function writeEntry(key: string, draft: EditorDraft): void {
-  if (draft.content.trim() || draft.attachments.length > 0 || draft.space) {
+  // The draft of an edit is kept even when empty: clearing a memo's text is an edit too.
+  if (draft.baseUpdateTime !== undefined || draft.content.trim() || draft.attachments.length > 0 || draft.space) {
     localStorage.setItem(key, serializeDraft(draft));
   } else {
     localStorage.removeItem(key);
@@ -131,6 +147,11 @@ export const cacheService = {
   load(key: string): string {
     const raw = localStorage.getItem(key);
     return raw ? deserializeDraft(raw).content : "";
+  },
+
+  /** Whether anything is stored under `key`. */
+  has(key: string): boolean {
+    return localStorage.getItem(key) !== null;
   },
 
   loadDraft(key: string): EditorDraft {

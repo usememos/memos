@@ -24,6 +24,17 @@ const (
 	frontendHTMLCacheControl        = "no-cache, no-store, must-revalidate"
 	frontendStaticAssetCacheControl = "public, max-age=3600"
 	frontendHashedAssetCacheControl = "public, max-age=2592000, immutable"
+	// The service worker script decides which version of the app a browser runs. A stale
+	// copy would hold a browser on an old version after an upgrade, so it is always
+	// revalidated.
+	frontendServiceWorkerCacheControl = "no-cache"
+	frontendServiceWorkerPath         = "/sw.js"
+	// The web app manifest names an installed app and its icons. A browser reads it again
+	// to notice a change, so it is always revalidated too.
+	frontendManifestCacheControl = "no-cache"
+	frontendManifestPath         = "/site.webmanifest"
+	// Go has no type for the .webmanifest extension and would guess text/plain.
+	frontendManifestContentType = "application/manifest+json"
 )
 
 type FrontendService struct {
@@ -84,6 +95,9 @@ func (*FrontendService) Handler(fallback http.Handler) http.Handler {
 		if !ok {
 			return errors.New("frontend file does not support seeking")
 		}
+		if contentType := frontendContentType(filename); contentType != "" {
+			w.Header().Set("Content-Type", contentType)
+		}
 		http.ServeContent(w, r, info.Name(), info.ModTime(), content)
 		return nil
 	})
@@ -124,7 +138,22 @@ func setFrontendCacheHeaders(w http.ResponseWriter, requestPath string) {
 	if strings.HasPrefix(requestPath, "/assets/") {
 		cacheControl = frontendHashedAssetCacheControl
 	}
+	if requestPath == frontendServiceWorkerPath {
+		cacheControl = frontendServiceWorkerCacheControl
+	}
+	if requestPath == frontendManifestPath {
+		cacheControl = frontendManifestCacheControl
+	}
 	w.Header().Set("Cache-Control", cacheControl)
+}
+
+// frontendContentType returns the media type of a built file whose extension the standard
+// library does not know, or "" to leave the choice to http.ServeContent.
+func frontendContentType(filename string) string {
+	if "/"+filename == frontendManifestPath {
+		return frontendManifestContentType
+	}
+	return ""
 }
 
 // shouldServeFrontendHTML reports whether an unknown path is an SPA route

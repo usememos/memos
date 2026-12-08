@@ -29,9 +29,56 @@ instead, and update `core/configuration/testdata/compat/` in the same change. Af
 
 ### Breaking
 
+- `AuthService.SignIn` with `sso_credentials` and `UserService.CreateLinkedIdentity` reject a `redirect_uri` that is not
+  `/auth/callback` on the configured instance URL. Instances without an instance URL accept any redirect URI, as before.
+- When changing an AI provider's type or endpoint through `UpdateInstanceSetting`, supply its API key again.
+  Updates to the same connection still accept an empty key to keep the stored credential.
+- The `AI` instance setting is admin only. `GetInstanceSetting` no longer returns it, with hidden fields, to other
+  signed-in users; they read which AI features are ready from the new `InstanceProfile.ai_features`.
+- An AI capability is on when it is set and off when it is unset. `InstanceSetting.TranscriptionConfig` and
+  `TextGenerationConfig` require both `provider_id` and `model`; an empty `provider_id` no longer means off, and
+  the transcription model is no longer chosen by the server when left empty. A stored transcription setting
+  without a model reads as off: set its provider and model again.
+- `UpdateInstanceSetting` replaces the `AI` setting whole, like every other setting. Omitting `transcription` or
+  `text_generation` turns that capability off instead of keeping the stored one.
+- `UpdateInstanceSetting` lists the models of each AI provider that is new or whose type, endpoint or key changed,
+  and refuses the save when the key is rejected, the endpoint cannot be reached or redirects, or the provider does not
+  answer in time. The error carries an `AI_*` `google.rpc.ErrorInfo` reason.
+- `InstanceSetting.AIProviderType` names the service a provider connects to instead of the protocol its endpoint
+  speaks. `OPENAI` is OpenAI itself; other services that speak the OpenAI API use their own type (`DEEPSEEK`,
+  `OPENROUTER`, `OLLAMA`) or `OPENAI_COMPATIBLE`. An `OPENAI` provider with another endpoint keeps working, as OpenAI
+  behind a proxy, but is offered only what OpenAI serves: change its type to describe the real service.
+  `AIService.ListAIProviderTypes` describes every type.
+- An AI provider endpoint equal to its type's default is stored, and returned, as empty. The `*_COMPATIBLE` types
+  require an endpoint; `OLLAMA` and the `*_COMPATIBLE` types accept an empty API key.
+- An AI provider endpoint without a path takes the path of its type's default endpoint, when saved and when a stored
+  setting is used: `/v1` for `OPENAI` and `OLLAMA`, `/api/v1` for `OPENROUTER`, `/v1beta` for `GEMINI`. An `OPENAI`
+  provider whose server answers at the root of its address is called under `/v1` from this release; change its type to
+  `OPENAI_COMPATIBLE`, whose endpoint is used as written. `ANTHROPIC` and `ANTHROPIC_COMPATIBLE` endpoints drop a
+  trailing `/v1`, which the Messages API adds.
+- `UpdateInstanceSetting` refuses an AI provider endpoint with a query or fragment; neither was ever sent to the
+  provider. Configuration files that set one are rejected from this release.
+- `UpdateInstanceSetting` refuses a capability whose provider type cannot serve it, such as an `ANTHROPIC` provider
+  for transcription.
 - Removed `InstanceSetting.MemoRelatedSetting`, `memo_related_setting`, and the `MEMO_RELATED` key.
   Reactions now use the full Unicode emoji picker. Configuration files declaring `instance/settings/MEMO_RELATED` or
   `memoRelatedSetting` are rejected; remove that setting from configuration files. Stored reactions are preserved.
+- A comment is a memo with a `parent`, and the comment-specific surface is removed:
+  - `MemoService.ListMemos` returns comments. Add `parent == null` to `filter` to list top-level memos only, the
+    previous behavior. `filter` gains the field `parent` (a memo resource name, or `null`); it supports `==` and
+    comparisons against `null`. `UserService.GetUserStats` and `ListUserStats` count comments unless their `filter`
+    excludes them the same way.
+  - `MemoService.ListMemoComments` and `ListMemoCommentsRequest`/`ListMemoCommentsResponse` are removed, with
+    `GET /api/memos/{memo}/comments`. Use `ListMemos` with `filter: parent == "memos/{memo}"`. Each comment is listed
+    by its own audience; the listing neither requires nor grants access to the parent.
+  - `MemoService.CreateMemoComment` and `CreateMemoCommentRequest` are removed, with
+    `POST /api/memos/{memo}/comments`. Use `CreateMemo` with `memo.parent` set; `Memo.parent` is now settable on
+    creation and immutable afterwards. The created memo's `parent` is populated in the response.
+  - `MemoRelation.Type.COMMENT` is removed and its number reserved. `Memo.relations`, `ListMemoRelations` and
+    `SetMemoRelations` carry `REFERENCE` relations only. Read `Memo.parent` for a comment's parent and the new
+    `Memo.comment_count` for the number of comments on a memo.
+  - The MCP tools `memo_list_memo_comments` and `memo_create_memo_comment` are removed; `memo_list_memos` and
+    `memo_create_memo` cover them.
 
 ## 26.10.0
 

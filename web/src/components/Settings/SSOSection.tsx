@@ -1,5 +1,5 @@
 import { Badge, Button, List, Menu, Tooltip } from "@usememos/ui";
-import { MoreVerticalIcon, PlusIcon } from "lucide-react";
+import { EllipsisIcon, PlusIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import InfoChip from "@/components/Settings/InfoChip";
@@ -13,6 +13,7 @@ import { identityProviderServiceClient } from "@/connect";
 import { findManagedResource, useConfigurationStatus } from "@/hooks/useConfigurationQueries";
 import { useDialog } from "@/hooks/useDialog";
 import { handleError } from "@/lib/error";
+import { gotNoAnswer } from "@/lib/offline/reachability";
 import { showErrorToast } from "@/lib/toast";
 import { IdentityProvider } from "@/types/proto/api/idp_service_pb";
 import { useTranslate } from "@/utils/i18n";
@@ -44,6 +45,8 @@ const SSOSection = () => {
       const { identityProviders } = await identityProviderServiceClient.listIdentityProviders({});
       setIdentityProviderList(identityProviders);
     } catch (error: unknown) {
+      // Nobody asked for this load, and the status row already says the app is offline.
+      if (gotNoAnswer(error)) return;
       handleError(error, showErrorToast, {
         context: "Load identity providers",
       });
@@ -130,7 +133,7 @@ const SSOSection = () => {
               <div className="min-w-0 flex-1 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="min-w-0 mu-label break-words text-mu-text">{row.title}</span>
-                  <Badge>{row.typeLabel}</Badge>
+                  <Badge size="xs">{row.typeLabel}</Badge>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <InfoChip label={t("setting.sso.provider-uid")} value={row.providerUid} />
@@ -149,7 +152,7 @@ const SSOSection = () => {
                     <Tooltip.Trigger
                       render={
                         <Menu.Trigger
-                          render={<Button variant="ghost" aria-label={`${t("common.more")}: ${row.title}`} icon={<MoreVerticalIcon />} />}
+                          render={<Button variant="ghost" aria-label={`${t("common.more")}: ${row.title}`} icon={<EllipsisIcon />} />}
                         />
                       }
                     />

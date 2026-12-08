@@ -11,12 +11,13 @@ import (
 
 var curatedOperationIDs = []string{
 	"MemoService_ListMemos",
+	// Semantic search finds memos by meaning; it fails unless the instance has
+	// an embedding model, and ListMemos with content.contains matches words.
+	"MemoService_SemanticSearchMemos",
 	"MemoService_CreateMemo",
 	"MemoService_GetMemo",
 	"MemoService_UpdateMemo",
 	"MemoService_DeleteMemo",
-	"MemoService_ListMemoComments",
-	"MemoService_CreateMemoComment",
 	"MemoService_ListMemoAttachments",
 	"MemoService_SetMemoAttachments",
 	"MemoService_ListMemoReactions",
@@ -90,9 +91,6 @@ var requestBodySchemaOverrides = map[string]requestBodySchemaOverride{
 		clearRequired:     true,
 		omittedProperties: []string{"name"},
 		minProperties:     1,
-	},
-	"MemoService_CreateMemoComment": {
-		required: []string{"content"},
 	},
 	"MemoService_SetMemoAttachments": {
 		required:          []string{"attachments"},

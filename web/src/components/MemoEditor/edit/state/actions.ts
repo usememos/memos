@@ -70,6 +70,8 @@ export const editorActions = {
 
   setDrawingMemoUpdate: (value: boolean): EditorAction => ({ type: "SET_DRAWING_MEMO_UPDATE", payload: value }),
 
+  setRestoredEditDraft: (value: EditorState["restoredEditDraft"]): EditorAction => ({ type: "SET_RESTORED_EDIT_DRAFT", payload: value }),
+
   reset: (): EditorAction => ({
     type: "RESET",
   }),

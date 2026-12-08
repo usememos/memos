@@ -5,18 +5,21 @@ import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 import MemoCommentSection, { type MemoCommentSectionHandle } from "@/components/MemoCommentSection";
 import MemoParentPlaceholder, { type MemoParentStatus } from "@/components/MemoParentPlaceholder";
 import MemoView, { type MemoViewHandle } from "@/components/MemoView";
-import { computeCommentAmount } from "@/components/MemoView/MemoViewContext";
 import { createMemoNavigationState, resolveMemoDetailOrigin } from "@/components/MemoView/navigation";
+import OfflineUnavailable from "@/components/OfflineUnavailable";
 import { useAppSidebar } from "@/contexts/AppSidebarContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
 import { MentionResolutionProvider } from "@/contexts/MentionResolutionContext";
+import { useDevicePreferences } from "@/hooks/useDevicePreferences";
 import useMemoDetailError from "@/hooks/useMemoDetailError";
-import { useInfiniteMemoComments, useMemo } from "@/hooks/useMemoQueries";
+import { useInfiniteMemoComments, useMemo, useMemoRecord } from "@/hooks/useMemoQueries";
 import { useSharedMemo, withShareAttachmentLinks } from "@/hooks/useMemoShareQueries";
+import { usePendingComments } from "@/hooks/useOutbox";
 import { LEGACY_MEMO_COMMENTS_ANCHOR_ID, MEMO_COMMENTS_ANCHOR_ID } from "@/lib/memo-comments";
 import { memoNamePrefix } from "@/lib/resource-names";
 import { isMemoBlurred } from "@/lib/tag";
+import { cn } from "@/lib/utils";
 import { ROUTES } from "@/router/routes";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
 import { State } from "@/types/proto/api/common_pb";
@@ -101,6 +104,9 @@ const MemoDetail = () => {
   const commentSectionRef = useRef<MemoCommentSectionHandle>(null);
   const handleShareImageOpen = useCallback(() => setShareImageDialogOpen(true), []);
   const handleEdit = useCallback(() => memoViewRef.current?.openEditor(), []);
+  // The memo keeps the width it has in a list: the reading column, or the whole window.
+  const { fullWidth } = useDevicePreferences();
+  const columnClassName = cn("mx-auto w-full", !fullWidth && "max-w-2xl");
 
   // Detect share mode from the route parameter.
   const shareToken = params.token;
@@ -117,7 +123,10 @@ const MemoDetail = () => {
   } = useMemo(memoNameFromParams, { enabled: !isShareMode && !!memoNameFromParams });
   const { data: memoFromShare, error: shareError, isLoading: shareLoading } = useSharedMemo(shareToken ?? "", { enabled: isShareMode });
 
-  const memo = isShareMode ? memoFromShare : memoFromDirect;
+  // With no server, the memo's own request cannot run. A list that showed the memo holds a
+  // copy of it, and so does the outbox for a memo that was not sent yet: show that.
+  const heldCopy = useMemoRecord(memoNameFromParams);
+  const memo = isShareMode ? memoFromShare : (memoFromDirect ?? heldCopy ?? undefined);
   const error = isShareMode ? shareError : directError;
   const isLoading = isShareMode ? shareLoading : directLoading;
   const hasExplicitOrigin =
@@ -169,14 +178,22 @@ const MemoDetail = () => {
   }, [refetchParent]);
 
   const {
-    data: comments = [],
+    data: fetchedComments = [],
     fetchNextPage: fetchNextComments,
     hasNextPage: hasNextComments,
     isFetchingNextPage: isFetchingNextComments,
   } = useInfiniteMemoComments(memoName, {
     enabled: !isShareMode && !!memo,
   });
-  const commentCount = memo ? Math.max(computeCommentAmount(memo), comments.length) : 0;
+  // Comments still in the outbox follow the ones the server has. One the server has just
+  // confirmed can be in both for a moment; the fetched copy wins.
+  const pendingComments = usePendingComments(isShareMode ? undefined : memoName);
+  const comments = useReactMemo(() => {
+    if (pendingComments.length === 0) return fetchedComments;
+    const fetchedNames = new Set(fetchedComments.map((comment) => comment.name));
+    return [...fetchedComments, ...pendingComments.filter((comment) => !fetchedNames.has(comment.name))];
+  }, [fetchedComments, pendingComments]);
+  const commentCount = memo ? Math.max(memo.commentCount, comments.length) : 0;
 
   const handleCommentsOpen = useCallback(() => {
     commentSectionRef.current?.scrollIntoView();
@@ -223,6 +240,15 @@ const MemoDetail = () => {
     }
   }
 
+  // The server does not answer and nothing here holds this memo.
+  if (!isShareMode && !memo && directFetchStatus === "paused") {
+    return (
+      <div className={columnClassName}>
+        <OfflineUnavailable />
+      </div>
+    );
+  }
+
   // Start the permitted requests as soon as routing is unlocked, but do not
   // expose content before tag-blur and instance display settings settle.
   if (isLoading || !memo || !displayMemo || !authInitialized || !instanceInitialized) {
@@ -235,7 +261,7 @@ const MemoDetail = () => {
     new Set([displayMemo, ...comments].flatMap((item) => [item.creator, ...(item.reactions ?? []).map((reaction) => reaction.creator)])),
   );
   return (
-    <section className="@container flex min-h-full w-full flex-col items-center pb-8 pt-3 md:pt-6">
+    <div className={columnClassName}>
       <MentionResolutionProvider contents={mentionResolutionContents} userNames={userResolutionNames}>
         <MemoSidebarRegistration
           memo={displayMemo}
@@ -251,57 +277,53 @@ const MemoDetail = () => {
           onCommentCreate={handleCommentCreate}
           onShareImageOpen={handleShareImageOpen}
         />
-        <div className="w-full max-w-2xl px-4 sm:px-6">
-          <div className="w-full">
-            {!isShareMode && parentStatus && (
-              <div className="mb-2 md:hidden">
-                <MemoParentPlaceholder status={parentStatus} onRetry={handleParentRetry} />
-              </div>
-            )}
-            {!isShareMode && parentMemo && (
-              <div className="w-auto inline-block mb-2 md:hidden">
-                <Link
-                  className="px-3 py-1 border border-mu-line rounded-mu-lg max-w-xs w-auto mu-body flex flex-row justify-start items-center flex-nowrap text-mu-text-secondary hover:shadow hover:opacity-80"
-                  to={`/${parentMemo.name}`}
-                  state={createMemoNavigationState(parentPage)}
-                  viewTransition
-                >
-                  <ArrowUpLeftFromCircleIcon className="mu-icon shrink-0 opacity-60 mr-2" />
-                  <span className="truncate">{parentBlurred ? t("memo.parent-memo") : parentMemo.content}</span>
-                </Link>
-              </div>
-            )}
-            <MemoView
-              ref={memoViewRef}
-              key={displayMemo.name}
-              memo={displayMemo}
-              compact={false}
-              parentPage={parentPage}
-              shareImageDialogOpen={shareImageDialogOpen}
-              showBlurredContent={showBlurredContent}
-              onShowBlurredContentChange={handleShowBlurredContentChange}
-              showCreator
-              showVisibility
-              showPinned
-              showSpace
-              onShareImageDialogOpenChange={setShareImageDialogOpen}
-            />
-            {!isShareMode && (
-              <MemoCommentSection
-                ref={commentSectionRef}
-                memo={displayMemo}
-                comments={comments}
-                commentCount={commentCount}
-                parentPage={parentPage}
-                hasMoreComments={hasNextComments}
-                isFetchingMoreComments={isFetchingNextComments}
-                onLoadMoreComments={fetchNextComments}
-              />
-            )}
+        {!isShareMode && parentStatus && (
+          <div className="mb-2 md:hidden">
+            <MemoParentPlaceholder status={parentStatus} onRetry={handleParentRetry} />
           </div>
-        </div>
+        )}
+        {!isShareMode && parentMemo && (
+          <div className="w-auto inline-block mb-2 md:hidden">
+            <Link
+              className="px-3 py-1 border border-mu-line rounded-mu-lg max-w-xs w-auto mu-body flex flex-row justify-start items-center flex-nowrap text-mu-text-secondary hover:shadow hover:opacity-80"
+              to={`/${parentMemo.name}`}
+              state={createMemoNavigationState(parentPage)}
+              viewTransition
+            >
+              <ArrowUpLeftFromCircleIcon className="mu-icon shrink-0 opacity-60 mr-2" />
+              <span className="truncate">{parentBlurred ? t("memo.parent-memo") : parentMemo.content}</span>
+            </Link>
+          </div>
+        )}
+        <MemoView
+          ref={memoViewRef}
+          key={displayMemo.name}
+          memo={displayMemo}
+          compact={false}
+          parentPage={parentPage}
+          shareImageDialogOpen={shareImageDialogOpen}
+          showBlurredContent={showBlurredContent}
+          onShowBlurredContentChange={handleShowBlurredContentChange}
+          showCreator
+          showVisibility
+          showPinned
+          showSpace
+          onShareImageDialogOpenChange={setShareImageDialogOpen}
+        />
+        {!isShareMode && (
+          <MemoCommentSection
+            ref={commentSectionRef}
+            memo={displayMemo}
+            comments={comments}
+            commentCount={commentCount}
+            parentPage={parentPage}
+            hasMoreComments={hasNextComments}
+            isFetchingMoreComments={isFetchingNextComments}
+            onLoadMoreComments={fetchNextComments}
+          />
+        )}
       </MentionResolutionProvider>
-    </section>
+    </div>
   );
 };
 

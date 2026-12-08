@@ -9,14 +9,13 @@ const mocks = vi.hoisted(() => ({
   markNewMemo: vi.fn(),
   memoSave: vi.fn(),
   createMemo: vi.fn(),
-  createMemoComment: vi.fn(),
   newMemoName: null as string | null,
   timestamps: {} as { createTime?: Date; updateTime?: Date },
   saving: false,
 }));
 
 vi.mock("@/connect", () => ({
-  memoServiceClient: { createMemo: mocks.createMemo, createMemoComment: mocks.createMemoComment },
+  memoServiceClient: { createMemo: mocks.createMemo },
 }));
 
 vi.mock("@/components/MemoEditor/edit/services", () => ({
@@ -84,7 +83,7 @@ describe("useMemoSave", () => {
   });
 
   it("refreshes the parent memo total after creating a comment", async () => {
-    mocks.createMemoComment.mockResolvedValue({ name: "memos/comment", parent: "memos/parent" });
+    mocks.createMemo.mockResolvedValue({ name: "memos/comment", parent: "memos/parent" });
     mocks.memoSave.mockImplementation(async (_state, options, operations) => {
       const memo = await operations.createMemo({ name: "" }, options.parentMemoName);
       return { hasChanges: true, memoName: memo.name };
@@ -100,29 +99,29 @@ describe("useMemoSave", () => {
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["memos", "detail", "memos/parent"] });
   });
 
-  it.each([
-    { memoName: "memos/existing" },
-    { parentMemoName: "memos/parent" },
-  ])("resets and confirms a successful closing save without advancing timers: %o", async (options) => {
-    vi.useFakeTimers();
-    try {
-      mocks.memoSave.mockResolvedValue({ hasChanges: true, memoName: "memos/saved" });
-      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-      const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
-      const onConfirm = vi.fn();
-      const discardDraft = vi.fn();
-      const { result } = renderHook(() => useMemoSave({ ...options, discardDraft, onConfirm }), { wrapper });
+  it.each([{ memoName: "memos/existing" }, { parentMemoName: "memos/parent" }])(
+    "resets and confirms a successful closing save without advancing timers: %o",
+    async (options) => {
+      vi.useFakeTimers();
+      try {
+        mocks.memoSave.mockResolvedValue({ hasChanges: true, memoName: "memos/saved" });
+        const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+        const onConfirm = vi.fn();
+        const discardDraft = vi.fn();
+        const { result } = renderHook(() => useMemoSave({ ...options, discardDraft, onConfirm }), { wrapper });
 
-      await act(async () => result.current());
+        await act(async () => result.current());
 
-      expect(discardDraft).toHaveBeenCalledOnce();
-      expect(mocks.dispatch).toHaveBeenCalledWith({ type: "reset" });
-      expect(onConfirm).toHaveBeenCalledWith("memos/saved");
-      expect(mocks.saving).toBe(false);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
+        expect(discardDraft).toHaveBeenCalledOnce();
+        expect(mocks.dispatch).toHaveBeenCalledWith({ type: "reset" });
+        expect(onConfirm).toHaveBeenCalledWith("memos/saved");
+        expect(mocks.saving).toBe(false);
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
 
   it("blocks another save while pending and preserves the draft for a failed save's retry", async () => {
     let failSave!: (error: Error) => void;

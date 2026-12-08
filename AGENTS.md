@@ -24,9 +24,10 @@ Memos is a self-hosted note-taking app.
 ## Documentation
 
 - ADRs and their companion glossary have been retired. Do not recreate them unless explicitly requested.
-- Design documents in `docs/design/` stay editable until the feature ships in a tagged release; keep a merged-but-unreleased design in step
-  with its implementation. After release the body is frozen: record later design changes in a dated `## Amendments` section at the end, never by
-  rewriting the body. See `docs/design/README.md`. Verify current behavior in source code and tests, not in design documents.
+- Keep designs in `docs/design/` aligned with the implementation until release. Record the first stable tag as
+  `Status: Implemented in <tag>` and freeze the body. Append later decisions and their rationale under `## Amendments`.
+  Date each entry and label it with the first stable tag that includes it, or `Unreleased` until it ships.
+  Verify current behavior in source code and tests.
 - Brand copy (tagline, descriptions, README intro) comes verbatim from [`BRAND.md`](https://github.com/usememos/.github/blob/main/BRAND.md) in `usememos/.github`. Change it there first; do not keep brand guidelines in this repo.
 - Keep contributor guidance in this file and package-local `README.md` or `doc.go` files current when relevant code changes.
 
@@ -55,6 +56,7 @@ cd web && pnpm install             # Install dependencies
 cd web && pnpm dev                 # Dev server on :3001, proxying API to :8081 (or $DEV_PROXY_SERVER)
 cd web && pnpm lint                # Type check + Biome lint
 cd web && pnpm test                # Vitest unit tests
+cd web && pnpm test:offline        # Build, then offline mode in a real browser (needs Go; Playwright Chromium)
 cd web && pnpm build               # Production build
 cd web && pnpm release             # Build SPA into server/frontend/dist
 
@@ -110,6 +112,7 @@ Black-box service tests live in `server/api/test/`, unit tests next to the code.
 | Internal package logic | Relevant `internal/` package tests | `go test -v -race ./internal/...` |
 | Frontend behavior | Components/hooks/contexts under `web/src/` | `cd web && pnpm lint && pnpm test` |
 | Frontend production output | Vite config or release-sensitive UI | `cd web && pnpm build` or `pnpm release` |
+| Offline behavior or the service worker | `web/src/lib/offline/`, `web/src/sw/`, `web/vite/service-worker.mts` | `cd web && pnpm test && pnpm test:offline` |
 | Proto API | `.proto` source, generated outputs, `proto/api/CHANGELOG.md` for breaks | `cd proto && buf generate && buf lint` |
 | Public unauthenticated route | `server/api/acl_config.go` | Targeted server test or manual route check |
 
@@ -127,12 +130,16 @@ Black-box service tests live in `server/api/test/`, unit tests next to the code.
 - Follow Biome formatting: 2-space indent, double quotes, semicolons, 140-character line width.
 - Put server data in React Query hooks under `web/src/hooks/`; keep UI-only state in contexts or component state.
 - Show, edit and compose memos through `web/src/components/MemoEditor` (a name or draft seed plus a mode); see its `README.md`.
+- Offline behavior lives in `web/src/lib/offline`; read its `README.md`. Judge the connection with `useReachability`, never
+  `navigator.onLine`; tell a request that got no answer from a refusal with `isTransportFailure`; create memos through
+  `useCreateMemo`, which writes to the outbox first.
 - Keep generated proto TypeScript under `web/src/types/proto/` out of manual edits and Biome rewrites.
 - UI work reads `web/node_modules/@usememos/ui/llms.txt` first: `@usememos/ui` is the design system (tokens, type classes,
   components). Controls come from the package; build a part it lacks on Base UI as its `custom-components.md` describes.
 - Use a package component when one fits (`Button`, `Link`, `Spinner`, `Badge`). Its class functions (`buttonClasses()`,
   `menuClasses()`, `badgeClasses()`) are for elements it can't render, such as a router link or a Base UI trigger.
-- Action menus use `md`, including custom rows styled with `menuClasses()`. Compact three-dot trigger buttons keep `sm`.
+- Menus have fixed density; do not pass `size` to `Menu.Root` or `menuClasses()`, or use `mu-compact` to size menu rows.
+  Compact three-dot trigger buttons keep `sm`.
 - Field text follows its component size on every device; do not add touch-specific font sizing.
 - Style with Tailwind CSS v4 and the package's `mu-` utilities (`bg-mu-surface`, `text-mu-text-secondary`, `rounded-mu-md`),
   text with its type classes (`mu-caption`, `mu-body`, `mu-label`, `mu-title`), and `cn()` for class merging. No Tailwind
@@ -180,6 +187,6 @@ Black-box service tests live in `server/api/test/`, unit tests next to the code.
   (pnpm from `web/package.json`, Node 24, `pnpm install`); change versions there, not per workflow.
 - Backend CI: Go 1.27.4, `go mod tidy`, `go fix -diff ./...`, golangci-lint v2.14.0 (including goimports), test groups
   `store`, `server`, `internal`, `other` (`cmd`, `core`, `markdown`, `filter`, `provider`, `proto`).
-- Frontend CI: Node 24, pnpm 11.0.1, `pnpm lint`, `pnpm test`, `pnpm build`.
+- Frontend CI: Node 24, pnpm 11.0.1, `pnpm lint`, `pnpm test`, `pnpm build`, and `pnpm test:offline` on Playwright Chromium.
 - Proto CI: `buf lint` and `buf format` check.
 - Docker: `scripts/Dockerfile`, Alpine 3.21 runtime, non-root user, port 5230, multi-arch amd64/arm64/arm/v7.

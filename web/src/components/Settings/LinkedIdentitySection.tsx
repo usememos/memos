@@ -7,6 +7,7 @@ import { findManagedResource, useConfigurationStatus } from "@/hooks/useConfigur
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { absolutifyLink } from "@/lib/browser";
 import { handleError } from "@/lib/error";
+import { gotNoAnswer } from "@/lib/offline/reachability";
 import { showErrorToast, toast } from "@/lib/toast";
 import { IdentityProvider, IdentityProvider_Type } from "@/types/proto/api/idp_service_pb";
 import { LinkedIdentity } from "@/types/proto/api/user_service_pb";
@@ -51,6 +52,8 @@ const LinkedIdentitySection = () => {
       return;
     }
     fetchData().catch((error: unknown) => {
+      // Nobody asked for this load, and the status row already says the app is offline.
+      if (gotNoAnswer(error)) return;
       handleError(error, showErrorToast, {
         context: "Load linked identities",
       });
@@ -153,7 +156,7 @@ const LinkedIdentitySection = () => {
               <div className="min-w-0 flex-1 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="min-w-0 mu-label break-words text-mu-text">{row.title}</span>
-                  <Badge>{row.typeLabel}</Badge>
+                  <Badge size="xs">{row.typeLabel}</Badge>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <InfoChip label={t("setting.sso.provider-uid")} value={row.providerUid} />

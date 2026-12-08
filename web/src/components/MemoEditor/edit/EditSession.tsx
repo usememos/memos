@@ -1,4 +1,5 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Button } from "@usememos/ui";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { DrawingSheet } from "@/components/DrawingSheet";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
@@ -6,15 +7,15 @@ import useCurrentUser from "@/hooks/useCurrentUser";
 import { useSourceMode } from "@/hooks/useSourceMode";
 import { showErrorToast, toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { InstanceSetting_Key } from "@/types/proto/api/instance_service_pb";
+
 import { useTranslate } from "@/utils/i18n";
-import { convertVisibilityFromString } from "@/utils/memo";
 
 import { AudioRecorderPanel, EditorContent, EditorMetadata, FocusModeExitButton, FocusModeOverlay, TimestampPopover } from "./components";
 import { EditorSuggestions } from "./components/EditorSuggestions";
 import { FOCUS_MODE_STYLES } from "./constants";
 import type { EditorFileOrigin } from "./extensions";
 import {
+  editDraftBaseOf,
   splitInlineLocalFiles,
   toLocalFiles,
   useAttachmentTranscription,
@@ -27,6 +28,7 @@ import {
   useMemoInit,
   useMemoSave,
 } from "./hooks";
+import { useTagSuggestions } from "./hooks/useTagSuggestions";
 import { canChooseSpaceFor } from "./initialState";
 import { cacheService, errorService, transcriptionService } from "./services";
 import { useEditorContext, useEditorSelector } from "./state";
@@ -50,8 +52,10 @@ export const EditSession: React.FC<EditSessionProps> = ({
   timestampLead,
   memo,
   parentMemoName,
+  parentSpace,
   suggestions = [],
   defaultSpace,
+  defaultVisibility,
   autoFocus,
   onFocusModeExit,
   onFocusModeChange,
@@ -60,6 +64,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
   onConfirm,
   onCancel,
   onSavingChange,
+  onUseCurrentMemo,
 }) => {
   const t = useTranslate();
   const currentUser = useCurrentUser();
@@ -76,7 +81,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
   const isSaving = useEditorSelector((s) => s.ui.isLoading.saving);
   const hasTimestamp = useEditorSelector((s) => Boolean(s.timestamps.createTime));
   const { userGeneralSetting } = useAuth();
-  const { aiSetting, fetchSetting } = useInstance();
+  const { profile } = useInstance();
   const [isAudioRecorderOpen, setIsAudioRecorderOpen] = useState(false);
   const [isTranscribingAudio, setIsTranscribingAudio] = useState(false);
   const { createBlobUrl } = useBlobUrls();
@@ -90,21 +95,15 @@ export const EditSession: React.FC<EditSessionProps> = ({
 
   const memoName = memo?.name;
   const showTimestamp = Boolean(memoName || (!memo && hasTimestamp));
-  // Replies are never placed independently: a comment's Space is its parent's.
-  // An edited top-level memo can change its Space; a new one can unless its
-  // host fixes the target (e.g. composing inside a Space).
+  // Replies are never placed independently: a comment's Space is its parent's,
+  // which also makes the Space audience available to it. An edited top-level memo
+  // can change its Space; a new one can unless its host fixes the target (e.g.
+  // composing inside a Space).
   const draftSpace = useEditorSelector((s) => s.metadata.space);
   const canChooseSpace = canChooseSpaceFor({ memo, currentUser, parentMemoName, defaultSpace });
-  const editorSpace = memo ? draftSpace : parentMemoName ? undefined : (defaultSpace ?? draftSpace);
-  const canTranscribe = useMemo(() => {
-    const providerId = aiSetting.transcription?.providerId ?? "";
-    if (!providerId) return false;
-    const provider = aiSetting.providers.find((p) => p.id === providerId);
-    return Boolean(provider?.apiKeySet);
-  }, [aiSetting.providers, aiSetting.transcription?.providerId]);
-
-  // Get default visibility from user settings
-  const defaultVisibility = userGeneralSetting?.memoVisibility ? convertVisibilityFromString(userGeneralSetting.memoVisibility) : undefined;
+  const editorSpace = memo ? draftSpace : parentMemoName ? parentSpace : (defaultSpace ?? draftSpace);
+  // The instance says which AI features are ready; how they are configured is the admin's to see.
+  const canTranscribe = Boolean(profile.aiFeatures?.transcription);
 
   // Source mode only changes how the text is edited, so every composer offers it.
   const [editorMode, setEditorMode] = useSourceMode();
@@ -112,15 +111,32 @@ export const EditSession: React.FC<EditSessionProps> = ({
   const sourceMode = { isSourceMode, onToggle: () => setEditorMode(isSourceMode ? "rich" : "source") };
 
   const { isInitialized } = useMemoInit({ editorRef, draftKey, autoFocus, mode: editorMode });
-  // An edit starts from the memo and never persists a draft; only new memos and comments do.
-  const isDraftCacheEnabled = !memo;
+  const canSuggestTags = Boolean(currentUser && !memo && !parentMemoName && isInitialized && profile.aiFeatures?.tagSuggestions);
+  const requestTags = useTagSuggestions();
+  const suggestTags = canSuggestTags && !isSaving ? requestTags : undefined;
+  // An edit keeps a draft too, stamped with the memo's update time when the edit began, so
+  // text typed into it survives a reload. The base is taken once: the memo may be saved
+  // elsewhere while this session is open, and the draft still belongs to the version it started from.
+  // A draft restored over a memo that was saved again since keeps the stamp it had, until
+  // the user chooses: stamping it with the memo's new time would hide the choice after a reload.
+  const [editDraftBase, setEditDraftBase] = useState(() => {
+    if (!memo) return undefined;
+    const base = editDraftBaseOf(memo);
+    const restored = getState().restoredEditDraft;
+    return restored?.memoChanged ? { ...base, baseUpdateTime: restored.baseUpdateTime } : base;
+  });
+  const keepRestoredDraft = () => {
+    if (memo) setEditDraftBase(editDraftBaseOf(memo));
+    dispatch(actions.setRestoredEditDraft(undefined));
+  };
+  const restoredDraftConflicts = useEditorSelector((s) => Boolean(s.restoredEditDraft?.memoChanged));
 
   useEffect(() => {
     onSavingChange?.(isSaving);
   }, [isSaving, onSavingChange]);
 
   // Auto-save content to localStorage (subscribes to the store internally).
-  const { discardDraft } = useAutoSave(draftKey, isInitialized && isDraftCacheEnabled);
+  const { discardDraft } = useAutoSave(draftKey, isInitialized, editDraftBase);
 
   const { containerRef: editorContainerRef, placeholderHeight, animateFocusMode } = useFocusMode(isFocusMode);
 
@@ -139,14 +155,6 @@ export const EditSession: React.FC<EditSessionProps> = ({
       }),
     );
   }, [defaultCreateTime, memo, isInitialized, actions, dispatch]);
-
-  useEffect(() => {
-    if (!currentUser) {
-      return;
-    }
-
-    void fetchSetting(InstanceSetting_Key.AI).catch(() => undefined);
-  }, [currentUser, fetchSetting]);
 
   const insertTranscribedText = useCallback((text: string) => editorRef.current?.insertMarkdown(text), []);
 
@@ -246,8 +254,11 @@ export const EditSession: React.FC<EditSessionProps> = ({
 
   const handleCancel = useCallback(() => {
     rememberCursor();
+    dispatch({ type: "SET_TAG_SUGGESTIONS", payload: undefined });
+    // Cancelling an edit gives it up, so its draft goes too. A new memo's draft stays.
+    if (memo) discardDraft();
     onCancel?.();
-  }, [onCancel, rememberCursor]);
+  }, [discardDraft, dispatch, memo, onCancel, rememberCursor]);
 
   const handleStartAudioRecording = async () => {
     setIsAudioRecorderOpen(true);
@@ -321,6 +332,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
   const handleSave = useMemoSave({
     memoName,
     parentMemoName,
+    parentSpace,
     defaultSpace,
     defaultVisibility,
     defaultCreateTime,
@@ -371,12 +383,27 @@ export const EditSession: React.FC<EditSessionProps> = ({
           </div>
         )}
 
+        {restoredDraftConflicts && (
+          <div role="status" className="flex w-full flex-wrap items-center gap-2 rounded-mu-md bg-mu-warning-soft px-3 py-2">
+            <span className="min-w-0 flex-1 mu-caption text-mu-text">{t("offline.draft-changed")}</span>
+            <Button size="sm" variant="ghost" onClick={keepRestoredDraft}>
+              {t("offline.keep-draft")}
+            </Button>
+            {onUseCurrentMemo && (
+              <Button size="sm" onClick={onUseCurrentMemo}>
+                {t("offline.use-current")}
+              </Button>
+            )}
+          </div>
+        )}
+
         {/* Editor content grows to fill available space in focus mode */}
         <EditorContent
           ref={editorRef}
           placeholder={placeholder}
           sourceMode={sourceMode}
           onSubmit={handleSave}
+          onSuggestTags={suggestTags}
           onFiles={handleEditorFiles}
         />
 
@@ -405,8 +432,8 @@ export const EditSession: React.FC<EditSessionProps> = ({
             onEditDrawing={drawing.openExisting}
             openingDrawing={drawing.opening}
           />
-          {!memo && !parentMemoName && isInitialized && suggestions.length > 0 && (
-            <EditorSuggestions suggestions={suggestions} controllerRef={editorRef} space={editorSpace} />
+          {!memo && !parentMemoName && isInitialized && (suggestions.length > 0 || canSuggestTags) && (
+            <EditorSuggestions onRetry={suggestTags} suggestions={suggestions} controllerRef={editorRef} space={editorSpace} />
           )}
           <EditorToolbar
             onSave={handleSave}
@@ -415,6 +442,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
             parentMemoName={parentMemoName}
             space={editorSpace}
             canChooseSpace={canChooseSpace}
+            defaultVisibility={defaultVisibility}
             onAudioRecorderClick={handleAudioRecorderClick}
             viewToggles={viewToggles}
             sourceMode={sourceMode}

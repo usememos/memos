@@ -1,7 +1,6 @@
 import { Button, Drawer, Tooltip } from "@usememos/ui";
 import {
   ArchiveIcon,
-  ArrowRightIcon,
   BellIcon,
   CalendarDaysIcon,
   FileAudioIcon,
@@ -16,7 +15,6 @@ import {
   SearchIcon,
   SquarePenIcon,
   Trash2Icon,
-  UserRoundIcon,
 } from "lucide-react";
 import { useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -34,6 +32,7 @@ import { useAttachmentLibraryStats } from "@/hooks/useAttachmentLibrary";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { useFilteredMemoStats } from "@/hooks/useFilteredMemoStats";
 import useMediaQuery from "@/hooks/useMediaQuery";
+import { useCommentScopeFilter } from "@/hooks/useMemoFilters";
 import { useNotifications } from "@/hooks/useUserQueries";
 import { combineCELFilters } from "@/lib/cel-filter";
 import { cn } from "@/lib/utils";
@@ -42,15 +41,12 @@ import { User_Role, UserNotification_Status } from "@/types/proto/api/user_servi
 import { useTranslate } from "@/utils/i18n";
 import CommonSidebarContent from "./CommonSidebarContent";
 import { getSidebarRouteKind } from "./routes";
-import SidebarRow, { SIDEBAR_ROW_CLASSES, SidebarRowIconSlot, sidebarRowStateClasses } from "./SidebarRow";
+import SidebarAccount from "./SidebarAccount";
+import SidebarRow, { SIDEBAR_ROW_CLASSES, SidebarRowIconSlot, sidebarRowStateAttributes, sidebarRowStateClasses } from "./SidebarRow";
 import SidebarSection, { SIDEBAR_SECTION_STACK_CLASSES } from "./SidebarSection";
 import SpaceSwitcher from "./SpaceSwitcher";
-import {
-  SIDEBAR_LEADING_SLOT_CLASSES,
-  SIDEBAR_NAV_LEADING_SLOT_CLASSES,
-  SIDEBAR_RAIL_CLASSES,
-  sidebarSurfaceVariants,
-} from "./sidebar-layout";
+import { HeaderSyncStatus } from "./SyncStatus";
+import { SIDEBAR_NAV_LEADING_SLOT_CLASSES, SIDEBAR_RAIL_CLASSES, sidebarSurfaceVariants } from "./sidebar-layout";
 import TagsSection from "./TagsSection";
 import ViewsSection from "./ViewsSection";
 
@@ -89,7 +85,9 @@ const CollectionSidebarContent = ({
   // User-level collections stay aligned with their unscoped feeds even when a Space is remembered.
   const isUserLevelCollection = context === "archived";
   const collectionFilter = isUserLevelCollection ? undefined : memoFilter;
-  const statsFilter = scopeFilter ? combineCELFilters(collectionFilter, scopeFilter) : collectionFilter;
+  // The counts follow the lists: comments are in them only while the viewer includes comments.
+  const commentScopeFilter = useCommentScopeFilter();
+  const statsFilter = combineCELFilters(collectionFilter, scopeFilter, commentScopeFilter);
   const { statistics, tags } = useFilteredMemoStats({
     context: context === "archived" ? "archived" : "collection",
     filter: statsFilter,
@@ -206,17 +204,21 @@ const SettingsSidebarContent = () => {
   const basic = SETTINGS_SECTIONS.filter((section) => section.scope === "basic");
   const admin = SETTINGS_SECTIONS.filter((section) => section.scope === "admin");
   const renderSections = (sections: typeof SETTINGS_SECTIONS) =>
-    sections.map((section) => (
-      <Link
-        key={section.key}
-        to={`${ROUTES.SETTING}#${section.key}`}
-        onClick={() => setMobileOpen(false)}
-        className={cn(SIDEBAR_ROW_CLASSES, sidebarRowStateClasses(currentSection === section.key ? "current" : "idle"))}
-      >
-        <SidebarRowIconSlot icon={section.icon} />
-        <span className="truncate">{t(section.labelKey)}</span>
-      </Link>
-    ));
+    sections.map((section) => {
+      const state = currentSection === section.key ? "current" : "idle";
+      return (
+        <Link
+          key={section.key}
+          to={`${ROUTES.SETTING}#${section.key}`}
+          onClick={() => setMobileOpen(false)}
+          {...sidebarRowStateAttributes(state)}
+          className={cn(SIDEBAR_ROW_CLASSES, sidebarRowStateClasses(state))}
+        >
+          <SidebarRowIconSlot icon={section.icon} />
+          <span className="truncate">{t(section.labelKey)}</span>
+        </Link>
+      );
+    });
   return (
     <div className={SIDEBAR_SECTION_STACK_CLASSES}>
       <SidebarSection label={t("common.basic")}>{renderSections(basic)}</SidebarSection>
@@ -284,13 +286,14 @@ interface NavPillProps {
 }
 
 /**
- * The compact navigator is intentionally horizontal. Its 16px glyph plus 6px padding
- * on each side makes the collapsed control an exact 28px square, the same box as the
- * header's compose control. Expanding the label only opens the text track, so the
- * artwork and surface never jump.
+ * The compact navigator is intentionally horizontal. Its 16px glyph plus 5px padding and
+ * the 1px focus border on each side makes the collapsed control an exact 28px square, the
+ * same box as the header's compose control. Expanding the label only opens the text track,
+ * so the artwork and surface never jump.
  *
- * Actions are separated by 4px; icons and labels by 6px. Below a 230px row the current
- * page stays a filled square with its tooltip, leaving room for the other actions.
+ * Actions are separated by 4px; icons and labels by 6px. Below a 240px row the current
+ * page stays a filled square with its tooltip, leaving room for the other actions: the
+ * label opens whole or not at all, never as a three-letter truncation.
  * Timeline's trailing arrow shares its surface, with a separate click target.
  */
 const NavPill = ({ label, icon: Icon, to, onClick, active = false, expanded = false, className }: NavPillProps) => {
@@ -322,11 +325,11 @@ const NavPill = ({ label, icon: Icon, to, onClick, active = false, expanded = fa
           aria-hidden="true"
           className={cn(
             "grid min-w-0 grid-cols-[0fr] ps-0 transition-[grid-template-columns,padding] duration-200 ease-out motion-reduce:transition-none",
-            expanded && "@min-[230px]:grid-cols-[1fr] @min-[230px]:ps-1.5",
+            expanded && "@min-[240px]:grid-cols-[1fr] @min-[240px]:ps-1.5",
           )}
         >
           <span className="flex min-w-0 items-center overflow-hidden">
-            <span data-sidebar-label className="min-w-0 truncate mu-body">
+            <span data-sidebar-label className="min-w-0 truncate mu-label-sm">
               {label}
             </span>
           </span>
@@ -387,9 +390,6 @@ const GlobalNavigation = () => {
 };
 
 const AppSidebar = ({ className }: { className?: string }) => {
-  const t = useTranslate();
-  const currentUser = useCurrentUser();
-  const { setMobileOpen } = useAppSidebar();
   const { canOpen: canCompose, openEditor } = useGlobalMemoEditor();
   return (
     <aside className={cn("mu-compact flex h-full w-full select-none flex-col bg-mu-canvas text-mu-text-secondary", className)}>
@@ -399,32 +399,22 @@ const AppSidebar = ({ className }: { className?: string }) => {
       </div>
       <GlobalNavigation />
       <div className="mx-3 mt-2 border-t border-mu-line/70" />
-      <div className={cn("min-h-0 flex-1 overflow-y-auto overflow-x-hidden pt-2 pb-3 [scrollbar-width:thin]", SIDEBAR_RAIL_CLASSES)}>
-        <RouteSidebarContent />
+      {/* The account row is the scroller's own sticky foot, not a layer over it: the scrollbar stays
+          above it and a wheel or drag on the row still scrolls the list. The scroll padding keeps a
+          focused row clear of it. */}
+      <div
+        data-sidebar-scroller
+        className={cn(
+          "flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden pt-2 scroll-pb-16 [scrollbar-width:thin]",
+          SIDEBAR_RAIL_CLASSES,
+        )}
+      >
+        {/* The end padding lets the last row stop clear of the account row's soft edge. */}
+        <div className="shrink-0 grow pb-5">
+          <RouteSidebarContent />
+        </div>
+        <SidebarAccount />
       </div>
-      {!currentUser && (
-        <footer className="shrink-0 border-t border-mu-line/70">
-          <Link
-            to={ROUTES.AUTH}
-            onClick={() => setMobileOpen(false)}
-            className={cn(
-              sidebarSurfaceVariants({ role: "account" }),
-              "group mu-label text-mu-text transition-colors hover:bg-mu-hover border border-transparent mu-focus focus-visible:border-mu-focus",
-            )}
-          >
-            <span className={SIDEBAR_LEADING_SLOT_CLASSES}>
-              <UserRoundIcon className="mu-icon me-auto text-mu-text-secondary" />
-            </span>
-            <span data-sidebar-label className="min-w-0 flex-1 truncate">
-              {t("common.sign-in-to-memos")}
-            </span>
-            <ArrowRightIcon
-              data-sidebar-trailing
-              className="mu-icon-sm shrink-0 text-mu-text-secondary/60 transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
-            />
-          </Link>
-        </footer>
-      )}
     </aside>
   );
 };
@@ -449,6 +439,7 @@ export const MobileAppHeader = () => {
         <Tooltip.Popup side="bottom">{t("common.open-navigation")}</Tooltip.Popup>
       </Tooltip.Root>
       <SpaceSwitcher className="max-w-[12rem]" size="md" />
+      <HeaderSyncStatus />
     </header>
   );
 };

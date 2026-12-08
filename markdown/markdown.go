@@ -1,8 +1,10 @@
 package markdown
 
 import (
+	"bufio"
 	"bytes"
 	"cmp"
+	"html"
 	"net/url"
 	"regexp"
 	"slices"
@@ -14,6 +16,7 @@ import (
 	"github.com/yuin/goldmark/extension"
 	east "github.com/yuin/goldmark/extension/ast"
 	"github.com/yuin/goldmark/parser"
+	ghtml "github.com/yuin/goldmark/renderer/html"
 	"github.com/yuin/goldmark/text"
 
 	"github.com/usememos/memos/internal/identifier"
@@ -53,7 +56,7 @@ type Service interface {
 	// RenderMarkdown renders goldmark AST back to markdown text
 	RenderMarkdown(content []byte) (string, error)
 
-	// GenerateSnippet creates plain text summary
+	// GenerateSnippet creates a plain text summary of at most maxLength characters, ending in "…" when cut.
 	GenerateSnippet(content []byte, maxLength int) (string, error)
 
 	// ValidateContent checks for syntax errors
@@ -194,6 +197,71 @@ func (s *service) ExtractTags(content []byte) ([]string, error) {
 	return uniquePreserveCase(tags), nil
 }
 
+// textValue returns the plain text a Text node displays: backslash escapes are
+// removed and entity references are decoded, as when the node is rendered.
+// Raw text is returned as written; a code span's text comes from codeSpanText.
+func textValue(n *gast.Text, source []byte) []byte {
+	value := n.Segment.Value(source)
+	// The writer also replaces NUL bytes, so text holding one takes the same path.
+	if n.IsRaw() || !bytes.ContainsAny(value, "\\&\x00") {
+		return value
+	}
+	// Reuse goldmark's HTML writer so the decoding follows CommonMark exactly
+	// (for example, `\&amp;` stays a literal `&amp;`), then turn the HTML it
+	// writes back into plain text.
+	var rendered bytes.Buffer
+	w := bufio.NewWriterSize(&rendered, len(value))
+	ghtml.DefaultWriter.Write(w, value)
+	_ = w.Flush()
+	return []byte(html.UnescapeString(rendered.String()))
+}
+
+// codeSpanText returns the plain text a code span displays (CommonMark): its
+// content as written, with each line ending shown as a space, and then without
+// one space at each end when both ends have one and the content is not all
+// spaces.
+//
+// goldmark does both steps for LF line endings only: it takes the CR of a CRLF
+// for content. So the content is read as written and both steps are done here,
+// where a CRLF is one line ending.
+func codeSpanText(n *gast.CodeSpan, source []byte) []byte {
+	first, ok := n.FirstChild().(*gast.Text)
+	if !ok {
+		return nil
+	}
+	// The content starts right after the opening backticks, unless goldmark has
+	// already cut one byte from each end.
+	cut := first.Segment.Start > 0 && source[first.Segment.Start-1] != '`'
+
+	var buf []byte
+	for c := n.FirstChild(); c != nil; c = c.NextSibling() {
+		t, ok := c.(*gast.Text)
+		if !ok {
+			continue
+		}
+		segment := t.Segment
+		if cut && t == first {
+			segment = segment.WithStart(segment.Start - 1)
+		}
+		if cut && c.NextSibling() == nil {
+			segment = segment.WithStop(segment.Stop + 1)
+		}
+		// goldmark ends each segment of a span at a line ending.
+		value := segment.Value(source)
+		if line, ok := bytes.CutSuffix(value, []byte("\n")); ok {
+			buf = append(buf, bytes.TrimSuffix(line, []byte("\r"))...)
+			buf = append(buf, ' ')
+		} else {
+			buf = append(buf, value...)
+		}
+	}
+
+	if end := len(buf) - 1; end > 0 && buf[0] == ' ' && buf[end] == ' ' && len(bytes.TrimLeft(buf, " ")) > 0 {
+		buf = buf[1:end]
+	}
+	return buf
+}
+
 // extractHeadingText extracts plain text content from a heading node.
 func extractHeadingText(n gast.Node, source []byte) string {
 	var buf strings.Builder
@@ -205,20 +273,38 @@ func extractHeadingText(n gast.Node, source []byte) string {
 
 // extractTextFromNode recursively extracts plain text from a node and its children.
 func extractTextFromNode(n gast.Node, source []byte, buf *strings.Builder) {
-	if textNode, ok := n.(*gast.Text); ok {
-		buf.Write(textNode.Segment.Value(source))
-		return
-	}
-	if mathNode, ok := n.(*mast.InlineMathNode); ok {
-		buf.Write(mathNode.Source)
-		return
-	}
-	if emailNode, ok := n.(*mast.GFMEmailNode); ok {
-		buf.Write(emailNode.Address)
-		return
-	}
-	for child := n.FirstChild(); child != nil; child = child.NextSibling() {
-		extractTextFromNode(child, source, buf)
+	switch node := n.(type) {
+	case *gast.Text:
+		buf.Write(textValue(node, source))
+		if node.SoftLineBreak() || node.HardLineBreak() {
+			buf.WriteByte(' ')
+		}
+	case *gast.CodeSpan:
+		buf.Write(codeSpanText(node, source))
+	case *gast.AutoLink:
+		buf.Write(node.Label(source))
+	case *mast.TagNode:
+		if len(node.Source) > 0 {
+			buf.Write(node.Source)
+		} else {
+			buf.WriteByte('#')
+			buf.Write(node.Tag)
+		}
+	case *mast.MentionNode:
+		if len(node.Source) > 0 {
+			buf.Write(node.Source)
+		} else {
+			buf.WriteByte('@')
+			buf.Write(node.Username)
+		}
+	case *mast.InlineMathNode:
+		buf.Write(node.Source)
+	case *mast.GFMEmailNode:
+		buf.Write(node.Address)
+	default:
+		for child := n.FirstChild(); child != nil; child = child.NextSibling() {
+			extractTextFromNode(child, source, buf)
+		}
 	}
 }
 
@@ -325,7 +411,7 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 
 			// Add space before block elements (except first)
 			switch n.Kind() {
-			case gast.KindParagraph, gast.KindHeading, gast.KindListItem, east.KindTableCell, east.KindTableRow, east.KindTableHeader:
+			case gast.KindParagraph, gast.KindTextBlock, gast.KindHeading, gast.KindListItem, east.KindTableCell, east.KindTableRow, east.KindTableHeader:
 				if buf.Len() > 0 && lastNodeWasBlock {
 					writeByte(' ')
 				}
@@ -338,7 +424,7 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 		if !entering {
 			// Mark that we just exited a block element
 			switch n.Kind() {
-			case gast.KindParagraph, gast.KindHeading, gast.KindListItem, east.KindTableCell, east.KindTableRow, east.KindTableHeader:
+			case gast.KindParagraph, gast.KindTextBlock, gast.KindHeading, gast.KindListItem, east.KindTableCell, east.KindTableRow, east.KindTableHeader:
 				lastNodeWasBlock = true
 			default:
 				// Not a block element
@@ -363,10 +449,13 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 			if alertMarker.Len() > 0 && segment.Start >= alertMarker.Start && segment.Stop <= alertMarker.Stop {
 				return gast.WalkContinue, nil
 			}
-			writeBytes(segment.Value(content))
+			writeBytes(textValue(node, content))
 			if node.SoftLineBreak() || node.HardLineBreak() {
 				writeByte(' ')
 			}
+		case *gast.CodeSpan:
+			writeBytes(codeSpanText(node, content))
+			skipChildren = true
 		case *gast.AutoLink:
 			writeBytes(node.URL(content))
 			skipChildren = true
@@ -376,6 +465,13 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 			} else {
 				writeByte('#')
 				writeBytes(node.Tag)
+			}
+		case *mast.MentionNode:
+			if len(node.Source) > 0 {
+				writeBytes(node.Source)
+			} else {
+				writeByte('@')
+				writeBytes(node.Username)
 			}
 		case *mast.GFMEmailNode:
 			writeBytes(node.Address)
@@ -643,8 +739,9 @@ func uniquePreserveCase(strs []string) []string {
 	return result
 }
 
-// truncateAtWord truncates a string at the last word boundary before maxLength.
-// maxLength is treated as a rune (character) count to properly handle UTF-8 multi-byte characters.
+// truncateAtWord truncates a string at the last word boundary before maxLength and marks the cut
+// with an ellipsis. maxLength is treated as a rune (character) count to properly handle UTF-8
+// multi-byte characters; the ellipsis is not counted.
 func truncateAtWord(s string, maxLength int) string {
 	// Convert to runes to properly handle multi-byte UTF-8 characters
 	runes := []rune(s)
@@ -661,5 +758,5 @@ func truncateAtWord(s string, maxLength int) string {
 		truncated = truncated[:lastSpace]
 	}
 
-	return truncated + " ..."
+	return strings.TrimRight(truncated, " \t\n\r") + "…"
 }

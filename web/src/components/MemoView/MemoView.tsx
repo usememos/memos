@@ -4,17 +4,18 @@ import { useColumnGridUntrapped } from "@/components/ColumnGrid/ColumnGridContex
 import { useAuth } from "@/contexts/AuthContext";
 import { useResolvedUser } from "@/contexts/MentionResolutionContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
+import { usePendingMemo } from "@/hooks/useOutbox";
 import { isMemoBlurred } from "@/lib/tag";
 import { cn } from "@/lib/utils";
 import { State } from "@/types/proto/api/common_pb";
 import { lazyWithReload } from "@/utils/lazy";
 import { canManageMemo } from "@/utils/user";
-import { MemoBody, MemoCommentListView, MemoHeader } from "./components";
+import { MemoBody, MemoCommentListView, MemoHeader, MemoParentStripView, SyncFailureNotice } from "./components";
 import MemoPinnedMark from "./components/MemoPinnedMark";
 import { MEMO_CARD_BASE_CLASSES } from "./constants";
 import { useImagePreview } from "./hooks";
-import { computeCommentAmount, MemoViewContext } from "./MemoViewContext";
-import { isMemoDetailPath, resolveMemoParentPage } from "./navigation";
+import { MemoViewContext } from "./MemoViewContext";
+import { isMemoDetailPath, resolveMemoParentPage, showsParentStrip } from "./navigation";
 import type { MemoViewHandle, MemoViewProps } from "./types";
 
 const MemoShareImageDialog = lazyWithReload(() => import("../MemoActionMenu/MemoShareImageDialog"));
@@ -32,7 +33,7 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
     showPinned,
     showSpace,
   } = props;
-  const cardRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLElement>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [cardWidth, setCardWidth] = useState(0);
 
@@ -40,7 +41,9 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
   const { userTagsSetting } = useAuth();
   const creator = useResolvedUser(memoData.creator, { enabled: Boolean(showCreator || props.shareImageDialogOpen) });
   const isArchived = memoData.state === State.ARCHIVED;
-  const readonly = !canManageMemo(memoData, currentUser);
+  // A memo still in the outbox does not exist on the server, so nothing can be changed on it yet.
+  const pending = usePendingMemo(memoData.name);
+  const readonly = !canManageMemo(memoData, currentUser) || Boolean(pending);
   const location = useLocation();
   const parentPage = resolveMemoParentPage({
     explicitParentPage: parentPageProp,
@@ -108,7 +111,10 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
   useImperativeHandle(ref, () => ({ openEditor }), [openEditor]);
 
   const isInMemoDetailPage = isMemoDetailPath(location.pathname, memoData.name);
-  const showCommentPreview = !isInMemoDetailPage && computeCommentAmount(memoData) > 0;
+  const showParentStrip = showsParentStrip(location.pathname, memoData);
+  // A card carries one strip at most: above it for what it comments on, or below it for its comments.
+  const showCommentPreview = !isInMemoDetailPage && !showParentStrip && memoData.commentCount > 0;
+  const hasStrip = showParentStrip || showCommentPreview;
 
   // The card width is only needed by the share-image dialog. Keep feed cards
   // free of a permanent ResizeObserver and measure only while that dialog is open.
@@ -152,6 +158,7 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
       cardWidth,
       isArchived,
       readonly,
+      pending,
       showBlurredContent,
       blurred,
       isEditing,
@@ -169,6 +176,7 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
       cardWidth,
       isArchived,
       readonly,
+      pending,
       showBlurredContent,
       blurred,
       isEditing,
@@ -182,13 +190,28 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
 
   const article = (
     <article
-      className={cn(MEMO_CARD_BASE_CLASSES, "group/memo", showCommentPreview ? "mb-0 rounded-b-none" : "mb-2", className)}
+      className={cn(
+        MEMO_CARD_BASE_CLASSES,
+        "group/memo",
+        hasStrip ? "mb-0" : "mb-2",
+        showParentStrip && "rounded-t-none",
+        showCommentPreview && "rounded-b-none",
+        className,
+      )}
       ref={cardRef}
       tabIndex={readonly ? -1 : 0}
     >
       {/* The pinned mark steps aside while the memo is edited in place. */}
       {showPinned && memoData.pinned && !isEditing && <MemoPinnedMark />}
-      <MemoHeader timeDisplay={timeDisplay} showCreator={showCreator} showVisibility={showVisibility} showSpace={showSpace} />
+      <MemoHeader
+        cardRef={cardRef}
+        timeDisplay={timeDisplay}
+        showCreator={showCreator}
+        showVisibility={showVisibility}
+        showSpace={showSpace}
+      />
+
+      {pending && !isEditing && <SyncFailureNotice item={pending} />}
 
       <MemoBody compact={compact} showCreator={showCreator} />
 
@@ -212,10 +235,11 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
     </article>
   );
 
-  const memoDisplay = showCommentPreview ? (
+  const memoDisplay = hasStrip ? (
     <div className="w-full mb-2">
+      {showParentStrip && <MemoParentStripView />}
       {article}
-      <MemoCommentListView />
+      {showCommentPreview && <MemoCommentListView />}
     </div>
   ) : (
     article

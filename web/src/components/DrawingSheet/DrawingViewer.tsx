@@ -47,7 +47,7 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
   });
   useEffect(() => {
     const controller = new AbortController();
-    fetchDrawingFile(initialAttachment, controller.signal)
+    fetchDrawingFile(initialAttachment, { signal: controller.signal })
       .then(readDrawing)
       .then((content) => {
         if (controller.signal.aborted) return;
@@ -75,7 +75,7 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
     if (!canEdit || !canManageMemo(current, currentUser) || !source) throw new DrawingActionError("editor.drawing.unavailable");
     const replace = !background && !forceCopy && canManageAttachment(source, currentUser);
     if (replace && !receipt.current) {
-      const original = await readDrawing(await fetchDrawingFile(source));
+      const original = await readDrawing(await fetchDrawingFile(source, { cache: "no-store" }));
       checkAccount();
       if (!original.scene || sceneContent(original.scene) !== baseline.current) {
         setForceCopy(true);

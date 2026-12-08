@@ -16,13 +16,22 @@ export interface EditSessionProps {
   /** Leads the timestamp row, before the time: the card's creator while it edits in place. */
   timestampLead?: ReactNode;
   placeholder?: string;
-  /** Existing memo to edit; the session starts from it and persists no draft. */
+  /**
+   * Existing memo to edit. The session starts from it, or from the draft of an earlier edit
+   * that was not finished, and keeps a draft while the edit differs from the memo.
+   */
   memo?: Memo;
+  /** Drops a restored draft and starts the edit again from the memo as it is now. */
+  onUseCurrentMemo?: () => void;
   parentMemoName?: string;
+  /** The parent's Space, when the commenter is given it: a comment shared with a Space is filed there. */
+  parentSpace?: string;
   /** Context-derived suggestions for a new top-level memo. */
   suggestions?: readonly MemoSuggestion[];
   /** Assigns a newly created top-level memo to this Space. Ignored for edits and comments. */
   defaultSpace?: string;
+  /** The audience a new memo or comment starts with, and returns to after each save; see `defaultVisibilityFor`. */
+  defaultVisibility?: Visibility;
   /** A callback can decide whether focus is still appropriate after draft restoration. */
   autoFocus?: boolean | (() => boolean);
   /**
@@ -53,6 +62,7 @@ export interface EditSessionProps {
 }
 
 export interface EditorContentProps {
+  onSuggestTags?: (content: string) => void;
   placeholder?: string;
   sourceMode: EditorSourceModeToggle;
   /** Invoked by the in-editor save shortcut (Cmd/Ctrl+Enter). */
@@ -84,6 +94,8 @@ export interface EditorToolbarProps {
   space?: string;
   /** Only unscoped, new top-level memos can choose a destination. */
   canChooseSpace?: boolean;
+  /** The audience the draft started with: a new memo placed in a Space leaves it for the Space's members, and returns to it. */
+  defaultVisibility?: Visibility;
   onAudioRecorderClick: () => void;
   viewToggles?: EditorViewToggles;
   sourceMode: EditorSourceModeToggle;

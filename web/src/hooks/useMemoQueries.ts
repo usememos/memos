@@ -2,7 +2,6 @@ import { create } from "@bufbuild/protobuf";
 import { FieldMaskSchema } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
 import {
-  type InfiniteData,
   type Mutation,
   type MutationKey,
   type QueryClient,
@@ -17,19 +16,32 @@ import { memoServiceClient } from "@/connect";
 import { attachmentKeys } from "@/hooks/useAttachmentQueries";
 import { memoShareKeys } from "@/hooks/useMemoShareQueries";
 import { userKeys } from "@/hooks/useUserQueries";
+import { buildMemoCommentsFilter, buildMemoNamesFilter } from "@/lib/cel-filter";
 import { DEFAULT_LIST_MEMOS_PAGE_SIZE } from "@/lib/constants";
+import { isInfiniteData, isMemo, mapMemoCollection, memosOfPage } from "@/lib/memo-collection";
+import { canQueueMemo, enqueueMemo, getOutboxUser, getPendingMemo, type QueuedFile, subscribeOutbox } from "@/lib/offline/outbox";
+import { requestOutboxDrain } from "@/lib/offline/outbox-drain";
+import { forgetUnavailableMemo } from "@/lib/offline/reading-copy";
 import { shouldRetry } from "@/lib/query-client";
-import type { ListMemosRequest, ListMemosResponse, Memo, Reaction } from "@/types/proto/api/memo_service_pb";
-import { ListMemoCommentsRequestSchema, ListMemosRequestSchema, MemoSchema } from "@/types/proto/api/memo_service_pb";
+import type { ListMemosRequest, Memo, Reaction, SemanticSearchMemosRequest } from "@/types/proto/api/memo_service_pb";
+import {
+  CreateMemoRequestSchema,
+  ListMemosRequestSchema,
+  MemoSchema,
+  SemanticSearchMemosRequestSchema,
+} from "@/types/proto/api/memo_service_pb";
 
 // Query keys factory for consistent cache management
 export const memoKeys = {
   all: ["memos"] as const,
   lists: () => [...memoKeys.all, "list"] as const,
   list: (filters: Partial<ListMemosRequest>) => [...memoKeys.lists(), filters] as const,
+  /** An AI search: memos closest in meaning to a phrase. Kept apart from lists, whose order is by time. */
+  semanticSearch: (request: Partial<SemanticSearchMemosRequest>) => [...memoKeys.all, "semanticSearch", request] as const,
   details: () => [...memoKeys.all, "detail"] as const,
   detail: (name: string) => [...memoKeys.details(), name] as const,
   comments: (name: string) => [...memoKeys.all, "comments", name] as const,
+  lookup: (name: string) => [...memoKeys.all, "lookup", name] as const,
   linkMetadata: (url: string) => [...memoKeys.all, "linkMetadata", url] as const,
 };
 
@@ -37,13 +49,17 @@ export const memoDetailQueryOptions = (name: string) =>
   queryOptions({
     queryKey: memoKeys.detail(name),
     queryFn: async ({ client, signal }) => {
+      // A memo still in the outbox does not exist on the server yet. Asking for it would
+      // answer NotFound, and the code below would then strip it from every cached view.
+      const pending = getPendingMemo(name);
+      if (pending) return pending;
       try {
         return await memoServiceClient.getMemo({ name }, { signal });
       } catch (error) {
         if (!isMemoUnavailableError(error)) throw error;
         // Store a content-free result, replacing any formerly readable detail.
         // Remove copies and snippets so collection fallbacks cannot revive them.
-        discardUnavailableMemo(client, name);
+        await forgetUnavailableMemo(client, name);
         return null;
       }
     },
@@ -57,70 +73,7 @@ export function isMemoUnavailableError(error: unknown): boolean {
   return error instanceof ConnectError && (error.code === Code.PermissionDenied || error.code === Code.NotFound);
 }
 
-function discardUnavailableMemo(client: QueryClient, name: string) {
-  const stripRelations = (memo: Memo): Memo => {
-    const relations = memo.relations.filter((relation) => relation.memo?.name !== name && relation.relatedMemo?.name !== name);
-    return relations.length === memo.relations.length ? memo : { ...memo, relations };
-  };
-  for (const [key, data] of client.getQueriesData<unknown>({ queryKey: memoKeys.all })) {
-    let next: unknown;
-    if (isMemo(data)) next = data.name === name ? data : stripRelations(data);
-    else next = mapMemoCollection(data, (memos) => filterMemos(memos, (memo) => memo.name !== name, stripRelations));
-    if (next !== data) client.setQueryData(key, next);
-  }
-}
-
 type MemoPatch = Partial<Memo> & Pick<Memo, "name">;
-
-// The shapes a memo query holds: a memo list response (`memos`), a comment list
-// response (`comments`), a bare array (the calendar month), the infinite-query
-// pages of either response, or one memo (a detail or a shared memo).
-
-function isMemo(data: unknown): data is Memo {
-  return typeof data === "object" && data !== null && typeof (data as { name?: unknown }).name === "string" && "content" in data;
-}
-
-function isMemoListResponse(data: unknown): data is ListMemosResponse {
-  return typeof data === "object" && data !== null && Array.isArray((data as { memos?: unknown }).memos);
-}
-
-function isMemoCommentsResponse(data: unknown): data is { comments: Memo[] } {
-  return typeof data === "object" && data !== null && Array.isArray((data as { comments?: unknown }).comments);
-}
-
-function isInfiniteData(data: unknown): data is InfiniteData<unknown> {
-  return typeof data === "object" && data !== null && Array.isArray((data as { pages?: unknown }).pages);
-}
-
-function memosOfPage(page: unknown): Memo[] | undefined {
-  if (Array.isArray(page)) return page as Memo[];
-  if (isMemoListResponse(page)) return page.memos;
-  if (isMemoCommentsResponse(page)) return page.comments;
-  return undefined;
-}
-
-/** Replaces a page's memos, keeping the page's reference when the memos did not change. */
-function withMemos<T>(page: T, memos: Memo[]): T {
-  if (memosOfPage(page) === memos) return page;
-  if (Array.isArray(page)) return memos as T;
-  if (isMemoListResponse(page)) return { ...page, memos } as T;
-  return { ...(page as object), comments: memos } as T;
-}
-
-/** Maps every page of memos in a collection query, keeping references where nothing changed. */
-function mapMemoCollection<T>(data: T, map: (memos: Memo[]) => Memo[]): T {
-  if (isInfiniteData(data)) {
-    const pages = data.pages.map((page) => mapMemoCollection(page, map));
-    return pages.some((page, index) => page !== data.pages[index]) ? ({ ...data, pages } as T) : data;
-  }
-  const memos = memosOfPage(data);
-  return memos ? withMemos(data, map(memos)) : data;
-}
-
-function filterMemos(memos: Memo[], keep: (memo: Memo) => boolean, map: (memo: Memo) => Memo = (memo) => memo): Memo[] {
-  const next = memos.filter(keep).map(map);
-  return next.length === memos.length && next.every((memo, index) => memo === memos[index]) ? memos : next;
-}
 
 function patchMemos(memos: Memo[], update: MemoPatch): Memo[] {
   let changed = false;
@@ -178,6 +131,10 @@ export function findMemoInCollectionQueries(queryClient: QueryClient, name: stri
  */
 export function findMemoRecord(queryClient: QueryClient, name: string): Memo | null | undefined {
   if (queryClient.getQueryData(memoKeys.detail(name)) === null) return null;
+  // A memo still in the outbox is in no query: it is read from the outbox itself, at once,
+  // with no request. That matters most while the server is unreachable and queries are paused.
+  const pending = getPendingMemo(name);
+  if (pending) return pending;
   let found: Memo | undefined;
   let foundAt = -1;
   for (const root of MEMO_QUERY_ROOTS) {
@@ -221,11 +178,18 @@ export function updateMemoReactions(queryClient: QueryClient, name: string, upda
 export function useMemoRecord(name: string): Memo | null | undefined {
   const queryClient = useQueryClient();
   const subscribe = useCallback(
-    (onChange: () => void) =>
-      queryClient.getQueryCache().subscribe((event) => {
+    (onChange: () => void) => {
+      const unsubscribeCache = queryClient.getQueryCache().subscribe((event) => {
         const root = event.query.queryKey[0];
         if (MEMO_QUERY_ROOTS.some((key) => key[0] === root)) onChange();
-      }),
+      });
+      // An unsent memo appears, changes and leaves through the outbox, not through a query.
+      const unsubscribeOutbox = subscribeOutbox(onChange);
+      return () => {
+        unsubscribeCache();
+        unsubscribeOutbox();
+      };
+    },
     [queryClient],
   );
   const getSnapshot = useCallback(() => findMemoRecord(queryClient, name), [queryClient, name]);
@@ -247,6 +211,87 @@ export function useMemoByName(name: string, options?: { enabled?: boolean }) {
   return {
     data,
     isUnavailable: record === null,
+    isLoading: record === undefined && query.isLoading,
+    error: record === undefined ? query.error : null,
+  };
+}
+
+type MemoLookupWaiter = { resolve: (memo: Memo | null) => void; reject: (error: unknown) => void };
+
+/** One request carries at most this many names; a page of comments rarely names more parents. */
+const MEMO_LOOKUP_BATCH_SIZE = 50;
+const pendingMemoLookups = new Map<string, MemoLookupWaiter[]>();
+let memoLookupScheduled = false;
+
+async function getMemoOrNull(name: string): Promise<Memo | null> {
+  try {
+    return await memoServiceClient.getMemo({ name });
+  } catch (error) {
+    if (isMemoUnavailableError(error)) return null;
+    throw error;
+  }
+}
+
+async function flushMemoLookups() {
+  memoLookupScheduled = false;
+  const lookups = new Map(pendingMemoLookups);
+  pendingMemoLookups.clear();
+  const names = [...lookups.keys()];
+  const settle = (name: string, outcome: (waiter: MemoLookupWaiter) => void) => lookups.get(name)?.forEach(outcome);
+
+  for (let start = 0; start < names.length; start += MEMO_LOOKUP_BATCH_SIZE) {
+    const batch = names.slice(start, start + MEMO_LOOKUP_BATCH_SIZE);
+    try {
+      const { memos } = await memoServiceClient.listMemos(
+        create(ListMemosRequestSchema, { filter: buildMemoNamesFilter(batch), pageSize: batch.length }),
+      );
+      const listed = new Map(memos.map((memo) => [memo.name, memo]));
+      await Promise.all(
+        batch.map(async (name) => {
+          try {
+            // The list holds active memos only. One it leaves out may be archived and still
+            // readable, or gone; asking for it by name tells which.
+            const memo = listed.get(name) ?? (await getMemoOrNull(name));
+            settle(name, (waiter) => waiter.resolve(memo));
+          } catch (error) {
+            settle(name, (waiter) => waiter.reject(error));
+          }
+        }),
+      );
+    } catch (error) {
+      for (const name of batch) settle(name, (waiter) => waiter.reject(error));
+    }
+  }
+}
+
+/** Resolves a memo by name, or `null` when it is unavailable. Lookups made together share one list request. */
+function lookupMemo(name: string): Promise<Memo | null> {
+  return new Promise((resolve, reject) => {
+    pendingMemoLookups.set(name, [...(pendingMemoLookups.get(name) ?? []), { resolve, reject }]);
+    if (memoLookupScheduled) return;
+    // A timer, not a microtask: the cards of one render start their lookups in separate effects.
+    memoLookupScheduled = true;
+    setTimeout(flushMemoLookups, 0);
+  });
+}
+
+/**
+ * A memo by name for a line that only names it, such as a comment card naming its parent:
+ * the copy a query already holds, or else a lookup batched with the others made at the same
+ * time. A list of such cards costs one request for all the memos they name, not one each.
+ */
+export function useMemoLookup(name: string, options?: { enabled?: boolean }) {
+  const record = useMemoRecord(name);
+  const query = useQuery({
+    queryKey: memoKeys.lookup(name),
+    queryFn: () => lookupMemo(name),
+    enabled: (options?.enabled ?? true) && record === undefined,
+    retry: shouldRetry,
+    staleTime: 1000 * 60,
+  });
+  return {
+    data: record ?? undefined,
+    isUnavailable: record === null || (record === undefined && query.data === null),
     isLoading: record === undefined && query.isLoading,
     error: record === undefined ? query.error : null,
   };
@@ -277,6 +322,28 @@ export function useInfiniteMemos(request: Partial<ListMemosRequest> = {}, option
     },
     initialPageParam: "",
     getNextPageParam: (lastPage) => lastPage.nextPageToken || undefined,
+    staleTime: 1000 * 60,
+    gcTime: 1000 * 60 * 5,
+    enabled: options?.enabled ?? true,
+  });
+}
+
+/**
+ * Memos closest in meaning to a phrase, closest first, through the instance's AI provider. Each page
+ * is a provider call that the server charges to the person's hourly AI search allowance, so a failure
+ * is not retried automatically.
+ */
+export function useInfiniteSemanticSearch(request: Partial<SemanticSearchMemosRequest>, options?: { enabled?: boolean }) {
+  return useInfiniteQuery({
+    queryKey: memoKeys.semanticSearch(request),
+    queryFn: async ({ pageParam, signal }) =>
+      memoServiceClient.semanticSearchMemos(
+        create(SemanticSearchMemosRequestSchema, { ...request, pageToken: pageParam || "" } as Record<string, unknown>),
+        { signal },
+      ),
+    initialPageParam: "",
+    getNextPageParam: (lastPage) => lastPage.nextPageToken || undefined,
+    retry: false,
     staleTime: 1000 * 60,
     gcTime: 1000 * 60 * 5,
     enabled: options?.enabled ?? true,
@@ -315,25 +382,54 @@ export function useLinkMetadata(url: string, options?: { enabled?: boolean }) {
   });
 }
 
-/** Creates a memo, or a comment on `parent`; the server fills the comment's parent and relation. */
+/**
+ * Takes a memo the server has just created into the caches: its detail, and every list,
+ * count and attachment list it changes. Resolves once the memo lists on screen have
+ * refetched, so a caller can keep showing a placeholder until the real memo is there.
+ */
+export async function applyCreatedMemo(queryClient: QueryClient, newMemo: Memo, parent?: string): Promise<void> {
+  queryClient.setQueryData(memoKeys.detail(newMemo.name), newMemo);
+  if (parent) {
+    // The parent's comment list and its comment count.
+    void queryClient.invalidateQueries({ queryKey: memoKeys.comments(parent) });
+    void queryClient.invalidateQueries({ queryKey: memoKeys.detail(parent) });
+  }
+  void queryClient.invalidateQueries({ queryKey: userKeys.stats() });
+  // Creating a memo can bind previously unlinked attachments.
+  void queryClient.invalidateQueries({ queryKey: attachmentKeys.lists() });
+  await queryClient.invalidateQueries({ queryKey: memoKeys.lists() });
+}
+
+/**
+ * Creates a memo, or a comment on `parent`: a memo created with that parent.
+ *
+ * A new memo or comment goes to the outbox first and is sent from there, so it is never
+ * lost to a dead connection or a reload. The mutation then resolves at once with the memo
+ * as it will look, under the name it will have; the outbox takes it into the caches once
+ * the server confirms it. Only while the browser cannot keep an outbox does a create go
+ * straight to the server.
+ */
 export function useCreateMemo() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ memo, parent }: { memo: Memo; parent?: string }) => {
-      return parent ? await memoServiceClient.createMemoComment({ parent, comment: memo }) : await memoServiceClient.createMemo({ memo });
+    mutationFn: async ({ memo, parent, files }: { memo: Memo; parent?: string; files?: QueuedFile[] }) => {
+      const user = getOutboxUser();
+      if (user && canQueueMemo()) {
+        const request = create(CreateMemoRequestSchema, { memo: parent ? { ...memo, parent } : memo });
+        const pending = await enqueueMemo(request, user, files);
+        requestOutboxDrain();
+        return pending;
+      }
+      // Files are only handed over for the outbox. Without it they were never uploaded, and
+      // creating the memo now would silently drop them.
+      if (files && files.length > 0) throw new Error("This browser cannot keep unsent files");
+      return await memoServiceClient.createMemo({ memo: parent ? { ...memo, parent } : memo });
     },
     onSuccess: (newMemo, { parent }) => {
-      queryClient.setQueryData(memoKeys.detail(newMemo.name), newMemo);
-      queryClient.invalidateQueries({ queryKey: memoKeys.lists() });
-      if (parent) {
-        // The parent's comment list and its comment count.
-        queryClient.invalidateQueries({ queryKey: memoKeys.comments(parent) });
-        queryClient.invalidateQueries({ queryKey: memoKeys.detail(parent) });
-      }
-      queryClient.invalidateQueries({ queryKey: userKeys.stats() });
-      // Creating a memo can bind previously unlinked attachments.
-      queryClient.invalidateQueries({ queryKey: attachmentKeys.lists() });
+      // Still in the outbox: nothing changed on the server yet.
+      if (getPendingMemo(newMemo.name)) return;
+      void applyCreatedMemo(queryClient, newMemo, parent);
     },
   });
 }
@@ -385,7 +481,7 @@ export function useUpdateMemo(name: string | undefined) {
   const invalidateAround = (memo: Memo) => {
     queryClient.invalidateQueries({ queryKey: memoKeys.lists() });
     if (memo.parent) {
-      // The parent's comment list, and the parent itself, which carries the comment relation.
+      // The parent's comment list, and the parent itself, which carries the comment count.
       queryClient.invalidateQueries({ queryKey: memoKeys.comments(memo.parent) });
       queryClient.invalidateQueries({ queryKey: memoKeys.detail(memo.parent) });
     }
@@ -481,9 +577,13 @@ export function useDeleteMemo() {
       await memoServiceClient.deleteMemo({ name });
       return name;
     },
-    onSuccess: (name) => {
-      // Remove from cache
-      queryClient.removeQueries({ queryKey: memoKeys.detail(name) });
+    onSuccess: async (name) => {
+      await queryClient.cancelQueries({
+        queryKey: memoKeys.all,
+        predicate: (query) => query.queryKey[2] === name || Boolean(findMemoInQueryData(query.state.data, name)),
+      });
+      queryClient.setQueryData(memoKeys.detail(name), null);
+      await forgetUnavailableMemo(queryClient, name);
       // Invalidate lists
       queryClient.invalidateQueries({ queryKey: memoKeys.lists() });
       // Invalidate user stats
@@ -494,13 +594,14 @@ export function useDeleteMemo() {
   });
 }
 
+/** The comments directly on memo `name`, newest first: the memos whose parent it is. */
 export function useMemoComments(name: string, options?: { enabled?: boolean; pageSize?: number }) {
   return useQuery({
     queryKey: [...memoKeys.comments(name), options?.pageSize ?? 0],
     queryFn: async () => {
-      const response = await memoServiceClient.listMemoComments(
-        create(ListMemoCommentsRequestSchema, {
-          parent: name,
+      const response = await memoServiceClient.listMemos(
+        create(ListMemosRequestSchema, {
+          filter: buildMemoCommentsFilter(name),
           pageSize: options?.pageSize ?? 0,
         }),
       );
@@ -518,9 +619,9 @@ export function useInfiniteMemoComments(name: string, options?: { enabled?: bool
   return useInfiniteQuery({
     queryKey: [...memoKeys.comments(name), "infinite", pageSize],
     queryFn: async ({ pageParam }) => {
-      const response = await memoServiceClient.listMemoComments(
-        create(ListMemoCommentsRequestSchema, {
-          parent: name,
+      const response = await memoServiceClient.listMemos(
+        create(ListMemosRequestSchema, {
+          filter: buildMemoCommentsFilter(name),
           pageSize,
           pageToken: pageParam || "",
         }),
@@ -529,7 +630,7 @@ export function useInfiniteMemoComments(name: string, options?: { enabled?: bool
     },
     initialPageParam: "",
     getNextPageParam: (lastPage) => lastPage.nextPageToken || undefined,
-    select: (data) => data.pages.flatMap((page) => page.comments),
+    select: (data) => data.pages.flatMap((page) => page.memos),
     enabled: options?.enabled ?? true,
     staleTime: 1000 * 60, // 1 minute
   });

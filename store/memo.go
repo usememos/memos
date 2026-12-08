@@ -269,6 +269,16 @@ func (s *Store) CountUserMemos(ctx context.Context, creatorID int32) (int64, err
 	return s.driver.CountUserMemos(ctx, creatorID)
 }
 
+// ListMemoIDs lists, in ascending order, the ID of every memo find describes.
+// An empty find lists every memo, comments included, in every row status and
+// Space.
+func (s *Store) ListMemoIDs(ctx context.Context, find *FindMemo) ([]int32, error) {
+	if find == nil {
+		find = &FindMemo{}
+	}
+	return s.driver.ListMemoIDs(ctx, find)
+}
+
 func (s *Store) GetMemo(ctx context.Context, find *FindMemo) (*Memo, error) {
 	list, err := s.ListMemos(ctx, find)
 	if err != nil {

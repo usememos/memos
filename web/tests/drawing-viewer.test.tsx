@@ -210,6 +210,27 @@ describe("DrawingViewer", () => {
     await waitFor(() => expect(onNoScene).toHaveBeenCalled());
   });
 
+  it("checks the server's scene before replacing a cached drawing", async () => {
+    const cached = await withScene();
+    const changed = structuredClone(scene);
+    changed.elements[0].x += 10;
+    const latest = await withScene(changed);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async (_url: string, init: RequestInit) =>
+          new Response(init.cache === "no-store" && new Headers(init.headers).get("Cache-Control") === "no-store" ? latest : cached),
+      ),
+    );
+    handle.exportPng.mockResolvedValue(new Blob([cached], { type: "image/png" }));
+    render(<DrawingViewer attachment={drawing} memo={memo} canEdit onClose={vi.fn()} onNoScene={vi.fn()} />);
+
+    await startEditing();
+    fireEvent.click(await screen.findByRole("button", { name: "common.save" }));
+    expect(await screen.findByRole("button", { name: "editor.drawing.save-copy" })).toBeInTheDocument();
+    expect(mocks.uploadFile).not.toHaveBeenCalled();
+  });
+
   it("Edit replaces the drawing in place and stamps the memo", async () => {
     const edited = await withScene();
     handle.exportPng.mockResolvedValue(new Blob([edited], { type: "image/png" }));
