@@ -1,3 +1,18 @@
+# Build the web UI into server/frontend/dist, which the backend embeds, so an
+# image built straight from a git checkout serves the app. A dist that CI
+# built beforehand is replaced by this one, built from the same sources.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS frontend
+WORKDIR /frontend-build/web
+
+# Install the pnpm version pinned in package.json, then dependencies (cached layer)
+COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
+RUN npm install -g "$(node -p 'require("./package.json").packageManager')"
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile
+
+COPY web/ ./
+RUN pnpm release
+
 FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine AS backend
 WORKDIR /backend-build
 
@@ -11,9 +26,8 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 
 # Copy source code (use .dockerignore to exclude unnecessary files)
 COPY . .
+COPY --from=frontend /frontend-build/server/frontend/dist ./server/frontend/dist
 
-# Please build frontend first, so that the static files are available.
-# Refer to `pnpm release` in package.json for the build command.
 ARG TARGETOS TARGETARCH VERSION COMMIT=unknown
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
