@@ -71,6 +71,22 @@ func (s *ConnectServiceHandler) GetConfigurationStatus(ctx context.Context, req 
 	return connect.NewResponse(resp), nil
 }
 
+func (s *ConnectServiceHandler) ListInstanceAddons(ctx context.Context, req *connect.Request[apipb.ListInstanceAddonsRequest]) (*connect.Response[apipb.ListInstanceAddonsResponse], error) {
+	resp, err := s.APIService.ListInstanceAddons(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
+func (s *ConnectServiceHandler) UpdateInstanceAddon(ctx context.Context, req *connect.Request[apipb.UpdateInstanceAddonRequest]) (*connect.Response[apipb.InstanceAddon], error) {
+	resp, err := s.APIService.UpdateInstanceAddon(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
 // AuthService
 //
 // Auth service methods need special handling for response headers (cookies).
@@ -471,6 +487,22 @@ func (s *ConnectServiceHandler) ListMemoReactions(ctx context.Context, req *conn
 
 func (s *ConnectServiceHandler) UpsertMemoReaction(ctx context.Context, req *connect.Request[apipb.UpsertMemoReactionRequest]) (*connect.Response[apipb.Reaction], error) {
 	resp, err := s.APIService.UpsertMemoReaction(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
+func (s *ConnectServiceHandler) GetMemoPoll(ctx context.Context, req *connect.Request[apipb.GetMemoPollRequest]) (*connect.Response[apipb.MemoPoll], error) {
+	resp, err := s.APIService.GetMemoPoll(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
+func (s *ConnectServiceHandler) VoteMemoPoll(ctx context.Context, req *connect.Request[apipb.VoteMemoPollRequest]) (*connect.Response[apipb.MemoPoll], error) {
+	resp, err := s.APIService.VoteMemoPoll(ctx, req.Msg)
 	if err != nil {
 		return nil, convertGRPCError(err)
 	}

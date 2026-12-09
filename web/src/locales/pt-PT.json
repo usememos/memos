@@ -181,7 +181,8 @@
       "drawing": "Marcação",
       "keep-as-attachments": "Manter como anexos",
       "uploading-inline-image": "A carregar conteúdo",
-      "uploading-images": "A carregar imagens {{completed}}/{{total}}"
+      "uploading-images": "A carregar imagens {{completed}}/{{total}}",
+      "poll": "Sondagem"
     },
     "drawing": {
       "edit": "Editar marcação",
@@ -354,7 +355,9 @@
     "comment-heading": "Comentário",
     "memo-heading": "Memo",
     "empty-memo": "Memorando vazio",
-    "empty-comment": "Comentário vazio"
+    "empty-comment": "Comentário vazio",
+    "reminder-title": "Lembrete",
+    "reminder-due": "Vence {{time}}"
   },
   "live-update": {
     "connected": "Atualizações ao vivo ativas",
@@ -1277,6 +1280,40 @@
       "you": "Você",
       "your-access": "O seu acesso",
       "your-spaces": "Os seus espaços"
+    },
+    "addons": {
+      "label": "Extras",
+      "description": "Funcionalidades opcionais incluídas neste servidor. Desativar uma mantém tudo o que já foi criado com ela.",
+      "installed": "Extras disponíveis",
+      "load-error": "Não foi possível carregar os extras.",
+      "empty": "Esta versão não tem extras.",
+      "save-failed": "Não foi possível alterar o extra",
+      "saving": "A guardar",
+      "server-commit": "Commit",
+      "server-started": "Em execução desde",
+      "status-active": "Ativo",
+      "status-off": "Desativado",
+      "status-restart": "É necessário reiniciar",
+      "status-missing": "Não está nesta versão",
+      "restart-hint": "Guardado, mas este processo do servidor arrancou sem ele. Reinicie o servidor para o aplicar.",
+      "missing-hint": "Guardado como ativado, mas esta versão do servidor não o inclui. Use uma versão que o traga ou desative-o.",
+      "category-content": "Conteúdo",
+      "category-notifications": "Notificações",
+      "polls": {
+        "title": "Sondagens",
+        "description": "Adiciona «Sondagem» ao menu de inserção do editor. Quem pode ver um memo vê os resultados; os utilizadores com sessão iniciada podem votar.",
+        "note": "Aplica-se de imediato. Desativar fecha a votação; sondagens, votos e resultados mantêm-se."
+      },
+      "reminders": {
+        "title": "Lembretes",
+        "description": "Escreva !due(2026-12-31) ou !due(2026-12-31:09:30) num memo (UTC). O autor recebe uma notificação na caixa de entrada a essa hora.",
+        "note": "Aplica-se em menos de um minuto. Desativar suspende as notificações; as datas mantêm-se e os lembretes perdidos entretanto não são enviados depois."
+      },
+      "build-title": "Recompile e reinicie para alterações no servidor",
+      "build-description": "Os interruptores acima aplicam-se ao servidor em execução. Alterar o código Go de um extra, ou adicionar um novo, muda o binário do servidor: recompile-o e reinicie o servidor para que a alteração tenha efeito.",
+      "build-binary": "A partir do código-fonte:",
+      "build-docker": "Com Docker:",
+      "build-verify": "Depois de reiniciar, recarregue esta página e confirme que o commit e a hora de arranque acima mudaram."
     }
   },
   "tooltip": {
@@ -1560,5 +1597,42 @@
     "back": "Recuar {{seconds}} segundos",
     "forward": "Avançar {{seconds}} segundos",
     "speed": "Velocidade de reprodução {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Lembrete às {{time}}",
+    "badge-past": "Venceu {{time}}",
+    "badge-disabled": "Vence {{time}}. Os lembretes estão desativados nesta instância."
+  },
+  "poll": {
+    "single-choice": "Escolha única",
+    "multiple-choice": "Escolha múltipla",
+    "vote": "Votar",
+    "change-vote": "Alterar voto",
+    "withdraw": "Retirar voto",
+    "vote-failed": "Não foi possível guardar o seu voto",
+    "loading": "A carregar resultados…",
+    "load-error": "Não foi possível carregar os resultados.",
+    "not-found": "Esta sondagem já não está no memo.",
+    "copied-hint": "Esta sondagem foi copiada de outro memo. Insira uma nova sondagem para recolher votos aqui.",
+    "disabled-hint": "As sondagens estão desativadas nesta instância. Os resultados continuam visíveis.",
+    "sign-in-hint": "Inicie sessão para votar.",
+    "preview-hint": "A votação abre quando o memo for guardado.",
+    "create": {
+      "title": "Nova sondagem",
+      "description": "Adiciona um bloco de sondagem ao seu memo. A votação abre quando o memo for guardado.",
+      "question": "Pergunta",
+      "question-required": "Escreva uma pergunta.",
+      "options": "Opções",
+      "option-label": "Opção {{number}}",
+      "add-option": "Adicionar opção",
+      "remove-option": "Remover opção",
+      "options-too-few": "Adicione pelo menos duas opções.",
+      "options-duplicate": "Cada opção tem de ser diferente.",
+      "allow-multiple": "Permitir mais do que uma escolha",
+      "insert": "Inserir sondagem"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "{{count}} votante",
+    "voter-count_other": "{{count}} votantes"
   }
 }

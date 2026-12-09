@@ -181,7 +181,8 @@
       "drawing": "Marcación",
       "keep-as-attachments": "Guardar como adjuntos",
       "uploading-inline-image": "Cargando contenido",
-      "uploading-images": "Cargando imágenes {{completed}}/{{total}}"
+      "uploading-images": "Cargando imágenes {{completed}}/{{total}}",
+      "poll": "Encuesta"
     },
     "drawing": {
       "edit": "Editar marcación",
@@ -354,7 +355,9 @@
     "comment-heading": "Comentario",
     "memo-heading": "Nota",
     "empty-memo": "Nota vacía",
-    "empty-comment": "Comentario vacío"
+    "empty-comment": "Comentario vacío",
+    "reminder-title": "Recordatorio",
+    "reminder-due": "Vence {{time}}"
   },
   "live-update": {
     "connected": "Actualizaciones en vivo activas",
@@ -1276,6 +1279,40 @@
       "you": "Usted",
       "your-access": "Su acceso",
       "your-spaces": "Sus espacios"
+    },
+    "addons": {
+      "label": "Complementos",
+      "description": "Funciones opcionales integradas en este servidor. Desactivar una conserva todo lo que ya se creó con ella.",
+      "installed": "Complementos disponibles",
+      "load-error": "No se pudieron cargar los complementos.",
+      "empty": "Esta compilación no incluye complementos.",
+      "save-failed": "No se pudo cambiar el complemento",
+      "saving": "Guardando",
+      "server-commit": "Commit",
+      "server-started": "En marcha desde",
+      "status-active": "Activo",
+      "status-off": "Desactivado",
+      "status-restart": "Requiere reinicio",
+      "status-missing": "No está en esta compilación",
+      "restart-hint": "Guardado, pero este proceso del servidor se inició sin él. Reinicia el servidor para aplicarlo.",
+      "missing-hint": "Guardado como activado, pero esta compilación del servidor no lo incluye. Usa una compilación que lo traiga o desactívalo.",
+      "category-content": "Contenido",
+      "category-notifications": "Notificaciones",
+      "polls": {
+        "title": "Encuestas",
+        "description": "Añade «Encuesta» al menú de inserción del editor. Quien pueda ver un memo verá sus resultados; los usuarios con sesión iniciada pueden votar.",
+        "note": "Se aplica al instante. Desactivarlo cierra la votación; las encuestas, los votos y los resultados se conservan."
+      },
+      "reminders": {
+        "title": "Recordatorios",
+        "description": "Escribe !due(2026-12-31) o !due(2026-12-31:09:30) en un memo (UTC). Su autor recibe una notificación en la bandeja de entrada a esa hora.",
+        "note": "Se aplica en menos de un minuto. Desactivarlo pausa las notificaciones; las fechas de vencimiento se conservan y los recordatorios perdidos mientras estuvo desactivado no se envían después."
+      },
+      "build-title": "Recompila y reinicia para los cambios del servidor",
+      "build-description": "Los interruptores de arriba se aplican al servidor en ejecución. Cambiar el código Go de un complemento, o añadir uno nuevo, cambia el binario del servidor: recompílalo y reinicia el servidor para que el cambio surta efecto.",
+      "build-binary": "Desde el código fuente:",
+      "build-docker": "Con Docker:",
+      "build-verify": "Tras el reinicio, recarga esta página y comprueba que el commit y la hora de inicio de arriba cambiaron."
     }
   },
   "tooltip": {
@@ -1558,5 +1595,42 @@
     "back": "Retroceder {{seconds}} segundos",
     "forward": "Avanzar {{seconds}} segundos",
     "speed": "Velocidad de reproducción {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Recordatorio a las {{time}}",
+    "badge-past": "Venció {{time}}",
+    "badge-disabled": "Vence {{time}}. Los recordatorios están desactivados en esta instancia."
+  },
+  "poll": {
+    "single-choice": "Opción única",
+    "multiple-choice": "Opción múltiple",
+    "vote": "Votar",
+    "change-vote": "Cambiar voto",
+    "withdraw": "Retirar voto",
+    "vote-failed": "No se pudo guardar tu voto",
+    "loading": "Cargando resultados…",
+    "load-error": "No se pudieron cargar los resultados.",
+    "not-found": "Esta encuesta ya no está en el memo.",
+    "copied-hint": "Esta encuesta se copió de otro memo. Inserta una encuesta nueva para recoger votos aquí.",
+    "disabled-hint": "Las encuestas están desactivadas en esta instancia. Los resultados siguen visibles.",
+    "sign-in-hint": "Inicia sesión para votar.",
+    "preview-hint": "La votación se abre cuando se guarda el memo.",
+    "create": {
+      "title": "Nueva encuesta",
+      "description": "Añade un bloque de encuesta a tu memo. La votación se abre cuando se guarda el memo.",
+      "question": "Pregunta",
+      "question-required": "Escribe una pregunta.",
+      "options": "Opciones",
+      "option-label": "Opción {{number}}",
+      "add-option": "Añadir opción",
+      "remove-option": "Quitar opción",
+      "options-too-few": "Añade al menos dos opciones.",
+      "options-duplicate": "Cada opción debe ser distinta.",
+      "allow-multiple": "Permitir más de una opción",
+      "insert": "Insertar encuesta"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "{{count}} votante",
+    "voter-count_other": "{{count}} votantes"
   }
 }

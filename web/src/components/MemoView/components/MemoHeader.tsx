@@ -24,6 +24,7 @@ import { MEMO_TIME_CONTROL_CLASSES } from "../constants";
 import { useMemoViewContext, useMemoViewDerived } from "../MemoViewContext";
 import { createMemoNavigationState, isMemoDetailPath } from "../navigation";
 import type { MemoHeaderProps } from "../types";
+import MemoDueBadge from "./MemoDueBadge";
 import MemoSpaceBadge from "./MemoSpaceBadge";
 
 /** The card's trailing actions are the package's 24px ghost squares (`sm`), whether or not they are package buttons. */
@@ -85,6 +86,7 @@ const MemoHeader: React.FC<MemoHeaderProps> = ({ cardRef, timeDisplay = "relativ
             isCurrentPage={isMemoDetailPath(location.pathname, memo.name)}
           />
           {spaceMetadata}
+          {memo.dueTime && <MemoDueBadge dueTime={memo.dueTime} />}
         </div>
         {pending ? <SyncMark item={pending} /> : isNew && <NewBadge />}
       </div>

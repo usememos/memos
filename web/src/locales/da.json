@@ -219,7 +219,8 @@
       "drawing": "Markering",
       "keep-as-attachments": "Behold som vedhæftede filer",
       "uploading-inline-image": "Uploader til indhold",
-      "uploading-images": "Uploader billeder {{completed}}/{{total}}"
+      "uploading-images": "Uploader billeder {{completed}}/{{total}}",
+      "poll": "Afstemning"
     },
     "drawing": {
       "edit": "Rediger markering",
@@ -392,7 +393,9 @@
     "comment-heading": "Kommentar",
     "memo-heading": "Notat",
     "empty-memo": "Tomt notat",
-    "empty-comment": "Tom kommentar"
+    "empty-comment": "Tom kommentar",
+    "reminder-title": "Påmindelse",
+    "reminder-due": "Forfalder {{time}}"
   },
   "live-update": {
     "connected": "Liveopdateringer aktive",
@@ -1313,6 +1316,40 @@
       "you": "Dig",
       "your-access": "Din adgang",
       "your-spaces": "Dine rum"
+    },
+    "addons": {
+      "label": "Tilføjelser",
+      "description": "Valgfrie funktioner, der er bygget ind i serveren. Når en slås fra, bevares alt, der allerede er oprettet med den.",
+      "installed": "Tilgængelige tilføjelser",
+      "load-error": "Tilføjelserne kunne ikke indlæses.",
+      "empty": "Denne version har ingen tilføjelser.",
+      "save-failed": "Tilføjelsen kunne ikke ændres",
+      "saving": "Gemmer",
+      "server-commit": "Commit",
+      "server-started": "Kører siden",
+      "status-active": "Aktiv",
+      "status-off": "Fra",
+      "status-restart": "Genstart påkrævet",
+      "status-missing": "Ikke i denne version",
+      "restart-hint": "Gemt, men denne serverproces blev startet uden den. Genstart serveren for at anvende den.",
+      "missing-hint": "Gemt som slået til, men denne serverversion indeholder den ikke. Kør en version, der har den, eller slå den fra.",
+      "category-content": "Indhold",
+      "category-notifications": "Notifikationer",
+      "polls": {
+        "title": "Afstemninger",
+        "description": "Tilføjer “Afstemning” til editorens indsæt-menu. Alle, der kan se en note, kan se resultaterne; loggede brugere kan stemme.",
+        "note": "Gælder med det samme. Når den slås fra, lukkes afstemningen; afstemninger, stemmer og resultater bevares."
+      },
+      "reminders": {
+        "title": "Påmindelser",
+        "description": "Skriv !due(2026-12-31) eller !due(2026-12-31:09:30) i en note (UTC). Forfatteren får en notifikation i indbakken på det tidspunkt.",
+        "note": "Gælder inden for et minut. Når den slås fra, sættes notifikationer på pause; forfaldstider bevares, og påmindelser, der blev overset i mellemtiden, sendes ikke senere."
+      },
+      "build-title": "Byg igen og genstart ved serverændringer",
+      "build-description": "Kontakterne ovenfor gælder den kørende server. At ændre en tilføjelses Go-kode, eller tilføje en ny, ændrer serverens binære fil: byg den igen og genstart serveren, før ændringen træder i kraft.",
+      "build-binary": "Fra kildekode:",
+      "build-docker": "Med Docker:",
+      "build-verify": "Genindlæs siden efter genstarten, og kontroller, at commit og starttid ovenfor er ændret."
     }
   },
   "tooltip": {
@@ -1557,5 +1594,42 @@
     "back": "{{seconds}} sekunder tilbage",
     "forward": "{{seconds}} sekunder frem",
     "speed": "Afspilningshastighed {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Påmindelse kl. {{time}}",
+    "badge-past": "Forfaldt {{time}}",
+    "badge-disabled": "Forfalder {{time}}. Påmindelser er slået fra på denne instans."
+  },
+  "poll": {
+    "single-choice": "Ét valg",
+    "multiple-choice": "Flere valg",
+    "vote": "Stem",
+    "change-vote": "Skift stemme",
+    "withdraw": "Træk stemme tilbage",
+    "vote-failed": "Din stemme kunne ikke gemmes",
+    "loading": "Indlæser resultater…",
+    "load-error": "Resultaterne kunne ikke indlæses.",
+    "not-found": "Denne afstemning er ikke længere i noten.",
+    "copied-hint": "Denne afstemning er kopieret fra en anden note. Indsæt en ny afstemning for at samle stemmer her.",
+    "disabled-hint": "Afstemninger er slået fra på denne instans. Resultaterne er stadig synlige.",
+    "sign-in-hint": "Log ind for at stemme.",
+    "preview-hint": "Afstemningen åbner, når noten er gemt.",
+    "create": {
+      "title": "Ny afstemning",
+      "description": "Tilføjer en afstemningsblok til din note. Afstemningen åbner, når noten er gemt.",
+      "question": "Spørgsmål",
+      "question-required": "Skriv et spørgsmål.",
+      "options": "Valgmuligheder",
+      "option-label": "Valgmulighed {{number}}",
+      "add-option": "Tilføj valgmulighed",
+      "remove-option": "Fjern valgmulighed",
+      "options-too-few": "Tilføj mindst to valgmuligheder.",
+      "options-duplicate": "Hver valgmulighed skal være forskellig.",
+      "allow-multiple": "Tillad mere end ét valg",
+      "insert": "Indsæt afstemning"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "{{count}} stemme",
+    "voter-count_other": "{{count}} stemmer"
   }
 }

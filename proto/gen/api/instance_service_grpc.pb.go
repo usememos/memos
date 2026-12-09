@@ -27,6 +27,8 @@ const (
 	InstanceService_TestInstanceEmailSetting_FullMethodName = "/memos.api.InstanceService/TestInstanceEmailSetting"
 	InstanceService_GetInstanceStats_FullMethodName         = "/memos.api.InstanceService/GetInstanceStats"
 	InstanceService_GetConfigurationStatus_FullMethodName   = "/memos.api.InstanceService/GetConfigurationStatus"
+	InstanceService_ListInstanceAddons_FullMethodName       = "/memos.api.InstanceService/ListInstanceAddons"
+	InstanceService_UpdateInstanceAddon_FullMethodName      = "/memos.api.InstanceService/UpdateInstanceAddon"
 )
 
 // InstanceServiceClient is the client API for InstanceService service.
@@ -60,6 +62,11 @@ type InstanceServiceClient interface {
 	// GetConfigurationStatus gets what declarative configuration manages: the managed resources and the last apply.
 	// Admin only. It carries resource names and field paths, never a configured value.
 	GetConfigurationStatus(ctx context.Context, in *GetConfigurationStatusRequest, opts ...grpc.CallOption) (*ConfigurationStatus, error)
+	// ListInstanceAddons lists the optional addons compiled into the running server, with their saved and
+	// running state. Admin only.
+	ListInstanceAddons(ctx context.Context, in *ListInstanceAddonsRequest, opts ...grpc.CallOption) (*ListInstanceAddonsResponse, error)
+	// UpdateInstanceAddon turns an addon on or off. Admin only. Only `enabled` can be updated.
+	UpdateInstanceAddon(ctx context.Context, in *UpdateInstanceAddonRequest, opts ...grpc.CallOption) (*InstanceAddon, error)
 }
 
 type instanceServiceClient struct {
@@ -140,6 +147,26 @@ func (c *instanceServiceClient) GetConfigurationStatus(ctx context.Context, in *
 	return out, nil
 }
 
+func (c *instanceServiceClient) ListInstanceAddons(ctx context.Context, in *ListInstanceAddonsRequest, opts ...grpc.CallOption) (*ListInstanceAddonsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListInstanceAddonsResponse)
+	err := c.cc.Invoke(ctx, InstanceService_ListInstanceAddons_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *instanceServiceClient) UpdateInstanceAddon(ctx context.Context, in *UpdateInstanceAddonRequest, opts ...grpc.CallOption) (*InstanceAddon, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(InstanceAddon)
+	err := c.cc.Invoke(ctx, InstanceService_UpdateInstanceAddon_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // InstanceServiceServer is the server API for InstanceService service.
 // All implementations must embed UnimplementedInstanceServiceServer
 // for forward compatibility.
@@ -171,6 +198,11 @@ type InstanceServiceServer interface {
 	// GetConfigurationStatus gets what declarative configuration manages: the managed resources and the last apply.
 	// Admin only. It carries resource names and field paths, never a configured value.
 	GetConfigurationStatus(context.Context, *GetConfigurationStatusRequest) (*ConfigurationStatus, error)
+	// ListInstanceAddons lists the optional addons compiled into the running server, with their saved and
+	// running state. Admin only.
+	ListInstanceAddons(context.Context, *ListInstanceAddonsRequest) (*ListInstanceAddonsResponse, error)
+	// UpdateInstanceAddon turns an addon on or off. Admin only. Only `enabled` can be updated.
+	UpdateInstanceAddon(context.Context, *UpdateInstanceAddonRequest) (*InstanceAddon, error)
 	mustEmbedUnimplementedInstanceServiceServer()
 }
 
@@ -201,6 +233,12 @@ func (UnimplementedInstanceServiceServer) GetInstanceStats(context.Context, *Get
 }
 func (UnimplementedInstanceServiceServer) GetConfigurationStatus(context.Context, *GetConfigurationStatusRequest) (*ConfigurationStatus, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetConfigurationStatus not implemented")
+}
+func (UnimplementedInstanceServiceServer) ListInstanceAddons(context.Context, *ListInstanceAddonsRequest) (*ListInstanceAddonsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListInstanceAddons not implemented")
+}
+func (UnimplementedInstanceServiceServer) UpdateInstanceAddon(context.Context, *UpdateInstanceAddonRequest) (*InstanceAddon, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateInstanceAddon not implemented")
 }
 func (UnimplementedInstanceServiceServer) mustEmbedUnimplementedInstanceServiceServer() {}
 func (UnimplementedInstanceServiceServer) testEmbeddedByValue()                         {}
@@ -349,6 +387,42 @@ func _InstanceService_GetConfigurationStatus_Handler(srv interface{}, ctx contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _InstanceService_ListInstanceAddons_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListInstanceAddonsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InstanceServiceServer).ListInstanceAddons(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InstanceService_ListInstanceAddons_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InstanceServiceServer).ListInstanceAddons(ctx, req.(*ListInstanceAddonsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _InstanceService_UpdateInstanceAddon_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateInstanceAddonRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InstanceServiceServer).UpdateInstanceAddon(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InstanceService_UpdateInstanceAddon_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InstanceServiceServer).UpdateInstanceAddon(ctx, req.(*UpdateInstanceAddonRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // InstanceService_ServiceDesc is the grpc.ServiceDesc for InstanceService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -383,6 +457,14 @@ var InstanceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetConfigurationStatus",
 			Handler:    _InstanceService_GetConfigurationStatus_Handler,
+		},
+		{
+			MethodName: "ListInstanceAddons",
+			Handler:    _InstanceService_ListInstanceAddons_Handler,
+		},
+		{
+			MethodName: "UpdateInstanceAddon",
+			Handler:    _InstanceService_UpdateInstanceAddon_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

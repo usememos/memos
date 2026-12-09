@@ -181,7 +181,8 @@
       "drawing": "Jelölés",
       "keep-as-attachments": "Megtartás mellékletként",
       "uploading-inline-image": "Feltöltés a tartalomhoz",
-      "uploading-images": "Képek feltöltése {{completed}}/{{total}}"
+      "uploading-images": "Képek feltöltése {{completed}}/{{total}}",
+      "poll": "Szavazás"
     },
     "drawing": {
       "edit": "Jelölés szerkesztése",
@@ -354,7 +355,9 @@
     "comment-heading": "Hozzászólás",
     "memo-heading": "Jegyzet",
     "empty-memo": "Üres jegyzet",
-    "empty-comment": "Üres hozzászólás"
+    "empty-comment": "Üres hozzászólás",
+    "reminder-title": "Emlékeztető",
+    "reminder-due": "Esedékes: {{time}}"
   },
   "live-update": {
     "connected": "Élő frissítések aktívak",
@@ -1275,6 +1278,40 @@
       "your-spaces": "A terei",
       "delete-confirm-description": "Ez véglegesen törli a teret és a benne elhelyezett jegyzeteket. Ez a művelet nem vonható vissza.",
       "delete-confirm-title": "Törlöd ezt a teret: {{space}}?"
+    },
+    "addons": {
+      "label": "Bővítmények",
+      "description": "A szerverbe épített választható funkciók. Kikapcsoláskor minden megmarad, amit már létrehoztak vele.",
+      "installed": "Elérhető bővítmények",
+      "load-error": "Nem sikerült betölteni a bővítményeket.",
+      "empty": "Ebben a buildben nincsenek bővítmények.",
+      "save-failed": "Nem sikerült módosítani a bővítményt",
+      "saving": "Mentés",
+      "server-commit": "Commit",
+      "server-started": "Fut ekkor óta",
+      "status-active": "Aktív",
+      "status-off": "Ki",
+      "status-restart": "Újraindítás szükséges",
+      "status-missing": "Nincs ebben a buildben",
+      "restart-hint": "Mentve, de ez a szerverfolyamat nélküle indult. Indítsd újra a szervert az alkalmazáshoz.",
+      "missing-hint": "Bekapcsoltként mentve, de ez a szerverbuild nem tartalmazza. Használj olyan buildet, amely tartalmazza, vagy kapcsold ki.",
+      "category-content": "Tartalom",
+      "category-notifications": "Értesítések",
+      "polls": {
+        "title": "Szavazások",
+        "description": "A „Szavazás” elemet adja a szerkesztő beszúrás menüjéhez. Aki látja a jegyzetet, látja az eredményeket; a bejelentkezett felhasználók szavazhatnak.",
+        "note": "Azonnal érvényes. Kikapcsolva lezárja a szavazást; a szavazások, szavazatok és eredmények megmaradnak."
+      },
+      "reminders": {
+        "title": "Emlékeztetők",
+        "description": "Írd a jegyzetbe: !due(2026-12-31) vagy !due(2026-12-31:09:30) (UTC). A szerző ekkor értesítést kap a beérkezett üzenetek közé.",
+        "note": "Egy percen belül érvényes. Kikapcsolva szünetelnek az értesítések; a határidők megmaradnak, és a közben elmaradt emlékeztetőket később sem küldi el."
+      },
+      "build-title": "Szerveroldali változásokhoz újrafordítás és újraindítás kell",
+      "build-description": "A fenti kapcsolók a futó szerverre vonatkoznak. Egy bővítmény Go-kódjának módosítása vagy új bővítmény hozzáadása megváltoztatja a szerver binárisát: fordítsd újra, és indítsd újra a szervert, mielőtt a változás érvényes lesz.",
+      "build-binary": "Forráskódból:",
+      "build-docker": "Dockerrel:",
+      "build-verify": "Az újraindítás után töltsd újra ezt az oldalt, és ellenőrizd, hogy a fenti commit és indítási idő megváltozott."
     }
   },
   "tooltip": {
@@ -1557,5 +1594,42 @@
     "back": "{{seconds}} másodperc vissza",
     "forward": "{{seconds}} másodperc előre",
     "speed": "Lejátszási sebesség: {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Emlékeztető: {{time}}",
+    "badge-past": "Esedékes volt: {{time}}",
+    "badge-disabled": "Esedékes: {{time}}. Az emlékeztetők ki vannak kapcsolva ezen a példányon."
+  },
+  "poll": {
+    "single-choice": "Egy választás",
+    "multiple-choice": "Több választás",
+    "vote": "Szavazok",
+    "change-vote": "Szavazat módosítása",
+    "withdraw": "Szavazat visszavonása",
+    "vote-failed": "Nem sikerült menteni a szavazatodat",
+    "loading": "Eredmények betöltése…",
+    "load-error": "Nem sikerült betölteni az eredményeket.",
+    "not-found": "Ez a szavazás már nincs a jegyzetben.",
+    "copied-hint": "Ezt a szavazást egy másik jegyzetből másolták. Szúrj be egy új szavazást, hogy itt gyűjts szavazatokat.",
+    "disabled-hint": "A szavazások ki vannak kapcsolva ezen a példányon. Az eredmények továbbra is láthatók.",
+    "sign-in-hint": "Jelentkezz be a szavazáshoz.",
+    "preview-hint": "A szavazás a jegyzet mentése után nyílik meg.",
+    "create": {
+      "title": "Új szavazás",
+      "description": "Szavazásblokkot ad a jegyzethez. A szavazás a jegyzet mentése után nyílik meg.",
+      "question": "Kérdés",
+      "question-required": "Írj egy kérdést.",
+      "options": "Lehetőségek",
+      "option-label": "{{number}}. lehetőség",
+      "add-option": "Lehetőség hozzáadása",
+      "remove-option": "Lehetőség eltávolítása",
+      "options-too-few": "Adj meg legalább két lehetőséget.",
+      "options-duplicate": "Minden lehetőségnek különbözőnek kell lennie.",
+      "allow-multiple": "Több választás engedélyezése",
+      "insert": "Szavazás beszúrása"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "{{count}} szavazó",
+    "voter-count_other": "{{count}} szavazó"
   }
 }

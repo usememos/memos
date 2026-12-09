@@ -15,6 +15,9 @@ apply the same way.
 | `identityprovider/` | the rules an identity provider must meet before it is stored, and its API↔store conversion |
 | `instancesetting/` | the rules each instance setting group must meet before it is stored, and the API↔store conversion |
 | `user/` | the rules a username and password must meet before they are stored |
+| `addon/` | the addon registry (Polls, Reminders): which addons this build ships, and each one's saved versus running state |
+| `poll/` | reading a memo's `poll` block, the hash that ties votes to its options, and which selections are valid |
+| `reminder/` | the background runner that turns due `!due(...)` times into inbox reminders while the Reminders addon is on |
 | `configuration/` | declarative configuration: reading files (substitution, strict decoding, schema checks, merging), planning and applying them against the instance, and the API ownership guard |
 
 The three validation packages check the complete value as it will be stored.

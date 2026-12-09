@@ -267,7 +267,8 @@
       "link-memo": "קשר פתק",
       "retry-image-upload": "נסה שוב",
       "uploading-inline-image": "מעלה לתוכן",
-      "uploading-images": "מעלה תמונות {{completed}}/{{total}}"
+      "uploading-images": "מעלה תמונות {{completed}}/{{total}}",
+      "poll": "סקר"
     },
     "drawing": {
       "edit": "עריכת סימון",
@@ -425,7 +426,9 @@
     "comment-heading": "תגובה",
     "memo-heading": "פתק",
     "empty-memo": "פתק ריק",
-    "empty-comment": "תגובה ריקה"
+    "empty-comment": "תגובה ריקה",
+    "reminder-title": "תזכורת",
+    "reminder-due": "מועד {{time}}"
   },
   "live-update": {
     "connected": "עדכונים חיים פעילים",
@@ -1349,6 +1352,40 @@
       "you": "אתה",
       "your-access": "הגישה שלך",
       "your-spaces": "המרחבים שלך"
+    },
+    "addons": {
+      "label": "תוספים",
+      "description": "תכונות אופציונליות שמובנות בשרת הזה. כיבוי שומר כל מה שכבר נוצר בעזרתן.",
+      "installed": "תוספים זמינים",
+      "load-error": "לא ניתן היה לטעון את התוספים.",
+      "empty": "אין תוספים בגרסה הזו.",
+      "save-failed": "לא ניתן היה לשנות את התוסף",
+      "saving": "שומר",
+      "server-commit": "Commit",
+      "server-started": "פועל מאז",
+      "status-active": "פעיל",
+      "status-off": "כבוי",
+      "status-restart": "נדרשת הפעלה מחדש",
+      "status-missing": "לא בגרסה הזו",
+      "restart-hint": "נשמר, אבל תהליך השרת הזה הופעל בלעדיו. הפעילו מחדש את השרת כדי להחיל.",
+      "missing-hint": "נשמר כפעיל, אבל גרסת השרת הזו לא כוללת אותו. הריצו גרסה שכוללת אותו, או כבו אותו.",
+      "category-content": "תוכן",
+      "category-notifications": "התראות",
+      "polls": {
+        "title": "סקרים",
+        "description": "מוסיף „סקר” לתפריט ההוספה של העורך. כל מי שרואה פתק רואה את התוצאות; משתמשים מחוברים יכולים להצביע.",
+        "note": "חל מיד. כיבוי סוגר את ההצבעה; סקרים, הצבעות ותוצאות נשמרים."
+      },
+      "reminders": {
+        "title": "תזכורות",
+        "description": "כתבו !due(2026-12-31) או !due(2026-12-31:09:30) בפתק (UTC). הכותב יקבל התראה בתיבת הדואר הנכנס בזמן הזה.",
+        "note": "חל תוך דקה. כיבוי משהה את ההתראות; המועדים נשמרים, ותזכורות שהוחמצו בינתיים לא יישלחו מאוחר יותר."
+      },
+      "build-title": "שינויים בשרת דורשים בנייה מחדש והפעלה מחדש",
+      "build-description": "המתגים למעלה חלים על השרת הפועל. שינוי קוד ה-Go של תוסף, או הוספת תוסף חדש, משנה את קובץ ההרצה של השרת: בנו אותו מחדש והפעילו את השרת מחדש לפני שהשינוי ייכנס לתוקף.",
+      "build-binary": "מקוד המקור:",
+      "build-docker": "עם Docker:",
+      "build-verify": "אחרי ההפעלה מחדש, טענו מחדש את הדף הזה ובדקו שה-commit ושעת ההפעלה למעלה השתנו."
     }
   },
   "tooltip": {
@@ -1561,5 +1598,43 @@
     "back": "{{seconds}} שניות אחורה",
     "forward": "{{seconds}} שניות קדימה",
     "speed": "מהירות השמעה {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "תזכורת ב-{{time}}",
+    "badge-past": "המועד עבר {{time}}",
+    "badge-disabled": "מועד {{time}}. התזכורות כבויות במופע הזה."
+  },
+  "poll": {
+    "single-choice": "בחירה יחידה",
+    "multiple-choice": "בחירה מרובה",
+    "vote": "הצבעה",
+    "change-vote": "שינוי הצבעה",
+    "withdraw": "ביטול הצבעה",
+    "vote-failed": "לא ניתן היה לשמור את ההצבעה שלך",
+    "loading": "טוען תוצאות…",
+    "load-error": "לא ניתן היה לטעון את התוצאות.",
+    "not-found": "הסקר הזה כבר לא נמצא בפתק.",
+    "copied-hint": "הסקר הזה הועתק מפתק אחר. הוסיפו סקר חדש כדי לאסוף כאן הצבעות.",
+    "disabled-hint": "הסקרים כבויים במופע הזה. התוצאות נשארות גלויות.",
+    "sign-in-hint": "התחברו כדי להצביע.",
+    "preview-hint": "ההצבעה נפתחת לאחר שמירת הפתק.",
+    "create": {
+      "title": "סקר חדש",
+      "description": "מוסיף בלוק סקר לפתק. ההצבעה נפתחת לאחר שמירת הפתק.",
+      "question": "שאלה",
+      "question-required": "כתבו שאלה.",
+      "options": "אפשרויות",
+      "option-label": "אפשרות {{number}}",
+      "add-option": "הוספת אפשרות",
+      "remove-option": "הסרת אפשרות",
+      "options-too-few": "הוסיפו לפחות שתי אפשרויות.",
+      "options-duplicate": "כל אפשרות צריכה להיות שונה.",
+      "allow-multiple": "לאפשר יותר מבחירה אחת",
+      "insert": "הוספת סקר"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "מצביעים: {{count}}",
+    "voter-count_two": "מצביעים: {{count}}",
+    "voter-count_other": "מצביעים: {{count}}"
   }
 }

@@ -219,7 +219,8 @@
       "drawing": "Adnotare",
       "keep-as-attachments": "Păstrare ca atașamente",
       "uploading-inline-image": "Se încarcă în conținut",
-      "uploading-images": "Se încarcă imagini {{completed}}/{{total}}"
+      "uploading-images": "Se încarcă imagini {{completed}}/{{total}}",
+      "poll": "Sondaj"
     },
     "drawing": {
       "edit": "Editează adnotarea",
@@ -392,7 +393,9 @@
     "comment-heading": "Comentariu",
     "memo-heading": "Notă",
     "empty-memo": "Notă goală",
-    "empty-comment": "Comentariu gol"
+    "empty-comment": "Comentariu gol",
+    "reminder-title": "Memento",
+    "reminder-due": "Scadent {{time}}"
   },
   "live-update": {
     "connected": "Actualizări live active",
@@ -1316,6 +1319,40 @@
       "you": "Dvs.",
       "your-access": "Accesul dvs.",
       "your-spaces": "Spațiile dvs."
+    },
+    "addons": {
+      "label": "Suplimente",
+      "description": "Funcții opționale incluse în acest server. Dezactivarea uneia păstrează tot ce a fost deja creat cu ea.",
+      "installed": "Suplimente disponibile",
+      "load-error": "Suplimentele nu au putut fi încărcate.",
+      "empty": "Această versiune nu are suplimente.",
+      "save-failed": "Suplimentul nu a putut fi modificat",
+      "saving": "Se salvează",
+      "server-commit": "Commit",
+      "server-started": "Rulează din",
+      "status-active": "Activ",
+      "status-off": "Dezactivat",
+      "status-restart": "Necesită repornire",
+      "status-missing": "Nu este în această versiune",
+      "restart-hint": "Salvat, dar acest proces de server a pornit fără el. Repornește serverul pentru a-l aplica.",
+      "missing-hint": "Salvat ca activ, dar această versiune a serverului nu îl include. Folosește o versiune care îl conține sau dezactivează-l.",
+      "category-content": "Conținut",
+      "category-notifications": "Notificări",
+      "polls": {
+        "title": "Sondaje",
+        "description": "Adaugă „Sondaj” în meniul de inserare al editorului. Oricine vede o notiță îi vede rezultatele; utilizatorii autentificați pot vota.",
+        "note": "Se aplică imediat. Dezactivarea închide votarea; sondajele, voturile și rezultatele rămân."
+      },
+      "reminders": {
+        "title": "Mementouri",
+        "description": "Scrie !due(2026-12-31) sau !due(2026-12-31:09:30) într-o notiță (UTC). Autorul primește o notificare în inbox la acea oră.",
+        "note": "Se aplică în cel mult un minut. Dezactivarea pune notificările pe pauză; termenele rămân, iar mementourile ratate între timp nu sunt trimise ulterior."
+      },
+      "build-title": "Recompilează și repornește pentru modificări pe server",
+      "build-description": "Comutatoarele de mai sus se aplică serverului care rulează. Modificarea codului Go al unui supliment, sau adăugarea unuia nou, schimbă fișierul binar al serverului: recompilează-l și repornește serverul înainte ca schimbarea să aibă efect.",
+      "build-binary": "Din codul sursă:",
+      "build-docker": "Cu Docker:",
+      "build-verify": "După repornire, reîncarcă această pagină și verifică dacă commitul și ora de pornire de mai sus s-au schimbat."
     }
   },
   "tooltip": {
@@ -1561,5 +1598,43 @@
     "back": "Înapoi {{seconds}} secunde",
     "forward": "Înainte {{seconds}} secunde",
     "speed": "Viteză de redare {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Memento la {{time}}",
+    "badge-past": "A expirat {{time}}",
+    "badge-disabled": "Scadent {{time}}. Mementourile sunt dezactivate pe această instanță."
+  },
+  "poll": {
+    "single-choice": "O singură variantă",
+    "multiple-choice": "Mai multe variante",
+    "vote": "Votează",
+    "change-vote": "Schimbă votul",
+    "withdraw": "Retrage votul",
+    "vote-failed": "Votul nu a putut fi salvat",
+    "loading": "Se încarcă rezultatele…",
+    "load-error": "Rezultatele nu au putut fi încărcate.",
+    "not-found": "Acest sondaj nu mai este în notiță.",
+    "copied-hint": "Acest sondaj a fost copiat din altă notiță. Inserează un sondaj nou pentru a strânge voturi aici.",
+    "disabled-hint": "Sondajele sunt dezactivate pe această instanță. Rezultatele rămân vizibile.",
+    "sign-in-hint": "Autentifică-te pentru a vota.",
+    "preview-hint": "Votarea începe după salvarea notiței.",
+    "create": {
+      "title": "Sondaj nou",
+      "description": "Adaugă un bloc de sondaj în notiță. Votarea începe după salvarea notiței.",
+      "question": "Întrebare",
+      "question-required": "Scrie o întrebare.",
+      "options": "Variante",
+      "option-label": "Varianta {{number}}",
+      "add-option": "Adaugă o variantă",
+      "remove-option": "Elimină varianta",
+      "options-too-few": "Adaugă cel puțin două variante.",
+      "options-duplicate": "Fiecare variantă trebuie să fie diferită.",
+      "allow-multiple": "Permite mai multe variante",
+      "insert": "Inserează sondajul"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "Voturi: {{count}}",
+    "voter-count_few": "Voturi: {{count}}",
+    "voter-count_other": "Voturi: {{count}}"
   }
 }

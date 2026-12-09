@@ -199,12 +199,31 @@ interface MemoExtensionOptions {
  * editor's `sanitizeHtml` option, memoSanitizeHtml. Everything the editor
  * renders shows its source at the caret while editing.
  */
+/** `!due(YYYY-MM-DD)` or `!due(YYYY-MM-DD:HH:MM)`, the Reminders addon's due time; the server reads the first one in UTC. */
+export const DUE_TOKEN_PATTERN = /!due\(\d{4}-\d{2}-\d{2}(?::\d{2}:\d{2})?\)/g;
+
+/** Marks due tokens in prose so they read as a time, not as stray punctuation. */
+export const dueTokens = (): Extension => ({
+  name: "dueTokens",
+  decorations: ({ text, excluded }) =>
+    [...text.matchAll(DUE_TOKEN_PATTERN)]
+      .map((match) => ({ from: match.index, to: match.index + match[0].length }))
+      .filter(({ from, to }) => !excluded.some((range) => range.from < to && from < range.to))
+      .map(({ from, to }) => ({
+        from,
+        to,
+        class: "rounded-mu-sm bg-mu-well px-0.5 font-mono text-mu-text-secondary",
+        attributes: { "data-due": text.slice(from + 5, to - 1) },
+      })),
+});
+
 export const memoExtensions = (options: MemoExtensionOptions = {}): Extension[] => [
   math({ render: renderMath }),
   footnotes(),
   tags(options.tags),
   mentions(options.mentions),
   codeHighlight(),
+  dueTokens(),
   { name: "memoViews", views: { "code:mermaid": renderDiagram } },
 ];
 

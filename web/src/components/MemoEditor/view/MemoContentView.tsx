@@ -4,6 +4,8 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { MemoMarkdown } from "@/components/MemoEditor/MemoMarkdown";
 import { createMemoNavigationState } from "@/components/MemoView/navigation";
+import PollCard from "@/components/Poll/PollCard";
+import { type PollCardMount, pollCardsExtension } from "@/components/Poll/pollCards";
 import { useContentSearchTerms } from "@/contexts/MemoFilterContext";
 import { useDevicePreferences } from "@/hooks/useDevicePreferences";
 import { useNearViewport } from "@/hooks/useNearViewport";
@@ -55,6 +57,11 @@ interface LinkCard extends LinkCardMount {
 }
 let nextLinkCardKey = 0;
 
+interface MountedPollCard extends PollCardMount {
+  readonly key: number;
+}
+let nextPollCardKey = 0;
+
 /**
  * A memo's content, read-only, with the memo view's own surface over MemoMarkdown: tags and
  * mentions navigate, in-memo anchors scroll, bare links become preview cards, and the page's
@@ -81,8 +88,14 @@ const MemoContentViewImpl = (props: MemoContentViewProps) => {
   const [cards, setCards] = useState<readonly LinkCard[]>([]);
   const linkPreviewEnabledRef = useRef(linkPreviewEnabled);
   linkPreviewEnabledRef.current = linkPreviewEnabled;
-  const linkCards = useMemo(
+  const [polls, setPolls] = useState<readonly MountedPollCard[]>([]);
+  const extensions = useMemo(
     () => [
+      pollCardsExtension({
+        onMount: (mount) =>
+          setPolls((previous) => [...previous.filter((card) => card.element !== mount.element), { ...mount, key: nextPollCardKey++ }]),
+        onUnmount: (element) => setPolls((previous) => previous.filter((card) => card.element !== element)),
+      }),
       linkCardsExtension({
         isEnabled: () => linkPreviewEnabledRef.current,
         onMount: (mount) =>
@@ -136,7 +149,7 @@ const MemoContentViewImpl = (props: MemoContentViewProps) => {
           toolbar={false}
           slashMenu={false}
           attachments={attachments}
-          extensions={linkCards}
+          extensions={extensions}
           headingIds={headingSlugs}
           onLinkClick={handleLinkClick}
           // Tags filter the list when clicked here; mentions of people who exist open their page.
@@ -145,6 +158,7 @@ const MemoContentViewImpl = (props: MemoContentViewProps) => {
           className="memo-content-root"
         />
         {cards.map((card) => createPortal(<LinkPreview href={card.href} />, card.element, String(card.key)))}
+        {polls.map((card) => createPortal(<PollCard poll={card.poll} memoName={memoName} />, card.element, `poll-${card.key}`))}
       </div>
     </div>
   );

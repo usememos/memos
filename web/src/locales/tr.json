@@ -230,7 +230,8 @@
       "link-memo": "Not bağla",
       "retry-image-upload": "Tekrar dene",
       "uploading-inline-image": "İçeriğe yükleniyor",
-      "uploading-images": "Görseller yükleniyor ({{completed}}/{{total}})"
+      "uploading-images": "Görseller yükleniyor ({{completed}}/{{total}})",
+      "poll": "Anket"
     },
     "drawing": {
       "edit": "İşaretlemeyi düzenle",
@@ -385,7 +386,9 @@
     "comment-heading": "Yorum",
     "memo-heading": "Not",
     "empty-memo": "Boş not",
-    "empty-comment": "Boş yorum"
+    "empty-comment": "Boş yorum",
+    "reminder-title": "Hatırlatıcı",
+    "reminder-due": "Son tarih {{time}}"
   },
   "live-update": {
     "connected": "Canlı güncellemeler aktif",
@@ -1337,6 +1340,40 @@
       "last-updated": "Son güncelleme: {{ago}}",
       "refresh": "Yenile",
       "load-error": "İstatistikler yüklenemedi"
+    },
+    "addons": {
+      "label": "Eklentiler",
+      "description": "Bu sunucuya yerleşik isteğe bağlı özellikler. Kapatmak, onunla oluşturulmuş her şeyi korur.",
+      "installed": "Kullanılabilir eklentiler",
+      "load-error": "Eklentiler yüklenemedi.",
+      "empty": "Bu derlemede eklenti yok.",
+      "save-failed": "Eklenti değiştirilemedi",
+      "saving": "Kaydediliyor",
+      "server-commit": "Commit",
+      "server-started": "Şu tarihten beri çalışıyor",
+      "status-active": "Etkin",
+      "status-off": "Kapalı",
+      "status-restart": "Yeniden başlatma gerekli",
+      "status-missing": "Bu derlemede yok",
+      "restart-hint": "Kaydedildi, ancak bu sunucu işlemi onsuz başlatıldı. Uygulamak için sunucuyu yeniden başlatın.",
+      "missing-hint": "Açık olarak kaydedildi, ancak bu sunucu derlemesi onu içermiyor. Onu içeren bir derleme çalıştırın ya da kapatın.",
+      "category-content": "İçerik",
+      "category-notifications": "Bildirimler",
+      "polls": {
+        "title": "Anketler",
+        "description": "Düzenleyicinin ekle menüsüne \"Anket\" ekler. Notu görebilen herkes sonuçları görür; oturum açmış kullanıcılar oy verebilir.",
+        "note": "Hemen uygulanır. Kapatmak oylamayı sonlandırır; anketler, oylar ve sonuçlar korunur."
+      },
+      "reminders": {
+        "title": "Hatırlatıcılar",
+        "description": "Bir nota !due(2026-12-31) veya !due(2026-12-31:09:30) yazın (UTC). O saatte yazarın gelen kutusuna bildirim gelir.",
+        "note": "Bir dakika içinde uygulanır. Kapatmak bildirimleri duraklatır; son tarihler korunur ve kapalıyken kaçırılan hatırlatmalar sonradan gönderilmez."
+      },
+      "build-title": "Sunucu değişiklikleri için yeniden derleyip yeniden başlatın",
+      "build-description": "Yukarıdaki anahtarlar çalışan sunucuya uygulanır. Bir eklentinin Go kodunu değiştirmek veya yeni bir eklenti eklemek sunucu ikili dosyasını değiştirir: değişikliğin etkili olması için yeniden derleyin ve sunucuyu yeniden başlatın.",
+      "build-binary": "Kaynak koddan:",
+      "build-docker": "Docker ile:",
+      "build-verify": "Yeniden başlattıktan sonra bu sayfayı yenileyin ve yukarıdaki commit ile başlangıç zamanının değiştiğini kontrol edin."
     }
   },
   "space": {
@@ -1557,5 +1594,42 @@
     "back": "{{seconds}} saniye geri sar",
     "forward": "{{seconds}} saniye ileri sar",
     "speed": "Oynatma hızı {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Hatırlatma: {{time}}",
+    "badge-past": "Süresi doldu: {{time}}",
+    "badge-disabled": "Son tarih {{time}}. Bu örnekte hatırlatıcılar kapalı."
+  },
+  "poll": {
+    "single-choice": "Tek seçim",
+    "multiple-choice": "Çoklu seçim",
+    "vote": "Oy ver",
+    "change-vote": "Oyu değiştir",
+    "withdraw": "Oyu geri çek",
+    "vote-failed": "Oyunuz kaydedilemedi",
+    "loading": "Sonuçlar yükleniyor…",
+    "load-error": "Sonuçlar yüklenemedi.",
+    "not-found": "Bu anket artık notta değil.",
+    "copied-hint": "Bu anket başka bir nottan kopyalandı. Burada oy toplamak için yeni bir anket ekleyin.",
+    "disabled-hint": "Bu örnekte anketler kapalı. Sonuçlar görünmeye devam eder.",
+    "sign-in-hint": "Oy vermek için oturum açın.",
+    "preview-hint": "Not kaydedildiğinde oylama açılır.",
+    "create": {
+      "title": "Yeni anket",
+      "description": "Notunuza bir anket bloğu ekler. Not kaydedildiğinde oylama açılır.",
+      "question": "Soru",
+      "question-required": "Bir soru yazın.",
+      "options": "Seçenekler",
+      "option-label": "Seçenek {{number}}",
+      "add-option": "Seçenek ekle",
+      "remove-option": "Seçeneği kaldır",
+      "options-too-few": "En az iki seçenek ekleyin.",
+      "options-duplicate": "Her seçenek farklı olmalı.",
+      "allow-multiple": "Birden fazla seçime izin ver",
+      "insert": "Anket ekle"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "{{count}} oy veren",
+    "voter-count_other": "{{count}} oy veren"
   }
 }

@@ -33,6 +33,8 @@ const (
 	MemoService_ListMemoReactions_FullMethodName    = "/memos.api.MemoService/ListMemoReactions"
 	MemoService_DeleteMemoReaction_FullMethodName   = "/memos.api.MemoService/DeleteMemoReaction"
 	MemoService_UpsertMemoReaction_FullMethodName   = "/memos.api.MemoService/UpsertMemoReaction"
+	MemoService_GetMemoPoll_FullMethodName          = "/memos.api.MemoService/GetMemoPoll"
+	MemoService_VoteMemoPoll_FullMethodName         = "/memos.api.MemoService/VoteMemoPoll"
 	MemoService_ListMemoShares_FullMethodName       = "/memos.api.MemoService/ListMemoShares"
 	MemoService_CreateMemoShare_FullMethodName      = "/memos.api.MemoService/CreateMemoShare"
 	MemoService_DeleteMemoShare_FullMethodName      = "/memos.api.MemoService/DeleteMemoShare"
@@ -95,6 +97,14 @@ type MemoServiceClient interface {
 	// UpsertMemoReaction adds or updates the authenticated user's reaction on a
 	// memo. Requires read access to the memo.
 	UpsertMemoReaction(ctx context.Context, in *UpsertMemoReactionRequest, opts ...grpc.CallOption) (*Reaction, error)
+	// GetMemoPoll gets the votes of a poll written as a ```poll block in a memo.
+	// Requires read access to the memo. Results stay readable when the polls
+	// addon is off.
+	GetMemoPoll(ctx context.Context, in *GetMemoPollRequest, opts ...grpc.CallOption) (*MemoPoll, error)
+	// VoteMemoPoll replaces the authenticated user's selection on a poll. An
+	// empty selection withdraws the vote. Requires read access to the memo and
+	// the polls addon to be on.
+	VoteMemoPoll(ctx context.Context, in *VoteMemoPollRequest, opts ...grpc.CallOption) (*MemoPoll, error)
 	// ListMemoShares lists all share links for a memo. Requires the memo creator
 	// or an instance administrator.
 	ListMemoShares(ctx context.Context, in *ListMemoSharesRequest, opts ...grpc.CallOption) (*ListMemoSharesResponse, error)
@@ -252,6 +262,26 @@ func (c *memoServiceClient) UpsertMemoReaction(ctx context.Context, in *UpsertMe
 	return out, nil
 }
 
+func (c *memoServiceClient) GetMemoPoll(ctx context.Context, in *GetMemoPollRequest, opts ...grpc.CallOption) (*MemoPoll, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MemoPoll)
+	err := c.cc.Invoke(ctx, MemoService_GetMemoPoll_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *memoServiceClient) VoteMemoPoll(ctx context.Context, in *VoteMemoPollRequest, opts ...grpc.CallOption) (*MemoPoll, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MemoPoll)
+	err := c.cc.Invoke(ctx, MemoService_VoteMemoPoll_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *memoServiceClient) ListMemoShares(ctx context.Context, in *ListMemoSharesRequest, opts ...grpc.CallOption) (*ListMemoSharesResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListMemoSharesResponse)
@@ -366,6 +396,14 @@ type MemoServiceServer interface {
 	// UpsertMemoReaction adds or updates the authenticated user's reaction on a
 	// memo. Requires read access to the memo.
 	UpsertMemoReaction(context.Context, *UpsertMemoReactionRequest) (*Reaction, error)
+	// GetMemoPoll gets the votes of a poll written as a ```poll block in a memo.
+	// Requires read access to the memo. Results stay readable when the polls
+	// addon is off.
+	GetMemoPoll(context.Context, *GetMemoPollRequest) (*MemoPoll, error)
+	// VoteMemoPoll replaces the authenticated user's selection on a poll. An
+	// empty selection withdraws the vote. Requires read access to the memo and
+	// the polls addon to be on.
+	VoteMemoPoll(context.Context, *VoteMemoPollRequest) (*MemoPoll, error)
 	// ListMemoShares lists all share links for a memo. Requires the memo creator
 	// or an instance administrator.
 	ListMemoShares(context.Context, *ListMemoSharesRequest) (*ListMemoSharesResponse, error)
@@ -431,6 +469,12 @@ func (UnimplementedMemoServiceServer) DeleteMemoReaction(context.Context, *Delet
 }
 func (UnimplementedMemoServiceServer) UpsertMemoReaction(context.Context, *UpsertMemoReactionRequest) (*Reaction, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpsertMemoReaction not implemented")
+}
+func (UnimplementedMemoServiceServer) GetMemoPoll(context.Context, *GetMemoPollRequest) (*MemoPoll, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetMemoPoll not implemented")
+}
+func (UnimplementedMemoServiceServer) VoteMemoPoll(context.Context, *VoteMemoPollRequest) (*MemoPoll, error) {
+	return nil, status.Error(codes.Unimplemented, "method VoteMemoPoll not implemented")
 }
 func (UnimplementedMemoServiceServer) ListMemoShares(context.Context, *ListMemoSharesRequest) (*ListMemoSharesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListMemoShares not implemented")
@@ -705,6 +749,42 @@ func _MemoService_UpsertMemoReaction_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MemoService_GetMemoPoll_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetMemoPollRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MemoServiceServer).GetMemoPoll(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MemoService_GetMemoPoll_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MemoServiceServer).GetMemoPoll(ctx, req.(*GetMemoPollRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MemoService_VoteMemoPoll_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VoteMemoPollRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MemoServiceServer).VoteMemoPoll(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MemoService_VoteMemoPoll_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MemoServiceServer).VoteMemoPoll(ctx, req.(*VoteMemoPollRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _MemoService_ListMemoShares_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListMemoSharesRequest)
 	if err := dec(in); err != nil {
@@ -871,6 +951,14 @@ var MemoService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpsertMemoReaction",
 			Handler:    _MemoService_UpsertMemoReaction_Handler,
+		},
+		{
+			MethodName: "GetMemoPoll",
+			Handler:    _MemoService_GetMemoPoll_Handler,
+		},
+		{
+			MethodName: "VoteMemoPoll",
+			Handler:    _MemoService_VoteMemoPoll_Handler,
 		},
 		{
 			MethodName: "ListMemoShares",

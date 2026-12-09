@@ -186,7 +186,8 @@
       "keep-as-attachments": "Giữ nguyên dưới dạng tệp đính kèm",
       "retry-image-upload": "Thử lại",
       "uploading-inline-image": "Đang tải nội dung lên",
-      "uploading-images": "Đang tải ảnh {{completed}}/{{total}}"
+      "uploading-images": "Đang tải ảnh {{completed}}/{{total}}",
+      "poll": "Bình chọn"
     },
     "drawing": {
       "edit": "Sửa chú thích",
@@ -354,7 +355,9 @@
     "comment-heading": "Bình luận",
     "memo-heading": "Ghi chú",
     "empty-memo": "Ghi chú trống",
-    "empty-comment": "Bình luận trống"
+    "empty-comment": "Bình luận trống",
+    "reminder-title": "Lời nhắc",
+    "reminder-due": "Hạn {{time}}"
   },
   "memo": {
     "no-memos-yet": "Chưa có ghi chú nào",
@@ -1232,6 +1235,40 @@
       "last-updated": "Cập nhật lần cuối {{ago}}",
       "refresh": "Làm mới",
       "load-error": "Không thể tải số liệu thống kê"
+    },
+    "addons": {
+      "label": "Tiện ích bổ sung",
+      "description": "Các tính năng tùy chọn có sẵn trong máy chủ này. Tắt đi vẫn giữ mọi thứ đã tạo bằng chúng.",
+      "installed": "Tiện ích bổ sung có sẵn",
+      "load-error": "Không thể tải tiện ích bổ sung.",
+      "empty": "Bản dựng này không có tiện ích bổ sung.",
+      "save-failed": "Không thể thay đổi tiện ích bổ sung",
+      "saving": "Đang lưu",
+      "server-commit": "Commit",
+      "server-started": "Chạy từ",
+      "status-active": "Đang hoạt động",
+      "status-off": "Tắt",
+      "status-restart": "Cần khởi động lại",
+      "status-missing": "Không có trong bản dựng này",
+      "restart-hint": "Đã lưu, nhưng tiến trình máy chủ này khởi động mà không có nó. Khởi động lại máy chủ để áp dụng.",
+      "missing-hint": "Đã lưu là bật, nhưng bản dựng máy chủ này không bao gồm nó. Hãy chạy bản dựng có nó, hoặc tắt nó đi.",
+      "category-content": "Nội dung",
+      "category-notifications": "Thông báo",
+      "polls": {
+        "title": "Bình chọn",
+        "description": "Thêm \"Bình chọn\" vào menu chèn của trình soạn thảo. Ai xem được ghi chú đều thấy kết quả; người dùng đã đăng nhập có thể bình chọn.",
+        "note": "Có hiệu lực ngay. Tắt đi sẽ đóng bình chọn; các cuộc bình chọn, phiếu và kết quả vẫn được giữ."
+      },
+      "reminders": {
+        "title": "Lời nhắc",
+        "description": "Viết !due(2026-12-31) hoặc !due(2026-12-31:09:30) trong ghi chú (UTC). Tác giả sẽ nhận thông báo trong hộp thư đến vào lúc đó.",
+        "note": "Có hiệu lực trong vòng một phút. Tắt đi sẽ tạm dừng thông báo; hạn vẫn được giữ và các lời nhắc bị bỏ lỡ trong lúc tắt sẽ không được gửi sau."
+      },
+      "build-title": "Thay đổi phía máy chủ cần dựng lại và khởi động lại",
+      "build-description": "Các công tắc ở trên áp dụng cho máy chủ đang chạy. Sửa mã Go của một tiện ích bổ sung, hoặc thêm tiện ích mới, sẽ thay đổi tệp thực thi của máy chủ: hãy dựng lại và khởi động lại máy chủ để thay đổi có hiệu lực.",
+      "build-binary": "Từ mã nguồn:",
+      "build-docker": "Với Docker:",
+      "build-verify": "Sau khi khởi động lại, tải lại trang này và kiểm tra rằng commit và thời gian khởi động ở trên đã thay đổi."
     }
   },
   "tooltip": {
@@ -1557,5 +1594,42 @@
     "back": "Lùi {{seconds}} giây",
     "forward": "Tiến {{seconds}} giây",
     "speed": "Tốc độ phát {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Nhắc lúc {{time}}",
+    "badge-past": "Đã đến hạn {{time}}",
+    "badge-disabled": "Hạn {{time}}. Lời nhắc đang tắt trên phiên bản này."
+  },
+  "poll": {
+    "single-choice": "Chọn một",
+    "multiple-choice": "Chọn nhiều",
+    "vote": "Bình chọn",
+    "change-vote": "Đổi lựa chọn",
+    "withdraw": "Rút lại lựa chọn",
+    "vote-failed": "Không thể lưu lựa chọn của bạn",
+    "loading": "Đang tải kết quả…",
+    "load-error": "Không thể tải kết quả.",
+    "not-found": "Cuộc bình chọn này không còn trong ghi chú.",
+    "copied-hint": "Cuộc bình chọn này được sao chép từ ghi chú khác. Hãy chèn cuộc bình chọn mới để thu thập phiếu tại đây.",
+    "disabled-hint": "Bình chọn đang tắt trên phiên bản này. Kết quả vẫn hiển thị.",
+    "sign-in-hint": "Đăng nhập để bình chọn.",
+    "preview-hint": "Bình chọn mở sau khi ghi chú được lưu.",
+    "create": {
+      "title": "Bình chọn mới",
+      "description": "Thêm khối bình chọn vào ghi chú. Bình chọn mở sau khi ghi chú được lưu.",
+      "question": "Câu hỏi",
+      "question-required": "Hãy nhập câu hỏi.",
+      "options": "Lựa chọn",
+      "option-label": "Lựa chọn {{number}}",
+      "add-option": "Thêm lựa chọn",
+      "remove-option": "Xóa lựa chọn",
+      "options-too-few": "Hãy thêm ít nhất hai lựa chọn.",
+      "options-duplicate": "Mỗi lựa chọn phải khác nhau.",
+      "allow-multiple": "Cho phép chọn nhiều",
+      "insert": "Chèn bình chọn"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "{{count}} người bình chọn",
+    "voter-count_other": "{{count}} người bình chọn"
   }
 }

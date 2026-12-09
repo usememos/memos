@@ -13,6 +13,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/usememos/memos/core/access"
+	"github.com/usememos/memos/markdown"
 	apipb "github.com/usememos/memos/proto/gen/api"
 	storepb "github.com/usememos/memos/proto/gen/store"
 	"github.com/usememos/memos/store"
@@ -76,6 +77,9 @@ func (s *APIService) convertMemoFromStoreWithCreators(ctx context.Context, memo 
 		memoMessage.Tags = memo.Payload.Tags
 		memoMessage.Property = convertMemoPropertyFromStore(memo.Payload.Property)
 		memoMessage.Location = convertLocationFromStore(memo.Payload.Location)
+	}
+	if dueTime, ok := markdown.ExtractDueTime(memo.Content); ok {
+		memoMessage.DueTime = timestamppb.New(time.Unix(dueTime, 0))
 	}
 
 	// Parent identity is part of a readable comment's context. It grants no

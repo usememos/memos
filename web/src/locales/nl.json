@@ -181,7 +181,8 @@
       "drawing": "Markering",
       "keep-as-attachments": "Bewaren als bijlagen",
       "uploading-inline-image": "Uploaden naar inhoud",
-      "uploading-images": "Afbeeldingen uploaden {{completed}}/{{total}}"
+      "uploading-images": "Afbeeldingen uploaden {{completed}}/{{total}}",
+      "poll": "Peiling"
     },
     "drawing": {
       "edit": "Markering bewerken",
@@ -354,7 +355,9 @@
     "comment-heading": "Opmerking",
     "memo-heading": "Memo",
     "empty-memo": "Lege memo",
-    "empty-comment": "Lege opmerking"
+    "empty-comment": "Lege opmerking",
+    "reminder-title": "Herinnering",
+    "reminder-due": "Vervalt {{time}}"
   },
   "live-update": {
     "connected": "Live-updates actief",
@@ -1275,6 +1278,40 @@
       "you": "Jij",
       "your-access": "Jouw toegang",
       "your-spaces": "Jouw ruimtes"
+    },
+    "addons": {
+      "label": "Add-ons",
+      "description": "Optionele functies die in deze server zijn ingebouwd. Uitzetten bewaart alles wat er al mee is gemaakt.",
+      "installed": "Beschikbare add-ons",
+      "load-error": "Add-ons konden niet worden geladen.",
+      "empty": "Deze build heeft geen add-ons.",
+      "save-failed": "De add-on kon niet worden gewijzigd",
+      "saving": "Opslaan",
+      "server-commit": "Commit",
+      "server-started": "Actief sinds",
+      "status-active": "Actief",
+      "status-off": "Uit",
+      "status-restart": "Herstart vereist",
+      "status-missing": "Niet in deze build",
+      "restart-hint": "Opgeslagen, maar dit serverproces is zonder deze add-on gestart. Herstart de server om het toe te passen.",
+      "missing-hint": "Opgeslagen als aan, maar deze serverbuild bevat het niet. Gebruik een build die het bevat, of zet het uit.",
+      "category-content": "Inhoud",
+      "category-notifications": "Meldingen",
+      "polls": {
+        "title": "Peilingen",
+        "description": "Voegt ‘Peiling’ toe aan het invoegmenu van de editor. Wie een memo kan zien, ziet de resultaten; aangemelde gebruikers kunnen stemmen.",
+        "note": "Geldt meteen. Uitzetten sluit het stemmen; peilingen, stemmen en resultaten blijven bewaard."
+      },
+      "reminders": {
+        "title": "Herinneringen",
+        "description": "Schrijf !due(2026-12-31) of !due(2026-12-31:09:30) in een memo (UTC). De auteur krijgt op dat moment een melding in de inbox.",
+        "note": "Geldt binnen een minuut. Uitzetten pauzeert meldingen; vervaldata blijven staan en herinneringen die intussen gemist zijn, worden later niet verstuurd."
+      },
+      "build-title": "Opnieuw bouwen en herstarten voor serverwijzigingen",
+      "build-description": "De schakelaars hierboven gelden voor de draaiende server. De Go-code van een add-on wijzigen, of een nieuwe add-on toevoegen, verandert het serverbestand: bouw het opnieuw en herstart de server voordat de wijziging werkt.",
+      "build-binary": "Vanuit de broncode:",
+      "build-docker": "Met Docker:",
+      "build-verify": "Herlaad deze pagina na de herstart en controleer of de commit en starttijd hierboven zijn veranderd."
     }
   },
   "tooltip": {
@@ -1557,5 +1594,42 @@
     "back": "{{seconds}} seconden terug",
     "forward": "{{seconds}} seconden vooruit",
     "speed": "Afspeelsnelheid {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Herinnering om {{time}}",
+    "badge-past": "Verviel {{time}}",
+    "badge-disabled": "Vervalt {{time}}. Herinneringen staan uit op deze instantie."
+  },
+  "poll": {
+    "single-choice": "Eén keuze",
+    "multiple-choice": "Meerdere keuzes",
+    "vote": "Stemmen",
+    "change-vote": "Stem wijzigen",
+    "withdraw": "Stem intrekken",
+    "vote-failed": "Je stem kon niet worden opgeslagen",
+    "loading": "Resultaten laden…",
+    "load-error": "Resultaten konden niet worden geladen.",
+    "not-found": "Deze peiling staat niet meer in de memo.",
+    "copied-hint": "Deze peiling is uit een andere memo gekopieerd. Voeg een nieuwe peiling in om hier stemmen te verzamelen.",
+    "disabled-hint": "Peilingen staan uit op deze instantie. Resultaten blijven zichtbaar.",
+    "sign-in-hint": "Meld je aan om te stemmen.",
+    "preview-hint": "Stemmen kan zodra de memo is opgeslagen.",
+    "create": {
+      "title": "Nieuwe peiling",
+      "description": "Voegt een peilingblok toe aan je memo. Stemmen kan zodra de memo is opgeslagen.",
+      "question": "Vraag",
+      "question-required": "Schrijf een vraag.",
+      "options": "Opties",
+      "option-label": "Optie {{number}}",
+      "add-option": "Optie toevoegen",
+      "remove-option": "Optie verwijderen",
+      "options-too-few": "Voeg minstens twee opties toe.",
+      "options-duplicate": "Elke optie moet anders zijn.",
+      "allow-multiple": "Meer dan één keuze toestaan",
+      "insert": "Peiling invoegen"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "{{count}} stemmer",
+    "voter-count_other": "{{count}} stemmers"
   }
 }

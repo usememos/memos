@@ -186,7 +186,8 @@
       "drawing": "マークアップ",
       "keep-as-attachments": "添付ファイルとして保存",
       "uploading-inline-image": "コンテンツにアップロード中",
-      "uploading-images": "画像 {{completed}}/{{total}} をアップロード中"
+      "uploading-images": "画像 {{completed}}/{{total}} をアップロード中",
+      "poll": "投票"
     },
     "drawing": {
       "edit": "マークアップを編集",
@@ -354,7 +355,9 @@
     "comment-heading": "コメント",
     "memo-heading": "メモ",
     "empty-memo": "空のメモ",
-    "empty-comment": "空のコメント"
+    "empty-comment": "空のコメント",
+    "reminder-title": "リマインダー",
+    "reminder-due": "期限 {{time}}"
   },
   "live-update": {
     "connected": "ライブアップデートがアクティブです",
@@ -1275,6 +1278,40 @@
       "you": "あなた",
       "your-access": "あなたのアクセス権限",
       "your-spaces": "あなたのスペース"
+    },
+    "addons": {
+      "label": "アドオン",
+      "description": "このサーバーに組み込まれたオプション機能です。オフにしても、作成済みの内容はすべて残ります。",
+      "installed": "利用できるアドオン",
+      "load-error": "アドオンを読み込めませんでした。",
+      "empty": "このビルドにはアドオンがありません。",
+      "save-failed": "アドオンを変更できませんでした",
+      "saving": "保存中",
+      "server-commit": "コミット",
+      "server-started": "稼働開始",
+      "status-active": "有効",
+      "status-off": "オフ",
+      "status-restart": "再起動が必要",
+      "status-missing": "このビルドにはありません",
+      "restart-hint": "保存しましたが、このサーバープロセスはこのアドオンなしで起動しています。適用するにはサーバーを再起動してください。",
+      "missing-hint": "オンとして保存されていますが、このサーバービルドには含まれていません。含まれているビルドを実行するか、オフにしてください。",
+      "category-content": "コンテンツ",
+      "category-notifications": "通知",
+      "polls": {
+        "title": "投票",
+        "description": "エディターの挿入メニューに「投票」を追加します。メモを見られる人は結果を見られ、サインインしたユーザーは投票できます。",
+        "note": "すぐに反映されます。オフにすると投票を締め切ります。投票、票、結果は残ります。"
+      },
+      "reminders": {
+        "title": "リマインダー",
+        "description": "メモに !due(2026-12-31) または !due(2026-12-31:09:30) と書きます（UTC）。その時刻に作成者の受信箱へ通知が届きます。",
+        "note": "1分以内に反映されます。オフにすると通知を停止します。期限は残り、オフの間に過ぎたリマインダーは後から送信されません。"
+      },
+      "build-title": "サーバー側の変更には再ビルドと再起動が必要です",
+      "build-description": "上のスイッチは稼働中のサーバーに適用されます。アドオンの Go コードを変更したり新しいアドオンを追加したりするとサーバーのバイナリが変わります。変更を反映するには再ビルドしてサーバーを再起動してください。",
+      "build-binary": "ソースから:",
+      "build-docker": "Docker の場合:",
+      "build-verify": "再起動後、このページを再読み込みし、上のコミットと起動時刻が変わったことを確認してください。"
     }
   },
   "tooltip": {
@@ -1557,5 +1594,42 @@
     "back": "{{seconds}} 秒戻る",
     "forward": "{{seconds}} 秒進む",
     "speed": "再生速度 {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "{{time}} にリマインド",
+    "badge-past": "期限切れ {{time}}",
+    "badge-disabled": "期限 {{time}}。このインスタンスではリマインダーがオフです。"
+  },
+  "poll": {
+    "single-choice": "単一選択",
+    "multiple-choice": "複数選択",
+    "vote": "投票する",
+    "change-vote": "投票を変更",
+    "withdraw": "投票を取り消す",
+    "vote-failed": "投票を保存できませんでした",
+    "loading": "結果を読み込み中…",
+    "load-error": "結果を読み込めませんでした。",
+    "not-found": "この投票はメモから削除されています。",
+    "copied-hint": "この投票は別のメモからコピーされたものです。ここで投票を集めるには新しい投票を挿入してください。",
+    "disabled-hint": "このインスタンスでは投票がオフです。結果は引き続き表示されます。",
+    "sign-in-hint": "投票するにはサインインしてください。",
+    "preview-hint": "メモを保存すると投票を受け付けます。",
+    "create": {
+      "title": "新しい投票",
+      "description": "メモに投票ブロックを追加します。メモを保存すると投票を受け付けます。",
+      "question": "質問",
+      "question-required": "質問を入力してください。",
+      "options": "選択肢",
+      "option-label": "選択肢 {{number}}",
+      "add-option": "選択肢を追加",
+      "remove-option": "選択肢を削除",
+      "options-too-few": "選択肢を2つ以上追加してください。",
+      "options-duplicate": "選択肢はすべて異なる内容にしてください。",
+      "allow-multiple": "複数選択を許可",
+      "insert": "投票を挿入"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "{{count}} 人が投票",
+    "voter-count_other": "{{count}} 人が投票"
   }
 }

@@ -31,6 +31,10 @@ enum InstanceSettingKey {
   // record. It is state, not a setting: the instance settings API never reads
   // or writes it, and configuration files cannot declare it.
   CONFIGURATION_STATE = 10;
+  // ADDONS is the key for which optional addons compiled into this binary an
+  // admin turned on. It is read and written through the instance addon RPCs,
+  // not the instance settings API.
+  ADDONS = 11;
 }
 
 message InstanceSetting {
@@ -46,6 +50,7 @@ message InstanceSetting {
     InstanceAISetting ai_setting = 8;
     InstanceAccessSetting access_setting = 9;
     InstanceUsageLimitsSetting usage_limits_setting = 10;
+    InstanceAddonsSetting addons_setting = 11;
   }
 }
 
@@ -339,4 +344,20 @@ message InstanceConfigurationState {
     // while the resource is managed, since the next plan could not resolve them.
     repeated string references = 10;
   }
+}
+
+// InstanceAddonsSetting records the saved state of each optional addon. An
+// addon absent from the list has never been changed and is off. Entries for
+// addons this binary does not compile in are kept, so a downgrade and upgrade
+// round trip does not lose an admin's choice.
+message InstanceAddonsSetting {
+  message AddonState {
+    // The stable addon identifier, such as "polls" or "reminders".
+    string id = 1;
+    // Whether an admin turned the addon on.
+    bool enabled = 2;
+    // When enabled last changed, in unix seconds.
+    int64 update_time = 3;
+  }
+  repeated AddonState addons = 1;
 }

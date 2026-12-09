@@ -72,6 +72,21 @@ service InstanceService {
   rpc GetConfigurationStatus(GetConfigurationStatusRequest) returns (ConfigurationStatus) {
     option (google.api.http) = {get: "/api/instance/configuration"};
   }
+
+  // ListInstanceAddons lists the optional addons compiled into the running server, with their saved and
+  // running state. Admin only.
+  rpc ListInstanceAddons(ListInstanceAddonsRequest) returns (ListInstanceAddonsResponse) {
+    option (google.api.http) = {get: "/api/instance/addons"};
+  }
+
+  // UpdateInstanceAddon turns an addon on or off. Admin only. Only `enabled` can be updated.
+  rpc UpdateInstanceAddon(UpdateInstanceAddonRequest) returns (InstanceAddon) {
+    option (google.api.http) = {
+      patch: "/api/{addon.name=instance/addons/*}"
+      body: "addon"
+    };
+    option (google.api.method_signature) = "addon,update_mask";
+  }
 }
 
 // InstanceAccessMode controls whether unauthenticated users may access instance content.
@@ -119,6 +134,10 @@ message InstanceProfile {
   // The AI features that are ready to use, derived from the AI setting.
   // Only set for signed-in callers.
   AIFeatures ai_features = 9;
+
+  // The identifiers of the optional addons that are compiled into the running server and turned on,
+  // such as "polls" and "reminders". Clients show an addon's features only when it is listed.
+  repeated string enabled_addons = 10;
 
   // Challenge describes a proof-of-humanity challenge widget.
   message Challenge {
@@ -666,4 +685,87 @@ message ConfigurationStatus {
     // The managed field paths the configuration does not write after creation, so the API accepts edits to them.
     repeated string ignored_fields = 4;
   }
+}
+
+// InstanceAddon is an optional feature compiled into the server binary that an admin can turn on or off.
+// Addons are Go code: a new addon, or a change to one, takes effect only after the server is rebuilt and
+// restarted. Turning an addon on or off is saved in the database.
+message InstanceAddon {
+  option (google.api.resource) = {
+    type: "memos.api/InstanceAddon"
+    pattern: "instance/addons/{addon}"
+    singular: "instanceAddon"
+    plural: "instanceAddons"
+  };
+
+  // Identifier. The resource name of the addon. {addon} is its stable identifier, such as polls.
+  // Format: instance/addons/{addon}
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The display name, in English.
+  string title = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // What the addon adds, in English.
+  string description = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // A short category label, such as "Content" or "Notifications".
+  string category = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The saved state: whether an admin turned the addon on.
+  bool enabled = 5;
+
+  // The running state: whether the addon's features are serving in this process now.
+  bool active = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether the running server must be restarted before the saved state is fully in effect.
+  bool restart_required = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // What changing `enabled` does while the server runs.
+  Activation activation = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether this binary compiles the addon in. False for a saved addon this build does not ship, such as after a
+  // downgrade; such an addon cannot be turned on until a binary that includes it is built and started.
+  bool compiled_in = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When `enabled` last changed. Unset when it never changed.
+  google.protobuf.Timestamp update_time = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Notes on what turning the addon on or off does, in English.
+  string toggle_note = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Activation says when a change of `enabled` reaches the running server.
+  enum Activation {
+    ACTIVATION_UNSPECIFIED = 0;
+    // The running server applies the change at once.
+    IMMEDIATE = 1;
+    // Turning the addon off applies at once; turning it on starts background work only after a restart.
+    RESTART_TO_ENABLE = 2;
+  }
+}
+
+// Request message for InstanceService.ListInstanceAddons.
+message ListInstanceAddonsRequest {}
+
+// Response message for InstanceService.ListInstanceAddons.
+message ListInstanceAddonsResponse {
+  // The addons this binary compiles in, then saved addons it does not.
+  repeated InstanceAddon addons = 1;
+
+  // The version of the running binary, so a client can say which build the addons came with.
+  string version = 2;
+
+  // The build commit of the running binary.
+  string commit = 3;
+
+  // When the running server process started.
+  google.protobuf.Timestamp start_time = 4;
+}
+
+// Request message for InstanceService.UpdateInstanceAddon.
+message UpdateInstanceAddonRequest {
+  // Required. The addon to update. Only `enabled` is read.
+  InstanceAddon addon = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Optional. The fields to update; only "enabled" is supported.
+  google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];
 }

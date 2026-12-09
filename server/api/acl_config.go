@@ -34,6 +34,7 @@ var PublicMethods = map[string]struct{}{
 	"/memos.api.MemoService/ListMemoAttachments":  {},
 	"/memos.api.MemoService/ListMemoReactions":    {},
 	"/memos.api.MemoService/ListMemoRelations":    {},
+	"/memos.api.MemoService/GetMemoPoll":          {}, // Poll results follow the memo's visibility.
 	"/memos.api.MemoService/GetLinkMetadata":      {},
 	"/memos.api.MemoService/BatchGetLinkMetadata": {},
 

@@ -55,6 +55,12 @@ const (
 	// InstanceServiceGetConfigurationStatusProcedure is the fully-qualified name of the
 	// InstanceService's GetConfigurationStatus RPC.
 	InstanceServiceGetConfigurationStatusProcedure = "/memos.api.InstanceService/GetConfigurationStatus"
+	// InstanceServiceListInstanceAddonsProcedure is the fully-qualified name of the InstanceService's
+	// ListInstanceAddons RPC.
+	InstanceServiceListInstanceAddonsProcedure = "/memos.api.InstanceService/ListInstanceAddons"
+	// InstanceServiceUpdateInstanceAddonProcedure is the fully-qualified name of the InstanceService's
+	// UpdateInstanceAddon RPC.
+	InstanceServiceUpdateInstanceAddonProcedure = "/memos.api.InstanceService/UpdateInstanceAddon"
 )
 
 // InstanceServiceClient is a client for the memos.api.InstanceService service.
@@ -84,6 +90,11 @@ type InstanceServiceClient interface {
 	// GetConfigurationStatus gets what declarative configuration manages: the managed resources and the last apply.
 	// Admin only. It carries resource names and field paths, never a configured value.
 	GetConfigurationStatus(context.Context, *connect.Request[api.GetConfigurationStatusRequest]) (*connect.Response[api.ConfigurationStatus], error)
+	// ListInstanceAddons lists the optional addons compiled into the running server, with their saved and
+	// running state. Admin only.
+	ListInstanceAddons(context.Context, *connect.Request[api.ListInstanceAddonsRequest]) (*connect.Response[api.ListInstanceAddonsResponse], error)
+	// UpdateInstanceAddon turns an addon on or off. Admin only. Only `enabled` can be updated.
+	UpdateInstanceAddon(context.Context, *connect.Request[api.UpdateInstanceAddonRequest]) (*connect.Response[api.InstanceAddon], error)
 }
 
 // NewInstanceServiceClient constructs a client for the memos.api.InstanceService service. By
@@ -139,6 +150,18 @@ func NewInstanceServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(instanceServiceMethods.ByName("GetConfigurationStatus")),
 			connect.WithClientOptions(opts...),
 		),
+		listInstanceAddons: connect.NewClient[api.ListInstanceAddonsRequest, api.ListInstanceAddonsResponse](
+			httpClient,
+			baseURL+InstanceServiceListInstanceAddonsProcedure,
+			connect.WithSchema(instanceServiceMethods.ByName("ListInstanceAddons")),
+			connect.WithClientOptions(opts...),
+		),
+		updateInstanceAddon: connect.NewClient[api.UpdateInstanceAddonRequest, api.InstanceAddon](
+			httpClient,
+			baseURL+InstanceServiceUpdateInstanceAddonProcedure,
+			connect.WithSchema(instanceServiceMethods.ByName("UpdateInstanceAddon")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -151,6 +174,8 @@ type instanceServiceClient struct {
 	testInstanceEmailSetting *connect.Client[api.TestInstanceEmailSettingRequest, emptypb.Empty]
 	getInstanceStats         *connect.Client[api.GetInstanceStatsRequest, api.InstanceStats]
 	getConfigurationStatus   *connect.Client[api.GetConfigurationStatusRequest, api.ConfigurationStatus]
+	listInstanceAddons       *connect.Client[api.ListInstanceAddonsRequest, api.ListInstanceAddonsResponse]
+	updateInstanceAddon      *connect.Client[api.UpdateInstanceAddonRequest, api.InstanceAddon]
 }
 
 // GetInstanceProfile calls memos.api.InstanceService.GetInstanceProfile.
@@ -188,6 +213,16 @@ func (c *instanceServiceClient) GetConfigurationStatus(ctx context.Context, req 
 	return c.getConfigurationStatus.CallUnary(ctx, req)
 }
 
+// ListInstanceAddons calls memos.api.InstanceService.ListInstanceAddons.
+func (c *instanceServiceClient) ListInstanceAddons(ctx context.Context, req *connect.Request[api.ListInstanceAddonsRequest]) (*connect.Response[api.ListInstanceAddonsResponse], error) {
+	return c.listInstanceAddons.CallUnary(ctx, req)
+}
+
+// UpdateInstanceAddon calls memos.api.InstanceService.UpdateInstanceAddon.
+func (c *instanceServiceClient) UpdateInstanceAddon(ctx context.Context, req *connect.Request[api.UpdateInstanceAddonRequest]) (*connect.Response[api.InstanceAddon], error) {
+	return c.updateInstanceAddon.CallUnary(ctx, req)
+}
+
 // InstanceServiceHandler is an implementation of the memos.api.InstanceService service.
 type InstanceServiceHandler interface {
 	// GetInstanceProfile gets the instance profile. Available without authentication, including on a private instance.
@@ -215,6 +250,11 @@ type InstanceServiceHandler interface {
 	// GetConfigurationStatus gets what declarative configuration manages: the managed resources and the last apply.
 	// Admin only. It carries resource names and field paths, never a configured value.
 	GetConfigurationStatus(context.Context, *connect.Request[api.GetConfigurationStatusRequest]) (*connect.Response[api.ConfigurationStatus], error)
+	// ListInstanceAddons lists the optional addons compiled into the running server, with their saved and
+	// running state. Admin only.
+	ListInstanceAddons(context.Context, *connect.Request[api.ListInstanceAddonsRequest]) (*connect.Response[api.ListInstanceAddonsResponse], error)
+	// UpdateInstanceAddon turns an addon on or off. Admin only. Only `enabled` can be updated.
+	UpdateInstanceAddon(context.Context, *connect.Request[api.UpdateInstanceAddonRequest]) (*connect.Response[api.InstanceAddon], error)
 }
 
 // NewInstanceServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -266,6 +306,18 @@ func NewInstanceServiceHandler(svc InstanceServiceHandler, opts ...connect.Handl
 		connect.WithSchema(instanceServiceMethods.ByName("GetConfigurationStatus")),
 		connect.WithHandlerOptions(opts...),
 	)
+	instanceServiceListInstanceAddonsHandler := connect.NewUnaryHandler(
+		InstanceServiceListInstanceAddonsProcedure,
+		svc.ListInstanceAddons,
+		connect.WithSchema(instanceServiceMethods.ByName("ListInstanceAddons")),
+		connect.WithHandlerOptions(opts...),
+	)
+	instanceServiceUpdateInstanceAddonHandler := connect.NewUnaryHandler(
+		InstanceServiceUpdateInstanceAddonProcedure,
+		svc.UpdateInstanceAddon,
+		connect.WithSchema(instanceServiceMethods.ByName("UpdateInstanceAddon")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/memos.api.InstanceService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case InstanceServiceGetInstanceProfileProcedure:
@@ -282,6 +334,10 @@ func NewInstanceServiceHandler(svc InstanceServiceHandler, opts ...connect.Handl
 			instanceServiceGetInstanceStatsHandler.ServeHTTP(w, r)
 		case InstanceServiceGetConfigurationStatusProcedure:
 			instanceServiceGetConfigurationStatusHandler.ServeHTTP(w, r)
+		case InstanceServiceListInstanceAddonsProcedure:
+			instanceServiceListInstanceAddonsHandler.ServeHTTP(w, r)
+		case InstanceServiceUpdateInstanceAddonProcedure:
+			instanceServiceUpdateInstanceAddonHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -317,4 +373,12 @@ func (UnimplementedInstanceServiceHandler) GetInstanceStats(context.Context, *co
 
 func (UnimplementedInstanceServiceHandler) GetConfigurationStatus(context.Context, *connect.Request[api.GetConfigurationStatusRequest]) (*connect.Response[api.ConfigurationStatus], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.InstanceService.GetConfigurationStatus is not implemented"))
+}
+
+func (UnimplementedInstanceServiceHandler) ListInstanceAddons(context.Context, *connect.Request[api.ListInstanceAddonsRequest]) (*connect.Response[api.ListInstanceAddonsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.InstanceService.ListInstanceAddons is not implemented"))
+}
+
+func (UnimplementedInstanceServiceHandler) UpdateInstanceAddon(context.Context, *connect.Request[api.UpdateInstanceAddonRequest]) (*connect.Response[api.InstanceAddon], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.InstanceService.UpdateInstanceAddon is not implemented"))
 }

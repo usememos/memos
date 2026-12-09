@@ -131,6 +131,25 @@ service MemoService {
     option (google.api.method_signature) = "parent";
   }
 
+  // GetMemoPoll gets the votes of a poll written as a ```poll block in a memo.
+  // Requires read access to the memo. Results stay readable when the polls
+  // addon is off.
+  rpc GetMemoPoll(GetMemoPollRequest) returns (MemoPoll) {
+    option (google.api.http) = {get: "/api/{name=memos/*/polls/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // VoteMemoPoll replaces the authenticated user's selection on a poll. An
+  // empty selection withdraws the vote. Requires read access to the memo and
+  // the polls addon to be on.
+  rpc VoteMemoPoll(VoteMemoPollRequest) returns (MemoPoll) {
+    option (google.api.http) = {
+      post: "/api/{name=memos/*/polls/*}:vote"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name,option_indexes";
+  }
+
   // ListMemoShares lists all share links for a memo. Requires the memo creator
   // or an instance administrator.
   rpc ListMemoShares(ListMemoSharesRequest) returns (ListMemoSharesResponse) {
@@ -277,6 +296,11 @@ message Memo {
   // Output only. The number of comments directly on this memo that the caller
   // can read.
   int32 comment_count = 18 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The reminder due time written as `!due(YYYY-MM-DD)` or
+  // `!due(YYYY-MM-DD:HH:MM)` (UTC) in the content, from the reminders addon.
+  // Unset when the content has no valid reminder token.
+  optional google.protobuf.Timestamp due_time = 19 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Property holds properties computed from the memo content.
   message Property {
@@ -748,4 +772,52 @@ message BatchGetLinkMetadataRequest {
 message BatchGetLinkMetadataResponse {
   // The link metadata, in the same order as the requested URLs.
   repeated LinkMetadata link_metadata = 1;
+}
+
+// MemoPoll is the vote tally of a poll written in a memo's content. The poll's
+// question and options live in the memo's ```poll block; only votes are stored.
+message MemoPoll {
+  option (google.api.resource) = {
+    type: "memos.api/MemoPoll"
+    pattern: "memos/{memo}/polls/{poll}"
+    singular: "memoPoll"
+    plural: "memoPolls"
+  };
+
+  // Identifier. Format: memos/{memo}/polls/{poll}, where {poll} is the id in the ```poll block.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The number of votes per option, in the block's option order.
+  repeated int32 option_counts = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The option indexes the caller selected. Empty for an anonymous caller.
+  repeated int32 selected_option_indexes = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The number of distinct users who voted.
+  int32 voter_count = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether the caller may vote now: signed in, and the polls addon is on.
+  bool can_vote = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Request message for MemoService.GetMemoPoll.
+message GetMemoPollRequest {
+  // Required. Format: memos/{memo}/polls/{poll}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "memos.api/MemoPoll"}
+  ];
+}
+
+// Request message for MemoService.VoteMemoPoll.
+message VoteMemoPollRequest {
+  // Required. Format: memos/{memo}/polls/{poll}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "memos.api/MemoPoll"}
+  ];
+
+  // The option indexes to select, replacing the caller's previous selection.
+  // A single-choice poll takes at most one.
+  repeated int32 option_indexes = 2 [(google.api.field_behavior) = OPTIONAL];
 }
