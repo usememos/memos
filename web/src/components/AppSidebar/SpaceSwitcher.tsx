@@ -369,6 +369,7 @@ function SpaceSwitcher({ className, size = "md" }: { className?: string; size?: 
                           onPointerDown={
                             canReorder
                               ? (event) => {
+                                  if (drag.dragging !== null) return;
                                   if (!(event.target as HTMLElement).closest("[data-reorder-handle]")) return;
                                   dragOriginRef.current = { name: space.name, names: memberSpaceNames };
                                   drag.pointerDown(index)(event);

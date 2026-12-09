@@ -481,6 +481,12 @@ describe("SpaceSwitcher", () => {
       const ghost = document.body.querySelector(".fixed.left-0.top-0");
       expect(ghost).not.toBeNull();
       expect(ghost).toHaveTextContent("Product");
+      // Secondary press while dragging + subsequent move re-render still tracks and renders the original Space.
+      fireEvent.pointerDown(grips[1], { pointerId: 3, button: 0, clientX: 180, clientY: 44, pointerType: "mouse" });
+      fireEvent.pointerMove(window, { pointerId: 2, clientX: 180, clientY: 20, pointerType: "mouse" });
+      expect(document.body.querySelector(".fixed.left-0.top-0")).toHaveTextContent("Product");
+      expect(ghost).toHaveStyle({ translate: "0px 6px" });
+      fireEvent.pointerMove(window, { pointerId: 2, clientX: 180, clientY: 44, pointerType: "mouse" });
       fireEvent.pointerUp(window, { pointerId: 2, clientX: 180, clientY: 44, pointerType: "mouse" });
 
       expect(
