@@ -1,5 +1,5 @@
 import { Button } from "@usememos/ui";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DrawingSheet } from "@/components/DrawingSheet";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
@@ -75,8 +75,11 @@ export const EditSession: React.FC<EditSessionProps> = ({
   // typing (which changes content) does not re-render the editor shell and its
   // toolbar/metadata children.
   const isFocusMode = useEditorSelector((s) => s.ui.isFocusMode);
-  // Report focus-mode changes so a host can react; inline hosts pass nothing.
-  useEffect(() => {
+  // Report focus-mode changes so a host can react; inline hosts pass nothing. A layout effect, so a
+  // host's response (the memo grid untrapping its tile) commits inside the toggle's flushSync, before
+  // the view transition captures the new frame; a passive effect lands after the capture, which
+  // snapshots the frame still trapped at card size and leaves it hovering over the sheet.
+  useLayoutEffect(() => {
     onFocusModeChange?.(isFocusMode);
   }, [isFocusMode, onFocusModeChange]);
   const isSaving = useEditorSelector((s) => s.ui.isLoading.saving);

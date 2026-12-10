@@ -1,7 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { MemoEditor, preloadMemoEditing } from "@/components/MemoEditor";
 import { draftKeyFor } from "@/components/MemoEditor/edit/draftKey";
@@ -115,6 +115,45 @@ describe("editing in focus mode", () => {
 
     expect(onCancel).toHaveBeenCalledOnce();
     expect(cacheService.loadDraft(draftKey).content).toBe("Unsaved words");
+  });
+
+  it("lets the host respond to focus mode before the view transition captures the new frame", async () => {
+    editorSetting.set({ focusMode: true });
+    // Like the memo grid, which untraps the card's tile through state; the capture must see it done.
+    const Host = () => {
+      const [untrapped, setUntrapped] = useState(false);
+      return (
+        <div data-untrapped={untrapped}>
+          <MemoEditor mode="edit" name={memo.name} onFocusModeChange={setUntrapped} />
+        </div>
+      );
+    };
+    const untrappedAtCapture: (string | undefined)[] = [];
+    // Like the browser: the update runs in a later task, and the new frame is captured right after it.
+    const startViewTransition = vi.fn((update: () => void) => {
+      const done = new Promise<void>((resolve) =>
+        setTimeout(() => {
+          update();
+          untrappedAtCapture.push(container.querySelector<HTMLElement>("[data-untrapped]")?.dataset.untrapped);
+          resolve();
+        }),
+      );
+      return { ready: done, finished: done, updateCallbackDone: done, skipTransition() {} };
+    });
+    Object.assign(document, { startViewTransition });
+    const client = new QueryClient();
+    client.setQueryData(memoKeys.detail(memo.name), memo);
+    const { container } = render(
+      <QueryClientProvider client={client}>
+        <Host />
+      </QueryClientProvider>,
+    );
+    try {
+      await waitFor(() => expect(focusModeEditor(container)).not.toBeNull());
+      expect(untrappedAtCapture).toEqual(["true"]);
+    } finally {
+      delete (document as { startViewTransition?: unknown }).startViewTransition;
+    }
   });
 
   it("edits in place otherwise", async () => {
