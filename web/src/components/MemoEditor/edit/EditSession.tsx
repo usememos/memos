@@ -59,6 +59,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
   autoFocus,
   onFocusModeExit,
   onFocusModeChange,
+  enterFocusModeOnOpen,
   placeholder,
   defaultCreateTime,
   onConfirm,
@@ -139,6 +140,15 @@ export const EditSession: React.FC<EditSessionProps> = ({
   const { discardDraft } = useAutoSave(draftKey, isInitialized, editDraftBase);
 
   const { containerRef: editorContainerRef, placeholderHeight, animateFocusMode } = useFocusMode(isFocusMode);
+
+  // Entered after mount, not mounted in focus mode: the frame's height on the page is measured
+  // first, so its placeholder holds the layout, and the entry animates like the ＋ menu's.
+  const enteredFocusModeOnOpen = useRef(false);
+  useEffect(() => {
+    if (!enterFocusModeOnOpen || enteredFocusModeOnOpen.current) return;
+    enteredFocusModeOnOpen.current = true;
+    if (!getState().ui.isFocusMode) animateFocusMode(() => dispatch(actions.toggleFocusMode()));
+  }, [enterFocusModeOnOpen, animateFocusMode, getState, dispatch, actions]);
 
   // Live-sync the draft's createTime/updateTime to the calendar-derived prop.
   // Only applies in create mode; edit mode owns its own timestamps. Runs after

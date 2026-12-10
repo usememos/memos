@@ -1,9 +1,13 @@
 import { create } from "@bufbuild/protobuf";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { useSyncExternalStore } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { MemoEditor, preloadMemoEditing } from "@/components/MemoEditor";
+import { draftKeyFor } from "@/components/MemoEditor/edit/draftKey";
+import { cacheService } from "@/components/MemoEditor/edit/services";
 import EditorSection from "@/components/Settings/EditorSection";
+import { useUpdateEditorSetting } from "@/hooks/useEditorSetting";
 import { memoKeys } from "@/hooks/useMemoQueries";
 import { MemoSchema, Visibility } from "@/types/proto/api/memo_service_pb";
 
@@ -11,10 +15,23 @@ vi.mock("@/utils/i18n", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/utils/i18n")>()),
   useTranslate: () => (key: string) => key,
 }));
-const auth = vi.hoisted(() => ({
-  editorSetting: undefined as { sourceMode?: boolean; focusMode?: boolean } | undefined,
-  setUserEditorSetting: vi.fn(),
-}));
+type EditorSettingValue = { sourceMode?: boolean; focusMode?: boolean } | undefined;
+// The account's EDITOR setting, shared by every useAuth caller the way AuthContext shares it.
+const editorSetting = vi.hoisted(() => {
+  let value: { sourceMode?: boolean; focusMode?: boolean } | undefined;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => value,
+    set: (next: { sourceMode?: boolean; focusMode?: boolean } | undefined) => {
+      value = next;
+      for (const listener of listeners) listener();
+    },
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+});
 const updateEditorSetting = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/useUserQueries", () => ({
   useTagCounts: () => ({ data: {} }),
@@ -26,10 +43,11 @@ vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({
     currentUser: { name: "users/1" },
     userGeneralSetting: {},
-    userEditorSetting: auth.editorSetting,
-    setUserEditorSetting: auth.setUserEditorSetting,
+    userEditorSetting: useSyncExternalStore(editorSetting.subscribe, editorSetting.get),
+    setUserEditorSetting: editorSetting.set,
   }),
 }));
+vi.mock("@/lib/toast", () => ({ toast: { add: vi.fn(), close: vi.fn() }, showErrorToast: vi.fn() }));
 vi.mock("@/contexts/InstanceContext", () => ({ useInstance: () => ({ profile: {} }) }));
 vi.mock("@/contexts/NewMemoContext", () => ({ useNewMemo: () => ({ markNewMemo: vi.fn() }) }));
 vi.mock("@/hooks/useSpaceQueries", () => ({ useSpaces: () => ({ data: [] }) }));
@@ -49,41 +67,57 @@ vi.stubGlobal(
 beforeAll(() => preloadMemoEditing());
 
 afterEach(() => {
-  auth.editorSetting = undefined;
-  auth.setUserEditorSetting.mockReset();
+  editorSetting.set(undefined);
   updateEditorSetting.mockReset();
+  cacheService.clearAll();
 });
 
 const memo = create(MemoSchema, { name: "memos/plan", creator: "users/1", content: "Weekly plan", visibility: Visibility.PRIVATE });
+const comment = create(MemoSchema, {
+  name: "memos/reply",
+  creator: "users/1",
+  content: "A reply",
+  visibility: Visibility.PRIVATE,
+  parent: memo.name,
+});
 
-const editExisting = () => {
+const editExisting = (subject = memo) => {
   const client = new QueryClient();
-  client.setQueryData(memoKeys.detail(memo.name), memo);
+  client.setQueryData(memoKeys.detail(subject.name), subject);
   return render(
     <QueryClientProvider client={client}>
-      <MemoEditor mode="edit" name={memo.name} />
+      <MemoEditor mode="edit" name={subject.name} />
     </QueryClientProvider>,
   );
 };
 
 const focusModeEditor = (container: HTMLElement) => container.querySelector("[data-focus-mode]");
+const loaded = (container: HTMLElement, content: string) =>
+  waitFor(() => expect(container.querySelector(".memo-editor-root")?.textContent).toBe(content));
 
 describe("editing in focus mode", () => {
-  it("opens an existing memo in focus mode when the account asks for it", async () => {
-    auth.editorSetting = { focusMode: true };
+  it("enters focus mode once an existing memo is open, when the account asks for it", async () => {
+    editorSetting.set({ focusMode: true });
     const { container } = editExisting();
-    await waitFor(() => expect(container.querySelector(".memo-editor-root")?.textContent).toBe(memo.content));
-    expect(focusModeEditor(container)).not.toBeNull();
+    await loaded(container, memo.content);
+    await waitFor(() => expect(focusModeEditor(container)).not.toBeNull());
   });
 
   it("edits in place otherwise", async () => {
     const { container } = editExisting();
-    await waitFor(() => expect(container.querySelector(".memo-editor-root")?.textContent).toBe(memo.content));
+    await loaded(container, memo.content);
+    expect(focusModeEditor(container)).toBeNull();
+  });
+
+  it("edits a comment in place", async () => {
+    editorSetting.set({ focusMode: true });
+    const { container } = editExisting(comment);
+    await loaded(container, comment.content);
     expect(focusModeEditor(container)).toBeNull();
   });
 
   it("leaves a new memo's composer in place", () => {
-    auth.editorSetting = { focusMode: true };
+    editorSetting.set({ focusMode: true });
     const { container } = render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoEditor draft={{ scope: "focus-mode-setting-test" }} />
@@ -92,10 +126,41 @@ describe("editing in focus mode", () => {
     expect(focusModeEditor(container)).toBeNull();
   });
 
-  it("saves the setting from Settings and keeps Markdown mode", () => {
-    auth.editorSetting = { sourceMode: true, focusMode: false };
+  it("stays in place after leaving focus mode and starting again from the current memo", async () => {
+    editorSetting.set({ focusMode: true });
+    // A draft from an older version of the memo, so the session offers the current memo instead.
+    cacheService.saveNow(cacheService.key("users/1", draftKeyFor({ kind: "edit", name: memo.name })), {
+      content: "Older draft",
+      attachments: [],
+      baseUpdateTime: "older",
+    });
+    const { container } = editExisting();
+    await waitFor(() => expect(focusModeEditor(container)).not.toBeNull());
+
+    fireEvent.click(screen.getAllByRole("button", { name: "editor.exit-focus-mode" })[0]);
+    await waitFor(() => expect(focusModeEditor(container)).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "offline.use-current" }));
+
+    await loaded(container, memo.content);
+    expect(focusModeEditor(container)).toBeNull();
+  });
+
+  it("saves the setting from Settings without touching Markdown mode", () => {
+    editorSetting.set({ sourceMode: true, focusMode: false });
     render(<EditorSection />);
     fireEvent.click(screen.getByRole("switch", { name: "setting.editor.focus-mode" }));
-    expect(updateEditorSetting).toHaveBeenLastCalledWith(expect.objectContaining({ sourceMode: true, focusMode: true }), expect.anything());
+    expect(updateEditorSetting).toHaveBeenLastCalledWith(
+      { editorSetting: expect.objectContaining({ sourceMode: true, focusMode: true }), paths: ["focus_mode"] },
+      expect.anything(),
+    );
+  });
+
+  it("reverts only the field whose save failed", () => {
+    const { result } = renderHook(() => useUpdateEditorSetting());
+    act(() => result.current({ sourceMode: true }));
+    act(() => result.current({ focusMode: true }));
+    const [, sourceModeSave] = updateEditorSetting.mock.calls[0];
+    act(() => sourceModeSave.onError(new Error("unavailable")));
+    expect(editorSetting.get()).toEqual(expect.objectContaining({ sourceMode: false, focusMode: true }) as EditorSettingValue);
   });
 });

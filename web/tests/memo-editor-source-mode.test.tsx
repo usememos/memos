@@ -104,7 +104,10 @@ describe("MemoEditor source mode", () => {
     toggleSourceMode();
 
     expect(sourceText(container)).not.toBeNull();
-    expect(updateEditorSetting).toHaveBeenLastCalledWith(expect.objectContaining({ sourceMode: true }), expect.anything());
+    expect(updateEditorSetting).toHaveBeenLastCalledWith(
+      { editorSetting: expect.objectContaining({ sourceMode: true }), paths: ["source_mode"] },
+      expect.anything(),
+    );
     expect(screen.queryByText("Markdown", { exact: true })).not.toBeInTheDocument();
     expect(container.querySelector(".memo-editor-content")).toHaveAttribute("data-source-mode");
 
@@ -112,7 +115,10 @@ describe("MemoEditor source mode", () => {
 
     expect(sourceText(container)).toBeNull();
     expect(screen.queryByText("Markdown", { exact: true })).not.toBeInTheDocument();
-    expect(updateEditorSetting).toHaveBeenLastCalledWith(expect.objectContaining({ sourceMode: false }), expect.anything());
+    expect(updateEditorSetting).toHaveBeenLastCalledWith(
+      { editorSetting: expect.objectContaining({ sourceMode: false }), paths: ["source_mode"] },
+      expect.anything(),
+    );
   });
 
   it("switches back when saving the mode fails", () => {

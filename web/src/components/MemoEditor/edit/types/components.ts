@@ -48,6 +48,11 @@ export interface EditSessionProps {
    */
   onFocusModeChange?: (isFocusMode: boolean) => void;
   /**
+   * Enters focus mode once the session is on the page, through the same animated toggle as
+   * the ＋ menu, so the frame grows out of its place and leaves a placeholder of its height.
+   */
+  enterFocusModeOnOpen?: boolean;
+  /**
    * Default `createTime` for a *new* memo (create mode only). When set, the
    * editor seeds both `createTime` and `updateTime` to this value and renders
    * the timestamp popover so the user can adjust before saving. Tracked live:

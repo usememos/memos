@@ -220,13 +220,25 @@ interface EditingSessionProps extends MemoEditingProps {
  */
 const EditingSession = (props: EditingSessionProps) => {
   const currentUser = useCurrentUser();
+  const { userEditorSetting } = useAuth();
   const [generation, setGeneration] = useState(0);
+  // An existing top-level memo opens in focus mode when the account's editor setting asks for
+  // it. Decided once per session: starting again from the current memo keeps the user's view.
+  const [enterFocusModeOnOpen] = useState(() => Boolean(props.memo && !props.memo.parent && userEditorSetting?.focusMode));
   const draftKey = cacheService.key(currentUser?.name ?? "", draftKeyFor(props.identity));
   const useCurrentMemo = () => {
     cacheService.clear(draftKey);
     setGeneration((value) => value + 1);
   };
-  return <EditingSessionBody key={generation} {...props} draftKey={draftKey} onUseCurrentMemo={props.memo ? useCurrentMemo : undefined} />;
+  return (
+    <EditingSessionBody
+      key={generation}
+      {...props}
+      draftKey={draftKey}
+      onUseCurrentMemo={props.memo ? useCurrentMemo : undefined}
+      enterFocusModeOnOpen={generation === 0 && enterFocusModeOnOpen}
+    />
+  );
 };
 
 /** The draft store is created once per mount, so a new identity or a restart is a new key. */
@@ -241,9 +253,9 @@ const EditingSessionBody = ({
   draftKey,
   onUseCurrentMemo,
   ...editing
-}: EditingSessionProps & { draftKey: string; onUseCurrentMemo?: () => void }) => {
+}: EditingSessionProps & { draftKey: string; onUseCurrentMemo?: () => void; enterFocusModeOnOpen?: boolean }) => {
   const currentUser = useCurrentUser();
-  const { userGeneralSetting, userEditorSetting } = useAuth();
+  const { userGeneralSetting } = useAuth();
   const username = currentUser?.name ?? "";
   const defaultVisibility = defaultVisibilityFor({
     userDefault: userGeneralSetting?.memoVisibility ? convertVisibilityFromString(userGeneralSetting.memoVisibility) : undefined,
@@ -255,9 +267,8 @@ const EditingSessionBody = ({
     return initialEditorState({
       memo,
       draftKey,
-      // A hosted editor starts in focus mode and stays there. An existing memo opens in
-      // focus mode when the account's editor setting asks for it; leaving it edits in place.
-      initialFocusMode: Boolean(editing.onFocusModeExit) || (Boolean(memo) && Boolean(userEditorSetting?.focusMode)),
+      // A hosted editor starts in focus mode and stays there.
+      initialFocusMode: Boolean(editing.onFocusModeExit),
       defaultVisibility,
       defaultCreateTime,
       defaultLocation,
