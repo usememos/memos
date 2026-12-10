@@ -151,6 +151,8 @@ const QuickFindDialog = () => {
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    // The IME owns candidate selection and confirmation until composition ends.
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     // The arrows move between the field (today's word search) and the AI search row under it.
     if (canSearchAbout && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
       event.preventDefault();
@@ -159,8 +161,6 @@ const QuickFindDialog = () => {
     }
     // Shift+Enter inserts a newline in an expression; every other Enter submits.
     if (event.key !== "Enter" || (mode === "cel" && event.shiftKey)) return;
-    // Enter that commits an IME composition must not also submit the search.
-    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     event.preventDefault();
     submitQuery(aboutHighlighted ? "about" : "words");
   };
