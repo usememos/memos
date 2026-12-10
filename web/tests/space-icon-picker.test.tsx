@@ -4,7 +4,6 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import SpaceIcon from "@/components/SpaceIcon";
 import SpaceIconPicker from "@/components/SpaceIconPicker";
-import SpaceMark from "@/components/SpaceMark";
 import { SPACE_EMOJI } from "@/lib/space-emoji";
 import { type Space_Icon, Space_IconSchema } from "@/types/proto/api/space_service_pb";
 import { FULLY_QUALIFIED_EMOJI } from "@/utils/tag-unicode-data";
@@ -153,19 +152,18 @@ describe("SpaceIcon", () => {
     const view = render(<SpaceIcon icon={icon("🌱", "emoji")} />);
     expect(screen.getByText("🌱")).toHaveClass("mu-icon", "text-base");
     expect(screen.getByText("🌱")).toHaveAttribute("aria-hidden", "true");
-    view.rerender(<SpaceIcon icon={icon("🌱", "emoji")} size={12} />);
+    view.rerender(<SpaceIcon icon={icon("🌱", "emoji")} variant="badge" />);
     expect(screen.getByText("🌱")).toHaveClass("mu-icon-xs", "text-xs");
   });
 
-  it("uses the same compact identity tile for emoji, symbols, and missing icons", () => {
-    const view = render(<SpaceMark icon={icon("🌱", "emoji")} size="sm" />);
-    expect(view.container.firstElementChild).toHaveClass("size-5", "bg-mu-hover");
-    expect(screen.getByText("🌱")).toHaveClass("mu-icon-xs", "text-sm");
-    view.rerender(<SpaceMark icon={icon("leaf")} size="sm" />);
-    expect(view.container.firstElementChild).toHaveClass("size-5", "bg-mu-hover");
+  it("keeps compact space icons aligned without a background", () => {
+    const view = render(<SpaceIcon icon={icon("🌱", "emoji")} variant="menu" />);
+    expect(view.container.firstElementChild).toBe(screen.getByText("🌱"));
+    expect(view.container.firstElementChild).not.toHaveClass("bg-mu-hover");
+    expect(screen.getByText("🌱")).toHaveClass("mu-icon-xs", "text-sm", "p-1", "box-content");
+    view.rerender(<SpaceIcon icon={icon("leaf")} variant="menu" />);
     expect(view.container.querySelector(".lucide-leaf")).toHaveClass("mu-icon-xs");
-    view.rerender(<SpaceMark size="sm" />);
-    expect(view.container.firstElementChild).toHaveClass("size-5", "bg-mu-hover");
+    view.rerender(<SpaceIcon variant="menu" />);
     expect(view.container.querySelector(".lucide-astroid")).toHaveClass("mu-icon-xs");
   });
 });

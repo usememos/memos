@@ -1,6 +1,6 @@
 import { buttonClasses, Menu } from "@usememos/ui";
 import { CheckIcon, ChevronDownIcon, PlusIcon, XIcon } from "lucide-react";
-import SpaceMark from "@/components/SpaceMark";
+import SpaceIcon from "@/components/SpaceIcon";
 import VisibilityIcon from "@/components/VisibilityIcon";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { useSpaces } from "@/hooks/useSpaceQueries";
@@ -48,7 +48,7 @@ const AudienceMenu = ({ value, onChange, space, onSpaceChange, disabled }: Audie
       <Menu.Trigger
         className={cn(
           buttonClasses({ variant: "ghost", size: "md" }),
-          "inline-grid min-w-0 max-w-64 grid-cols-[auto_minmax(0,max-content)_auto] ps-(--mu-row-padding-icon)",
+          "inline-grid min-w-0 grid-cols-[auto_minmax(0,max-content)_auto] ps-(--mu-row-padding-icon)",
           showDestination && "grid-cols-[auto_minmax(0,1fr)_auto_auto_minmax(0,max-content)_auto]",
         )}
         disabled={disabled}
@@ -57,8 +57,8 @@ const AudienceMenu = ({ value, onChange, space, onSpaceChange, disabled }: Audie
       >
         {showDestination && (
           <>
-            <SpaceMark icon={selectedSpace?.icon} size="toolbar" />
-            <span className="max-w-32 truncate sm:max-w-40">{destination}</span>
+            <SpaceIcon icon={selectedSpace?.icon} variant="trigger" />
+            <span className="max-w-40 truncate">{destination}</span>
             <span aria-hidden className="opacity-40">
               ·
             </span>
@@ -85,7 +85,7 @@ const AudienceMenu = ({ value, onChange, space, onSpaceChange, disabled }: Audie
                 title={space ? destination : undefined}
                 icon={
                   space ? (
-                    <SpaceMark icon={selectedSpace?.icon} size="sm" />
+                    <SpaceIcon icon={selectedSpace?.icon} variant="menu" />
                   ) : (
                     <span
                       aria-hidden
@@ -108,7 +108,7 @@ const AudienceMenu = ({ value, onChange, space, onSpaceChange, disabled }: Audie
                       title={selected ? removeLabel : item.label}
                       aria-label={selected ? removeLabel : item.label}
                       onClick={() => onSpaceChange(selected ? undefined : item.name)}
-                      icon={<SpaceMark icon={item.icon} size="sm" />}
+                      icon={<SpaceIcon icon={item.icon} variant="menu" />}
                       // The selected Space is its own off switch: a check at rest, an ✕ under the
                       // pointer or keyboard, and always an ✕ on touch, which has no hover.
                       shortcut={
