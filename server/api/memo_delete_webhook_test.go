@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -175,13 +176,81 @@ func TestDelegatedMemoUpdateDispatchesAfterEditorLosesReadAccess(t *testing.T) {
 	}
 }
 
+func TestDelegatedMemoUpdateDispatchesAfterEditorResponseFails(t *testing.T) {
+	ctx := context.Background()
+	service := newIntegrationService(t)
+	owner := createSpaceTestUser(ctx, t, service, "projection-owner", store.RoleUser)
+	editor := createSpaceTestUser(ctx, t, service, "projection-editor", store.RoleUser)
+	ownerCtx := userCtx(ctx, owner.ID)
+	space, err := service.CreateSpace(ownerCtx, &apipb.CreateSpaceRequest{
+		SpaceId: "projection-space",
+		Space:   &apipb.Space{Title: "Shared notes"},
+	})
+	require.NoError(t, err)
+	inviteAndAcceptSpaceTestUser(ctx, t, service, owner, editor, space, apipb.SpaceMember_ADMIN)
+
+	memo, err := service.CreateMemo(ownerCtx, &apipb.CreateMemoRequest{
+		Memo: &apipb.Memo{Content: "Shared memo", Visibility: apipb.Visibility_SPACE, Space: &space.Name},
+	})
+	require.NoError(t, err)
+	received := captureMemoWebhooks(ownerCtx, t, service, owner)
+
+	client := service.SSEHub.Subscribe()
+	t.Cleanup(func() { service.SSEHub.Unsubscribe(client) })
+	// Keep the editor's membership so the response reaches ListReactions.
+	// The webhook builds its payload under the owner's context.
+	fault := &memoEditorResponseFailure{Driver: service.Store.GetDriver(), editorID: editor.ID}
+	service.Store = store.New(fault, service.Profile)
+	t.Cleanup(func() { _ = service.Store.Close() })
+
+	content := "Updated for @" + owner.Username
+	response, err := service.UpdateMemo(userCtx(ctx, editor.ID), &apipb.UpdateMemoRequest{
+		Memo:       &apipb.Memo{Name: memo.Name, Content: content},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"content"}},
+	})
+	require.Equal(t, codes.Internal, status.Code(err))
+	require.True(t, fault.triggered.Load(), "the editor's response must reach the injected projection failure")
+	require.Nil(t, response)
+	select {
+	case event := <-client.events:
+		require.Equal(t, memoChangedSSEFrame, string(event))
+	default:
+		require.FailNow(t, "committed memo update was not published")
+	}
+
+	committed, err := service.GetMemo(ownerCtx, &apipb.GetMemoRequest{Name: memo.Name})
+	require.NoError(t, err)
+	require.Equal(t, content, committed.Content)
+
+	inboxes, err := service.Store.ListInboxes(ctx, &store.FindInbox{
+		ReceiverID:  &owner.ID,
+		MessageType: new(storepb.InboxMessage_MEMO_MENTION),
+	})
+	require.NoError(t, err)
+	require.Len(t, inboxes, 1)
+	require.Equal(t, editor.ID, inboxes[0].SenderID)
+
+	select {
+	case body := <-received:
+		var payload memoWebhookPayload
+		require.NoError(t, json.Unmarshal(body, &payload))
+		require.Equal(t, "memos.memo.updated", payload.ActivityType)
+		require.Equal(t, memo.Name, payload.Memo.GetName())
+		require.Equal(t, content, payload.Memo.GetContent())
+	case <-time.After(3 * time.Second):
+		require.FailNow(t, "committed memo update webhook was not delivered")
+	}
+}
+
 type memoEditorResponseFailure struct {
 	store.Driver
-	editorID int32
+	editorID  int32
+	triggered atomic.Bool
 }
 
 func (d *memoEditorResponseFailure) ListReactions(ctx context.Context, find *store.FindReaction) ([]*store.Reaction, error) {
 	if auth.GetUserID(ctx) == d.editorID {
+		d.triggered.Store(true)
 		return nil, errors.New("could not build the editor's response")
 	}
 	return d.Driver.ListReactions(ctx, find)
