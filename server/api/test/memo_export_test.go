@@ -215,6 +215,36 @@ func TestWriteMemoExport(t *testing.T) {
 	require.Equal(t, []string{"work"}, byUID["referenced1"].Tags)
 }
 
+func TestWriteMemoExportWithWildcardAttachmentType(t *testing.T) {
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+	ctx := context.Background()
+	user, err := ts.CreateRegularUser(ctx, "legacy-exporter")
+	require.NoError(t, err)
+	userCtx := ts.CreateUserContext(ctx, user.ID)
+
+	content := []byte("attachment bytes")
+	attachment, err := ts.Service.CreateAttachment(userCtx, &apipb.CreateAttachmentRequest{
+		AttachmentId: "legacyphoto1",
+		Attachment:   &apipb.Attachment{Filename: "legacy.bin", Type: "image/*", Content: content},
+	})
+	require.NoError(t, err)
+	require.Equal(t, "image/*", attachment.Type)
+	_, err = ts.Service.CreateMemo(userCtx, &apipb.CreateMemoRequest{
+		Memo: &apipb.Memo{Content: "A memo with an old attachment", Attachments: []*apipb.Attachment{{Name: attachment.Name}}},
+	})
+	require.NoError(t, err)
+
+	archive := exportArchive(t, ts, user)
+	require.Len(t, archive.Memos, 1)
+	require.Len(t, archive.Memos[0].Attachments, 1)
+	entry := archive.Memos[0].Attachments[0]
+	require.Equal(t, "application/octet-stream", entry.Type)
+	got, err := archive.ReadAttachment(&entry)
+	require.NoError(t, err)
+	require.Equal(t, content, got)
+}
+
 func TestWriteMemoExportCrossChunkRelations(t *testing.T) {
 	ts := NewTestService(t)
 	defer ts.Cleanup()
