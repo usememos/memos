@@ -2,6 +2,7 @@ import { buttonClasses, Field, Popover, Select, Separator, Switch, Toggle, Toggl
 import { ChevronDownIcon, Columns2Icon, Columns3Icon, InfinityIcon, type LucideIcon, Rows3Icon } from "lucide-react";
 import type { RefObject } from "react";
 import { MAX_COLUMNS_VALUES, type MemoMaxColumns, useView } from "@/contexts/ViewContext";
+import { updateDevicePreferences, useDevicePreferences } from "@/hooks/useDevicePreferences";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "@/utils/i18n";
 
@@ -21,8 +22,8 @@ const LAYOUT_OPTIONS: Record<MemoMaxColumns, { icon: LucideIcon; key: "layout-li
 
 function MemoDisplaySettingsContent() {
   const t = useTranslate();
-  const { orderByTimeAsc, timeBasis, fullWidth, maxColumns, setTimeBasis, setOrderByTimeAsc, setFullWidth, setMaxColumns } = useView();
-  const fullWidthLocked = maxColumns == 0;
+  const { orderByTimeAsc, timeBasis, maxColumns, setTimeBasis, setOrderByTimeAsc, setMaxColumns } = useView();
+  const { fullWidth } = useDevicePreferences();
 
   const timeBasisOptions = { create_time: t("common.created-at"), update_time: t("common.last-updated-at") };
   const sortOrderOptions = { desc: t("memo.newest-first"), asc: t("memo.oldest-first") };
@@ -56,12 +57,12 @@ function MemoDisplaySettingsContent() {
         })}
       </ToggleGroup>
 
-      {/* Full width belongs to the layout above it. The Auto layout fills the width itself, so the
-          locked switch says why; the label alone names the option otherwise. */}
+      {/* Full width sits with the layout it widens, but it is a device preference, not a Timeline
+          option: it also sets the width of an opened memo, which the description says. */}
       <Field.Root orientation="horizontal" size="md">
         <Field.Label>{t("memo.full-width")}</Field.Label>
-        {fullWidthLocked && <Field.Description className="w-0 min-w-full text-pretty">{t("memo.full-width-auto-hint")}</Field.Description>}
-        <Switch checked={fullWidthLocked || fullWidth} onCheckedChange={setFullWidth} disabled={fullWidthLocked} />
+        <Field.Description className="w-0 min-w-full text-pretty">{t("memo.full-width-hint")}</Field.Description>
+        <Switch checked={fullWidth} onCheckedChange={(checked) => updateDevicePreferences({ fullWidth: checked })} />
       </Field.Root>
 
       <Separator />
@@ -125,7 +126,7 @@ function MemoDisplaySettingMenu({ anchor }: Props) {
         </Tooltip.Trigger>
         <Tooltip.Popup side="bottom">{label}</Tooltip.Popup>
       </Tooltip.Root>
-      {/* Grows to fit long translations such as "Automatisch" instead of truncating them; the full-width group then shares the room from its labels' natural widths. */}
+      {/* Grows to fit long translations such as "Automatisch" instead of truncating them; the layout group then shares the room from its labels' natural widths. */}
       <Popover.Popup anchor={anchor} align="start" aria-label={label} className="w-max min-w-(--mu-popover-width)">
         <MemoDisplaySettingsContent />
       </Popover.Popup>

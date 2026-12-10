@@ -181,7 +181,7 @@ export function useMemoSave({
       if (!memoName && defaultCreateTime) {
         dispatch(actions.setTimestamps({ createTime: defaultCreateTime, updateTime: defaultCreateTime }));
       }
-      // Resetting the editor notifies autosave. Clear that draft before unmount can flush it.
+      // Prevent the autosave unmount flush from restoring the saved draft.
       discardDraft();
 
       if (!memoName && !parentMemoName) {

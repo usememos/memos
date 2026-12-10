@@ -163,8 +163,8 @@ const PagedMemoList = (props: Props) => {
   const { isUserSettingsInitialized } = useAuth();
   const { filters, memoView, removeFilter, setFilters, setMemoView } = useMemoFilterContext();
   const { setQuickFindOpen } = useAppSidebar();
-  const { maxColumns, fullWidth } = useView();
-  const { compactMode, includeComments } = useDevicePreferences();
+  const { maxColumns } = useView();
+  const { compactMode, fullWidth, includeComments } = useDevicePreferences();
   // A memo's comment preview collapses to one row while the list holds the comments themselves.
   const estimateHeight = useCallback(
     (memo: Memo, options: { columnWidth: number }) => estimateMemoCardHeight(memo, { ...options, commentsCollapsed: includeComments }),

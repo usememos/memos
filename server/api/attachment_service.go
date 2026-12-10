@@ -573,7 +573,7 @@ func (s *APIService) validateAttachmentMotionGroupDeletion(
 		return nil, status.Error(codes.InvalidArgument, "attachments are required")
 	}
 	deletingUIDs := make(map[string]struct{}, len(attachments))
-	motionGroupIDs := make(map[string]struct{})
+	motionGroupsByCreator := make(map[int32]map[string]struct{})
 	for _, attachment := range attachments {
 		if attachment == nil || attachment.ID <= 0 || attachment.UID == "" {
 			return nil, status.Error(codes.InvalidArgument, "invalid attachment")
@@ -583,27 +583,33 @@ func (s *APIService) validateAttachmentMotionGroupDeletion(
 		}
 		deletingUIDs[attachment.UID] = struct{}{}
 		if motion := getAttachmentMotionMedia(attachment); motion != nil && motion.GroupId != "" {
-			motionGroupIDs[motion.GroupId] = struct{}{}
+			groups := motionGroupsByCreator[attachment.CreatorID]
+			if groups == nil {
+				groups = make(map[string]struct{})
+				motionGroupsByCreator[attachment.CreatorID] = groups
+			}
+			groups[motion.GroupId] = struct{}{}
 		}
-	}
-	if len(motionGroupIDs) == 0 {
-		return deletingUIDs, nil
 	}
 
-	creatorAttachments, err := s.Store.ListAttachments(ctx, &store.FindAttachment{CreatorID: &user.ID, SkipDefaultLimit: true})
-	if err != nil {
-		return nil, status.Errorf(codes.Internal, "failed to list motion media group: %v", err)
-	}
-	for _, candidate := range creatorAttachments {
-		motion := getAttachmentMotionMedia(candidate)
-		if motion == nil {
-			continue
+	// Group IDs are client-supplied and can repeat across creators. An
+	// administrator can select attachments belonging to several creators.
+	for creatorID, selectedGroups := range motionGroupsByCreator {
+		creatorAttachments, err := s.Store.ListAttachments(ctx, &store.FindAttachment{CreatorID: &creatorID, SkipDefaultLimit: true})
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "failed to list motion media group: %v", err)
 		}
-		if _, selectedGroup := motionGroupIDs[motion.GroupId]; !selectedGroup {
-			continue
-		}
-		if _, deleting := deletingUIDs[candidate.UID]; !deleting {
-			return nil, status.Errorf(codes.FailedPrecondition, "motion media group %s must be deleted together", motion.GroupId)
+		for _, candidate := range creatorAttachments {
+			motion := getAttachmentMotionMedia(candidate)
+			if motion == nil {
+				continue
+			}
+			if _, selectedGroup := selectedGroups[motion.GroupId]; !selectedGroup {
+				continue
+			}
+			if _, deleting := deletingUIDs[candidate.UID]; !deleting {
+				return nil, status.Errorf(codes.FailedPrecondition, "motion media group %s must be deleted together", motion.GroupId)
+			}
 		}
 	}
 	return deletingUIDs, nil

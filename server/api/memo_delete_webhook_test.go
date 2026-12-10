@@ -63,7 +63,7 @@ func TestMemoUpdateAndDeleteWebhooksRespectCurrentReadAccess(t *testing.T) {
 	_, err = service.GetMemo(ownerCtx, &apipb.GetMemoRequest{Name: hiddenMemo.Name})
 	require.Equal(t, codes.PermissionDenied, status.Code(err))
 
-	received := captureMemoWebhooks(t, service, ownerCtx, owner)
+	received := captureMemoWebhooks(ownerCtx, t, service, owner)
 
 	_, err = service.UpdateMemo(successorCtx, &apipb.UpdateMemoRequest{
 		Memo:       &apipb.Memo{Name: hiddenMemo.Name, Content: "still unreadable after a Space admin edit"},
@@ -119,7 +119,7 @@ func TestDelegatedMemoUpdateDispatchesAfterEditorLosesReadAccess(t *testing.T) {
 		Memo: &apipb.Memo{Content: "Shared memo", Visibility: apipb.Visibility_SPACE, Space: &space.Name},
 	})
 	require.NoError(t, err)
-	received := captureMemoWebhooks(t, service, ownerCtx, owner)
+	received := captureMemoWebhooks(ownerCtx, t, service, owner)
 
 	// Revoke the editor's membership after the write guard succeeds, so the
 	// committed content is already unreadable to the editor on reload.
@@ -192,7 +192,7 @@ func (*memoEditorResponseFailure) Close() error {
 	return nil
 }
 
-func captureMemoWebhooks(t *testing.T, service *APIService, ownerCtx context.Context, owner *store.User) <-chan []byte {
+func captureMemoWebhooks(ownerCtx context.Context, t *testing.T, service *APIService, owner *store.User) <-chan []byte {
 	t.Helper()
 	received := make(chan []byte, 4)
 	receiver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

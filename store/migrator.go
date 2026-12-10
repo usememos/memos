@@ -246,7 +246,9 @@ func hasMemoEditLockColumns(ctx context.Context, tx *sql.Tx) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return slices.Contains(columns, "edit_session_hash") && slices.Contains(columns, "edit_session_expires_ts"), nil
+	// Advance the empty result so the driver can report iteration errors.
+	rows.Next()
+	return slices.Contains(columns, "edit_session_hash") && slices.Contains(columns, "edit_session_expires_ts"), rows.Err()
 }
 
 // preMigrate checks if the database is initialized and applies the latest schema if not.

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import PagedMemoList from "@/components/PagedMemoList";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
 
-const view = vi.hoisted(() => ({ maxColumns: 1 as 0 | 1 | 2 | 3, compactMode: false }));
+const view = vi.hoisted(() => ({ maxColumns: 1 as 0 | 1 | 2 | 3, compactMode: false, fullWidth: false }));
 const feed = vi.hoisted(() => ({
   memos: [] as unknown[],
   hasNextPage: false,
@@ -74,7 +74,7 @@ vi.mock("@/contexts/ViewContext", () => ({
   useView: () => view,
 }));
 vi.mock("@/hooks/useDevicePreferences", () => ({
-  useDevicePreferences: () => ({ compactMode: view.compactMode }),
+  useDevicePreferences: () => ({ compactMode: view.compactMode, fullWidth: view.fullWidth }),
 }));
 
 // The list reads the language to write the time its offline copy is from. The real module
@@ -114,6 +114,7 @@ describe("<PagedMemoList>", () => {
   beforeEach(() => {
     view.maxColumns = 1;
     view.compactMode = false;
+    view.fullWidth = false;
     feed.memos = [];
     feed.hasNextPage = false;
     feed.isLoading = false;
@@ -126,6 +127,12 @@ describe("<PagedMemoList>", () => {
     filterContext.filters = [{ factor: "celSearch", value: "pinned" }];
     readiness.userSettings = true;
     memoQuery.request = undefined;
+  });
+
+  it.each([false, true])("keeps the single column at reading width unless Full width is on (%s)", (fullWidth) => {
+    view.fullWidth = fullWidth;
+    const { container } = renderList();
+    expect(container.querySelector(".max-w-2xl") === null).toBe(fullWidth);
   });
 
   it.each([1, 0] as const)("shows recoverable validation errors in layout %i instead of an empty state", (columns) => {

@@ -190,6 +190,14 @@ const PreferencesSection = () => {
             />
           </SettingListItem>
 
+          <SettingListItem label={t("memo.full-width")} description={t("memo.full-width-hint")}>
+            <Switch
+              aria-label={t("memo.full-width")}
+              checked={devicePreferences.fullWidth}
+              onCheckedChange={(fullWidth) => updateDevicePreferences({ fullWidth })}
+            />
+          </SettingListItem>
+
           <SettingListItem
             label={t("offline.keep-on-device")}
             // A browser only lets the app start with no network on HTTPS or localhost. Elsewhere
