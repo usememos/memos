@@ -81,12 +81,12 @@ const comment = create(MemoSchema, {
   parent: memo.name,
 });
 
-const editExisting = (subject = memo) => {
+const editExisting = (subject = memo, onCancel?: () => void) => {
   const client = new QueryClient();
   client.setQueryData(memoKeys.detail(subject.name), subject);
   return render(
     <QueryClientProvider client={client}>
-      <MemoEditor mode="edit" name={subject.name} />
+      <MemoEditor mode="edit" name={subject.name} onCancel={onCancel} />
     </QueryClientProvider>,
   );
 };
@@ -101,6 +101,20 @@ describe("editing in focus mode", () => {
     const { container } = editExisting();
     await loaded(container, memo.content);
     await waitFor(() => expect(focusModeEditor(container)).not.toBeNull());
+  });
+
+  it("closes the edit when leaving the focus mode it opened in, keeping the draft", async () => {
+    editorSetting.set({ focusMode: true });
+    const onCancel = vi.fn();
+    const { container } = editExisting(memo, onCancel);
+    await waitFor(() => expect(focusModeEditor(container)).not.toBeNull());
+    const draftKey = cacheService.key("users/1", draftKeyFor({ kind: "edit", name: memo.name }));
+    cacheService.saveNow(draftKey, { content: "Unsaved words", attachments: [] });
+
+    fireEvent.click(screen.getAllByRole("button", { name: "editor.exit-focus-mode" })[0]);
+
+    expect(onCancel).toHaveBeenCalledOnce();
+    expect(cacheService.loadDraft(draftKey).content).toBe("Unsaved words");
   });
 
   it("edits in place otherwise", async () => {

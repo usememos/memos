@@ -252,11 +252,18 @@ export const EditSession: React.FC<EditSessionProps> = ({
   }, [draftKey, editorMode]);
 
   // Hosted: focus mode is the host's frame, so leaving it dismisses the host.
+  // Opened in focus mode by the editor setting: leaving it closes the edit the same way, keeping
+  // the draft (unlike Cancel), so unsaved text is back the next time the memo is opened.
   // Inline: focus mode is a view this editor owns and toggles in place.
   const handleToggleFocusMode = () => {
     if (onFocusModeExit) {
       rememberCursor();
       onFocusModeExit();
+      return;
+    }
+    if (isFocusMode && enteredFocusModeOnOpen.current && onCancel) {
+      rememberCursor();
+      if (!getState().ui.isLoading.saving) onCancel();
       return;
     }
     animateFocusMode(() => dispatch(actions.toggleFocusMode()));

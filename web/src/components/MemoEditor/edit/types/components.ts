@@ -50,6 +50,7 @@ export interface EditSessionProps {
   /**
    * Enters focus mode once the session is on the page, through the same animated toggle as
    * the ＋ menu, so the frame grows out of its place and leaves a placeholder of its height.
+   * Leaving that focus mode then closes the edit through `onCancel`, keeping its draft.
    */
   enterFocusModeOnOpen?: boolean;
   /**
