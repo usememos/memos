@@ -672,6 +672,8 @@
       "theme-paper": "Paper"
     },
     "editor": {
+      "focus-mode": "Edita en mode focus",
+      "focus-mode-description": "Obre les notes en mode focus, a pantalla completa, quan les editis.",
       "label": "Editor",
       "markdown-mode-description": "Escriu i edita les notes com a text Markdown en lloc de text amb format."
     },

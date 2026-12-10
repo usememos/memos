@@ -672,6 +672,8 @@
       "theme-paper": "Papir"
     },
     "editor": {
+      "focus-mode": "Uređivanje u načinu rada za fokus",
+      "focus-mode-description": "Otvori bilješke u načinu rada za fokus, preko cijelog zaslona, kad ih uređuješ.",
       "label": "Uređivač",
       "markdown-mode-description": "Pišite i uređujte bilješke kao Markdown tekst umjesto oblikovanog teksta."
     },

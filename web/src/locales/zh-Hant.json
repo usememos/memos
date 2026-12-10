@@ -876,6 +876,8 @@
       "theme-paper": "紙張"
     },
     "editor": {
+      "focus-mode": "在專注模式中編輯",
+      "focus-mode-description": "編輯備忘錄時以全螢幕的專注模式開啟。",
       "label": "編輯器",
       "markdown-mode-description": "以 Markdown 文字而非格式化文字撰寫和編輯備忘錄。"
     },

@@ -556,6 +556,8 @@
       "theme-paper": "ورقي"
     },
     "editor": {
+      "focus-mode": "التحرير في وضع التركيز",
+      "focus-mode-description": "افتح المذكرات في وضع التركيز، بملء الشاشة، عند تحريرها.",
       "label": "المحرر",
       "markdown-mode-description": "اكتب المذكرات وعدّلها كنص Markdown بدلًا من النص المنسق."
     },

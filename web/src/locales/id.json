@@ -552,6 +552,8 @@
       "theme-paper": "Kertas"
     },
     "editor": {
+      "focus-mode": "Edit dalam Mode Fokus",
+      "focus-mode-description": "Buka memo dalam Mode Fokus, memenuhi layar, saat Anda mengeditnya.",
       "label": "Editor",
       "markdown-mode-description": "Tulis dan edit memo sebagai teks Markdown, bukan teks berformat."
     },

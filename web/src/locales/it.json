@@ -672,6 +672,8 @@
       "theme-paper": "Carta"
     },
     "editor": {
+      "focus-mode": "Modifica in Modalità Focus",
+      "focus-mode-description": "Apri i memo in Modalità Focus, a schermo intero, quando li modifichi.",
       "label": "Editor",
       "markdown-mode-description": "Scrivi e modifica i promemoria come testo Markdown anziché come testo formattato."
     },

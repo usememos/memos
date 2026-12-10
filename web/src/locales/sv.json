@@ -671,6 +671,8 @@
       "theme-paper": "Papper"
     },
     "editor": {
+      "focus-mode": "Redigera i fokusläge",
+      "focus-mode-description": "Öppna anteckningar i fokusläge, som fyller skärmen, när du redigerar dem.",
       "label": "Redigerare",
       "markdown-mode-description": "Skriv och redigera memon som Markdown-text i stället för formaterad text."
     },

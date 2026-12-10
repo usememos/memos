@@ -673,6 +673,8 @@
       "theme-paper": "Papir"
     },
     "editor": {
+      "focus-mode": "Urejanje v načinu osredotočanja",
+      "focus-mode-description": "Odpri zapiske v načinu osredotočanja, čez cel zaslon, ko jih urejaš.",
       "label": "Urejevalnik",
       "markdown-mode-description": "Pišite in urejajte beležke kot besedilo Markdown namesto oblikovanega besedila."
     },

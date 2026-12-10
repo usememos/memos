@@ -672,6 +672,8 @@
       "theme-paper": "Papel"
     },
     "editor": {
+      "focus-mode": "Editar en modo enfoque",
+      "focus-mode-description": "Abre las notas en modo enfoque, a pantalla completa, al editarlas.",
       "label": "Editor",
       "markdown-mode-description": "Escribe y edita las notas como texto Markdown en lugar de texto con formato."
     },

@@ -552,6 +552,8 @@
       "theme-paper": "페이퍼"
     },
     "editor": {
+      "focus-mode": "집중 모드로 편집",
+      "focus-mode-description": "메모를 편집할 때 화면을 가득 채우는 집중 모드로 엽니다.",
       "label": "편집기",
       "markdown-mode-description": "메모를 서식 있는 텍스트 대신 Markdown 텍스트로 작성하고 편집합니다."
     },

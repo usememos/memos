@@ -839,6 +839,8 @@
       "theme-paper": "Papier"
     },
     "editor": {
+      "focus-mode": "Upravovať v režime zaostrenia",
+      "focus-mode-description": "Pri úpravách otvárať poznámky v režime zaostrenia na celú obrazovku.",
       "label": "Editor",
       "markdown-mode-description": "Píšte a upravujte poznámky ako text Markdown namiesto formátovaného textu."
     },

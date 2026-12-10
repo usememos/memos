@@ -671,6 +671,8 @@
       "theme-paper": "Papel"
     },
     "editor": {
+      "focus-mode": "Editar en modo Sen distraccións",
+      "focus-mode-description": "Abre as notas no modo Sen distraccións, a pantalla completa, ao editalas.",
       "label": "Editor",
       "markdown-mode-description": "Escribe e edita as notas como texto Markdown en lugar de texto con formato."
     },

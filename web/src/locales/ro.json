@@ -837,6 +837,8 @@
       "theme-paper": "Hârtie"
     },
     "editor": {
+      "focus-mode": "Editează în modul de focalizare",
+      "focus-mode-description": "Deschide notițele în modul de focalizare, pe tot ecranul, când le editezi.",
       "label": "Editor",
       "markdown-mode-description": "Scrieți și editați notițele ca text Markdown în loc de text formatat."
     },

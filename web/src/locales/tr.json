@@ -856,6 +856,8 @@
       "theme-paper": "Kâğıt"
     },
     "editor": {
+      "focus-mode": "Odak modunda düzenle",
+      "focus-mode-description": "Notları düzenlerken ekranı kaplayan odak modunda aç.",
       "label": "Düzenleyici",
       "markdown-mode-description": "Notlarını biçimlendirilmiş metin yerine düz Markdown sözdizimiyle yaz ve düzenle."
     },

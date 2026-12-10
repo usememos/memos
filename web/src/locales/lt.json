@@ -839,6 +839,8 @@
       "theme-paper": "Popierius"
     },
     "editor": {
+      "focus-mode": "Redaguoti fokusavimo režimu",
+      "focus-mode-description": "Redaguojant atverti įrašus fokusavimo režimu per visą ekraną.",
       "label": "Redaktorius",
       "markdown-mode-description": "Rašykite ir redaguokite pastabas kaip Markdown tekstą, o ne formatuotą tekstą."
     },

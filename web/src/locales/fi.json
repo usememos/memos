@@ -835,6 +835,8 @@
       "theme-paper": "Paperi"
     },
     "editor": {
+      "focus-mode": "Muokkaa tarkennustilassa",
+      "focus-mode-description": "Avaa muistiot muokattaessa tarkennustilassa, joka täyttää näytön.",
       "label": "Editori",
       "markdown-mode-description": "Kirjoita ja muokkaa muistioita Markdown-tekstinä muotoillun tekstin sijaan."
     },

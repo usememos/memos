@@ -673,6 +673,8 @@
       "theme-paper": "Papier"
     },
     "editor": {
+      "focus-mode": "Edytuj w Trybie Skupienia",
+      "focus-mode-description": "Otwieraj notatki podczas edycji w Trybie Skupienia na całym ekranie.",
       "label": "Edytor",
       "markdown-mode-description": "Pisz i edytuj notatki jako tekst Markdown zamiast tekstu sformatowanego."
     },

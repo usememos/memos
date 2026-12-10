@@ -243,7 +243,7 @@ const EditingSessionBody = ({
   ...editing
 }: EditingSessionProps & { draftKey: string; onUseCurrentMemo?: () => void }) => {
   const currentUser = useCurrentUser();
-  const { userGeneralSetting } = useAuth();
+  const { userGeneralSetting, userEditorSetting } = useAuth();
   const username = currentUser?.name ?? "";
   const defaultVisibility = defaultVisibilityFor({
     userDefault: userGeneralSetting?.memoVisibility ? convertVisibilityFromString(userGeneralSetting.memoVisibility) : undefined,
@@ -255,8 +255,9 @@ const EditingSessionBody = ({
     return initialEditorState({
       memo,
       draftKey,
-      // A hosted editor starts in focus mode and stays there.
-      initialFocusMode: Boolean(editing.onFocusModeExit),
+      // A hosted editor starts in focus mode and stays there. An existing memo opens in
+      // focus mode when the account's editor setting asks for it; leaving it edits in place.
+      initialFocusMode: Boolean(editing.onFocusModeExit) || (Boolean(memo) && Boolean(userEditorSetting?.focusMode)),
       defaultVisibility,
       defaultCreateTime,
       defaultLocation,

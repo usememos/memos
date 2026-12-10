@@ -671,6 +671,8 @@
       "theme-paper": "Paper"
     },
     "editor": {
+      "focus-mode": "Edit in Focus Mode",
+      "focus-mode-description": "Open memos in Focus Mode, filling the screen, when you edit them.",
       "label": "Editor",
       "markdown-mode-description": "Write and edit memos as Markdown text instead of formatted text."
     },

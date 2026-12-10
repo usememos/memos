@@ -671,6 +671,8 @@
       "theme-paper": "Papier"
     },
     "editor": {
+      "focus-mode": "Bewerken in focusmodus",
+      "focus-mode-description": "Open memo's in focusmodus, schermvullend, wanneer je ze bewerkt.",
       "label": "Editor",
       "markdown-mode-description": "Schrijf en bewerk memo's als Markdown-tekst in plaats van opgemaakte tekst."
     },

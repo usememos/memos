@@ -679,6 +679,8 @@
       "theme-paper": "纸张"
     },
     "editor": {
+      "focus-mode": "在聚焦模式中编辑",
+      "focus-mode-description": "编辑备忘录时以全屏的聚焦模式打开。",
       "label": "编辑器",
       "markdown-mode-description": "以 Markdown 文本而非格式化文本撰写和编辑备忘录。"
     },

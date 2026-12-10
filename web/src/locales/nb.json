@@ -671,6 +671,8 @@
       "theme-paper": "Papir"
     },
     "editor": {
+      "focus-mode": "Rediger i fokusmodus",
+      "focus-mode-description": "Åpne notater i fokusmodus, som fyller skjermen, når du redigerer dem.",
       "label": "Redigering",
       "markdown-mode-description": "Skriv og rediger notater som Markdown-tekst i stedet for formatert tekst."
     },

@@ -870,6 +870,8 @@
       "theme-paper": "נייר"
     },
     "editor": {
+      "focus-mode": "עריכה במצב מיקוד",
+      "focus-mode-description": "פתיחת פתקים במצב מיקוד, במסך מלא, בעת עריכתם.",
       "label": "עורך",
       "markdown-mode-description": "כתבו וערכו פתקים כטקסט Markdown במקום כטקסט מעוצב."
     },

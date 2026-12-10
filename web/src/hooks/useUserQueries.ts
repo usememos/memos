@@ -341,7 +341,8 @@ export function useUpdateUserEditorSetting(currentUserName?: string) {
       });
       return await userServiceClient.updateUserSetting({
         userSetting,
-        updateMask: create(FieldMaskSchema, { paths: ["source_mode"] }),
+        // The client always sends the whole editor setting, built from the current one.
+        updateMask: create(FieldMaskSchema, { paths: ["source_mode", "focus_mode"] }),
       });
     },
     onSuccess: () => {

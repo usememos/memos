@@ -671,6 +671,8 @@
       "theme-paper": "Papír"
     },
     "editor": {
+      "focus-mode": "Szerkesztés fókusz módban",
+      "focus-mode-description": "A jegyzetek szerkesztéskor teljes képernyős fókusz módban nyílnak meg.",
       "label": "Szerkesztő",
       "markdown-mode-description": "Jegyzetek írása és szerkesztése Markdown szövegként formázott szöveg helyett."
     },

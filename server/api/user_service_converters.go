@@ -223,6 +223,7 @@ func convertUserSettingFromStore(storeSetting *storepb.UserSetting, user *store.
 		setting.Value = &apipb.UserSetting_EditorSetting_{
 			EditorSetting: &apipb.UserSetting_EditorSetting{
 				SourceMode: storeSetting.GetEditor().GetSourceMode(),
+				FocusMode:  storeSetting.GetEditor().GetFocusMode(),
 			},
 		}
 	default:
@@ -285,6 +286,7 @@ func convertUserSettingToStore(apiSetting *apipb.UserSetting, userID int32, key 
 			storeSetting.Value = &storepb.UserSetting_Editor{
 				Editor: &storepb.EditorUserSetting{
 					SourceMode: editor.SourceMode,
+					FocusMode:  editor.FocusMode,
 				},
 			}
 		} else {

@@ -306,6 +306,20 @@ func TestUserEditorSetting(t *testing.T) {
 	require.Equal(t, settingName, listedEditor.Name)
 	require.True(t, listedEditor.GetEditorSetting().GetSourceMode())
 
+	// Updating focus mode alone keeps source mode.
+	updated, err = ts.Service.UpdateUserSetting(userCtx, &apipb.UpdateUserSettingRequest{
+		UserSetting: &apipb.UserSetting{
+			Name: settingName,
+			Value: &apipb.UserSetting_EditorSetting_{
+				EditorSetting: &apipb.UserSetting_EditorSetting{FocusMode: true},
+			},
+		},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"focus_mode"}},
+	})
+	require.NoError(t, err)
+	require.True(t, updated.GetEditorSetting().GetFocusMode())
+	require.True(t, updated.GetEditorSetting().GetSourceMode())
+
 	_, err = ts.Service.UpdateUserSetting(userCtx, &apipb.UpdateUserSettingRequest{
 		UserSetting: &apipb.UserSetting{
 			Name: settingName,

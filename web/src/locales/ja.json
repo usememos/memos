@@ -671,6 +671,8 @@
       "theme-paper": "ペーパー"
     },
     "editor": {
+      "focus-mode": "フォーカスモードで編集",
+      "focus-mode-description": "メモを編集するときに、画面いっぱいのフォーカスモードで開きます。",
       "label": "エディター",
       "markdown-mode-description": "メモを書式付きテキストではなく Markdown テキストとして作成・編集します。"
     },

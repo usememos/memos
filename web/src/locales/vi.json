@@ -552,6 +552,8 @@
       "theme-paper": "Giấy"
     },
     "editor": {
+      "focus-mode": "Chỉnh sửa ở chế độ tập trung",
+      "focus-mode-description": "Mở ghi chú ở chế độ tập trung, toàn màn hình, khi bạn chỉnh sửa.",
       "label": "Trình chỉnh sửa",
       "markdown-mode-description": "Viết và chỉnh sửa ghi chú dưới dạng văn bản Markdown thay vì văn bản có định dạng."
     },

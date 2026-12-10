@@ -672,6 +672,8 @@
       "theme-paper": "Papel"
     },
     "editor": {
+      "focus-mode": "Editar no Modo Foco",
+      "focus-mode-description": "Abrir as notas no Modo Foco, em ecrã inteiro, ao editá-las.",
       "label": "Editor",
       "markdown-mode-description": "Escreva e edite memorandos como texto Markdown em vez de texto formatado."
     },

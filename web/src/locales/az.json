@@ -1053,6 +1053,8 @@
       "theme-paper": "Kağız"
     },
     "editor": {
+      "focus-mode": "Fokus rejimində redaktə et",
+      "focus-mode-description": "Qeydləri redaktə edərkən onları ekranı dolduran Fokus rejimində aç.",
       "label": "Redaktor",
       "markdown-mode-description": "Qeydləri formatlanmış mətn əvəzinə Markdown mətni kimi yazın və redaktə edin."
     },

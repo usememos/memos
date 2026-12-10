@@ -672,6 +672,8 @@
       "theme-paper": "Papier"
     },
     "editor": {
+      "focus-mode": "Modifier en mode concentration",
+      "focus-mode-description": "Ouvrir les mémos en mode concentration, en plein écran, lors de leur modification.",
       "label": "Éditeur",
       "markdown-mode-description": "Rédigez et modifiez les mémos en texte Markdown plutôt qu'en texte mis en forme."
     },

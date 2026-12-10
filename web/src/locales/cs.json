@@ -673,6 +673,8 @@
       "theme-paper": "Papír"
     },
     "editor": {
+      "focus-mode": "Upravovat v režimu soustředění",
+      "focus-mode-description": "Při úpravách otevírat poznámky v režimu soustředění přes celou obrazovku.",
       "label": "Editor",
       "markdown-mode-description": "Pište a upravujte poznámky jako text Markdown místo formátovaného textu."
     },

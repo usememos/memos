@@ -671,6 +671,8 @@
       "theme-paper": "Papier"
     },
     "editor": {
+      "focus-mode": "Im Fokus Modus bearbeiten",
+      "focus-mode-description": "Notizen beim Bearbeiten im Fokus Modus öffnen, der den ganzen Bildschirm füllt.",
       "label": "Editor",
       "markdown-mode-description": "Memos als Markdown-Text statt als formatierten Text schreiben und bearbeiten."
     },

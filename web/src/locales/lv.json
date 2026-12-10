@@ -837,6 +837,8 @@
       "theme-paper": "Papīrs"
     },
     "editor": {
+      "focus-mode": "Rediģēt fokusa režīmā",
+      "focus-mode-description": "Rediģējot atvērt piezīmes fokusa režīmā pa visu ekrānu.",
       "label": "Redaktors",
       "markdown-mode-description": "Rakstiet un rediģējiet piezīmes kā Markdown tekstu, nevis formatētu tekstu."
     },
