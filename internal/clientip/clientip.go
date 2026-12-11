@@ -150,7 +150,9 @@ func parseAddr(value string) (netip.Addr, bool) {
 	if err != nil {
 		return netip.Addr{}, false
 	}
-	return addr.Unmap(), true
+	// A link-local peer carries its interface as a zone ("fe80::1%eth0"), and
+	// netip.Prefix.Contains never matches a zoned address.
+	return addr.Unmap().WithZone(""), true
 }
 
 type contextKey struct{}
