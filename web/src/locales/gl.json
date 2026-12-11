@@ -181,7 +181,8 @@
       "drawing": "Marcado",
       "keep-as-attachments": "Gardar como anexos",
       "uploading-inline-image": "Subindo ao contido",
-      "uploading-images": "Subindo imaxes {{completed}}/{{total}}"
+      "uploading-images": "Subindo imaxes {{completed}}/{{total}}",
+      "poll": "Enquisa"
     },
     "drawing": {
       "edit": "Editar marcado",
@@ -354,7 +355,9 @@
     "comment-heading": "Comentario",
     "memo-heading": "Nota",
     "empty-memo": "Nota baleira",
-    "empty-comment": "Comentario baleiro"
+    "empty-comment": "Comentario baleiro",
+    "reminder-title": "Lembranza",
+    "reminder-due": "Vence {{time}}"
   },
   "live-update": {
     "connected": "Actualizacións en directo activas",
@@ -1282,6 +1285,40 @@
       "you": "Ti",
       "your-access": "O teu acceso",
       "your-spaces": "Os teus espazos"
+    },
+    "addons": {
+      "label": "Complementos",
+      "description": "Funcións opcionais integradas neste servidor. Desactivar unha conserva todo o que xa se creou con ela.",
+      "installed": "Complementos dispoñibles",
+      "load-error": "Non se puideron cargar os complementos.",
+      "empty": "Esta compilación non ten complementos.",
+      "save-failed": "Non se puido cambiar o complemento",
+      "saving": "Gardando",
+      "server-commit": "Commit",
+      "server-started": "En marcha desde",
+      "status-active": "Activo",
+      "status-off": "Desactivado",
+      "status-restart": "Cómpre reiniciar",
+      "status-missing": "Non está nesta compilación",
+      "restart-hint": "Gardado, pero este proceso do servidor iniciouse sen el. Reinicia o servidor para aplicalo.",
+      "missing-hint": "Gardado como activado, pero esta compilación do servidor non o inclúe. Usa unha compilación que o traia ou desactívao.",
+      "category-content": "Contido",
+      "category-notifications": "Notificacións",
+      "polls": {
+        "title": "Enquisas",
+        "description": "Engade «Enquisa» ao menú de inserción do editor. Quen pode ver un memo ve os resultados; os usuarios con sesión iniciada poden votar.",
+        "note": "Aplícase ao momento. Desactivalo pecha a votación; as enquisas, os votos e os resultados consérvanse."
+      },
+      "reminders": {
+        "title": "Lembranzas",
+        "description": "Escribe !due(2026-12-31) ou !due(2026-12-31:09:30) nun memo (UTC). O autor recibe unha notificación na caixa de entrada a esa hora.",
+        "note": "Aplícase en menos dun minuto. Desactivalo pausa as notificacións; os vencementos consérvanse e as lembranzas perdidas mentres tanto non se envían despois."
+      },
+      "build-title": "Recompila e reinicia para os cambios do servidor",
+      "build-description": "Os interruptores de enriba aplícanse ao servidor en marcha. Cambiar o código Go dun complemento, ou engadir un novo, cambia o binario do servidor: recompílao e reinicia o servidor para que o cambio teña efecto.",
+      "build-binary": "Desde o código fonte:",
+      "build-docker": "Con Docker:",
+      "build-verify": "Despois de reiniciar, recarga esta páxina e comproba que o commit e a hora de inicio de enriba cambiaron."
     }
   },
   "tooltip": {
@@ -1564,5 +1601,42 @@
     "back": "Retroceder {{seconds}} segundos",
     "forward": "Avanzar {{seconds}} segundos",
     "speed": "Velocidade de reprodución {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Lembranza ás {{time}}",
+    "badge-past": "Venceu {{time}}",
+    "badge-disabled": "Vence {{time}}. As lembranzas están desactivadas nesta instancia."
+  },
+  "poll": {
+    "single-choice": "Opción única",
+    "multiple-choice": "Opción múltiple",
+    "vote": "Votar",
+    "change-vote": "Cambiar o voto",
+    "withdraw": "Retirar o voto",
+    "vote-failed": "Non se puido gardar o teu voto",
+    "loading": "Cargando resultados…",
+    "load-error": "Non se puideron cargar os resultados.",
+    "not-found": "Esta enquisa xa non está no memo.",
+    "copied-hint": "Esta enquisa copiouse doutro memo. Insire unha enquisa nova para recoller votos aquí.",
+    "disabled-hint": "As enquisas están desactivadas nesta instancia. Os resultados seguen visibles.",
+    "sign-in-hint": "Inicia sesión para votar.",
+    "preview-hint": "A votación ábrese cando se garda o memo.",
+    "create": {
+      "title": "Enquisa nova",
+      "description": "Engade un bloque de enquisa ao teu memo. A votación ábrese cando se garda o memo.",
+      "question": "Pregunta",
+      "question-required": "Escribe unha pregunta.",
+      "options": "Opcións",
+      "option-label": "Opción {{number}}",
+      "add-option": "Engadir opción",
+      "remove-option": "Quitar opción",
+      "options-too-few": "Engade polo menos dúas opcións.",
+      "options-duplicate": "Cada opción debe ser distinta.",
+      "allow-multiple": "Permitir máis dunha opción",
+      "insert": "Inserir enquisa"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "{{count}} votante",
+    "voter-count_other": "{{count}} votantes"
   }
 }

@@ -47,6 +47,10 @@ const (
 	// record. It is state, not a setting: the instance settings API never reads
 	// or writes it, and configuration files cannot declare it.
 	InstanceSettingKey_CONFIGURATION_STATE InstanceSettingKey = 10
+	// ADDONS is the key for which optional addons compiled into this binary an
+	// admin turned on. It is read and written through the instance addon RPCs,
+	// not the instance settings API.
+	InstanceSettingKey_ADDONS InstanceSettingKey = 11
 )
 
 // Enum value maps for InstanceSettingKey.
@@ -62,6 +66,7 @@ var (
 		8:  "ACCESS",
 		9:  "USAGE_LIMITS",
 		10: "CONFIGURATION_STATE",
+		11: "ADDONS",
 	}
 	InstanceSettingKey_value = map[string]int32{
 		"INSTANCE_SETTING_KEY_UNSPECIFIED": 0,
@@ -74,6 +79,7 @@ var (
 		"ACCESS":                           8,
 		"USAGE_LIMITS":                     9,
 		"CONFIGURATION_STATE":              10,
+		"ADDONS":                           11,
 	}
 )
 
@@ -348,6 +354,7 @@ type InstanceSetting struct {
 	//	*InstanceSetting_AiSetting
 	//	*InstanceSetting_AccessSetting
 	//	*InstanceSetting_UsageLimitsSetting
+	//	*InstanceSetting_AddonsSetting
 	Value         isInstanceSetting_Value `protobuf_oneof:"value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -469,6 +476,15 @@ func (x *InstanceSetting) GetUsageLimitsSetting() *InstanceUsageLimitsSetting {
 	return nil
 }
 
+func (x *InstanceSetting) GetAddonsSetting() *InstanceAddonsSetting {
+	if x != nil {
+		if x, ok := x.Value.(*InstanceSetting_AddonsSetting); ok {
+			return x.AddonsSetting
+		}
+	}
+	return nil
+}
+
 type isInstanceSetting_Value interface {
 	isInstanceSetting_Value()
 }
@@ -505,6 +521,10 @@ type InstanceSetting_UsageLimitsSetting struct {
 	UsageLimitsSetting *InstanceUsageLimitsSetting `protobuf:"bytes,10,opt,name=usage_limits_setting,json=usageLimitsSetting,proto3,oneof"`
 }
 
+type InstanceSetting_AddonsSetting struct {
+	AddonsSetting *InstanceAddonsSetting `protobuf:"bytes,11,opt,name=addons_setting,json=addonsSetting,proto3,oneof"`
+}
+
 func (*InstanceSetting_BasicSetting) isInstanceSetting_Value() {}
 
 func (*InstanceSetting_GeneralSetting) isInstanceSetting_Value() {}
@@ -520,6 +540,8 @@ func (*InstanceSetting_AiSetting) isInstanceSetting_Value() {}
 func (*InstanceSetting_AccessSetting) isInstanceSetting_Value() {}
 
 func (*InstanceSetting_UsageLimitsSetting) isInstanceSetting_Value() {}
+
+func (*InstanceSetting_AddonsSetting) isInstanceSetting_Value() {}
 
 type InstanceBasicSetting struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1697,6 +1719,54 @@ func (x *InstanceConfigurationState) GetResources() []*InstanceConfigurationStat
 	return nil
 }
 
+// InstanceAddonsSetting records the saved state of each optional addon. An
+// addon absent from the list has never been changed and is off. Entries for
+// addons this binary does not compile in are kept, so a downgrade and upgrade
+// round trip does not lose an admin's choice.
+type InstanceAddonsSetting struct {
+	state         protoimpl.MessageState              `protogen:"open.v1"`
+	Addons        []*InstanceAddonsSetting_AddonState `protobuf:"bytes,1,rep,name=addons,proto3" json:"addons,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InstanceAddonsSetting) Reset() {
+	*x = InstanceAddonsSetting{}
+	mi := &file_store_instance_setting_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InstanceAddonsSetting) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InstanceAddonsSetting) ProtoMessage() {}
+
+func (x *InstanceAddonsSetting) ProtoReflect() protoreflect.Message {
+	mi := &file_store_instance_setting_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InstanceAddonsSetting.ProtoReflect.Descriptor instead.
+func (*InstanceAddonsSetting) Descriptor() ([]byte, []int) {
+	return file_store_instance_setting_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *InstanceAddonsSetting) GetAddons() []*InstanceAddonsSetting_AddonState {
+	if x != nil {
+		return x.Addons
+	}
+	return nil
+}
+
 type InstanceNotificationSetting_EmailSetting struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Enabled       bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
@@ -1715,7 +1785,7 @@ type InstanceNotificationSetting_EmailSetting struct {
 
 func (x *InstanceNotificationSetting_EmailSetting) Reset() {
 	*x = InstanceNotificationSetting_EmailSetting{}
-	mi := &file_store_instance_setting_proto_msgTypes[19]
+	mi := &file_store_instance_setting_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1727,7 +1797,7 @@ func (x *InstanceNotificationSetting_EmailSetting) String() string {
 func (*InstanceNotificationSetting_EmailSetting) ProtoMessage() {}
 
 func (x *InstanceNotificationSetting_EmailSetting) ProtoReflect() protoreflect.Message {
-	mi := &file_store_instance_setting_proto_msgTypes[19]
+	mi := &file_store_instance_setting_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1836,7 +1906,7 @@ type InstanceUsageLimitsSetting_UsageLimit struct {
 
 func (x *InstanceUsageLimitsSetting_UsageLimit) Reset() {
 	*x = InstanceUsageLimitsSetting_UsageLimit{}
-	mi := &file_store_instance_setting_proto_msgTypes[20]
+	mi := &file_store_instance_setting_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1848,7 +1918,7 @@ func (x *InstanceUsageLimitsSetting_UsageLimit) String() string {
 func (*InstanceUsageLimitsSetting_UsageLimit) ProtoMessage() {}
 
 func (x *InstanceUsageLimitsSetting_UsageLimit) ProtoReflect() protoreflect.Message {
-	mi := &file_store_instance_setting_proto_msgTypes[20]
+	mi := &file_store_instance_setting_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1941,7 +2011,7 @@ type InstanceConfigurationState_ManagedResource struct {
 
 func (x *InstanceConfigurationState_ManagedResource) Reset() {
 	*x = InstanceConfigurationState_ManagedResource{}
-	mi := &file_store_instance_setting_proto_msgTypes[21]
+	mi := &file_store_instance_setting_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1953,7 +2023,7 @@ func (x *InstanceConfigurationState_ManagedResource) String() string {
 func (*InstanceConfigurationState_ManagedResource) ProtoMessage() {}
 
 func (x *InstanceConfigurationState_ManagedResource) ProtoReflect() protoreflect.Message {
-	mi := &file_store_instance_setting_proto_msgTypes[21]
+	mi := &file_store_instance_setting_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2039,11 +2109,74 @@ func (x *InstanceConfigurationState_ManagedResource) GetReferences() []string {
 	return nil
 }
 
+type InstanceAddonsSetting_AddonState struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The stable addon identifier, such as "polls" or "reminders".
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Whether an admin turned the addon on.
+	Enabled bool `protobuf:"varint,2,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	// When enabled last changed, in unix seconds.
+	UpdateTime    int64 `protobuf:"varint,3,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InstanceAddonsSetting_AddonState) Reset() {
+	*x = InstanceAddonsSetting_AddonState{}
+	mi := &file_store_instance_setting_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InstanceAddonsSetting_AddonState) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InstanceAddonsSetting_AddonState) ProtoMessage() {}
+
+func (x *InstanceAddonsSetting_AddonState) ProtoReflect() protoreflect.Message {
+	mi := &file_store_instance_setting_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InstanceAddonsSetting_AddonState.ProtoReflect.Descriptor instead.
+func (*InstanceAddonsSetting_AddonState) Descriptor() ([]byte, []int) {
+	return file_store_instance_setting_proto_rawDescGZIP(), []int{18, 0}
+}
+
+func (x *InstanceAddonsSetting_AddonState) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *InstanceAddonsSetting_AddonState) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *InstanceAddonsSetting_AddonState) GetUpdateTime() int64 {
+	if x != nil {
+		return x.UpdateTime
+	}
+	return 0
+}
+
 var File_store_instance_setting_proto protoreflect.FileDescriptor
 
 const file_store_instance_setting_proto_rawDesc = "" +
 	"\n" +
-	"\x1cstore/instance_setting.proto\x12\vmemos.store\x1a\x17google/type/color.proto\"\xe4\x05\n" +
+	"\x1cstore/instance_setting.proto\x12\vmemos.store\x1a\x17google/type/color.proto\"\xb1\x06\n" +
 	"\x0fInstanceSetting\x121\n" +
 	"\x03key\x18\x01 \x01(\x0e2\x1f.memos.store.InstanceSettingKeyR\x03key\x12H\n" +
 	"\rbasic_setting\x18\x02 \x01(\v2!.memos.store.InstanceBasicSettingH\x00R\fbasicSetting\x12N\n" +
@@ -2055,7 +2188,8 @@ const file_store_instance_setting_proto_rawDesc = "" +
 	"ai_setting\x18\b \x01(\v2\x1e.memos.store.InstanceAISettingH\x00R\taiSetting\x12K\n" +
 	"\x0eaccess_setting\x18\t \x01(\v2\".memos.store.InstanceAccessSettingH\x00R\raccessSetting\x12[\n" +
 	"\x14usage_limits_setting\x18\n" +
-	" \x01(\v2'.memos.store.InstanceUsageLimitsSettingH\x00R\x12usageLimitsSettingB\a\n" +
+	" \x01(\v2'.memos.store.InstanceUsageLimitsSettingH\x00R\x12usageLimitsSetting\x12K\n" +
+	"\x0eaddons_setting\x18\v \x01(\v2\".memos.store.InstanceAddonsSettingH\x00R\raddonsSettingB\a\n" +
 	"\x05valueJ\x04\b\x05\x10\x06R\x14memo_related_setting\"\x85\x01\n" +
 	"\x14InstanceBasicSetting\x12\x1d\n" +
 	"\n" +
@@ -2189,7 +2323,15 @@ const file_store_instance_setting_proto_rawDesc = "" +
 	"\n" +
 	"references\x18\n" +
 	" \x03(\tR\n" +
-	"references*\xce\x01\n" +
+	"references\"\xb7\x01\n" +
+	"\x15InstanceAddonsSetting\x12E\n" +
+	"\x06addons\x18\x01 \x03(\v2-.memos.store.InstanceAddonsSetting.AddonStateR\x06addons\x1aW\n" +
+	"\n" +
+	"AddonState\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
+	"\aenabled\x18\x02 \x01(\bR\aenabled\x12\x1f\n" +
+	"\vupdate_time\x18\x03 \x01(\x03R\n" +
+	"updateTime*\xda\x01\n" +
 	"\x12InstanceSettingKey\x12$\n" +
 	" INSTANCE_SETTING_KEY_UNSPECIFIED\x10\x00\x12\t\n" +
 	"\x05BASIC\x10\x01\x12\v\n" +
@@ -2202,7 +2344,9 @@ const file_store_instance_setting_proto_rawDesc = "" +
 	"\x06ACCESS\x10\b\x12\x10\n" +
 	"\fUSAGE_LIMITS\x10\t\x12\x17\n" +
 	"\x13CONFIGURATION_STATE\x10\n" +
-	"\"\x04\b\x04\x10\x04*\fMEMO_RELATED*s\n" +
+	"\x12\n" +
+	"\n" +
+	"\x06ADDONS\x10\v\"\x04\b\x04\x10\x04*\fMEMO_RELATED*s\n" +
 	"\vStorageType\x12\x1c\n" +
 	"\x18STORAGE_TYPE_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15STORAGE_TYPE_DATABASE\x10\x01\x12\x16\n" +
@@ -2241,7 +2385,7 @@ func file_store_instance_setting_proto_rawDescGZIP() []byte {
 }
 
 var file_store_instance_setting_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_store_instance_setting_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
+var file_store_instance_setting_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_store_instance_setting_proto_goTypes = []any{
 	(InstanceSettingKey)(0),                            // 0: memos.store.InstanceSettingKey
 	(StorageType)(0),                                   // 1: memos.store.StorageType
@@ -2266,11 +2410,13 @@ var file_store_instance_setting_proto_goTypes = []any{
 	(*InstanceAccessSetting)(nil),                      // 20: memos.store.InstanceAccessSetting
 	(*InstanceUsageLimitsSetting)(nil),                 // 21: memos.store.InstanceUsageLimitsSetting
 	(*InstanceConfigurationState)(nil),                 // 22: memos.store.InstanceConfigurationState
-	nil,                                                // 23: memos.store.InstanceTagsSetting.TagsEntry
-	(*InstanceNotificationSetting_EmailSetting)(nil),   // 24: memos.store.InstanceNotificationSetting.EmailSetting
-	(*InstanceUsageLimitsSetting_UsageLimit)(nil),      // 25: memos.store.InstanceUsageLimitsSetting.UsageLimit
-	(*InstanceConfigurationState_ManagedResource)(nil), // 26: memos.store.InstanceConfigurationState.ManagedResource
-	(*color.Color)(nil),                                // 27: google.type.Color
+	(*InstanceAddonsSetting)(nil),                      // 23: memos.store.InstanceAddonsSetting
+	nil,                                                // 24: memos.store.InstanceTagsSetting.TagsEntry
+	(*InstanceNotificationSetting_EmailSetting)(nil),   // 25: memos.store.InstanceNotificationSetting.EmailSetting
+	(*InstanceUsageLimitsSetting_UsageLimit)(nil),      // 26: memos.store.InstanceUsageLimitsSetting.UsageLimit
+	(*InstanceConfigurationState_ManagedResource)(nil), // 27: memos.store.InstanceConfigurationState.ManagedResource
+	(*InstanceAddonsSetting_AddonState)(nil),           // 28: memos.store.InstanceAddonsSetting.AddonState
+	(*color.Color)(nil),                                // 29: google.type.Color
 }
 var file_store_instance_setting_proto_depIdxs = []int32{
 	0,  // 0: memos.store.InstanceSetting.key:type_name -> memos.store.InstanceSettingKey
@@ -2282,29 +2428,31 @@ var file_store_instance_setting_proto_depIdxs = []int32{
 	15, // 6: memos.store.InstanceSetting.ai_setting:type_name -> memos.store.InstanceAISetting
 	20, // 7: memos.store.InstanceSetting.access_setting:type_name -> memos.store.InstanceAccessSetting
 	21, // 8: memos.store.InstanceSetting.usage_limits_setting:type_name -> memos.store.InstanceUsageLimitsSetting
-	8,  // 9: memos.store.InstanceGeneralSetting.custom_profile:type_name -> memos.store.InstanceCustomProfile
-	1,  // 10: memos.store.Storage.type:type_name -> memos.store.StorageType
-	11, // 11: memos.store.Storage.s3_config:type_name -> memos.store.StorageS3Config
-	4,  // 12: memos.store.InstanceStorageSetting.storage_type:type_name -> memos.store.InstanceStorageSetting.StorageType
-	11, // 13: memos.store.InstanceStorageSetting.s3_config:type_name -> memos.store.StorageS3Config
-	9,  // 14: memos.store.InstanceStorageSetting.storages:type_name -> memos.store.Storage
-	27, // 15: memos.store.InstanceTagMetadata.background_color:type_name -> google.type.Color
-	23, // 16: memos.store.InstanceTagsSetting.tags:type_name -> memos.store.InstanceTagsSetting.TagsEntry
-	24, // 17: memos.store.InstanceNotificationSetting.email:type_name -> memos.store.InstanceNotificationSetting.EmailSetting
-	18, // 18: memos.store.InstanceAISetting.providers:type_name -> memos.store.AIProviderConfig
-	19, // 19: memos.store.InstanceAISetting.transcription:type_name -> memos.store.TranscriptionConfig
-	16, // 20: memos.store.InstanceAISetting.text_generation:type_name -> memos.store.TextGenerationConfig
-	17, // 21: memos.store.InstanceAISetting.embedding:type_name -> memos.store.EmbeddingConfig
-	2,  // 22: memos.store.AIProviderConfig.type:type_name -> memos.store.AIProviderType
-	3,  // 23: memos.store.InstanceAccessSetting.access_mode:type_name -> memos.store.InstanceAccessMode
-	25, // 24: memos.store.InstanceUsageLimitsSetting.limits:type_name -> memos.store.InstanceUsageLimitsSetting.UsageLimit
-	26, // 25: memos.store.InstanceConfigurationState.resources:type_name -> memos.store.InstanceConfigurationState.ManagedResource
-	12, // 26: memos.store.InstanceTagsSetting.TagsEntry.value:type_name -> memos.store.InstanceTagMetadata
-	27, // [27:27] is the sub-list for method output_type
-	27, // [27:27] is the sub-list for method input_type
-	27, // [27:27] is the sub-list for extension type_name
-	27, // [27:27] is the sub-list for extension extendee
-	0,  // [0:27] is the sub-list for field type_name
+	23, // 9: memos.store.InstanceSetting.addons_setting:type_name -> memos.store.InstanceAddonsSetting
+	8,  // 10: memos.store.InstanceGeneralSetting.custom_profile:type_name -> memos.store.InstanceCustomProfile
+	1,  // 11: memos.store.Storage.type:type_name -> memos.store.StorageType
+	11, // 12: memos.store.Storage.s3_config:type_name -> memos.store.StorageS3Config
+	4,  // 13: memos.store.InstanceStorageSetting.storage_type:type_name -> memos.store.InstanceStorageSetting.StorageType
+	11, // 14: memos.store.InstanceStorageSetting.s3_config:type_name -> memos.store.StorageS3Config
+	9,  // 15: memos.store.InstanceStorageSetting.storages:type_name -> memos.store.Storage
+	29, // 16: memos.store.InstanceTagMetadata.background_color:type_name -> google.type.Color
+	24, // 17: memos.store.InstanceTagsSetting.tags:type_name -> memos.store.InstanceTagsSetting.TagsEntry
+	25, // 18: memos.store.InstanceNotificationSetting.email:type_name -> memos.store.InstanceNotificationSetting.EmailSetting
+	18, // 19: memos.store.InstanceAISetting.providers:type_name -> memos.store.AIProviderConfig
+	19, // 20: memos.store.InstanceAISetting.transcription:type_name -> memos.store.TranscriptionConfig
+	16, // 21: memos.store.InstanceAISetting.text_generation:type_name -> memos.store.TextGenerationConfig
+	17, // 22: memos.store.InstanceAISetting.embedding:type_name -> memos.store.EmbeddingConfig
+	2,  // 23: memos.store.AIProviderConfig.type:type_name -> memos.store.AIProviderType
+	3,  // 24: memos.store.InstanceAccessSetting.access_mode:type_name -> memos.store.InstanceAccessMode
+	26, // 25: memos.store.InstanceUsageLimitsSetting.limits:type_name -> memos.store.InstanceUsageLimitsSetting.UsageLimit
+	27, // 26: memos.store.InstanceConfigurationState.resources:type_name -> memos.store.InstanceConfigurationState.ManagedResource
+	28, // 27: memos.store.InstanceAddonsSetting.addons:type_name -> memos.store.InstanceAddonsSetting.AddonState
+	12, // 28: memos.store.InstanceTagsSetting.TagsEntry.value:type_name -> memos.store.InstanceTagMetadata
+	29, // [29:29] is the sub-list for method output_type
+	29, // [29:29] is the sub-list for method input_type
+	29, // [29:29] is the sub-list for extension type_name
+	29, // [29:29] is the sub-list for extension extendee
+	0,  // [0:29] is the sub-list for field type_name
 }
 
 func init() { file_store_instance_setting_proto_init() }
@@ -2321,18 +2469,19 @@ func file_store_instance_setting_proto_init() {
 		(*InstanceSetting_AiSetting)(nil),
 		(*InstanceSetting_AccessSetting)(nil),
 		(*InstanceSetting_UsageLimitsSetting)(nil),
+		(*InstanceSetting_AddonsSetting)(nil),
 	}
 	file_store_instance_setting_proto_msgTypes[4].OneofWrappers = []any{
 		(*Storage_S3Config)(nil),
 	}
-	file_store_instance_setting_proto_msgTypes[20].OneofWrappers = []any{}
+	file_store_instance_setting_proto_msgTypes[21].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_store_instance_setting_proto_rawDesc), len(file_store_instance_setting_proto_rawDesc)),
 			NumEnums:      5,
-			NumMessages:   22,
+			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -52,6 +52,8 @@ func encodeInstanceSetting(upsert *storepb.InstanceSetting) (*InstanceSetting, e
 			return nil, err
 		}
 		valueBytes, err = protojson.Marshal(upsert.GetUsageLimitsSetting())
+	} else if upsert.Key == storepb.InstanceSettingKey_ADDONS {
+		valueBytes, err = protojson.Marshal(upsert.GetAddonsSetting())
 	} else {
 		return nil, errors.Errorf("unsupported instance setting key: %v", upsert.Key)
 	}
@@ -393,6 +395,12 @@ func convertInstanceSettingFromRaw(instanceSettingRaw *InstanceSetting) (*storep
 			return nil, err
 		}
 		instanceSetting.Value = &storepb.InstanceSetting_UsageLimitsSetting{UsageLimitsSetting: usageLimitsSetting}
+	case storepb.InstanceSettingKey_ADDONS.String():
+		addonsSetting := &storepb.InstanceAddonsSetting{}
+		if err := protojsonUnmarshaler.Unmarshal([]byte(instanceSettingRaw.Value), addonsSetting); err != nil {
+			return nil, err
+		}
+		instanceSetting.Value = &storepb.InstanceSetting_AddonsSetting{AddonsSetting: addonsSetting}
 	default:
 		// Skip unsupported instance setting key.
 		return nil, nil

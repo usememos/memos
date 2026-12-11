@@ -275,7 +275,8 @@
       "link-memo": "連結備忘錄",
       "retry-image-upload": "重試",
       "uploading-inline-image": "正在上傳到正文",
-      "uploading-images": "正在上傳圖片 {{completed}}/{{total}}"
+      "uploading-images": "正在上傳圖片 {{completed}}/{{total}}",
+      "poll": "投票"
     },
     "drawing": {
       "edit": "編輯標註",
@@ -433,7 +434,9 @@
     "comment-heading": "留言",
     "memo-heading": "備忘錄",
     "empty-memo": "空白備忘錄",
-    "empty-comment": "空白留言"
+    "empty-comment": "空白留言",
+    "reminder-title": "提醒",
+    "reminder-due": "截止 {{time}}"
   },
   "live-update": {
     "connected": "即時更新已啟用",
@@ -1361,6 +1364,40 @@
       "review-new": "將建立",
       "export-admin-only": "只有管理員可以匯出備忘錄。請向管理員索取你的匯出檔案。",
       "export-busy": "另一個匯出正在進行。請稍後再試。"
+    },
+    "addons": {
+      "label": "擴充功能",
+      "description": "內建於此伺服器的選用功能。關閉後，已用它建立的內容都會保留。",
+      "installed": "可用的擴充功能",
+      "load-error": "無法載入擴充功能。",
+      "empty": "此建置不包含任何擴充功能。",
+      "save-failed": "無法變更擴充功能",
+      "saving": "正在儲存",
+      "server-commit": "提交",
+      "server-started": "執行自",
+      "status-active": "已啟用",
+      "status-off": "已關閉",
+      "status-restart": "需要重新啟動",
+      "status-missing": "不在此建置中",
+      "restart-hint": "已儲存，但目前的伺服器程序啟動時未包含它。重新啟動伺服器後生效。",
+      "missing-hint": "已儲存為開啟，但此伺服器建置不包含它。請執行包含它的建置，或將其關閉。",
+      "category-content": "內容",
+      "category-notifications": "通知",
+      "polls": {
+        "title": "投票",
+        "description": "在編輯器的插入選單中加入「投票」。能看到備忘錄的人都能看到結果；已登入的使用者可以投票。",
+        "note": "立即生效。關閉後停止投票；投票、選票和結果都會保留。"
+      },
+      "reminders": {
+        "title": "提醒",
+        "description": "在備忘錄中寫入 !due(2026-12-31) 或 !due(2026-12-31:09:30)（UTC）。屆時作者會在收件匣收到通知。",
+        "note": "一分鐘內生效。關閉後暫停通知；截止時間會保留，關閉期間錯過的提醒之後不會補發。"
+      },
+      "build-title": "伺服器端變更需要重新建置並重新啟動",
+      "build-description": "上面的開關作用於正在執行的伺服器。修改擴充功能的 Go 程式碼或新增擴充功能會改變伺服器執行檔：請重新建置並重新啟動伺服器，變更才會生效。",
+      "build-binary": "從原始碼建置：",
+      "build-docker": "使用 Docker：",
+      "build-verify": "重新啟動後重新整理此頁面，確認上方的提交和啟動時間已經改變。"
     }
   },
   "space": {
@@ -1564,5 +1601,42 @@
     "back": "倒退 {{seconds}} 秒",
     "forward": "快轉 {{seconds}} 秒",
     "speed": "播放速度 {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "{{time}} 提醒",
+    "badge-past": "已於 {{time}} 到期",
+    "badge-disabled": "截止 {{time}}。此執行個體已關閉提醒。"
+  },
+  "poll": {
+    "single-choice": "單選",
+    "multiple-choice": "複選",
+    "vote": "投票",
+    "change-vote": "修改投票",
+    "withdraw": "撤回投票",
+    "vote-failed": "無法儲存你的投票",
+    "loading": "正在載入結果…",
+    "load-error": "無法載入結果。",
+    "not-found": "此投票已不在這則備忘錄中。",
+    "copied-hint": "此投票是從另一則備忘錄複製過來的。請插入新投票以在這裡收集投票。",
+    "disabled-hint": "此執行個體已關閉投票功能。結果仍可查看。",
+    "sign-in-hint": "登入後即可投票。",
+    "preview-hint": "備忘錄儲存後即可開始投票。",
+    "create": {
+      "title": "新增投票",
+      "description": "在備忘錄中加入投票區塊。備忘錄儲存後即可開始投票。",
+      "question": "問題",
+      "question-required": "請填寫問題。",
+      "options": "選項",
+      "option-label": "選項 {{number}}",
+      "add-option": "新增選項",
+      "remove-option": "移除選項",
+      "options-too-few": "請至少新增兩個選項。",
+      "options-duplicate": "選項不能重複。",
+      "allow-multiple": "允許複選",
+      "insert": "插入投票"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "{{count}} 人投票",
+    "voter-count_other": "{{count}} 人投票"
   }
 }

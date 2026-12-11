@@ -105,6 +105,7 @@ func (s *APIService) CreateMemo(ctx context.Context, request *apipb.CreateMemoRe
 
 	s.SSEHub.publishMemoChanged()
 	s.MemoEmbedding.NotifyMemos(memo.ID)
+	s.recordMemoDueTimeBestEffort(ctx, memo)
 
 	s.dispatchMemoMentionNotificationsBestEffort(ctx, memo, parentMemo, "")
 
@@ -526,6 +527,7 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 	if contentUpdated {
 		s.dispatchMemoMentionNotificationsBestEffort(ctx, memo, commentContext, previousContent)
 		s.MemoEmbedding.NotifyMemos(memo.ID)
+		s.recordMemoDueTimeBestEffort(ctx, memo)
 	}
 	s.dispatchMemoUpdatedSideEffects(ctx, memoMessage)
 

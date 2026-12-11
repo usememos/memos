@@ -248,7 +248,8 @@
       "link-memo": "链接备忘录",
       "retry-image-upload": "重试",
       "uploading-inline-image": "正在上传到正文",
-      "uploading-images": "正在上传图片 {{completed}}/{{total}}"
+      "uploading-images": "正在上传图片 {{completed}}/{{total}}",
+      "poll": "投票"
     },
     "drawing": {
       "edit": "编辑标注",
@@ -390,7 +391,9 @@
     "comment-heading": "评论",
     "memo-heading": "备忘录",
     "empty-memo": "空备忘录",
-    "empty-comment": "空评论"
+    "empty-comment": "空评论",
+    "reminder-title": "提醒",
+    "reminder-due": "截止 {{time}}"
   },
   "memo": {
     "no-memos-yet": "还没有备忘录",
@@ -1275,6 +1278,40 @@
       "you": "您",
       "your-access": "您的访问权限",
       "your-spaces": "您的空间"
+    },
+    "addons": {
+      "label": "扩展",
+      "description": "内置于此服务器的可选功能。关闭后，已用它创建的内容都会保留。",
+      "installed": "可用扩展",
+      "load-error": "无法加载扩展。",
+      "empty": "此构建不包含任何扩展。",
+      "save-failed": "无法更改扩展",
+      "saving": "正在保存",
+      "server-commit": "提交",
+      "server-started": "运行自",
+      "status-active": "已启用",
+      "status-off": "已关闭",
+      "status-restart": "需要重启",
+      "status-missing": "不在此构建中",
+      "restart-hint": "已保存，但当前服务器进程启动时未包含它。重启服务器后生效。",
+      "missing-hint": "已保存为开启，但此服务器构建不包含它。请运行包含它的构建，或将其关闭。",
+      "category-content": "内容",
+      "category-notifications": "通知",
+      "polls": {
+        "title": "投票",
+        "description": "在编辑器的插入菜单中添加“投票”。能看到备忘录的人都能看到结果；已登录用户可以投票。",
+        "note": "立即生效。关闭后停止投票；投票、选票和结果都会保留。"
+      },
+      "reminders": {
+        "title": "提醒",
+        "description": "在备忘录中写入 !due(2026-12-31) 或 !due(2026-12-31:09:30)（UTC）。到时作者会在收件箱收到通知。",
+        "note": "一分钟内生效。关闭后暂停通知；截止时间会保留，关闭期间错过的提醒之后不会补发。"
+      },
+      "build-title": "服务器端更改需要重新构建并重启",
+      "build-description": "上面的开关作用于正在运行的服务器。修改扩展的 Go 代码或新增扩展会改变服务器二进制文件：请重新构建并重启服务器，更改才会生效。",
+      "build-binary": "从源码构建：",
+      "build-docker": "使用 Docker：",
+      "build-verify": "重启后刷新此页面，确认上方的提交和启动时间已经变化。"
     }
   },
   "tooltip": {
@@ -1564,5 +1601,42 @@
     "back": "后退 {{seconds}} 秒",
     "forward": "前进 {{seconds}} 秒",
     "speed": "播放速度 {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "{{time}} 提醒",
+    "badge-past": "已于 {{time}} 到期",
+    "badge-disabled": "截止 {{time}}。此实例已关闭提醒。"
+  },
+  "poll": {
+    "single-choice": "单选",
+    "multiple-choice": "多选",
+    "vote": "投票",
+    "change-vote": "修改投票",
+    "withdraw": "撤回投票",
+    "vote-failed": "无法保存你的投票",
+    "loading": "正在加载结果…",
+    "load-error": "无法加载结果。",
+    "not-found": "此投票已不在这条备忘录中。",
+    "copied-hint": "此投票是从另一条备忘录复制过来的。请插入新投票以在这里收集投票。",
+    "disabled-hint": "此实例已关闭投票功能。结果仍可查看。",
+    "sign-in-hint": "登录后即可投票。",
+    "preview-hint": "备忘录保存后即可开始投票。",
+    "create": {
+      "title": "新建投票",
+      "description": "在备忘录中添加一个投票块。备忘录保存后即可开始投票。",
+      "question": "问题",
+      "question-required": "请填写问题。",
+      "options": "选项",
+      "option-label": "选项 {{number}}",
+      "add-option": "添加选项",
+      "remove-option": "移除选项",
+      "options-too-few": "请至少添加两个选项。",
+      "options-duplicate": "选项不能重复。",
+      "allow-multiple": "允许多选",
+      "insert": "插入投票"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "{{count}} 人投票",
+    "voter-count_other": "{{count}} 人投票"
   }
 }

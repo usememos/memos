@@ -22,7 +22,8 @@ import (
 // 1: Property.has_inline_image.
 // 2: Property.title decodes backslash escapes and entity references.
 // 3: Property.title shows a line ending inside a code span as a space.
-const Version = 3
+// 4: Records each memo's `!due(...)` time for the reminders addon.
+const Version = 4
 
 // batchSize is how many memos the rebuild loads at a time.
 const batchSize = 100
@@ -116,6 +117,18 @@ func (r *Runner) RunOnce(ctx context.Context) error {
 					return ctx.Err()
 				}
 				slog.Error("failed to rebuild memo payload", slog.Int("memoID", int(memo.ID)), slog.String("error", err.Error()))
+				failed++
+				continue
+			}
+			var dueTs *int64
+			if due, ok := markdown.ExtractDueTime(memo.Content); ok {
+				dueTs = &due
+			}
+			if err := r.Store.SetMemoDueTime(ctx, memo.ID, dueTs); err != nil {
+				if ctx.Err() != nil {
+					return ctx.Err()
+				}
+				slog.Error("failed to record memo due time", slog.Int("memoID", int(memo.ID)), slog.String("error", err.Error()))
 				failed++
 				continue
 			}

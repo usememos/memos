@@ -289,7 +289,8 @@
       "link-memo": "Knyt til notat",
       "retry-image-upload": "Prøv att",
       "uploading-images": "Lastar opp bilete {{completed}}/{{total}}",
-      "uploading-inline-image": "Lastar opp til innhaldet"
+      "uploading-inline-image": "Lastar opp til innhaldet",
+      "poll": "Avrøysting"
     },
     "drawing": {
       "edit": "Rediger markering",
@@ -429,7 +430,9 @@
     "comment-heading": "Kommentar",
     "memo-heading": "Notat",
     "empty-memo": "Tomt notat",
-    "empty-comment": "Tom kommentar"
+    "empty-comment": "Tom kommentar",
+    "reminder-title": "Påminning",
+    "reminder-due": "Forfell {{time}}"
   },
   "live-update": {
     "connected": "Sanntidsoppdateringar er på",
@@ -1415,6 +1418,40 @@
       "label": "Vevkrokar",
       "no-webhooks-found": "Ingen vevkrokar funne.",
       "title": "Vevkrokar"
+    },
+    "addons": {
+      "label": "Tillegg",
+      "description": "Valfrie funksjonar som er bygde inn i tenaren. Å slå av eitt held på alt som alt er laga med det.",
+      "installed": "Tilgjengelege tillegg",
+      "load-error": "Kunne ikkje laste inn tillegga.",
+      "empty": "Denne versjonen har ingen tillegg.",
+      "save-failed": "Kunne ikkje endre tillegget",
+      "saving": "Lagrar",
+      "server-commit": "Commit",
+      "server-started": "Køyrt sidan",
+      "status-active": "Aktiv",
+      "status-off": "Av",
+      "status-restart": "Omstart krevst",
+      "status-missing": "Ikkje i denne versjonen",
+      "restart-hint": "Lagra, men denne tenarprosessen starta utan det. Start tenaren på nytt for å ta det i bruk.",
+      "missing-hint": "Lagra som på, men denne tenarversjonen inneheld det ikkje. Køyr ein versjon som har det, eller slå det av.",
+      "category-content": "Innhald",
+      "category-notifications": "Varsel",
+      "polls": {
+        "title": "Avrøystingar",
+        "description": "Legg til «Avrøysting» i sett inn-menyen i redigeringsprogrammet. Alle som kan sjå eit notat, ser resultata; innlogga brukarar kan røyste.",
+        "note": "Gjeld med ein gong. Å slå av stengjer avrøystinga; avrøystingar, røyster og resultat vert verande."
+      },
+      "reminders": {
+        "title": "Påminningar",
+        "description": "Skriv !due(2026-12-31) eller !due(2026-12-31:09:30) i eit notat (UTC). Forfattaren får eit varsel i innboksen på det tidspunktet.",
+        "note": "Gjeld innan eitt minutt. Å slå av set varsel på pause; forfallstider vert verande, og påminningar som går tapt i mellomtida, vert ikkje sende seinare."
+      },
+      "build-title": "Bygg på nytt og start på nytt ved tenarendringar",
+      "build-description": "Brytarane ovanfor gjeld tenaren som køyrer. Å endre Go-koden til eit tillegg, eller leggje til eit nytt, endrar binærfila til tenaren: bygg ho på nytt og start tenaren på nytt før endringa gjeld.",
+      "build-binary": "Frå kjeldekode:",
+      "build-docker": "Med Docker:",
+      "build-verify": "Last inn sida på nytt etter omstarten, og sjekk at commit og starttid ovanfor er endra."
     }
   },
   "space": {
@@ -1564,5 +1601,42 @@
     "back": "{{seconds}} sekund tilbake",
     "forward": "{{seconds}} sekund fram",
     "speed": "Avspelingsfart {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Påminning kl. {{time}}",
+    "badge-past": "Forfall {{time}}",
+    "badge-disabled": "Forfell {{time}}. Påminningar er slått av på denne instansen."
+  },
+  "poll": {
+    "single-choice": "Eitt val",
+    "multiple-choice": "Fleire val",
+    "vote": "Røyst",
+    "change-vote": "Endre røyst",
+    "withdraw": "Trekk røyst",
+    "vote-failed": "Kunne ikkje lagre røysta di",
+    "loading": "Lastar inn resultat…",
+    "load-error": "Kunne ikkje laste inn resultata.",
+    "not-found": "Denne avrøystinga er ikkje lenger i notatet.",
+    "copied-hint": "Denne avrøystinga er kopiert frå eit anna notat. Set inn ei ny avrøysting for å samle røyster her.",
+    "disabled-hint": "Avrøystingar er slått av på denne instansen. Resultata er framleis synlege.",
+    "sign-in-hint": "Logg inn for å røyste.",
+    "preview-hint": "Avrøystinga opnar når notatet er lagra.",
+    "create": {
+      "title": "Ny avrøysting",
+      "description": "Legg til ei avrøystingsblokk i notatet. Avrøystinga opnar når notatet er lagra.",
+      "question": "Spørsmål",
+      "question-required": "Skriv eit spørsmål.",
+      "options": "Alternativ",
+      "option-label": "Alternativ {{number}}",
+      "add-option": "Legg til alternativ",
+      "remove-option": "Fjern alternativ",
+      "options-too-few": "Legg til minst to alternativ.",
+      "options-duplicate": "Kvart alternativ må vere ulikt.",
+      "allow-multiple": "Tillat meir enn eitt val",
+      "insert": "Set inn avrøysting"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "{{count}} røyst",
+    "voter-count_other": "{{count}} røyster"
   }
 }

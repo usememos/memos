@@ -14,7 +14,9 @@ import (
 
 	"github.com/pkg/errors"
 
+	"github.com/usememos/memos/core/addon"
 	"github.com/usememos/memos/core/memopayload"
+	"github.com/usememos/memos/core/reminder"
 	"github.com/usememos/memos/internal/clientip"
 	"github.com/usememos/memos/internal/httphandler"
 	"github.com/usememos/memos/internal/profile"
@@ -95,6 +97,11 @@ func NewServer(ctx context.Context, profile *profile.Profile, store *store.Store
 
 	apiService := api.NewAPIService(s.Secret, profile, store)
 	s.apiService = apiService
+	addonsSetting, err := store.GetInstanceAddonsSetting(ctx)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to get instance addons setting")
+	}
+	apiService.Addons = addon.NewRuntime(addonsSetting, time.Now())
 
 	apiHandler, err := apiService.NewHandler(ctx)
 	if err != nil {
@@ -172,6 +179,10 @@ func (s *Server) startBackgroundJobs() {
 	s.backgroundCancel = cancel
 	s.backgroundJobs.Go(func() {
 		s.apiService.MemoEmbedding.Run(ctx)
+	})
+	reminders := reminder.NewRunner(s.Store)
+	s.backgroundJobs.Go(func() {
+		reminders.Run(ctx)
 	})
 	runner := memopayload.NewRunner(s.Store, s.apiService.MarkdownService)
 	s.backgroundJobs.Go(func() {

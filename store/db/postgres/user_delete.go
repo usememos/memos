@@ -117,10 +117,16 @@ func deleteUserTargetsTx(ctx context.Context, tx *sql.Tx, userID int32, targets 
 	if err := deleteReactionsByMemoIDsTx(ctx, tx, memoIDs); err != nil {
 		return err
 	}
+	if err := deleteAddonDataByMemoIDsTx(ctx, tx, memoIDs); err != nil {
+		return err
+	}
 	if err := deleteAttachmentsByIDsTx(ctx, tx, targets.attachmentIDs); err != nil {
 		return err
 	}
 	if err := deleteReactionsByCreatorTx(ctx, tx, userID); err != nil {
+		return err
+	}
+	if err := deletePollVotesByVoterTx(ctx, tx, userID); err != nil {
 		return err
 	}
 	if err := deleteMemoSharesTx(ctx, tx, userID, memoIDs); err != nil {

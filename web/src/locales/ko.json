@@ -186,7 +186,8 @@
       "keep-as-attachments": "첨부 파일로 유지",
       "retry-image-upload": "다시 시도",
       "uploading-inline-image": "콘텐츠에 업로드 중",
-      "uploading-images": "이미지 업로드 중 {{completed}}/{{total}}"
+      "uploading-images": "이미지 업로드 중 {{completed}}/{{total}}",
+      "poll": "투표"
     },
     "drawing": {
       "edit": "마크업 편집",
@@ -354,7 +355,9 @@
     "comment-heading": "댓글",
     "memo-heading": "메모",
     "empty-memo": "빈 메모",
-    "empty-comment": "빈 댓글"
+    "empty-comment": "빈 댓글",
+    "reminder-title": "리마인더",
+    "reminder-due": "기한 {{time}}"
   },
   "memo": {
     "no-memos-yet": "아직 메모가 없습니다",
@@ -1239,6 +1242,40 @@
       "last-updated": "마지막 업데이트 {{ago}}",
       "refresh": "새로 고침",
       "load-error": "통계 불러오기 실패"
+    },
+    "addons": {
+      "label": "애드온",
+      "description": "이 서버에 포함된 선택 기능입니다. 끄더라도 이미 만든 내용은 모두 유지됩니다.",
+      "installed": "사용 가능한 애드온",
+      "load-error": "애드온을 불러오지 못했습니다.",
+      "empty": "이 빌드에는 애드온이 없습니다.",
+      "save-failed": "애드온을 변경하지 못했습니다",
+      "saving": "저장 중",
+      "server-commit": "커밋",
+      "server-started": "실행 시작",
+      "status-active": "활성",
+      "status-off": "꺼짐",
+      "status-restart": "재시작 필요",
+      "status-missing": "이 빌드에 없음",
+      "restart-hint": "저장되었지만 이 서버 프로세스는 이 애드온 없이 시작되었습니다. 적용하려면 서버를 재시작하세요.",
+      "missing-hint": "켜짐으로 저장되었지만 이 서버 빌드에는 포함되어 있지 않습니다. 포함된 빌드를 실행하거나 끄세요.",
+      "category-content": "콘텐츠",
+      "category-notifications": "알림",
+      "polls": {
+        "title": "투표",
+        "description": "편집기의 삽입 메뉴에 '투표'를 추가합니다. 메모를 볼 수 있는 사람은 결과를 볼 수 있고, 로그인한 사용자는 투표할 수 있습니다.",
+        "note": "바로 적용됩니다. 끄면 투표가 마감되며 투표, 표, 결과는 유지됩니다."
+      },
+      "reminders": {
+        "title": "리마인더",
+        "description": "메모에 !due(2026-12-31) 또는 !due(2026-12-31:09:30)을 쓰세요(UTC). 그 시각에 작성자의 받은편지함으로 알림이 갑니다.",
+        "note": "1분 안에 적용됩니다. 끄면 알림이 멈춥니다. 기한은 유지되고, 꺼져 있는 동안 지난 리마인더는 나중에 보내지 않습니다."
+      },
+      "build-title": "서버 변경에는 다시 빌드하고 재시작해야 합니다",
+      "build-description": "위의 스위치는 실행 중인 서버에 적용됩니다. 애드온의 Go 코드를 바꾸거나 새 애드온을 추가하면 서버 바이너리가 바뀝니다. 변경 사항을 적용하려면 다시 빌드하고 서버를 재시작하세요.",
+      "build-binary": "소스에서:",
+      "build-docker": "Docker 사용 시:",
+      "build-verify": "재시작한 뒤 이 페이지를 새로 고치고 위의 커밋과 시작 시각이 바뀌었는지 확인하세요."
     }
   },
   "tooltip": {
@@ -1564,5 +1601,42 @@
     "back": "{{seconds}}초 뒤로",
     "forward": "{{seconds}}초 앞으로",
     "speed": "재생 속도 {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "{{time}}에 알림",
+    "badge-past": "기한 지남 {{time}}",
+    "badge-disabled": "기한 {{time}}. 이 인스턴스에서는 리마인더가 꺼져 있습니다."
+  },
+  "poll": {
+    "single-choice": "단일 선택",
+    "multiple-choice": "복수 선택",
+    "vote": "투표하기",
+    "change-vote": "투표 변경",
+    "withdraw": "투표 취소",
+    "vote-failed": "투표를 저장하지 못했습니다",
+    "loading": "결과를 불러오는 중…",
+    "load-error": "결과를 불러오지 못했습니다.",
+    "not-found": "이 투표는 더 이상 메모에 없습니다.",
+    "copied-hint": "이 투표는 다른 메모에서 복사되었습니다. 여기서 투표를 받으려면 새 투표를 삽입하세요.",
+    "disabled-hint": "이 인스턴스에서는 투표가 꺼져 있습니다. 결과는 계속 볼 수 있습니다.",
+    "sign-in-hint": "투표하려면 로그인하세요.",
+    "preview-hint": "메모를 저장하면 투표가 시작됩니다.",
+    "create": {
+      "title": "새 투표",
+      "description": "메모에 투표 블록을 추가합니다. 메모를 저장하면 투표가 시작됩니다.",
+      "question": "질문",
+      "question-required": "질문을 입력하세요.",
+      "options": "선택지",
+      "option-label": "선택지 {{number}}",
+      "add-option": "선택지 추가",
+      "remove-option": "선택지 삭제",
+      "options-too-few": "선택지를 두 개 이상 추가하세요.",
+      "options-duplicate": "선택지는 모두 달라야 합니다.",
+      "allow-multiple": "복수 선택 허용",
+      "insert": "투표 삽입"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "{{count}}명 투표",
+    "voter-count_other": "{{count}}명 투표"
   }
 }

@@ -181,7 +181,8 @@
       "drawing": "Označavanje",
       "keep-as-attachments": "Zadrži kao privitke",
       "uploading-inline-image": "Prijenos u sadržaj",
-      "uploading-images": "Prijenos slika {{completed}}/{{total}}"
+      "uploading-images": "Prijenos slika {{completed}}/{{total}}",
+      "poll": "Anketa"
     },
     "drawing": {
       "edit": "Uredi oznake",
@@ -354,7 +355,9 @@
     "comment-heading": "Komentar",
     "memo-heading": "Memo",
     "empty-memo": "Prazan memo",
-    "empty-comment": "Prazan komentar"
+    "empty-comment": "Prazan komentar",
+    "reminder-title": "Podsjetnik",
+    "reminder-due": "Rok {{time}}"
   },
   "live-update": {
     "connected": "Aktivna ažuriranja uživo",
@@ -1285,6 +1288,40 @@
       "you": "Vi",
       "your-access": "Vaš pristup",
       "your-spaces": "Vaši prostori"
+    },
+    "addons": {
+      "label": "Dodaci",
+      "description": "Neobavezne značajke ugrađene u ovaj poslužitelj. Isključivanje čuva sve što je s njima već stvoreno.",
+      "installed": "Dostupni dodaci",
+      "load-error": "Nije moguće učitati dodatke.",
+      "empty": "Ova verzija nema dodataka.",
+      "save-failed": "Nije moguće promijeniti dodatak",
+      "saving": "Spremanje",
+      "server-commit": "Commit",
+      "server-started": "Radi od",
+      "status-active": "Aktivno",
+      "status-off": "Isključeno",
+      "status-restart": "Potrebno ponovno pokretanje",
+      "status-missing": "Nije u ovoj verziji",
+      "restart-hint": "Spremljeno, ali ovaj se proces poslužitelja pokrenuo bez njega. Ponovno pokreni poslužitelj da bi se primijenilo.",
+      "missing-hint": "Spremljeno kao uključeno, ali ova verzija poslužitelja ga ne sadrži. Pokreni verziju koja ga sadrži ili ga isključi.",
+      "category-content": "Sadržaj",
+      "category-notifications": "Obavijesti",
+      "polls": {
+        "title": "Ankete",
+        "description": "Dodaje „Anketa” u izbornik za umetanje u uređivaču. Tko vidi bilješku, vidi rezultate; prijavljeni korisnici mogu glasati.",
+        "note": "Vrijedi odmah. Isključivanje zatvara glasanje; ankete, glasovi i rezultati ostaju."
+      },
+      "reminders": {
+        "title": "Podsjetnici",
+        "description": "U bilješku napiši !due(2026-12-31) ili !due(2026-12-31:09:30) (UTC). Autor u to vrijeme dobiva obavijest u pristiglu poštu.",
+        "note": "Vrijedi unutar minute. Isključivanje pauzira obavijesti; rokovi ostaju, a podsjetnici propušteni u međuvremenu neće se poslati kasnije."
+      },
+      "build-title": "Za promjene poslužitelja ponovno izgradi i pokreni",
+      "build-description": "Prekidači iznad vrijede za poslužitelj koji radi. Promjena Go koda dodatka ili dodavanje novog mijenja binarnu datoteku poslužitelja: ponovno je izgradi i ponovno pokreni poslužitelj prije nego što promjena počne vrijediti.",
+      "build-binary": "Iz izvornog koda:",
+      "build-docker": "S Dockerom:",
+      "build-verify": "Nakon ponovnog pokretanja ponovno učitaj ovu stranicu i provjeri jesu li se commit i vrijeme pokretanja iznad promijenili."
     }
   },
   "tooltip": {
@@ -1568,5 +1605,43 @@
     "back": "Natrag {{seconds}} sekundi",
     "forward": "Naprijed {{seconds}} sekundi",
     "speed": "Brzina reprodukcije {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Podsjetnik u {{time}}",
+    "badge-past": "Rok je istekao {{time}}",
+    "badge-disabled": "Rok {{time}}. Podsjetnici su isključeni na ovoj instanci."
+  },
+  "poll": {
+    "single-choice": "Jedan odabir",
+    "multiple-choice": "Više odabira",
+    "vote": "Glasaj",
+    "change-vote": "Promijeni glas",
+    "withdraw": "Povuci glas",
+    "vote-failed": "Nije moguće spremiti tvoj glas",
+    "loading": "Učitavanje rezultata…",
+    "load-error": "Nije moguće učitati rezultate.",
+    "not-found": "Ova anketa više nije u bilješci.",
+    "copied-hint": "Ova je anketa kopirana iz druge bilješke. Umetni novu anketu da bi ovdje skupljao glasove.",
+    "disabled-hint": "Ankete su isključene na ovoj instanci. Rezultati ostaju vidljivi.",
+    "sign-in-hint": "Prijavi se za glasanje.",
+    "preview-hint": "Glasanje se otvara kad se bilješka spremi.",
+    "create": {
+      "title": "Nova anketa",
+      "description": "Dodaje blok ankete u bilješku. Glasanje se otvara kad se bilješka spremi.",
+      "question": "Pitanje",
+      "question-required": "Napiši pitanje.",
+      "options": "Opcije",
+      "option-label": "Opcija {{number}}",
+      "add-option": "Dodaj opciju",
+      "remove-option": "Ukloni opciju",
+      "options-too-few": "Dodaj barem dvije opcije.",
+      "options-duplicate": "Svaka opcija mora biti drukčija.",
+      "allow-multiple": "Dopusti više od jednog odabira",
+      "insert": "Umetni anketu"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "Glasalo: {{count}}",
+    "voter-count_few": "Glasalo: {{count}}",
+    "voter-count_other": "Glasalo: {{count}}"
   }
 }

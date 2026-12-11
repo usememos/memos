@@ -15,6 +15,7 @@ import (
 	"github.com/pkg/errors"
 	"golang.org/x/sync/semaphore"
 
+	"github.com/usememos/memos/core/addon"
 	"github.com/usememos/memos/core/memoembedding"
 	"github.com/usememos/memos/core/notification"
 	"github.com/usememos/memos/internal/httphandler"
@@ -77,6 +78,10 @@ type APIService struct {
 	// MemoEmbedding indexes memos for semantic search and ranks them. The
 	// server runs it in the background.
 	MemoEmbedding *memoembedding.Runner
+	// Addons is what the running process started with, for the addon status
+	// it reports. The server sets it at startup; nil means no addon started
+	// background work.
+	Addons *addon.Runtime
 
 	// RateLimiter bounds request rates; nil disables every limit.
 	RateLimiter ratelimit.Limiter

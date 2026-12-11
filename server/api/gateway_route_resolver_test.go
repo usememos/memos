@@ -251,12 +251,13 @@ func TestOpenAPIPathsReachTheirGatewayMethods(t *testing.T) {
 	require.NoError(t, yaml.Unmarshal(memosproto.OpenAPIYAML(), &spec))
 	require.NotEmpty(t, spec.Paths)
 
-	// The generator renders instance/settings/{setting} as /api/instance/{instance}/*,
-	// which no client can call. Fixing it needs a different resource pattern;
-	// remove an entry once its path is correct.
+	// The generator renders instance/settings/{setting} and instance/addons/{addon}
+	// as /api/instance/{instance}/*, which no client can call. Fixing it needs a
+	// different resource pattern; remove an entry once its path is correct.
 	knownBroken := map[string]bool{
 		"InstanceService_GetInstanceSetting":    true,
 		"InstanceService_UpdateInstanceSetting": true,
+		"InstanceService_UpdateInstanceAddon":   true,
 	}
 
 	parameter := regexp.MustCompile(`\{[^}]+\}`)

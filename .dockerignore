@@ -8,8 +8,9 @@ coverage.out
 /.pnpm-store/
 /.worktrees/
 
-# Not used by the image build
-/web/
+# Built inside the image, or not used by the image build
+/web/node_modules/
+/web/dist/
 /docs/
 /.github/
 *.md

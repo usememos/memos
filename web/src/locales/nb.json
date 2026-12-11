@@ -181,7 +181,8 @@
       "drawing": "Markering",
       "keep-as-attachments": "Behold som vedlegg",
       "uploading-inline-image": "Laster opp til innhold",
-      "uploading-images": "Laster opp bilder {{completed}}/{{total}}"
+      "uploading-images": "Laster opp bilder {{completed}}/{{total}}",
+      "poll": "Avstemning"
     },
     "drawing": {
       "edit": "Rediger markering",
@@ -354,7 +355,9 @@
     "comment-heading": "Kommentar",
     "memo-heading": "Notat",
     "empty-memo": "Tomt notat",
-    "empty-comment": "Tom kommentar"
+    "empty-comment": "Tom kommentar",
+    "reminder-title": "Påminnelse",
+    "reminder-due": "Forfaller {{time}}"
   },
   "live-update": {
     "connected": "Liveoppdateringer aktive",
@@ -1282,6 +1285,40 @@
       "you": "Du",
       "your-access": "Din tilgang",
       "your-spaces": "Dine rom"
+    },
+    "addons": {
+      "label": "Tillegg",
+      "description": "Valgfrie funksjoner som er bygget inn i serveren. Å slå av ett beholder alt som allerede er laget med det.",
+      "installed": "Tilgjengelige tillegg",
+      "load-error": "Kunne ikke laste inn tilleggene.",
+      "empty": "Denne versjonen har ingen tillegg.",
+      "save-failed": "Kunne ikke endre tillegget",
+      "saving": "Lagrer",
+      "server-commit": "Commit",
+      "server-started": "Kjørt siden",
+      "status-active": "Aktiv",
+      "status-off": "Av",
+      "status-restart": "Omstart kreves",
+      "status-missing": "Ikke i denne versjonen",
+      "restart-hint": "Lagret, men denne serverprosessen startet uten det. Start serveren på nytt for å ta det i bruk.",
+      "missing-hint": "Lagret som på, men denne serverversjonen inneholder det ikke. Kjør en versjon som har det, eller slå det av.",
+      "category-content": "Innhold",
+      "category-notifications": "Varsler",
+      "polls": {
+        "title": "Avstemninger",
+        "description": "Legger til «Avstemning» i redigeringsprogrammets sett inn-meny. Alle som kan se et notat, ser resultatene; innloggede brukere kan stemme.",
+        "note": "Gjelder med en gang. Å slå av stenger avstemningen; avstemninger, stemmer og resultater beholdes."
+      },
+      "reminders": {
+        "title": "Påminnelser",
+        "description": "Skriv !due(2026-12-31) eller !due(2026-12-31:09:30) i et notat (UTC). Forfatteren får et varsel i innboksen på det tidspunktet.",
+        "note": "Gjelder innen ett minutt. Å slå av setter varsler på pause; forfallstider beholdes, og påminnelser som går tapt i mellomtiden, sendes ikke senere."
+      },
+      "build-title": "Bygg på nytt og start på nytt ved serverendringer",
+      "build-description": "Bryterne ovenfor gjelder serveren som kjører. Å endre Go-koden til et tillegg, eller legge til et nytt, endrer serverens binærfil: bygg den på nytt og start serveren på nytt før endringen gjelder.",
+      "build-binary": "Fra kildekode:",
+      "build-docker": "Med Docker:",
+      "build-verify": "Last inn siden på nytt etter omstarten, og sjekk at commit og starttid ovenfor er endret."
     }
   },
   "tooltip": {
@@ -1564,5 +1601,42 @@
     "back": "{{seconds}} sekunder tilbake",
     "forward": "{{seconds}} sekunder frem",
     "speed": "Avspillingshastighet {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Påminnelse kl. {{time}}",
+    "badge-past": "Forfalt {{time}}",
+    "badge-disabled": "Forfaller {{time}}. Påminnelser er slått av på denne instansen."
+  },
+  "poll": {
+    "single-choice": "Ett valg",
+    "multiple-choice": "Flere valg",
+    "vote": "Stem",
+    "change-vote": "Endre stemme",
+    "withdraw": "Trekk stemme",
+    "vote-failed": "Kunne ikke lagre stemmen din",
+    "loading": "Laster inn resultater…",
+    "load-error": "Kunne ikke laste inn resultatene.",
+    "not-found": "Denne avstemningen er ikke lenger i notatet.",
+    "copied-hint": "Denne avstemningen er kopiert fra et annet notat. Sett inn en ny avstemning for å samle stemmer her.",
+    "disabled-hint": "Avstemninger er slått av på denne instansen. Resultatene er fortsatt synlige.",
+    "sign-in-hint": "Logg inn for å stemme.",
+    "preview-hint": "Avstemningen åpner når notatet er lagret.",
+    "create": {
+      "title": "Ny avstemning",
+      "description": "Legger til en avstemningsblokk i notatet. Avstemningen åpner når notatet er lagret.",
+      "question": "Spørsmål",
+      "question-required": "Skriv et spørsmål.",
+      "options": "Alternativer",
+      "option-label": "Alternativ {{number}}",
+      "add-option": "Legg til alternativ",
+      "remove-option": "Fjern alternativ",
+      "options-too-few": "Legg til minst to alternativer.",
+      "options-duplicate": "Hvert alternativ må være forskjellig.",
+      "allow-multiple": "Tillat mer enn ett valg",
+      "insert": "Sett inn avstemning"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "{{count}} stemme",
+    "voter-count_other": "{{count}} stemmer"
   }
 }

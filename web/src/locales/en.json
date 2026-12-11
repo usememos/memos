@@ -301,7 +301,8 @@
       "link-memo": "Link memo",
       "retry-image-upload": "Retry",
       "uploading-inline-image": "Uploading to content",
-      "uploading-images": "Uploading images {{completed}}/{{total}}"
+      "uploading-images": "Uploading images {{completed}}/{{total}}",
+      "poll": "Poll"
     },
     "drawing": {
       "edit": "Edit markup",
@@ -456,7 +457,9 @@
     "comment-heading": "Comment",
     "memo-heading": "Memo",
     "empty-memo": "Empty memo",
-    "empty-comment": "Empty comment"
+    "empty-comment": "Empty comment",
+    "reminder-title": "Reminder",
+    "reminder-due": "Due {{time}}"
   },
   "live-update": {
     "connected": "Live updates active",
@@ -1415,6 +1418,40 @@
       "last-updated": "Last updated {{ago}}",
       "refresh": "Refresh",
       "load-error": "Failed to load statistics"
+    },
+    "addons": {
+      "label": "Addons",
+      "description": "Optional features built into this server. Turning one off keeps everything already created with it.",
+      "installed": "Available addons",
+      "load-error": "Could not load addons.",
+      "empty": "This build has no addons.",
+      "save-failed": "Could not change the addon",
+      "saving": "Saving",
+      "server-commit": "Commit",
+      "server-started": "Running since",
+      "status-active": "Active",
+      "status-off": "Off",
+      "status-restart": "Restart required",
+      "status-missing": "Not in this build",
+      "restart-hint": "Saved, but this server process started without it. Restart the server to apply it.",
+      "missing-hint": "Saved as on, but this server build does not include it. Run a build that ships it, or turn it off.",
+      "category-content": "Content",
+      "category-notifications": "Notifications",
+      "polls": {
+        "title": "Polls",
+        "description": "Adds Poll to the editor's insert menu. Anyone who can see a memo can see its results; signed-in users can vote.",
+        "note": "Applies at once. Turning it off closes voting; polls, votes and results stay."
+      },
+      "reminders": {
+        "title": "Reminders",
+        "description": "Write !due(2026-12-31) or !due(2026-12-31:09:30) in a memo (UTC). Its author gets an inbox notification at that time.",
+        "note": "Applies within a minute. Turning it off pauses notifications; due times stay, and reminders missed while off are not sent later."
+      },
+      "build-title": "Rebuild and restart for server changes",
+      "build-description": "The switches above apply to the running server. Changing an addon's Go code, or adding a new addon, changes the server binary: rebuild it and restart the server before the change takes effect.",
+      "build-binary": "From source:",
+      "build-docker": "With Docker:",
+      "build-verify": "After the restart, reload this page and check that the commit and start time above changed."
     }
   },
   "space": {
@@ -1564,5 +1601,42 @@
     "back": "Back {{seconds}} seconds",
     "forward": "Forward {{seconds}} seconds",
     "speed": "Playback speed {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Reminder at {{time}}",
+    "badge-past": "Was due {{time}}",
+    "badge-disabled": "Due {{time}}. Reminders are off on this instance."
+  },
+  "poll": {
+    "single-choice": "Single choice",
+    "multiple-choice": "Multiple choice",
+    "vote": "Vote",
+    "change-vote": "Change vote",
+    "withdraw": "Withdraw vote",
+    "vote-failed": "Could not save your vote",
+    "loading": "Loading results…",
+    "load-error": "Could not load results.",
+    "not-found": "This poll is no longer in the memo.",
+    "copied-hint": "This poll was copied from another memo. Insert a new poll to collect votes here.",
+    "disabled-hint": "Polls are off on this instance. Results stay visible.",
+    "sign-in-hint": "Sign in to vote.",
+    "preview-hint": "Voting opens once the memo is saved.",
+    "create": {
+      "title": "New poll",
+      "description": "Adds a poll block to your memo. Voting opens once the memo is saved.",
+      "question": "Question",
+      "question-required": "Write a question.",
+      "options": "Options",
+      "option-label": "Option {{number}}",
+      "add-option": "Add option",
+      "remove-option": "Remove option",
+      "options-too-few": "Add at least two options.",
+      "options-duplicate": "Each option must be different.",
+      "allow-multiple": "Allow more than one choice",
+      "insert": "Insert poll"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "{{count}} voter",
+    "voter-count_other": "{{count}} voters"
   }
 }

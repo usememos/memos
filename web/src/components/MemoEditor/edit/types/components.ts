@@ -102,6 +102,8 @@ export interface EditorToolbarProps {
   onInsertImages: (files: File[]) => void;
   /** Opens the drawing sheet for a new drawing. */
   onDrawingClick?: () => void;
+  /** Inserts a poll block at the caret; absent when the Polls addon is off. */
+  onInsertPoll?: (markdown: string) => void;
 }
 
 export interface EditorMetadataProps {
@@ -151,6 +153,8 @@ export interface InsertMenuProps {
   sourceMode: EditorSourceModeToggle;
   onInsertImages: (files: File[]) => void;
   onDrawingClick?: () => void;
+  /** Inserts Markdown at the caret; offered when the Polls addon is on. */
+  onInsertPoll?: (markdown: string) => void;
 }
 
 export interface AudienceMenuProps {

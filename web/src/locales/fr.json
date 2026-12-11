@@ -181,7 +181,8 @@
       "drawing": "Annotation",
       "keep-as-attachments": "Conserver en pièces jointes",
       "uploading-inline-image": "Chargement du contenu",
-      "uploading-images": "Chargement des images {{completed}}/{{total}}"
+      "uploading-images": "Chargement des images {{completed}}/{{total}}",
+      "poll": "Sondage"
     },
     "drawing": {
       "edit": "Modifier l’annotation",
@@ -354,7 +355,9 @@
     "comment-heading": "Commentaire",
     "memo-heading": "Mémo",
     "empty-memo": "Mémo vide",
-    "empty-comment": "Commentaire vide"
+    "empty-comment": "Commentaire vide",
+    "reminder-title": "Rappel",
+    "reminder-due": "Échéance {{time}}"
   },
   "live-update": {
     "connected": "Mises à jour en direct actives",
@@ -1284,6 +1287,40 @@
       "you": "Vous",
       "your-access": "Votre accès",
       "your-spaces": "Vos espaces"
+    },
+    "addons": {
+      "label": "Modules",
+      "description": "Fonctionnalités facultatives intégrées à ce serveur. En désactiver une conserve tout ce qui a déjà été créé avec.",
+      "installed": "Modules disponibles",
+      "load-error": "Impossible de charger les modules.",
+      "empty": "Cette version ne contient aucun module.",
+      "save-failed": "Impossible de modifier le module",
+      "saving": "Enregistrement",
+      "server-commit": "Commit",
+      "server-started": "En service depuis",
+      "status-active": "Actif",
+      "status-off": "Désactivé",
+      "status-restart": "Redémarrage requis",
+      "status-missing": "Absent de cette version",
+      "restart-hint": "Enregistré, mais ce processus serveur a démarré sans lui. Redémarrez le serveur pour l’appliquer.",
+      "missing-hint": "Enregistré comme activé, mais cette version du serveur ne l’inclut pas. Utilisez une version qui le contient, ou désactivez-le.",
+      "category-content": "Contenu",
+      "category-notifications": "Notifications",
+      "polls": {
+        "title": "Sondages",
+        "description": "Ajoute « Sondage » au menu d’insertion de l’éditeur. Quiconque voit un mémo voit ses résultats ; les utilisateurs connectés peuvent voter.",
+        "note": "S’applique immédiatement. Le désactiver ferme les votes ; sondages, votes et résultats sont conservés."
+      },
+      "reminders": {
+        "title": "Rappels",
+        "description": "Écrivez !due(2026-12-31) ou !due(2026-12-31:09:30) dans un mémo (UTC). Son auteur reçoit une notification dans sa boîte de réception à ce moment-là.",
+        "note": "S’applique en moins d’une minute. Le désactiver suspend les notifications ; les échéances restent, et les rappels manqués entre-temps ne sont pas envoyés plus tard."
+      },
+      "build-title": "Recompiler et redémarrer pour les changements du serveur",
+      "build-description": "Les interrupteurs ci-dessus s’appliquent au serveur en cours d’exécution. Modifier le code Go d’un module, ou en ajouter un, change le binaire du serveur : recompilez-le et redémarrez le serveur pour que le changement prenne effet.",
+      "build-binary": "Depuis les sources :",
+      "build-docker": "Avec Docker :",
+      "build-verify": "Après le redémarrage, rechargez cette page et vérifiez que le commit et l’heure de démarrage ci-dessus ont changé."
     }
   },
   "tooltip": {
@@ -1567,5 +1604,42 @@
     "back": "Reculer de {{seconds}} secondes",
     "forward": "Avancer de {{seconds}} secondes",
     "speed": "Vitesse de lecture {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Rappel à {{time}}",
+    "badge-past": "Échu le {{time}}",
+    "badge-disabled": "Échéance {{time}}. Les rappels sont désactivés sur cette instance."
+  },
+  "poll": {
+    "single-choice": "Choix unique",
+    "multiple-choice": "Choix multiple",
+    "vote": "Voter",
+    "change-vote": "Modifier le vote",
+    "withdraw": "Retirer le vote",
+    "vote-failed": "Impossible d’enregistrer votre vote",
+    "loading": "Chargement des résultats…",
+    "load-error": "Impossible de charger les résultats.",
+    "not-found": "Ce sondage ne figure plus dans le mémo.",
+    "copied-hint": "Ce sondage a été copié depuis un autre mémo. Insérez un nouveau sondage pour recueillir des votes ici.",
+    "disabled-hint": "Les sondages sont désactivés sur cette instance. Les résultats restent visibles.",
+    "sign-in-hint": "Connectez-vous pour voter.",
+    "preview-hint": "Le vote s’ouvre une fois le mémo enregistré.",
+    "create": {
+      "title": "Nouveau sondage",
+      "description": "Ajoute un bloc de sondage à votre mémo. Le vote s’ouvre une fois le mémo enregistré.",
+      "question": "Question",
+      "question-required": "Rédigez une question.",
+      "options": "Options",
+      "option-label": "Option {{number}}",
+      "add-option": "Ajouter une option",
+      "remove-option": "Supprimer l’option",
+      "options-too-few": "Ajoutez au moins deux options.",
+      "options-duplicate": "Chaque option doit être différente.",
+      "allow-multiple": "Autoriser plusieurs choix",
+      "insert": "Insérer le sondage"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "{{count}} votant",
+    "voter-count_other": "{{count}} votants"
   }
 }

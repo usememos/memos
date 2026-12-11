@@ -196,7 +196,8 @@
       "drawing": "Oznaczanie",
       "keep-as-attachments": "Zachowaj jako załącznik",
       "uploading-inline-image": "Przesyłanie do treści",
-      "uploading-images": "Przesyłanie obrazów {{completed}}/{{total}}"
+      "uploading-images": "Przesyłanie obrazów {{completed}}/{{total}}",
+      "poll": "Ankieta"
     },
     "drawing": {
       "edit": "Edytuj oznaczenia",
@@ -354,7 +355,9 @@
     "comment-heading": "Komentarz",
     "memo-heading": "Notatka",
     "empty-memo": "Pusta notatka",
-    "empty-comment": "Pusty komentarz"
+    "empty-comment": "Pusty komentarz",
+    "reminder-title": "Przypomnienie",
+    "reminder-due": "Termin {{time}}"
   },
   "live-update": {
     "connected": "Aktywne aktualizacje na żywo",
@@ -1288,6 +1291,40 @@
       "you": "Ty",
       "your-access": "Twój dostęp",
       "your-spaces": "Twoje przestrzenie"
+    },
+    "addons": {
+      "label": "Dodatki",
+      "description": "Opcjonalne funkcje wbudowane w ten serwer. Wyłączenie zachowuje wszystko, co już z ich pomocą utworzono.",
+      "installed": "Dostępne dodatki",
+      "load-error": "Nie udało się wczytać dodatków.",
+      "empty": "Ta kompilacja nie ma dodatków.",
+      "save-failed": "Nie udało się zmienić dodatku",
+      "saving": "Zapisywanie",
+      "server-commit": "Commit",
+      "server-started": "Działa od",
+      "status-active": "Aktywny",
+      "status-off": "Wyłączony",
+      "status-restart": "Wymagany restart",
+      "status-missing": "Brak w tej kompilacji",
+      "restart-hint": "Zapisano, ale ten proces serwera uruchomił się bez niego. Uruchom ponownie serwer, aby to zastosować.",
+      "missing-hint": "Zapisano jako włączony, ale ta kompilacja serwera go nie zawiera. Użyj kompilacji, która go zawiera, albo go wyłącz.",
+      "category-content": "Treść",
+      "category-notifications": "Powiadomienia",
+      "polls": {
+        "title": "Ankiety",
+        "description": "Dodaje „Ankieta” do menu wstawiania w edytorze. Każdy, kto widzi notatkę, widzi wyniki; zalogowani użytkownicy mogą głosować.",
+        "note": "Działa od razu. Wyłączenie zamyka głosowanie; ankiety, głosy i wyniki zostają."
+      },
+      "reminders": {
+        "title": "Przypomnienia",
+        "description": "Wpisz w notatce !due(2026-12-31) lub !due(2026-12-31:09:30) (UTC). Autor dostanie wtedy powiadomienie w skrzynce.",
+        "note": "Działa w ciągu minuty. Wyłączenie wstrzymuje powiadomienia; terminy zostają, a przypomnienia pominięte w tym czasie nie zostaną wysłane później."
+      },
+      "build-title": "Zmiany na serwerze wymagają przebudowania i restartu",
+      "build-description": "Przełączniki powyżej działają na uruchomiony serwer. Zmiana kodu Go dodatku lub dodanie nowego zmienia plik binarny serwera: przebuduj go i uruchom ponownie serwer, zanim zmiana zacznie działać.",
+      "build-binary": "Ze źródeł:",
+      "build-docker": "Z Dockerem:",
+      "build-verify": "Po restarcie odśwież tę stronę i sprawdź, czy commit i czas uruchomienia powyżej się zmieniły."
     }
   },
   "tooltip": {
@@ -1572,5 +1609,44 @@
     "back": "Do tyłu o {{seconds}} s",
     "forward": "Do przodu o {{seconds}} s",
     "speed": "Prędkość odtwarzania {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Przypomnienie o {{time}}",
+    "badge-past": "Termin minął {{time}}",
+    "badge-disabled": "Termin {{time}}. Przypomnienia są wyłączone w tej instancji."
+  },
+  "poll": {
+    "single-choice": "Jednokrotny wybór",
+    "multiple-choice": "Wielokrotny wybór",
+    "vote": "Zagłosuj",
+    "change-vote": "Zmień głos",
+    "withdraw": "Wycofaj głos",
+    "vote-failed": "Nie udało się zapisać Twojego głosu",
+    "loading": "Wczytywanie wyników…",
+    "load-error": "Nie udało się wczytać wyników.",
+    "not-found": "Tej ankiety nie ma już w notatce.",
+    "copied-hint": "Ta ankieta została skopiowana z innej notatki. Wstaw nową ankietę, aby zbierać tu głosy.",
+    "disabled-hint": "Ankiety są wyłączone w tej instancji. Wyniki pozostają widoczne.",
+    "sign-in-hint": "Zaloguj się, aby głosować.",
+    "preview-hint": "Głosowanie otworzy się po zapisaniu notatki.",
+    "create": {
+      "title": "Nowa ankieta",
+      "description": "Dodaje blok ankiety do notatki. Głosowanie otworzy się po zapisaniu notatki.",
+      "question": "Pytanie",
+      "question-required": "Wpisz pytanie.",
+      "options": "Opcje",
+      "option-label": "Opcja {{number}}",
+      "add-option": "Dodaj opcję",
+      "remove-option": "Usuń opcję",
+      "options-too-few": "Dodaj co najmniej dwie opcje.",
+      "options-duplicate": "Każda opcja musi być inna.",
+      "allow-multiple": "Zezwól na wybór więcej niż jednej",
+      "insert": "Wstaw ankietę"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "Głosujący: {{count}}",
+    "voter-count_few": "Głosujący: {{count}}",
+    "voter-count_many": "Głosujący: {{count}}",
+    "voter-count_other": "Głosujący: {{count}}"
   }
 }

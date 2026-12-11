@@ -181,7 +181,8 @@
       "drawing": "Marcatge",
       "keep-as-attachments": "Desa com a fitxers adjunts",
       "uploading-inline-image": "S'està pujant al contingut",
-      "uploading-images": "S'estan pujant imatges {{completed}}/{{total}}"
+      "uploading-images": "S'estan pujant imatges {{completed}}/{{total}}",
+      "poll": "Enquesta"
     },
     "drawing": {
       "edit": "Edita el marcatge",
@@ -354,7 +355,9 @@
     "comment-heading": "Comentari",
     "memo-heading": "Memo",
     "empty-memo": "Memo buit",
-    "empty-comment": "Comentari buit"
+    "empty-comment": "Comentari buit",
+    "reminder-title": "Recordatori",
+    "reminder-due": "Venç {{time}}"
   },
   "live-update": {
     "connected": "Actualitzacions en directe actives",
@@ -1283,6 +1286,40 @@
       "you": "Tu",
       "your-access": "El teu accés",
       "your-spaces": "Els teus espais"
+    },
+    "addons": {
+      "label": "Complements",
+      "description": "Funcions opcionals integrades en aquest servidor. Desactivar-ne una conserva tot el que ja s'ha creat amb ella.",
+      "installed": "Complements disponibles",
+      "load-error": "No s'han pogut carregar els complements.",
+      "empty": "Aquesta compilació no té complements.",
+      "save-failed": "No s'ha pogut canviar el complement",
+      "saving": "S'està desant",
+      "server-commit": "Commit",
+      "server-started": "En marxa des de",
+      "status-active": "Actiu",
+      "status-off": "Desactivat",
+      "status-restart": "Cal reiniciar",
+      "status-missing": "No és en aquesta compilació",
+      "restart-hint": "Desat, però aquest procés del servidor s'ha iniciat sense ell. Reinicia el servidor per aplicar-lo.",
+      "missing-hint": "Desat com a activat, però aquesta compilació del servidor no l'inclou. Fes servir una compilació que l'inclogui o desactiva'l.",
+      "category-content": "Contingut",
+      "category-notifications": "Notificacions",
+      "polls": {
+        "title": "Enquestes",
+        "description": "Afegeix «Enquesta» al menú d'inserció de l'editor. Qui pot veure un memo en veu els resultats; els usuaris amb sessió iniciada poden votar.",
+        "note": "S'aplica de seguida. Desactivar-lo tanca la votació; les enquestes, els vots i els resultats es conserven."
+      },
+      "reminders": {
+        "title": "Recordatoris",
+        "description": "Escriu !due(2026-12-31) o !due(2026-12-31:09:30) en un memo (UTC). L'autor rep una notificació a la safata d'entrada en aquell moment.",
+        "note": "S'aplica en menys d'un minut. Desactivar-lo posa en pausa les notificacions; els venciments es conserven i els recordatoris perduts mentrestant no s'envien després."
+      },
+      "build-title": "Recompila i reinicia per als canvis del servidor",
+      "build-description": "Els interruptors de dalt s'apliquen al servidor en marxa. Canviar el codi Go d'un complement, o afegir-ne un de nou, canvia el binari del servidor: recompila'l i reinicia el servidor perquè el canvi tingui efecte.",
+      "build-binary": "Des del codi font:",
+      "build-docker": "Amb Docker:",
+      "build-verify": "Després de reiniciar, recarrega aquesta pàgina i comprova que el commit i l'hora d'inici de dalt han canviat."
     }
   },
   "tooltip": {
@@ -1565,5 +1602,42 @@
     "back": "Enrere {{seconds}} segons",
     "forward": "Endavant {{seconds}} segons",
     "speed": "Velocitat de reproducció {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Recordatori a les {{time}}",
+    "badge-past": "Va vèncer {{time}}",
+    "badge-disabled": "Venç {{time}}. Els recordatoris estan desactivats en aquesta instància."
+  },
+  "poll": {
+    "single-choice": "Opció única",
+    "multiple-choice": "Opció múltiple",
+    "vote": "Vota",
+    "change-vote": "Canvia el vot",
+    "withdraw": "Retira el vot",
+    "vote-failed": "No s'ha pogut desar el teu vot",
+    "loading": "S'estan carregant els resultats…",
+    "load-error": "No s'han pogut carregar els resultats.",
+    "not-found": "Aquesta enquesta ja no és al memo.",
+    "copied-hint": "Aquesta enquesta s'ha copiat d'un altre memo. Insereix una enquesta nova per recollir vots aquí.",
+    "disabled-hint": "Les enquestes estan desactivades en aquesta instància. Els resultats continuen visibles.",
+    "sign-in-hint": "Inicia la sessió per votar.",
+    "preview-hint": "La votació s'obre quan es desa el memo.",
+    "create": {
+      "title": "Enquesta nova",
+      "description": "Afegeix un bloc d'enquesta al teu memo. La votació s'obre quan es desa el memo.",
+      "question": "Pregunta",
+      "question-required": "Escriu una pregunta.",
+      "options": "Opcions",
+      "option-label": "Opció {{number}}",
+      "add-option": "Afegeix una opció",
+      "remove-option": "Elimina l'opció",
+      "options-too-few": "Afegeix almenys dues opcions.",
+      "options-duplicate": "Cada opció ha de ser diferent.",
+      "allow-multiple": "Permet més d'una opció",
+      "insert": "Insereix l'enquesta"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "{{count}} votant",
+    "voter-count_other": "{{count}} votants"
   }
 }

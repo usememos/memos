@@ -201,6 +201,8 @@ const (
 	UserNotification_MEMO_MENTION UserNotification_Type = 2
 	// Someone invited the receiver to a space.
 	UserNotification_SPACE_INVITATION UserNotification_Type = 3
+	// A memo's `!due(...)` reminder came due (reminders addon).
+	UserNotification_REMINDER UserNotification_Type = 4
 )
 
 // Enum value maps for UserNotification_Type.
@@ -210,12 +212,14 @@ var (
 		1: "MEMO_COMMENT",
 		2: "MEMO_MENTION",
 		3: "SPACE_INVITATION",
+		4: "REMINDER",
 	}
 	UserNotification_Type_value = map[string]int32{
 		"TYPE_UNSPECIFIED": 0,
 		"MEMO_COMMENT":     1,
 		"MEMO_MENTION":     2,
 		"SPACE_INVITATION": 3,
+		"REMINDER":         4,
 	}
 )
 
@@ -295,7 +299,7 @@ func (x UserNotification_SpaceInvitationPayload_InvitationState) Number() protor
 
 // Deprecated: Use UserNotification_SpaceInvitationPayload_InvitationState.Descriptor instead.
 func (UserNotification_SpaceInvitationPayload_InvitationState) EnumDescriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{29, 2, 0}
+	return file_api_user_service_proto_rawDescGZIP(), []int{29, 3, 0}
 }
 
 // ConflictPolicy says what the importer does with a memo whose UID the user
@@ -2268,6 +2272,7 @@ type UserNotification struct {
 	//	*UserNotification_MemoComment
 	//	*UserNotification_MemoMention
 	//	*UserNotification_SpaceInvitation
+	//	*UserNotification_Reminder
 	Payload isUserNotification_Payload `protobuf_oneof:"payload"`
 	// Optional. The status of the notification.
 	Status UserNotification_Status `protobuf:"varint,8,opt,name=status,proto3,enum=memos.api.UserNotification_Status" json:"status,omitempty"`
@@ -2369,6 +2374,15 @@ func (x *UserNotification) GetSpaceInvitation() *UserNotification_SpaceInvitatio
 	return nil
 }
 
+func (x *UserNotification) GetReminder() *UserNotification_ReminderPayload {
+	if x != nil {
+		if x, ok := x.Payload.(*UserNotification_Reminder); ok {
+			return x.Reminder
+		}
+	}
+	return nil
+}
+
 func (x *UserNotification) GetStatus() UserNotification_Status {
 	if x != nil {
 		return x.Status
@@ -2402,11 +2416,18 @@ type UserNotification_SpaceInvitation struct {
 	SpaceInvitation *UserNotification_SpaceInvitationPayload `protobuf:"bytes,7,opt,name=space_invitation,json=spaceInvitation,proto3,oneof"`
 }
 
+type UserNotification_Reminder struct {
+	// Output only. Details of a REMINDER notification.
+	Reminder *UserNotification_ReminderPayload `protobuf:"bytes,10,opt,name=reminder,proto3,oneof"`
+}
+
 func (*UserNotification_MemoComment) isUserNotification_Payload() {}
 
 func (*UserNotification_MemoMention) isUserNotification_Payload() {}
 
 func (*UserNotification_SpaceInvitation) isUserNotification_Payload() {}
+
+func (*UserNotification_Reminder) isUserNotification_Payload() {}
 
 // Request message for UserService.ListUserNotifications.
 type ListUserNotificationsRequest struct {
@@ -4889,6 +4910,71 @@ func (*MemoView_Icon_Emoji) isMemoView_Icon_Value() {}
 
 func (*MemoView_Icon_Lucide) isMemoView_Icon_Value() {}
 
+// ReminderPayload holds the details of a REMINDER notification.
+type UserNotification_ReminderPayload struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The memo whose reminder came due.
+	// Format: memos/{memo}
+	Memo string `protobuf:"bytes,1,opt,name=memo,proto3" json:"memo,omitempty"`
+	// Preview text of the memo.
+	MemoSnippet string `protobuf:"bytes,2,opt,name=memo_snippet,json=memoSnippet,proto3" json:"memo_snippet,omitempty"`
+	// The due time that triggered the reminder.
+	DueTime       *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=due_time,json=dueTime,proto3" json:"due_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UserNotification_ReminderPayload) Reset() {
+	*x = UserNotification_ReminderPayload{}
+	mi := &file_api_user_service_proto_msgTypes[70]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UserNotification_ReminderPayload) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UserNotification_ReminderPayload) ProtoMessage() {}
+
+func (x *UserNotification_ReminderPayload) ProtoReflect() protoreflect.Message {
+	mi := &file_api_user_service_proto_msgTypes[70]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UserNotification_ReminderPayload.ProtoReflect.Descriptor instead.
+func (*UserNotification_ReminderPayload) Descriptor() ([]byte, []int) {
+	return file_api_user_service_proto_rawDescGZIP(), []int{29, 0}
+}
+
+func (x *UserNotification_ReminderPayload) GetMemo() string {
+	if x != nil {
+		return x.Memo
+	}
+	return ""
+}
+
+func (x *UserNotification_ReminderPayload) GetMemoSnippet() string {
+	if x != nil {
+		return x.MemoSnippet
+	}
+	return ""
+}
+
+func (x *UserNotification_ReminderPayload) GetDueTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DueTime
+	}
+	return nil
+}
+
 // MemoCommentPayload holds the details of a MEMO_COMMENT notification.
 type UserNotification_MemoCommentPayload struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -4908,7 +4994,7 @@ type UserNotification_MemoCommentPayload struct {
 
 func (x *UserNotification_MemoCommentPayload) Reset() {
 	*x = UserNotification_MemoCommentPayload{}
-	mi := &file_api_user_service_proto_msgTypes[70]
+	mi := &file_api_user_service_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4920,7 +5006,7 @@ func (x *UserNotification_MemoCommentPayload) String() string {
 func (*UserNotification_MemoCommentPayload) ProtoMessage() {}
 
 func (x *UserNotification_MemoCommentPayload) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[70]
+	mi := &file_api_user_service_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4933,7 +5019,7 @@ func (x *UserNotification_MemoCommentPayload) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use UserNotification_MemoCommentPayload.ProtoReflect.Descriptor instead.
 func (*UserNotification_MemoCommentPayload) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{29, 0}
+	return file_api_user_service_proto_rawDescGZIP(), []int{29, 1}
 }
 
 func (x *UserNotification_MemoCommentPayload) GetMemo() string {
@@ -4983,7 +5069,7 @@ type UserNotification_MemoMentionPayload struct {
 
 func (x *UserNotification_MemoMentionPayload) Reset() {
 	*x = UserNotification_MemoMentionPayload{}
-	mi := &file_api_user_service_proto_msgTypes[71]
+	mi := &file_api_user_service_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4995,7 +5081,7 @@ func (x *UserNotification_MemoMentionPayload) String() string {
 func (*UserNotification_MemoMentionPayload) ProtoMessage() {}
 
 func (x *UserNotification_MemoMentionPayload) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[71]
+	mi := &file_api_user_service_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5008,7 +5094,7 @@ func (x *UserNotification_MemoMentionPayload) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use UserNotification_MemoMentionPayload.ProtoReflect.Descriptor instead.
 func (*UserNotification_MemoMentionPayload) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{29, 1}
+	return file_api_user_service_proto_rawDescGZIP(), []int{29, 2}
 }
 
 func (x *UserNotification_MemoMentionPayload) GetMemo() string {
@@ -5058,7 +5144,7 @@ type UserNotification_SpaceInvitationPayload struct {
 
 func (x *UserNotification_SpaceInvitationPayload) Reset() {
 	*x = UserNotification_SpaceInvitationPayload{}
-	mi := &file_api_user_service_proto_msgTypes[72]
+	mi := &file_api_user_service_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5070,7 +5156,7 @@ func (x *UserNotification_SpaceInvitationPayload) String() string {
 func (*UserNotification_SpaceInvitationPayload) ProtoMessage() {}
 
 func (x *UserNotification_SpaceInvitationPayload) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[72]
+	mi := &file_api_user_service_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5083,7 +5169,7 @@ func (x *UserNotification_SpaceInvitationPayload) ProtoReflect() protoreflect.Me
 
 // Deprecated: Use UserNotification_SpaceInvitationPayload.ProtoReflect.Descriptor instead.
 func (*UserNotification_SpaceInvitationPayload) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{29, 2}
+	return file_api_user_service_proto_rawDescGZIP(), []int{29, 3}
 }
 
 func (x *UserNotification_SpaceInvitationPayload) GetSpaceInvitation() string {
@@ -5316,7 +5402,7 @@ const file_api_user_service_proto_rawDesc = "" +
 	"\x12memos.api/MemoViewR\x05names\"N\n" +
 	"\x18ReorderMemoViewsResponse\x122\n" +
 	"\n" +
-	"memo_views\x18\x01 \x03(\v2\x13.memos.api.MemoViewR\tmemoViews\"\xa1\f\n" +
+	"memo_views\x18\x01 \x03(\v2\x13.memos.api.MemoViewR\tmemoViews\"\x80\x0e\n" +
 	"\x10UserNotification\x12\x1a\n" +
 	"\x04name\x18\x01 \x01(\tB\x06\xe0A\x03\xe0A\bR\x04name\x12.\n" +
 	"\x06sender\x18\x02 \x01(\tB\x16\xe0A\x03\xfaA\x10\n" +
@@ -5326,10 +5412,16 @@ const file_api_user_service_proto_rawDesc = "" +
 	"\x04type\x18\x04 \x01(\x0e2 .memos.api.UserNotification.TypeB\x03\xe0A\x03R\x04type\x12X\n" +
 	"\fmemo_comment\x18\x05 \x01(\v2..memos.api.UserNotification.MemoCommentPayloadB\x03\xe0A\x03H\x00R\vmemoComment\x12X\n" +
 	"\fmemo_mention\x18\x06 \x01(\v2..memos.api.UserNotification.MemoMentionPayloadB\x03\xe0A\x03H\x00R\vmemoMention\x12d\n" +
-	"\x10space_invitation\x18\a \x01(\v22.memos.api.UserNotification.SpaceInvitationPayloadB\x03\xe0A\x03H\x00R\x0fspaceInvitation\x12?\n" +
+	"\x10space_invitation\x18\a \x01(\v22.memos.api.UserNotification.SpaceInvitationPayloadB\x03\xe0A\x03H\x00R\x0fspaceInvitation\x12N\n" +
+	"\breminder\x18\n" +
+	" \x01(\v2+.memos.api.UserNotification.ReminderPayloadB\x03\xe0A\x03H\x00R\breminder\x12?\n" +
 	"\x06status\x18\b \x01(\x0e2\".memos.api.UserNotification.StatusB\x03\xe0A\x01R\x06status\x12@\n" +
 	"\vcreate_time\x18\t \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
-	"createTime\x1a\xa0\x01\n" +
+	"createTime\x1a\x7f\n" +
+	"\x0fReminderPayload\x12\x12\n" +
+	"\x04memo\x18\x01 \x01(\tR\x04memo\x12!\n" +
+	"\fmemo_snippet\x18\x02 \x01(\tR\vmemoSnippet\x125\n" +
+	"\bdue_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\adueTime\x1a\xa0\x01\n" +
 	"\x12MemoCommentPayload\x12\x12\n" +
 	"\x04memo\x18\x01 \x01(\tR\x04memo\x12!\n" +
 	"\frelated_memo\x18\x02 \x01(\tR\vrelatedMemo\x12!\n" +
@@ -5354,12 +5446,13 @@ const file_api_user_service_proto_rawDesc = "" +
 	"\x12STATUS_UNSPECIFIED\x10\x00\x12\n" +
 	"\n" +
 	"\x06UNREAD\x10\x01\x12\f\n" +
-	"\bARCHIVED\x10\x02\"V\n" +
+	"\bARCHIVED\x10\x02\"d\n" +
 	"\x04Type\x12\x14\n" +
 	"\x10TYPE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fMEMO_COMMENT\x10\x01\x12\x10\n" +
 	"\fMEMO_MENTION\x10\x02\x12\x14\n" +
-	"\x10SPACE_INVITATION\x10\x03:o\xeaAl\n" +
+	"\x10SPACE_INVITATION\x10\x03\x12\f\n" +
+	"\bREMINDER\x10\x04:o\xeaAl\n" +
 	"\x1amemos.api/UserNotification\x12)users/{user}/notifications/{notification}*\x11userNotifications2\x10userNotificationB\t\n" +
 	"\apayload\"\xb1\x01\n" +
 	"\x1cListUserNotificationsRequest\x12.\n" +
@@ -5567,7 +5660,7 @@ func file_api_user_service_proto_rawDescGZIP() []byte {
 }
 
 var file_api_user_service_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
-var file_api_user_service_proto_msgTypes = make([]protoimpl.MessageInfo, 73)
+var file_api_user_service_proto_msgTypes = make([]protoimpl.MessageInfo, 74)
 var file_api_user_service_proto_goTypes = []any{
 	(User_Role)(0),               // 0: memos.api.User.Role
 	(UserSetting_Key)(0),         // 1: memos.api.UserSetting.Key
@@ -5645,158 +5738,161 @@ var file_api_user_service_proto_goTypes = []any{
 	(*UserStats_MemoTypeStats)(nil),                              // 73: memos.api.UserStats.MemoTypeStats
 	(*UserUsage_Limits)(nil),                                     // 74: memos.api.UserUsage.Limits
 	(*MemoView_Icon)(nil),                                        // 75: memos.api.MemoView.Icon
-	(*UserNotification_MemoCommentPayload)(nil),                  // 76: memos.api.UserNotification.MemoCommentPayload
-	(*UserNotification_MemoMentionPayload)(nil),                  // 77: memos.api.UserNotification.MemoMentionPayload
-	(*UserNotification_SpaceInvitationPayload)(nil),              // 78: memos.api.UserNotification.SpaceInvitationPayload
-	(State)(0),                    // 79: memos.api.State
-	(*timestamppb.Timestamp)(nil), // 80: google.protobuf.Timestamp
-	(*fieldmaskpb.FieldMask)(nil), // 81: google.protobuf.FieldMask
-	(*color.Color)(nil),           // 82: google.type.Color
-	(*Space)(nil),                 // 83: memos.api.Space
-	(SpaceMember_Role)(0),         // 84: memos.api.SpaceMember.Role
-	(*emptypb.Empty)(nil),         // 85: google.protobuf.Empty
+	(*UserNotification_ReminderPayload)(nil),                     // 76: memos.api.UserNotification.ReminderPayload
+	(*UserNotification_MemoCommentPayload)(nil),                  // 77: memos.api.UserNotification.MemoCommentPayload
+	(*UserNotification_MemoMentionPayload)(nil),                  // 78: memos.api.UserNotification.MemoMentionPayload
+	(*UserNotification_SpaceInvitationPayload)(nil),              // 79: memos.api.UserNotification.SpaceInvitationPayload
+	(State)(0),                    // 80: memos.api.State
+	(*timestamppb.Timestamp)(nil), // 81: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil), // 82: google.protobuf.FieldMask
+	(*color.Color)(nil),           // 83: google.type.Color
+	(*Space)(nil),                 // 84: memos.api.Space
+	(SpaceMember_Role)(0),         // 85: memos.api.SpaceMember.Role
+	(*emptypb.Empty)(nil),         // 86: google.protobuf.Empty
 }
 var file_api_user_service_proto_depIdxs = []int32{
 	0,   // 0: memos.api.User.role:type_name -> memos.api.User.Role
-	79,  // 1: memos.api.User.state:type_name -> memos.api.State
-	80,  // 2: memos.api.User.create_time:type_name -> google.protobuf.Timestamp
-	80,  // 3: memos.api.User.update_time:type_name -> google.protobuf.Timestamp
+	80,  // 1: memos.api.User.state:type_name -> memos.api.State
+	81,  // 2: memos.api.User.create_time:type_name -> google.protobuf.Timestamp
+	81,  // 3: memos.api.User.update_time:type_name -> google.protobuf.Timestamp
 	6,   // 4: memos.api.ListUsersResponse.users:type_name -> memos.api.User
-	81,  // 5: memos.api.GetUserRequest.read_mask:type_name -> google.protobuf.FieldMask
+	82,  // 5: memos.api.GetUserRequest.read_mask:type_name -> google.protobuf.FieldMask
 	6,   // 6: memos.api.BatchGetUsersResponse.users:type_name -> memos.api.User
 	6,   // 7: memos.api.CreateUserRequest.user:type_name -> memos.api.User
 	6,   // 8: memos.api.UpdateUserRequest.user:type_name -> memos.api.User
-	81,  // 9: memos.api.UpdateUserRequest.update_mask:type_name -> google.protobuf.FieldMask
+	82,  // 9: memos.api.UpdateUserRequest.update_mask:type_name -> google.protobuf.FieldMask
 	66,  // 10: memos.api.UserSetting.general_setting:type_name -> memos.api.UserSetting.GeneralSetting
 	67,  // 11: memos.api.UserSetting.webhooks_setting:type_name -> memos.api.UserSetting.WebhooksSetting
 	68,  // 12: memos.api.UserSetting.tags_setting:type_name -> memos.api.UserSetting.TagsSetting
 	70,  // 13: memos.api.UserSetting.editor_setting:type_name -> memos.api.UserSetting.EditorSetting
 	15,  // 14: memos.api.ListUserSettingsResponse.user_settings:type_name -> memos.api.UserSetting
 	15,  // 15: memos.api.UpdateUserSettingRequest.user_setting:type_name -> memos.api.UserSetting
-	81,  // 16: memos.api.UpdateUserSettingRequest.update_mask:type_name -> google.protobuf.FieldMask
+	82,  // 16: memos.api.UpdateUserSettingRequest.update_mask:type_name -> google.protobuf.FieldMask
 	73,  // 17: memos.api.UserStats.memo_type_stats:type_name -> memos.api.UserStats.MemoTypeStats
 	72,  // 18: memos.api.UserStats.tag_counts:type_name -> memos.api.UserStats.TagCountsEntry
-	80,  // 19: memos.api.UserStats.memo_created_timestamps:type_name -> google.protobuf.Timestamp
-	80,  // 20: memos.api.UserStats.memo_updated_timestamps:type_name -> google.protobuf.Timestamp
-	79,  // 21: memos.api.ListUserStatsRequest.state:type_name -> memos.api.State
+	81,  // 19: memos.api.UserStats.memo_created_timestamps:type_name -> google.protobuf.Timestamp
+	81,  // 20: memos.api.UserStats.memo_updated_timestamps:type_name -> google.protobuf.Timestamp
+	80,  // 21: memos.api.ListUserStatsRequest.state:type_name -> memos.api.State
 	20,  // 22: memos.api.ListUserStatsResponse.user_stats:type_name -> memos.api.UserStats
 	74,  // 23: memos.api.UserUsage.limits:type_name -> memos.api.UserUsage.Limits
 	75,  // 24: memos.api.MemoView.icon:type_name -> memos.api.MemoView.Icon
 	26,  // 25: memos.api.ListMemoViewsResponse.memo_views:type_name -> memos.api.MemoView
 	26,  // 26: memos.api.CreateMemoViewRequest.memo_view:type_name -> memos.api.MemoView
 	26,  // 27: memos.api.UpdateMemoViewRequest.memo_view:type_name -> memos.api.MemoView
-	81,  // 28: memos.api.UpdateMemoViewRequest.update_mask:type_name -> google.protobuf.FieldMask
+	82,  // 28: memos.api.UpdateMemoViewRequest.update_mask:type_name -> google.protobuf.FieldMask
 	26,  // 29: memos.api.ReorderMemoViewsResponse.memo_views:type_name -> memos.api.MemoView
 	6,   // 30: memos.api.UserNotification.sender_user:type_name -> memos.api.User
 	3,   // 31: memos.api.UserNotification.type:type_name -> memos.api.UserNotification.Type
-	76,  // 32: memos.api.UserNotification.memo_comment:type_name -> memos.api.UserNotification.MemoCommentPayload
-	77,  // 33: memos.api.UserNotification.memo_mention:type_name -> memos.api.UserNotification.MemoMentionPayload
-	78,  // 34: memos.api.UserNotification.space_invitation:type_name -> memos.api.UserNotification.SpaceInvitationPayload
-	2,   // 35: memos.api.UserNotification.status:type_name -> memos.api.UserNotification.Status
-	80,  // 36: memos.api.UserNotification.create_time:type_name -> google.protobuf.Timestamp
-	35,  // 37: memos.api.ListUserNotificationsResponse.notifications:type_name -> memos.api.UserNotification
-	35,  // 38: memos.api.UpdateUserNotificationRequest.notification:type_name -> memos.api.UserNotification
-	81,  // 39: memos.api.UpdateUserNotificationRequest.update_mask:type_name -> google.protobuf.FieldMask
-	80,  // 40: memos.api.UserWebhook.create_time:type_name -> google.protobuf.Timestamp
-	80,  // 41: memos.api.UserWebhook.update_time:type_name -> google.protobuf.Timestamp
-	40,  // 42: memos.api.ListUserWebhooksResponse.webhooks:type_name -> memos.api.UserWebhook
-	40,  // 43: memos.api.CreateUserWebhookRequest.webhook:type_name -> memos.api.UserWebhook
-	40,  // 44: memos.api.UpdateUserWebhookRequest.webhook:type_name -> memos.api.UserWebhook
-	81,  // 45: memos.api.UpdateUserWebhookRequest.update_mask:type_name -> google.protobuf.FieldMask
-	48,  // 46: memos.api.ListLinkedIdentitiesResponse.linked_identities:type_name -> memos.api.LinkedIdentity
-	80,  // 47: memos.api.PersonalAccessToken.create_time:type_name -> google.protobuf.Timestamp
-	80,  // 48: memos.api.PersonalAccessToken.expire_time:type_name -> google.protobuf.Timestamp
-	80,  // 49: memos.api.PersonalAccessToken.last_use_time:type_name -> google.protobuf.Timestamp
-	54,  // 50: memos.api.ListPersonalAccessTokensResponse.personal_access_tokens:type_name -> memos.api.PersonalAccessToken
-	54,  // 51: memos.api.CreatePersonalAccessTokenResponse.personal_access_token:type_name -> memos.api.PersonalAccessToken
-	62,  // 52: memos.api.ImportMemosRequest.spec:type_name -> memos.api.ImportMemosSpec
-	5,   // 53: memos.api.ImportMemosRequest.conflict_policy:type_name -> memos.api.ImportMemosRequest.ConflictPolicy
-	63,  // 54: memos.api.ImportMemosResponse.plan:type_name -> memos.api.ImportMemosPlan
-	64,  // 55: memos.api.ImportMemosResponse.report:type_name -> memos.api.ImportMemosReport
-	80,  // 56: memos.api.ImportMemosPlan.export_time:type_name -> google.protobuf.Timestamp
-	65,  // 57: memos.api.ImportMemosPlan.warnings:type_name -> memos.api.ImportMemosIssue
-	65,  // 58: memos.api.ImportMemosReport.warnings:type_name -> memos.api.ImportMemosIssue
-	65,  // 59: memos.api.ImportMemosReport.failures:type_name -> memos.api.ImportMemosIssue
-	40,  // 60: memos.api.UserSetting.WebhooksSetting.webhooks:type_name -> memos.api.UserWebhook
-	71,  // 61: memos.api.UserSetting.TagsSetting.tags:type_name -> memos.api.UserSetting.TagsSetting.TagsEntry
-	82,  // 62: memos.api.UserSetting.TagMetadata.background_color:type_name -> google.type.Color
-	69,  // 63: memos.api.UserSetting.TagsSetting.TagsEntry.value:type_name -> memos.api.UserSetting.TagMetadata
-	83,  // 64: memos.api.UserNotification.SpaceInvitationPayload.space:type_name -> memos.api.Space
-	84,  // 65: memos.api.UserNotification.SpaceInvitationPayload.role:type_name -> memos.api.SpaceMember.Role
-	4,   // 66: memos.api.UserNotification.SpaceInvitationPayload.state:type_name -> memos.api.UserNotification.SpaceInvitationPayload.InvitationState
-	7,   // 67: memos.api.UserService.ListUsers:input_type -> memos.api.ListUsersRequest
-	9,   // 68: memos.api.UserService.GetUser:input_type -> memos.api.GetUserRequest
-	10,  // 69: memos.api.UserService.BatchGetUsers:input_type -> memos.api.BatchGetUsersRequest
-	12,  // 70: memos.api.UserService.CreateUser:input_type -> memos.api.CreateUserRequest
-	13,  // 71: memos.api.UserService.UpdateUser:input_type -> memos.api.UpdateUserRequest
-	14,  // 72: memos.api.UserService.DeleteUser:input_type -> memos.api.DeleteUserRequest
-	16,  // 73: memos.api.UserService.ListUserSettings:input_type -> memos.api.ListUserSettingsRequest
-	18,  // 74: memos.api.UserService.GetUserSetting:input_type -> memos.api.GetUserSettingRequest
-	19,  // 75: memos.api.UserService.UpdateUserSetting:input_type -> memos.api.UpdateUserSettingRequest
-	21,  // 76: memos.api.UserService.ListUserStats:input_type -> memos.api.ListUserStatsRequest
-	23,  // 77: memos.api.UserService.GetUserStats:input_type -> memos.api.GetUserStatsRequest
-	25,  // 78: memos.api.UserService.GetUserUsage:input_type -> memos.api.GetUserUsageRequest
-	27,  // 79: memos.api.UserService.ListMemoViews:input_type -> memos.api.ListMemoViewsRequest
-	29,  // 80: memos.api.UserService.GetMemoView:input_type -> memos.api.GetMemoViewRequest
-	30,  // 81: memos.api.UserService.CreateMemoView:input_type -> memos.api.CreateMemoViewRequest
-	31,  // 82: memos.api.UserService.UpdateMemoView:input_type -> memos.api.UpdateMemoViewRequest
-	32,  // 83: memos.api.UserService.DeleteMemoView:input_type -> memos.api.DeleteMemoViewRequest
-	33,  // 84: memos.api.UserService.ReorderMemoViews:input_type -> memos.api.ReorderMemoViewsRequest
-	36,  // 85: memos.api.UserService.ListUserNotifications:input_type -> memos.api.ListUserNotificationsRequest
-	38,  // 86: memos.api.UserService.UpdateUserNotification:input_type -> memos.api.UpdateUserNotificationRequest
-	39,  // 87: memos.api.UserService.DeleteUserNotification:input_type -> memos.api.DeleteUserNotificationRequest
-	41,  // 88: memos.api.UserService.ListUserWebhooks:input_type -> memos.api.ListUserWebhooksRequest
-	43,  // 89: memos.api.UserService.CreateUserWebhook:input_type -> memos.api.CreateUserWebhookRequest
-	44,  // 90: memos.api.UserService.UpdateUserWebhook:input_type -> memos.api.UpdateUserWebhookRequest
-	45,  // 91: memos.api.UserService.DeleteUserWebhook:input_type -> memos.api.DeleteUserWebhookRequest
-	46,  // 92: memos.api.UserService.GetUserWebhookSigningSecret:input_type -> memos.api.GetUserWebhookSigningSecretRequest
-	49,  // 93: memos.api.UserService.ListLinkedIdentities:input_type -> memos.api.ListLinkedIdentitiesRequest
-	51,  // 94: memos.api.UserService.GetLinkedIdentity:input_type -> memos.api.GetLinkedIdentityRequest
-	52,  // 95: memos.api.UserService.CreateLinkedIdentity:input_type -> memos.api.CreateLinkedIdentityRequest
-	53,  // 96: memos.api.UserService.DeleteLinkedIdentity:input_type -> memos.api.DeleteLinkedIdentityRequest
-	55,  // 97: memos.api.UserService.ListPersonalAccessTokens:input_type -> memos.api.ListPersonalAccessTokensRequest
-	57,  // 98: memos.api.UserService.CreatePersonalAccessToken:input_type -> memos.api.CreatePersonalAccessTokenRequest
-	59,  // 99: memos.api.UserService.DeletePersonalAccessToken:input_type -> memos.api.DeletePersonalAccessTokenRequest
-	60,  // 100: memos.api.UserService.ImportMemos:input_type -> memos.api.ImportMemosRequest
-	8,   // 101: memos.api.UserService.ListUsers:output_type -> memos.api.ListUsersResponse
-	6,   // 102: memos.api.UserService.GetUser:output_type -> memos.api.User
-	11,  // 103: memos.api.UserService.BatchGetUsers:output_type -> memos.api.BatchGetUsersResponse
-	6,   // 104: memos.api.UserService.CreateUser:output_type -> memos.api.User
-	6,   // 105: memos.api.UserService.UpdateUser:output_type -> memos.api.User
-	85,  // 106: memos.api.UserService.DeleteUser:output_type -> google.protobuf.Empty
-	17,  // 107: memos.api.UserService.ListUserSettings:output_type -> memos.api.ListUserSettingsResponse
-	15,  // 108: memos.api.UserService.GetUserSetting:output_type -> memos.api.UserSetting
-	15,  // 109: memos.api.UserService.UpdateUserSetting:output_type -> memos.api.UserSetting
-	22,  // 110: memos.api.UserService.ListUserStats:output_type -> memos.api.ListUserStatsResponse
-	20,  // 111: memos.api.UserService.GetUserStats:output_type -> memos.api.UserStats
-	24,  // 112: memos.api.UserService.GetUserUsage:output_type -> memos.api.UserUsage
-	28,  // 113: memos.api.UserService.ListMemoViews:output_type -> memos.api.ListMemoViewsResponse
-	26,  // 114: memos.api.UserService.GetMemoView:output_type -> memos.api.MemoView
-	26,  // 115: memos.api.UserService.CreateMemoView:output_type -> memos.api.MemoView
-	26,  // 116: memos.api.UserService.UpdateMemoView:output_type -> memos.api.MemoView
-	85,  // 117: memos.api.UserService.DeleteMemoView:output_type -> google.protobuf.Empty
-	34,  // 118: memos.api.UserService.ReorderMemoViews:output_type -> memos.api.ReorderMemoViewsResponse
-	37,  // 119: memos.api.UserService.ListUserNotifications:output_type -> memos.api.ListUserNotificationsResponse
-	35,  // 120: memos.api.UserService.UpdateUserNotification:output_type -> memos.api.UserNotification
-	85,  // 121: memos.api.UserService.DeleteUserNotification:output_type -> google.protobuf.Empty
-	42,  // 122: memos.api.UserService.ListUserWebhooks:output_type -> memos.api.ListUserWebhooksResponse
-	40,  // 123: memos.api.UserService.CreateUserWebhook:output_type -> memos.api.UserWebhook
-	40,  // 124: memos.api.UserService.UpdateUserWebhook:output_type -> memos.api.UserWebhook
-	85,  // 125: memos.api.UserService.DeleteUserWebhook:output_type -> google.protobuf.Empty
-	47,  // 126: memos.api.UserService.GetUserWebhookSigningSecret:output_type -> memos.api.GetUserWebhookSigningSecretResponse
-	50,  // 127: memos.api.UserService.ListLinkedIdentities:output_type -> memos.api.ListLinkedIdentitiesResponse
-	48,  // 128: memos.api.UserService.GetLinkedIdentity:output_type -> memos.api.LinkedIdentity
-	48,  // 129: memos.api.UserService.CreateLinkedIdentity:output_type -> memos.api.LinkedIdentity
-	85,  // 130: memos.api.UserService.DeleteLinkedIdentity:output_type -> google.protobuf.Empty
-	56,  // 131: memos.api.UserService.ListPersonalAccessTokens:output_type -> memos.api.ListPersonalAccessTokensResponse
-	58,  // 132: memos.api.UserService.CreatePersonalAccessToken:output_type -> memos.api.CreatePersonalAccessTokenResponse
-	85,  // 133: memos.api.UserService.DeletePersonalAccessToken:output_type -> google.protobuf.Empty
-	61,  // 134: memos.api.UserService.ImportMemos:output_type -> memos.api.ImportMemosResponse
-	101, // [101:135] is the sub-list for method output_type
-	67,  // [67:101] is the sub-list for method input_type
-	67,  // [67:67] is the sub-list for extension type_name
-	67,  // [67:67] is the sub-list for extension extendee
-	0,   // [0:67] is the sub-list for field type_name
+	77,  // 32: memos.api.UserNotification.memo_comment:type_name -> memos.api.UserNotification.MemoCommentPayload
+	78,  // 33: memos.api.UserNotification.memo_mention:type_name -> memos.api.UserNotification.MemoMentionPayload
+	79,  // 34: memos.api.UserNotification.space_invitation:type_name -> memos.api.UserNotification.SpaceInvitationPayload
+	76,  // 35: memos.api.UserNotification.reminder:type_name -> memos.api.UserNotification.ReminderPayload
+	2,   // 36: memos.api.UserNotification.status:type_name -> memos.api.UserNotification.Status
+	81,  // 37: memos.api.UserNotification.create_time:type_name -> google.protobuf.Timestamp
+	35,  // 38: memos.api.ListUserNotificationsResponse.notifications:type_name -> memos.api.UserNotification
+	35,  // 39: memos.api.UpdateUserNotificationRequest.notification:type_name -> memos.api.UserNotification
+	82,  // 40: memos.api.UpdateUserNotificationRequest.update_mask:type_name -> google.protobuf.FieldMask
+	81,  // 41: memos.api.UserWebhook.create_time:type_name -> google.protobuf.Timestamp
+	81,  // 42: memos.api.UserWebhook.update_time:type_name -> google.protobuf.Timestamp
+	40,  // 43: memos.api.ListUserWebhooksResponse.webhooks:type_name -> memos.api.UserWebhook
+	40,  // 44: memos.api.CreateUserWebhookRequest.webhook:type_name -> memos.api.UserWebhook
+	40,  // 45: memos.api.UpdateUserWebhookRequest.webhook:type_name -> memos.api.UserWebhook
+	82,  // 46: memos.api.UpdateUserWebhookRequest.update_mask:type_name -> google.protobuf.FieldMask
+	48,  // 47: memos.api.ListLinkedIdentitiesResponse.linked_identities:type_name -> memos.api.LinkedIdentity
+	81,  // 48: memos.api.PersonalAccessToken.create_time:type_name -> google.protobuf.Timestamp
+	81,  // 49: memos.api.PersonalAccessToken.expire_time:type_name -> google.protobuf.Timestamp
+	81,  // 50: memos.api.PersonalAccessToken.last_use_time:type_name -> google.protobuf.Timestamp
+	54,  // 51: memos.api.ListPersonalAccessTokensResponse.personal_access_tokens:type_name -> memos.api.PersonalAccessToken
+	54,  // 52: memos.api.CreatePersonalAccessTokenResponse.personal_access_token:type_name -> memos.api.PersonalAccessToken
+	62,  // 53: memos.api.ImportMemosRequest.spec:type_name -> memos.api.ImportMemosSpec
+	5,   // 54: memos.api.ImportMemosRequest.conflict_policy:type_name -> memos.api.ImportMemosRequest.ConflictPolicy
+	63,  // 55: memos.api.ImportMemosResponse.plan:type_name -> memos.api.ImportMemosPlan
+	64,  // 56: memos.api.ImportMemosResponse.report:type_name -> memos.api.ImportMemosReport
+	81,  // 57: memos.api.ImportMemosPlan.export_time:type_name -> google.protobuf.Timestamp
+	65,  // 58: memos.api.ImportMemosPlan.warnings:type_name -> memos.api.ImportMemosIssue
+	65,  // 59: memos.api.ImportMemosReport.warnings:type_name -> memos.api.ImportMemosIssue
+	65,  // 60: memos.api.ImportMemosReport.failures:type_name -> memos.api.ImportMemosIssue
+	40,  // 61: memos.api.UserSetting.WebhooksSetting.webhooks:type_name -> memos.api.UserWebhook
+	71,  // 62: memos.api.UserSetting.TagsSetting.tags:type_name -> memos.api.UserSetting.TagsSetting.TagsEntry
+	83,  // 63: memos.api.UserSetting.TagMetadata.background_color:type_name -> google.type.Color
+	69,  // 64: memos.api.UserSetting.TagsSetting.TagsEntry.value:type_name -> memos.api.UserSetting.TagMetadata
+	81,  // 65: memos.api.UserNotification.ReminderPayload.due_time:type_name -> google.protobuf.Timestamp
+	84,  // 66: memos.api.UserNotification.SpaceInvitationPayload.space:type_name -> memos.api.Space
+	85,  // 67: memos.api.UserNotification.SpaceInvitationPayload.role:type_name -> memos.api.SpaceMember.Role
+	4,   // 68: memos.api.UserNotification.SpaceInvitationPayload.state:type_name -> memos.api.UserNotification.SpaceInvitationPayload.InvitationState
+	7,   // 69: memos.api.UserService.ListUsers:input_type -> memos.api.ListUsersRequest
+	9,   // 70: memos.api.UserService.GetUser:input_type -> memos.api.GetUserRequest
+	10,  // 71: memos.api.UserService.BatchGetUsers:input_type -> memos.api.BatchGetUsersRequest
+	12,  // 72: memos.api.UserService.CreateUser:input_type -> memos.api.CreateUserRequest
+	13,  // 73: memos.api.UserService.UpdateUser:input_type -> memos.api.UpdateUserRequest
+	14,  // 74: memos.api.UserService.DeleteUser:input_type -> memos.api.DeleteUserRequest
+	16,  // 75: memos.api.UserService.ListUserSettings:input_type -> memos.api.ListUserSettingsRequest
+	18,  // 76: memos.api.UserService.GetUserSetting:input_type -> memos.api.GetUserSettingRequest
+	19,  // 77: memos.api.UserService.UpdateUserSetting:input_type -> memos.api.UpdateUserSettingRequest
+	21,  // 78: memos.api.UserService.ListUserStats:input_type -> memos.api.ListUserStatsRequest
+	23,  // 79: memos.api.UserService.GetUserStats:input_type -> memos.api.GetUserStatsRequest
+	25,  // 80: memos.api.UserService.GetUserUsage:input_type -> memos.api.GetUserUsageRequest
+	27,  // 81: memos.api.UserService.ListMemoViews:input_type -> memos.api.ListMemoViewsRequest
+	29,  // 82: memos.api.UserService.GetMemoView:input_type -> memos.api.GetMemoViewRequest
+	30,  // 83: memos.api.UserService.CreateMemoView:input_type -> memos.api.CreateMemoViewRequest
+	31,  // 84: memos.api.UserService.UpdateMemoView:input_type -> memos.api.UpdateMemoViewRequest
+	32,  // 85: memos.api.UserService.DeleteMemoView:input_type -> memos.api.DeleteMemoViewRequest
+	33,  // 86: memos.api.UserService.ReorderMemoViews:input_type -> memos.api.ReorderMemoViewsRequest
+	36,  // 87: memos.api.UserService.ListUserNotifications:input_type -> memos.api.ListUserNotificationsRequest
+	38,  // 88: memos.api.UserService.UpdateUserNotification:input_type -> memos.api.UpdateUserNotificationRequest
+	39,  // 89: memos.api.UserService.DeleteUserNotification:input_type -> memos.api.DeleteUserNotificationRequest
+	41,  // 90: memos.api.UserService.ListUserWebhooks:input_type -> memos.api.ListUserWebhooksRequest
+	43,  // 91: memos.api.UserService.CreateUserWebhook:input_type -> memos.api.CreateUserWebhookRequest
+	44,  // 92: memos.api.UserService.UpdateUserWebhook:input_type -> memos.api.UpdateUserWebhookRequest
+	45,  // 93: memos.api.UserService.DeleteUserWebhook:input_type -> memos.api.DeleteUserWebhookRequest
+	46,  // 94: memos.api.UserService.GetUserWebhookSigningSecret:input_type -> memos.api.GetUserWebhookSigningSecretRequest
+	49,  // 95: memos.api.UserService.ListLinkedIdentities:input_type -> memos.api.ListLinkedIdentitiesRequest
+	51,  // 96: memos.api.UserService.GetLinkedIdentity:input_type -> memos.api.GetLinkedIdentityRequest
+	52,  // 97: memos.api.UserService.CreateLinkedIdentity:input_type -> memos.api.CreateLinkedIdentityRequest
+	53,  // 98: memos.api.UserService.DeleteLinkedIdentity:input_type -> memos.api.DeleteLinkedIdentityRequest
+	55,  // 99: memos.api.UserService.ListPersonalAccessTokens:input_type -> memos.api.ListPersonalAccessTokensRequest
+	57,  // 100: memos.api.UserService.CreatePersonalAccessToken:input_type -> memos.api.CreatePersonalAccessTokenRequest
+	59,  // 101: memos.api.UserService.DeletePersonalAccessToken:input_type -> memos.api.DeletePersonalAccessTokenRequest
+	60,  // 102: memos.api.UserService.ImportMemos:input_type -> memos.api.ImportMemosRequest
+	8,   // 103: memos.api.UserService.ListUsers:output_type -> memos.api.ListUsersResponse
+	6,   // 104: memos.api.UserService.GetUser:output_type -> memos.api.User
+	11,  // 105: memos.api.UserService.BatchGetUsers:output_type -> memos.api.BatchGetUsersResponse
+	6,   // 106: memos.api.UserService.CreateUser:output_type -> memos.api.User
+	6,   // 107: memos.api.UserService.UpdateUser:output_type -> memos.api.User
+	86,  // 108: memos.api.UserService.DeleteUser:output_type -> google.protobuf.Empty
+	17,  // 109: memos.api.UserService.ListUserSettings:output_type -> memos.api.ListUserSettingsResponse
+	15,  // 110: memos.api.UserService.GetUserSetting:output_type -> memos.api.UserSetting
+	15,  // 111: memos.api.UserService.UpdateUserSetting:output_type -> memos.api.UserSetting
+	22,  // 112: memos.api.UserService.ListUserStats:output_type -> memos.api.ListUserStatsResponse
+	20,  // 113: memos.api.UserService.GetUserStats:output_type -> memos.api.UserStats
+	24,  // 114: memos.api.UserService.GetUserUsage:output_type -> memos.api.UserUsage
+	28,  // 115: memos.api.UserService.ListMemoViews:output_type -> memos.api.ListMemoViewsResponse
+	26,  // 116: memos.api.UserService.GetMemoView:output_type -> memos.api.MemoView
+	26,  // 117: memos.api.UserService.CreateMemoView:output_type -> memos.api.MemoView
+	26,  // 118: memos.api.UserService.UpdateMemoView:output_type -> memos.api.MemoView
+	86,  // 119: memos.api.UserService.DeleteMemoView:output_type -> google.protobuf.Empty
+	34,  // 120: memos.api.UserService.ReorderMemoViews:output_type -> memos.api.ReorderMemoViewsResponse
+	37,  // 121: memos.api.UserService.ListUserNotifications:output_type -> memos.api.ListUserNotificationsResponse
+	35,  // 122: memos.api.UserService.UpdateUserNotification:output_type -> memos.api.UserNotification
+	86,  // 123: memos.api.UserService.DeleteUserNotification:output_type -> google.protobuf.Empty
+	42,  // 124: memos.api.UserService.ListUserWebhooks:output_type -> memos.api.ListUserWebhooksResponse
+	40,  // 125: memos.api.UserService.CreateUserWebhook:output_type -> memos.api.UserWebhook
+	40,  // 126: memos.api.UserService.UpdateUserWebhook:output_type -> memos.api.UserWebhook
+	86,  // 127: memos.api.UserService.DeleteUserWebhook:output_type -> google.protobuf.Empty
+	47,  // 128: memos.api.UserService.GetUserWebhookSigningSecret:output_type -> memos.api.GetUserWebhookSigningSecretResponse
+	50,  // 129: memos.api.UserService.ListLinkedIdentities:output_type -> memos.api.ListLinkedIdentitiesResponse
+	48,  // 130: memos.api.UserService.GetLinkedIdentity:output_type -> memos.api.LinkedIdentity
+	48,  // 131: memos.api.UserService.CreateLinkedIdentity:output_type -> memos.api.LinkedIdentity
+	86,  // 132: memos.api.UserService.DeleteLinkedIdentity:output_type -> google.protobuf.Empty
+	56,  // 133: memos.api.UserService.ListPersonalAccessTokens:output_type -> memos.api.ListPersonalAccessTokensResponse
+	58,  // 134: memos.api.UserService.CreatePersonalAccessToken:output_type -> memos.api.CreatePersonalAccessTokenResponse
+	86,  // 135: memos.api.UserService.DeletePersonalAccessToken:output_type -> google.protobuf.Empty
+	61,  // 136: memos.api.UserService.ImportMemos:output_type -> memos.api.ImportMemosResponse
+	103, // [103:137] is the sub-list for method output_type
+	69,  // [69:103] is the sub-list for method input_type
+	69,  // [69:69] is the sub-list for extension type_name
+	69,  // [69:69] is the sub-list for extension extendee
+	0,   // [0:69] is the sub-list for field type_name
 }
 
 func init() { file_api_user_service_proto_init() }
@@ -5817,6 +5913,7 @@ func file_api_user_service_proto_init() {
 		(*UserNotification_MemoComment)(nil),
 		(*UserNotification_MemoMention)(nil),
 		(*UserNotification_SpaceInvitation)(nil),
+		(*UserNotification_Reminder)(nil),
 	}
 	file_api_user_service_proto_msgTypes[54].OneofWrappers = []any{
 		(*ImportMemosRequest_Spec)(nil),
@@ -5837,7 +5934,7 @@ func file_api_user_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_user_service_proto_rawDesc), len(file_api_user_service_proto_rawDesc)),
 			NumEnums:      6,
-			NumMessages:   73,
+			NumMessages:   74,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

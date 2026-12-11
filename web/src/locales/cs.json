@@ -181,7 +181,8 @@
       "drawing": "Anotace",
       "keep-as-attachments": "Ponechat jako přílohy",
       "uploading-inline-image": "Nahrávání do obsahu",
-      "uploading-images": "Nahrávání obrázků {{completed}}/{{total}}"
+      "uploading-images": "Nahrávání obrázků {{completed}}/{{total}}",
+      "poll": "Anketa"
     },
     "drawing": {
       "edit": "Upravit anotaci",
@@ -354,7 +355,9 @@
     "comment-heading": "Komentář",
     "memo-heading": "Poznámka",
     "empty-memo": "Prázdná poznámka",
-    "empty-comment": "Prázdný komentář"
+    "empty-comment": "Prázdný komentář",
+    "reminder-title": "Připomínka",
+    "reminder-due": "Termín {{time}}"
   },
   "live-update": {
     "connected": "Živé aktualizace jsou aktivní",
@@ -1288,6 +1291,40 @@
       "you": "Vy",
       "your-access": "Váš přístup",
       "your-spaces": "Vaše prostory"
+    },
+    "addons": {
+      "label": "Doplňky",
+      "description": "Volitelné funkce zabudované do tohoto serveru. Vypnutím se zachová vše, co už s nimi vzniklo.",
+      "installed": "Dostupné doplňky",
+      "load-error": "Doplňky se nepodařilo načíst.",
+      "empty": "Toto sestavení nemá žádné doplňky.",
+      "save-failed": "Doplněk se nepodařilo změnit",
+      "saving": "Ukládání",
+      "server-commit": "Commit",
+      "server-started": "Běží od",
+      "status-active": "Aktivní",
+      "status-off": "Vypnuto",
+      "status-restart": "Vyžaduje restart",
+      "status-missing": "Není v tomto sestavení",
+      "restart-hint": "Uloženo, ale tento proces serveru se spustil bez něj. Restartujte server, aby se změna projevila.",
+      "missing-hint": "Uloženo jako zapnuté, ale toto sestavení serveru ho neobsahuje. Spusťte sestavení, které ho obsahuje, nebo ho vypněte.",
+      "category-content": "Obsah",
+      "category-notifications": "Oznámení",
+      "polls": {
+        "title": "Ankety",
+        "description": "Přidá „Anketa“ do nabídky vložení v editoru. Kdo vidí poznámku, vidí výsledky; přihlášení uživatelé mohou hlasovat.",
+        "note": "Platí hned. Vypnutí uzavře hlasování; ankety, hlasy i výsledky zůstanou."
+      },
+      "reminders": {
+        "title": "Připomínky",
+        "description": "Napište do poznámky !due(2026-12-31) nebo !due(2026-12-31:09:30) (UTC). Autor v tu chvíli dostane oznámení do schránky.",
+        "note": "Platí do minuty. Vypnutí pozastaví oznámení; termíny zůstanou a připomínky zmeškané mezitím se později neodešlou."
+      },
+      "build-title": "Změny serveru vyžadují nové sestavení a restart",
+      "build-description": "Přepínače výše platí pro běžící server. Změna Go kódu doplňku nebo přidání nového mění binární soubor serveru: sestavte ho znovu a restartujte server, než se změna projeví.",
+      "build-binary": "Ze zdrojového kódu:",
+      "build-docker": "S Dockerem:",
+      "build-verify": "Po restartu znovu načtěte tuto stránku a ověřte, že se commit a čas spuštění výše změnily."
     }
   },
   "tooltip": {
@@ -1572,5 +1609,44 @@
     "back": "Zpět o {{seconds}} sekund",
     "forward": "Vpřed o {{seconds}} sekund",
     "speed": "Rychlost přehrávání {{rate}}x"
+  },
+  "reminder": {
+    "badge-upcoming": "Připomínka v {{time}}",
+    "badge-past": "Termín vypršel {{time}}",
+    "badge-disabled": "Termín {{time}}. Připomínky jsou na této instanci vypnuté."
+  },
+  "poll": {
+    "single-choice": "Jedna možnost",
+    "multiple-choice": "Více možností",
+    "vote": "Hlasovat",
+    "change-vote": "Změnit hlas",
+    "withdraw": "Odvolat hlas",
+    "vote-failed": "Hlas se nepodařilo uložit",
+    "loading": "Načítání výsledků…",
+    "load-error": "Výsledky se nepodařilo načíst.",
+    "not-found": "Tato anketa už v poznámce není.",
+    "copied-hint": "Tato anketa byla zkopírována z jiné poznámky. Vložte novou anketu a sbírejte hlasy tady.",
+    "disabled-hint": "Ankety jsou na této instanci vypnuté. Výsledky zůstávají viditelné.",
+    "sign-in-hint": "Pro hlasování se přihlaste.",
+    "preview-hint": "Hlasování se otevře po uložení poznámky.",
+    "create": {
+      "title": "Nová anketa",
+      "description": "Přidá do poznámky blok ankety. Hlasování se otevře po uložení poznámky.",
+      "question": "Otázka",
+      "question-required": "Napište otázku.",
+      "options": "Možnosti",
+      "option-label": "Možnost {{number}}",
+      "add-option": "Přidat možnost",
+      "remove-option": "Odebrat možnost",
+      "options-too-few": "Přidejte alespoň dvě možnosti.",
+      "options-duplicate": "Každá možnost musí být jiná.",
+      "allow-multiple": "Povolit více než jednu volbu",
+      "insert": "Vložit anketu"
+    },
+    "option-count": "{{votes}} · {{percent}}%",
+    "voter-count_one": "Hlasujících: {{count}}",
+    "voter-count_few": "Hlasujících: {{count}}",
+    "voter-count_many": "Hlasujících: {{count}}",
+    "voter-count_other": "Hlasujících: {{count}}"
   }
 }

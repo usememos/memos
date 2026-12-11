@@ -41,6 +41,16 @@ type Driver interface {
 	// only shape a page (Limit, Offset, ordering, ExcludeContent) are ignored.
 	ListMemoIDs(ctx context.Context, find *FindMemo) ([]int32, error)
 
+	// Poll addon methods. Votes are keyed by the poll id written in memo content.
+	EnsurePollBinding(ctx context.Context, uid string, memoID int32, definitionHash string) (*Poll, error)
+	ListPollVotes(ctx context.Context, uid string) ([]*PollVote, error)
+	SetPollVotes(ctx context.Context, uid string, memoID, voterID int32, optionIndexes []int32) error
+
+	// Reminder addon methods.
+	SetMemoDueTime(ctx context.Context, memoID int32, dueTs *int64) error
+	ListDueMemoReminders(ctx context.Context, now int64, limit int) ([]*MemoReminder, error)
+	MarkMemoReminderFired(ctx context.Context, memoID int32, dueTs int64) error
+
 	// Memo embedding model related methods.
 	UpsertMemoEmbedding(ctx context.Context, upsert *MemoEmbedding) error
 	ListMemoEmbeddings(ctx context.Context, find *FindMemoEmbedding) ([]*MemoEmbedding, error)
