@@ -341,14 +341,12 @@ func (e *entry) roll(rule Rule, now time.Time) {
 }
 
 // estimate is the sliding-window count: the current window plus the share of
-// the previous window that still overlaps the last Window of time.
+// the previous window that still overlaps the last Window of time. The share
+// is rounded down in integer nanoseconds so an exact boundary keeps the unit
+// that retryAfter also expects it to keep.
 func (e *entry) estimate(rule Rule, now time.Time) int {
-	elapsed := now.Sub(e.windowStart)
-	overlap := 1 - float64(elapsed)/float64(rule.Window)
-	if overlap < 0 {
-		overlap = 0
-	}
-	return e.current + int(float64(e.previous)*overlap)
+	overlap := max(rule.Window-now.Sub(e.windowStart), 0)
+	return e.current + int(int64(e.previous)*int64(overlap)/int64(rule.Window))
 }
 
 // retryAfter is the delay until a request of cost would be admitted, in whole
