@@ -45,7 +45,7 @@ docker run -d \
 
 Open http://localhost:5230 and create the first account. Everything Memos keeps is in `~/.memos`, so back up that one folder.
 
-Other ways to run Memos, including Docker Compose, Kubernetes, and a plain binary, are in the [deployment guide](https://usememos.com/docs/deploy).
+Other ways to run Memos, including Docker Compose, Kubernetes, and a plain binary, are in the [deployment guide](https://usememos.com/docs/deploy). You can also use the [Weeny Cloud template](https://weeny.cloud/deploy/memos) to run Memos with persistent SQLite storage on your own server.
 
 ## Upgrading
 
