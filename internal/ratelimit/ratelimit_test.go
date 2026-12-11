@@ -257,3 +257,13 @@ func TestEstimateHoldsExactDecayBoundary(t *testing.T) {
 		})
 	}
 }
+
+func TestEstimateDoesNotOverflowOnLargeLimits(t *testing.T) {
+	// A day long window times a six figure count wraps int64 when the
+	// multiplication happens before the division.
+	rule := Rule{Limit: 110_000, Window: 24 * time.Hour}
+	e := entry{windowStart: time.Date(2026, 9, 12, 0, 0, 0, 0, time.UTC), previous: 110_000}
+
+	// One second into the window 86399/86400 of the previous count remains.
+	require.Equal(t, 109_998, e.estimate(rule, e.windowStart.Add(time.Second)))
+}
