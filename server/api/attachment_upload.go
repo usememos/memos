@@ -29,8 +29,6 @@ type attachmentUploadState struct {
 	// replace is set when the upload replaces the content of the existing
 	// attachment uid instead of creating it.
 	replace bool
-	// editSessionHash binds a replacement to the editor that started it.
-	editSessionHash string
 	// replaceCommitted is set once the replacement's row update committed, so
 	// a retried finish never applies this upload over a newer replacement.
 	replaceCommitted bool
@@ -132,17 +130,6 @@ func (s *APIService) startAttachmentUpload(ctx context.Context, request *apipb.U
 	if int64(len(request.Data)) > spec.TotalSize {
 		return "", nil, status.Errorf(codes.InvalidArgument, "data exceeds total_size")
 	}
-	var editSessionHash string
-	if sessionID := spec.GetEditSessionId(); sessionID != "" {
-		if spec.ReplaceAttachment == "" {
-			return "", nil, status.Error(codes.InvalidArgument, "edit_session_id requires replace_attachment")
-		}
-		var err error
-		editSessionHash, err = memoEditSessionHash(ownerID, sessionID)
-		if err != nil {
-			return "", nil, err
-		}
-	}
 	var replaced *store.Attachment
 	if spec.ReplaceAttachment != "" {
 		if err := validateReplaceSpec(spec); err != nil {
@@ -171,7 +158,7 @@ func (s *APIService) startAttachmentUpload(ctx context.Context, request *apipb.U
 	if err != nil {
 		return "", nil, err
 	}
-	state := attachmentUploadState{metadata: metadata, uid: create.UID, editSessionHash: editSessionHash}
+	state := attachmentUploadState{metadata: metadata, uid: create.UID}
 	if replaced != nil {
 		state.uid, state.replace = replaced.UID, true
 	}

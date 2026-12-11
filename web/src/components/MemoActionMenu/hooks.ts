@@ -6,7 +6,7 @@ import { useInstance } from "@/contexts/InstanceContext";
 import { memoKeys, useDeleteMemo, useUpdateMemo } from "@/hooks/useMemoQueries";
 import useNavigateTo from "@/hooks/useNavigateTo";
 import { userKeys } from "@/hooks/useUserQueries";
-import { getMemoEditLockMessage, handleError } from "@/lib/error";
+import { handleError } from "@/lib/error";
 import { extractMemoIdFromName } from "@/lib/resource-names";
 import { showErrorToast, toast } from "@/lib/toast";
 import { ROUTES } from "@/router/routes";
@@ -72,9 +72,8 @@ export const useMemoActionHandlers = ({ memo, parentPage, onEdit, setDeleteDialo
         },
         updateMask: ["pinned"],
       });
-    } catch (error) {
-      const message = getMemoEditLockMessage(error);
-      if (message) showErrorToast(message);
+    } catch {
+      // do nothing
     }
   }, [memo.name, memo.pinned, updateMemo]);
 

@@ -180,10 +180,6 @@ func (s *APIService) requireSpaceAdminMemoContentEdit(ctx context.Context, memo 
 
 func mapMemoWriteError(err error, operation string) error {
 	switch {
-	case stderrors.Is(err, store.ErrMemoEditLocked):
-		return memoEditLockError(store.ErrMemoEditLocked, "MEMO_EDIT_LOCKED")
-	case stderrors.Is(err, store.ErrMemoEditLockLost):
-		return memoEditLockError(store.ErrMemoEditLockLost, "MEMO_EDIT_LOCK_LOST")
 	case stderrors.Is(err, store.ErrMemoMutationConflict):
 		return status.Errorf(codes.FailedPrecondition, "memo state changed: %v", err)
 	case stderrors.Is(err, store.ErrMemoSpaceNotWritable):

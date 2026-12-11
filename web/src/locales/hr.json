@@ -400,8 +400,6 @@
     "use-current": "Upotrijebi trenutačnu bilješku"
   },
   "memo": {
-    "edit-locked": "Ova se bilješka trenutačno uređuje u drugoj sesiji.",
-    "edit-lock-lost": "Tvoja sesija uređivanja je istekla. Ponovno otvori uređivač za nastavak.",
     "no-memos-yet": "Još nema zapisa",
     "no-matching-memos": "Nema odgovarajućih zapisa",
     "clear-filters": "Obriši filtere",

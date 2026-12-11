@@ -350,9 +350,6 @@ func (d *DB) UpdateMemo(ctx context.Context, update *store.UpdateMemo) error {
 	if _, err := validatePostgresMemoWritePolicy(ctx, tx, update.ID, update.Policy, update); err != nil {
 		return err
 	}
-	if err := checkMemoEditLock(ctx, tx, update.ID, update.Policy.EditSessionHash); err != nil {
-		return err
-	}
 	if err := applyMemoUpdate(ctx, tx, update); err != nil {
 		return err
 	}

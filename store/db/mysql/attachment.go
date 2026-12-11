@@ -254,24 +254,6 @@ func (d *DB) UpdateAttachment(ctx context.Context, update *store.UpdateAttachmen
 	if err := authorizeMySQLAttachmentMutation(ctx, tx, update.Policy.ActorUserID, actor.Admin, memoIDs, nil); err != nil {
 		return err
 	}
-	if update.Content != nil {
-		if len(memoIDs) != 0 {
-			if err := checkMemoEditLock(ctx, tx, memoIDs[0], update.Policy.EditSessionHash); err != nil {
-				return err
-			}
-		} else if update.Policy.EditSessionHash != "" {
-			return store.ErrMemoEditLockLost
-		}
-		// Lock the attachment after the memo, as memo mutations do. Its binding
-		// may have changed since the snapshot used to choose the memo lock.
-		var id int32
-		if err := tx.QueryRowContext(ctx, "SELECT id FROM attachment WHERE id = ? AND memo_id <=> ? FOR UPDATE",
-			update.ID, attachments[0].MemoID).Scan(&id); errors.Is(err, sql.ErrNoRows) {
-			return store.ErrMemoMutationConflict
-		} else if err != nil {
-			return errors.Wrap(err, "failed to lock replacement attachment")
-		}
-	}
 	if err := applyMySQLAttachmentUpdate(ctx, tx, update); err != nil {
 		return err
 	}

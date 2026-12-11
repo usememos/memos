@@ -502,8 +502,6 @@
     "use-current": "Cari qeyddən istifadə et"
   },
   "memo": {
-    "edit-locked": "Bu qeyd hazırda başqa seansda redaktə olunur.",
-    "edit-lock-lost": "Bu qeydin redaktə seansı başa çatdı. Davam etmək üçün redaktoru yenidən açın.",
     "no-memos-yet": "Hələ qeyd yoxdur",
     "no-matching-memos": "Uyğun qeyd yoxdur",
     "clear-filters": "Filtrləri təmizlə",

@@ -400,8 +400,6 @@
     "use-current": "Jelenlegi jegyzet használata"
   },
   "memo": {
-    "edit-locked": "Ezt a jegyzetet jelenleg egy másik munkamenetben szerkesztik.",
-    "edit-lock-lost": "A szerkesztési munkamenet lejárt. A folytatáshoz nyisd meg újra a szerkesztőt.",
     "no-memos-yet": "Még nincsenek feljegyzések",
     "no-matching-memos": "Nincsenek egyező feljegyzések",
     "clear-filters": "Szűrők törlése",

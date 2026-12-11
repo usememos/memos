@@ -489,12 +489,11 @@ export function useUpdateMemo(name: string | undefined) {
 
   return useMutation({
     mutationKey,
-    mutationFn: async (variables: { update: Partial<Memo>; updateMask: string[]; editSessionId?: string }) => {
+    mutationFn: async (variables: { update: Partial<Memo>; updateMask: string[] }) => {
       await memoUpdateTurn(queryClient, mutationKey, variables);
       const memo = await memoServiceClient.updateMemo({
         memo: create(MemoSchema, variables.update as Record<string, unknown>),
         updateMask: create(FieldMaskSchema, { paths: variables.updateMask }),
-        editSessionId: variables.editSessionId,
       });
       return memo;
     },

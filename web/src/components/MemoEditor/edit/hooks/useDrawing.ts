@@ -50,9 +50,7 @@ export const useDrawing = (toLocalFile: (file: File) => LocalFile) => {
       setOpening(sourceId);
       try {
         const file =
-          source.kind === "local"
-            ? source.localFile.file
-            : await fetchDrawingFile(source.attachment, { signal: controller.signal, cache: "no-store" });
+          source.kind === "local" ? source.localFile.file : await fetchDrawingFile(source.attachment, { signal: controller.signal });
         const content = await readDrawing(file);
         if (controller.signal.aborted) return;
         const target: DrawingTarget =

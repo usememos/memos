@@ -62,9 +62,7 @@ CREATE TABLE memo (
   visibility TEXT NOT NULL DEFAULT 'PRIVATE',
   pinned BOOLEAN NOT NULL DEFAULT FALSE,
   payload JSONB NOT NULL DEFAULT '{}',
-  space_id INTEGER DEFAULT NULL,
-  edit_session_hash TEXT NOT NULL DEFAULT '',
-  edit_session_expires_ts BIGINT NOT NULL DEFAULT 0
+  space_id INTEGER DEFAULT NULL
 );
 
 CREATE INDEX idx_memo_space_id ON memo(space_id, row_status, created_ts DESC, id DESC);

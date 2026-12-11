@@ -180,8 +180,6 @@ func (s *APIService) finishAttachmentReplace(ctx context.Context, upload *attach
 		payload = &storepb.AttachmentPayload{}
 	}
 
-	policy := memoWritePolicy(user.ID, false)
-	policy.EditSessionHash = upload.state.editSessionHash
 	if err := s.Store.UpdateAttachment(ctx, &store.UpdateAttachment{
 		ID:        replaced.ID,
 		UpdatedTs: editedUpdatedTs(replaced),
@@ -194,7 +192,7 @@ func (s *APIService) finishAttachmentReplace(ctx context.Context, upload *attach
 			Reference:   content.Reference,
 			Blob:        content.Blob,
 		},
-		Policy: policy,
+		Policy: memoWritePolicy(user.ID, false),
 	}); err != nil {
 		discardContent("after the update failed")
 		return nil, mapMemoWriteError(err, "failed to replace attachment content")

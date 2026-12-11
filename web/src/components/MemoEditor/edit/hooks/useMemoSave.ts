@@ -22,7 +22,6 @@ import { restampDefaultCreateTime } from "../utils/deriveDefaultCreateTime";
 
 interface UseMemoSaveOptions {
   memoName?: string;
-  editSessionId?: string;
   contentOnly?: boolean;
   parentMemoName?: string;
   /** The parent's Space, where a comment shared with a Space is filed. */
@@ -43,7 +42,6 @@ interface UseMemoSaveOptions {
  */
 export function useMemoSave({
   memoName,
-  editSessionId,
   contentOnly,
   parentMemoName,
   parentSpace,
@@ -121,7 +119,7 @@ export function useMemoSave({
         if (!memo) throw new ConnectError("memo not found", Code.NotFound);
         return memo;
       },
-      updateMemo: (update, updateMask) => updateMemo({ update, updateMask, editSessionId }),
+      updateMemo: (update, updateMask) => updateMemo({ update, updateMask }),
       createMemo: (memo, parent, files) => createMemo({ memo, parent, files }),
       canQueueMemo,
       isQueuedMemo: (name) => Boolean(getPendingMemo(name)),
@@ -147,7 +145,6 @@ export function useMemoSave({
         { ...state, timestamps },
         {
           memoName,
-          editSessionId,
           contentOnly,
           parentMemoName,
           parentSpace,
@@ -225,7 +222,6 @@ export function useMemoSave({
     defaultVisibility,
     discardDraft,
     dispatch,
-    editSessionId,
     getState,
     markNewMemo,
     memoName,

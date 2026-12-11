@@ -400,8 +400,6 @@
     "use-current": "Aktuelles Memo verwenden"
   },
   "memo": {
-    "edit-locked": "Diese Notiz wird gerade in einer anderen Sitzung bearbeitet.",
-    "edit-lock-lost": "Deine Bearbeitungssitzung ist abgelaufen. Öffne den Editor erneut, um weiterzuarbeiten.",
     "no-memos-yet": "Noch keine Notizen",
     "no-matching-memos": "Keine passenden Notizen",
     "clear-filters": "Filter löschen",

@@ -264,11 +264,6 @@ message UploadAttachmentSpec {
     (google.api.field_behavior) = OPTIONAL,
     (google.api.resource_reference) = {type: "memos.api/Attachment"}
   ];
-
-  // Optional. The client's editing session for the linked memo.
-  // The session must still hold the memo's lock when the replacement commits.
-  // A replacement without a session is accepted while the memo is unlocked.
-  optional string edit_session_id = 5 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // MotionMedia links the parts of a motion photo.

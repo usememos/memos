@@ -283,19 +283,3 @@ fields inside the write transaction. Existing permissions govern authorship, aud
 shares, and lifecycle.
 After the edit commits, new mentions identify the editor and webhooks use the author's read permissions. The editor's
 response is authorized and built after those effects are dispatched.
-
-### 2026-11-30 (Unreleased) — a memo has one editing session
-
-Authors, Space admins, and instance admins with edit authority claim a lease on the memo's database row before editing.
-A second editor sees that editing is in progress. The editor renews the lease while open and releases it on save, cancel,
-or unload. A lease expires after 90 seconds without renewal. On reopening, the tab retries any pending release, claims a
-new lock, and fetches the latest memo so it can resume the draft. Back-forward cache restores pause editing until the
-server verifies the lease.
-
-An open drawing becomes read-only after lock loss. Edit reclaims the lock, and save retries reuse completed uploads.
-A new session verifies replacement receipts against the stored file, and a changed original can be saved as a copy.
-Unsaved drawing changes and unbound uploads prompt for confirmation before closing.
-
-Memo writes check edit permissions and the session ID in the write transaction. Attachment replacements verify the lease
-when switching the file reference. One-shot API updates remain available while idle. The database clock and row lock
-coordinate replicas, and a late release can only clear its own session.

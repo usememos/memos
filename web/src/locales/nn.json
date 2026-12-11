@@ -502,8 +502,6 @@
     "place-placeholder": "Vel eit punkt først."
   },
   "memo": {
-    "edit-locked": "Dette notatet blir redigert i ei anna økt.",
-    "edit-lock-lost": "Redigeringsøkta er utgått. Opne redigeringsverktøyet på nytt for å halde fram.",
     "no-memos-yet": "Ingen notat enno",
     "no-matching-memos": "Ingen notat samsvarar",
     "clear-filters": "Tøm filter",

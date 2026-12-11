@@ -148,7 +148,6 @@ export const memoService = {
     state: EditorState,
     options: {
       memoName?: string;
-      editSessionId?: string;
       contentOnly?: boolean;
       parentMemoName?: string;
       /** The parent's Space: a comment is filed there when it takes the Space audience. */
@@ -215,7 +214,7 @@ export const memoService = {
       let memo = mask.size > 0 ? await operations.updateMemo(patch, Array.from(mask)) : prevMemo;
       if (replacements.length > 0) {
         try {
-          await uploadService.uploadFiles(replacements, options.onFileUploaded, options.editSessionId);
+          await uploadService.uploadFiles(replacements, options.onFileUploaded);
         } catch (error) {
           // With nothing else to save, the save simply failed; otherwise say what did land.
           throw mask.size > 0 ? new DrawingNotSavedError(error) : error;

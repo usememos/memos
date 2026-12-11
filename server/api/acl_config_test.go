@@ -71,8 +71,6 @@ func TestProtectedMethodsRequireAuth(t *testing.T) {
 		// Memo Service - write operations
 		"/memos.api.MemoService/CreateMemo",
 		"/memos.api.MemoService/UpdateMemo",
-		"/memos.api.MemoService/AcquireMemoEditLock",
-		"/memos.api.MemoService/ReleaseMemoEditLock",
 		"/memos.api.MemoService/DeleteMemo",
 		"/memos.api.MemoService/SemanticSearchMemos",
 		// Space Service - every operation requires an authenticated member.

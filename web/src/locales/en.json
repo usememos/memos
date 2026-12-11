@@ -502,8 +502,6 @@
     "use-current": "Use the current memo"
   },
   "memo": {
-    "edit-locked": "This memo is currently being edited in another session.",
-    "edit-lock-lost": "Your editing session has expired. Reopen the editor to continue.",
     "no-memos-yet": "No memos yet",
     "no-matching-memos": "No matching memos",
     "clear-filters": "Clear filters",

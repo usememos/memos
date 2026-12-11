@@ -680,10 +680,6 @@ test("keeps an unfinished edit through a reload, offers a choice when the memo c
   // The memo itself was never changed.
   expect(await serverMemos("plus an unsaved edit")).toHaveLength(0);
 
-  // Leave the editor without cancelling its draft and wait for the lock to be released.
-  const released = page.waitForResponse((response) => response.url().endsWith("/ReleaseMemoEditLock") && response.ok());
-  await page.getByRole("link", { name: "Calendar", exact: true }).click();
-  await released;
   // The memo is saved from another device while the draft waits here.
   const [{ name }] = await serverMemos("Written online, first");
   const status = await page.evaluate(async (memo) => {
@@ -697,7 +693,7 @@ test("keeps an unfinished edit through a reload, offers a choice when the memo c
     return response.status;
   }, name);
   expect(status).toBe(200);
-  await page.goto("/");
+  await page.reload();
   await expect(card("(changed elsewhere)")).toBeVisible();
 
   editor = await openEdit("Written online, first");
@@ -726,92 +722,6 @@ test("keeps an unfinished edit through a reload, offers a choice when the memo c
   await expect(editor).toContainText("(changed elsewhere)");
   await expect(editor).not.toContainText("a second try");
   await card("Written online, first").getByRole("button", { name: "Cancel" }).click();
-});
-
-test("recovers stale drafts and opens the saved text again after a successful edit", async () => {
-  const [{ name, content }] = await serverMemos("Written online, first");
-  const seedDraft = (text: string) =>
-    page.evaluate(
-      ({ name, text, username }) => {
-        localStorage.setItem(
-          `users/${username}-edit:${name}`,
-          JSON.stringify({
-            kind: "memos.editor-cache",
-            version: 3,
-            baseUpdateTime: "2026-11-01T00:00:00.000Z",
-            content: text,
-            attachments: [],
-          }),
-        );
-      },
-      { name, text, username: USERNAME },
-    );
-
-  await seedDraft(`${content} with unfinished text`);
-  let editor = await openEdit(content);
-  await expect(page.getByText("This memo changed since you started this draft.")).toBeVisible();
-  await page.getByRole("button", { name: "Keep my draft" }).click();
-  await expect(editor).toHaveText(`${content} with unfinished text`);
-  await expect(page.getByText("This memo changed since you started this draft.")).toHaveCount(0);
-  expect((await serverMemos(content))[0].content).toBe(content);
-  await page.reload();
-  editor = await openEdit(content);
-  await expect(editor).toHaveText(`${content} with unfinished text`);
-  await expect(page.getByText("This memo changed since you started this draft.")).toHaveCount(0);
-  await card(content).getByRole("button", { name: "Cancel" }).click();
-
-  await seedDraft("");
-  editor = await openEdit(content);
-  await expect(editor).toHaveText(content);
-  await expect(page.getByText("This memo changed since you started this draft.")).toHaveCount(0);
-
-  const updated = `${content} with a saved edit`;
-  await editor.fill(updated);
-  await card(content).getByRole("button", { name: "Update", exact: true }).click();
-  await expect(card(updated).locator(".memo-content-root")).toHaveText(updated);
-  expect(await page.evaluate((key) => localStorage.getItem(key), `users/${USERNAME}-edit:${name}`)).toBeNull();
-  expect((await serverMemos(content))[0].content).toBe(updated);
-
-  editor = await openEdit(updated);
-  await expect(editor).toHaveText(updated);
-  await expect(page.getByText("This memo changed since you started this draft.")).toHaveCount(0);
-  await card(content).getByRole("button", { name: "Cancel" }).click();
-});
-
-test("pauses a restored editor while checking its lock and recovers the draft if the lock expired", async () => {
-  const [{ content }] = await serverMemos("Written online, first");
-  const draft = `${content} and an unfinished edit after Back`;
-  const editor = await openEdit(content);
-  await editor.fill(draft);
-  const renewURL = "**/memos.api.MemoService/AcquireMemoEditLock";
-  const reply = Promise.withResolvers<void>();
-  await page.route(renewURL, async (route) => {
-    await reply.promise;
-    await route.fulfill({
-      status: 409,
-      contentType: "application/json",
-      json: { code: "aborted", message: "The edit lock expired." },
-    });
-  });
-  try {
-    await page.evaluate(() => {
-      window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
-      window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
-    });
-    await expect(card(content).locator("[inert][aria-busy='true']")).toContainText(draft);
-    const released = page.waitForResponse((response) => response.url().endsWith("/ReleaseMemoEditLock") && response.ok());
-    reply.resolve();
-    await expect(page.getByText("The edit lock expired.", { exact: true })).toBeVisible();
-    await expect(editor).toHaveCount(0);
-    await released;
-  } finally {
-    reply.resolve();
-    await page.unroute(renewURL);
-  }
-
-  const recovered = await openEdit(content);
-  await expect(recovered).toHaveText(draft);
-  await card(content).getByRole("button", { name: "Cancel" }).click();
 });
 
 test("shows a picture that was seen before when there is no network", async () => {
@@ -847,34 +757,6 @@ test("shows a picture that was seen before when there is no network", async () =
   expect(manifest.name).toBeTruthy();
   await context.setOffline(false);
   await expect(offlineStatus()).toHaveCount(0, { timeout: 30_000 });
-});
-
-test("reads current drawing bytes for edit validation even with an offline copy", async () => {
-  const path = "/file/attachments/ReceiptCheck/drawing.png";
-  const original = await png(120, 60, "#3f8f5f");
-  const edited = await png(60, 60, "#8f3f5f");
-  let bytes = original;
-  await context.route(`**${path}`, async (route) => route.fulfill({ status: 200, contentType: "image/png", body: bytes }));
-  try {
-    const readWidth = (cache: RequestCache) =>
-      page.evaluate(
-        async ({ path, cache }) => {
-          const headers = cache === "no-store" ? { "Cache-Control": "no-store" } : undefined;
-          const response = await fetch(path, { cache, headers });
-          const image = await createImageBitmap(await response.blob());
-          const width = image.width;
-          image.close();
-          return width;
-        },
-        { path, cache },
-      );
-    expect(await readWidth("default")).toBe(120);
-    await expect.poll(() => page.evaluate(async (url) => Boolean(await (await caches.open("memos-images")).match(url)), path)).toBe(true);
-    bytes = edited;
-    expect(await readWidth("no-store")).toBe(60);
-  } finally {
-    await context.unroute(`**${path}`);
-  }
 });
 
 test("keeps only complete, modest, same-origin images, and shows a changed one after one online view", async () => {

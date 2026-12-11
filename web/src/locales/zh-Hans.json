@@ -393,8 +393,6 @@
     "empty-comment": "空评论"
   },
   "memo": {
-    "edit-locked": "这条备忘录正在另一个会话中编辑。",
-    "edit-lock-lost": "编辑会话已过期。请重新打开编辑器以继续。",
     "no-memos-yet": "还没有备忘录",
     "no-matching-memos": "没有符合条件的 Memo",
     "clear-filters": "清除筛选",

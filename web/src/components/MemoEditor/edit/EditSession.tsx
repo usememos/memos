@@ -51,8 +51,6 @@ export const EditSession: React.FC<EditSessionProps> = ({
   frameless,
   timestampLead,
   memo,
-  editSessionId,
-  editLockValidating,
   contentOnly = false,
   parentMemoName,
   parentSpace,
@@ -336,7 +334,6 @@ export const EditSession: React.FC<EditSessionProps> = ({
 
   const handleSave = useMemoSave({
     memoName,
-    editSessionId,
     contentOnly,
     parentMemoName,
     parentSpace,
@@ -364,8 +361,6 @@ export const EditSession: React.FC<EditSessionProps> = ({
 
       <div
         ref={editorContainerRef}
-        inert={editLockValidating}
-        aria-busy={editLockValidating || undefined}
         className={cn(
           "group w-full flex flex-col justify-between items-start gap-2",
           // A card that is the frame already supplies the background, border and padding; a session floating over the page in
@@ -399,13 +394,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
               {t("offline.keep-draft")}
             </Button>
             {onUseCurrentMemo && (
-              <Button
-                size="sm"
-                onClick={() => {
-                  discardDraft();
-                  onUseCurrentMemo();
-                }}
-              >
+              <Button size="sm" onClick={onUseCurrentMemo}>
                 {t("offline.use-current")}
               </Button>
             )}
@@ -474,7 +463,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
         <Suspense fallback={null}>
           <DrawingSheet
             key={drawing.session.id}
-            mode={editLockValidating ? "view" : drawing.session.mode}
+            mode={drawing.session.mode}
             initialScene={drawing.session.scene}
             background={drawing.session.background}
             onDone={drawing.done}

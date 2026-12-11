@@ -400,8 +400,6 @@
     "use-current": "Použít aktuální poznámku"
   },
   "memo": {
-    "edit-locked": "Tato poznámka se právě upravuje v jiné relaci.",
-    "edit-lock-lost": "Relace úprav vypršela. Otevřete editor znovu a pokračujte.",
     "no-memos-yet": "Zatím žádné poznámky",
     "no-matching-memos": "Žádné odpovídající poznámky",
     "clear-filters": "Vymazat filtry",

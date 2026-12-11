@@ -419,12 +419,6 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 		return nil, status.Errorf(codes.InvalidArgument, "unassigning a memo with SPACE visibility requires a replacement visibility")
 	}
 	update.Policy = memoWritePolicy(user.ID, lifecycleOnly)
-	if sessionID := request.GetEditSessionId(); sessionID != "" {
-		update.Policy.EditSessionHash, err = memoEditSessionHash(user.ID, sessionID)
-		if err != nil {
-			return nil, err
-		}
-	}
 	if spaceAdminEdit {
 		update.Policy.SpaceAdminEditSpaceID = memo.SpaceID
 	}

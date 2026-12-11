@@ -643,9 +643,7 @@ type UpdateMemoRequest struct {
 	// Required. The fields to update. Supported paths: content, visibility,
 	// space, pinned, state, create_time, update_time, location, attachments,
 	// relations.
-	UpdateMask *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
-	// Optional. The client ID of the active editing session for this memo.
-	EditSessionId string `protobuf:"bytes,3,opt,name=edit_session_id,json=editSessionId,proto3" json:"edit_session_id,omitempty"`
+	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -692,13 +690,6 @@ func (x *UpdateMemoRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
 		return x.UpdateMask
 	}
 	return nil
-}
-
-func (x *UpdateMemoRequest) GetEditSessionId() string {
-	if x != nil {
-		return x.EditSessionId
-	}
-	return ""
 }
 
 // Request message for MemoService.DeleteMemo.
@@ -2205,171 +2196,6 @@ func (x *BatchGetLinkMetadataResponse) GetLinkMetadata() []*LinkMetadata {
 	return nil
 }
 
-// Request message for MemoService.AcquireMemoEditLock.
-type AcquireMemoEditLockRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Required. Format: memos/{memo}.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// Required. A unique ID chosen by the editing client for this session.
-	SessionId string `protobuf:"bytes,2,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
-	// Optional. Renew only while the session still holds the lock.
-	Renew         bool `protobuf:"varint,3,opt,name=renew,proto3" json:"renew,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *AcquireMemoEditLockRequest) Reset() {
-	*x = AcquireMemoEditLockRequest{}
-	mi := &file_api_memo_service_proto_msgTypes[32]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AcquireMemoEditLockRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AcquireMemoEditLockRequest) ProtoMessage() {}
-
-func (x *AcquireMemoEditLockRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_memo_service_proto_msgTypes[32]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AcquireMemoEditLockRequest.ProtoReflect.Descriptor instead.
-func (*AcquireMemoEditLockRequest) Descriptor() ([]byte, []int) {
-	return file_api_memo_service_proto_rawDescGZIP(), []int{32}
-}
-
-func (x *AcquireMemoEditLockRequest) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *AcquireMemoEditLockRequest) GetSessionId() string {
-	if x != nil {
-		return x.SessionId
-	}
-	return ""
-}
-
-func (x *AcquireMemoEditLockRequest) GetRenew() bool {
-	if x != nil {
-		return x.Renew
-	}
-	return false
-}
-
-// The lifetime of an acquired or renewed memo edit lock.
-type MemoEditLock struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Seconds until the lock expires if the session does not renew it.
-	ExpiresInSeconds int32 `protobuf:"varint,1,opt,name=expires_in_seconds,json=expiresInSeconds,proto3" json:"expires_in_seconds,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
-}
-
-func (x *MemoEditLock) Reset() {
-	*x = MemoEditLock{}
-	mi := &file_api_memo_service_proto_msgTypes[33]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *MemoEditLock) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*MemoEditLock) ProtoMessage() {}
-
-func (x *MemoEditLock) ProtoReflect() protoreflect.Message {
-	mi := &file_api_memo_service_proto_msgTypes[33]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use MemoEditLock.ProtoReflect.Descriptor instead.
-func (*MemoEditLock) Descriptor() ([]byte, []int) {
-	return file_api_memo_service_proto_rawDescGZIP(), []int{33}
-}
-
-func (x *MemoEditLock) GetExpiresInSeconds() int32 {
-	if x != nil {
-		return x.ExpiresInSeconds
-	}
-	return 0
-}
-
-// Request message for MemoService.ReleaseMemoEditLock.
-type ReleaseMemoEditLockRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Required. Format: memos/{memo}.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// Required. The same ID used to acquire the lock.
-	SessionId     string `protobuf:"bytes,2,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ReleaseMemoEditLockRequest) Reset() {
-	*x = ReleaseMemoEditLockRequest{}
-	mi := &file_api_memo_service_proto_msgTypes[34]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ReleaseMemoEditLockRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ReleaseMemoEditLockRequest) ProtoMessage() {}
-
-func (x *ReleaseMemoEditLockRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_memo_service_proto_msgTypes[34]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ReleaseMemoEditLockRequest.ProtoReflect.Descriptor instead.
-func (*ReleaseMemoEditLockRequest) Descriptor() ([]byte, []int) {
-	return file_api_memo_service_proto_rawDescGZIP(), []int{34}
-}
-
-func (x *ReleaseMemoEditLockRequest) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *ReleaseMemoEditLockRequest) GetSessionId() string {
-	if x != nil {
-		return x.SessionId
-	}
-	return ""
-}
-
 // Property holds properties computed from the memo content.
 type Memo_Property struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2391,7 +2217,7 @@ type Memo_Property struct {
 
 func (x *Memo_Property) Reset() {
 	*x = Memo_Property{}
-	mi := &file_api_memo_service_proto_msgTypes[35]
+	mi := &file_api_memo_service_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2403,7 +2229,7 @@ func (x *Memo_Property) String() string {
 func (*Memo_Property) ProtoMessage() {}
 
 func (x *Memo_Property) ProtoReflect() protoreflect.Message {
-	mi := &file_api_memo_service_proto_msgTypes[35]
+	mi := &file_api_memo_service_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2476,7 +2302,7 @@ type MemoRelation_MemoRef struct {
 
 func (x *MemoRelation_MemoRef) Reset() {
 	*x = MemoRelation_MemoRef{}
-	mi := &file_api_memo_service_proto_msgTypes[36]
+	mi := &file_api_memo_service_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2488,7 +2314,7 @@ func (x *MemoRelation_MemoRef) String() string {
 func (*MemoRelation_MemoRef) ProtoMessage() {}
 
 func (x *MemoRelation_MemoRef) ProtoReflect() protoreflect.Message {
-	mi := &file_api_memo_service_proto_msgTypes[36]
+	mi := &file_api_memo_service_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2577,12 +2403,11 @@ const file_api_memo_service_proto_rawDesc = "" +
 	"\x0ememos.api/MemoR\x04name\"[\n" +
 	"\x11CreateMemoRequest\x12(\n" +
 	"\x04memo\x18\x01 \x01(\v2\x0f.memos.api.MemoB\x03\xe0A\x02R\x04memo\x12\x1c\n" +
-	"\amemo_id\x18\x02 \x01(\tB\x03\xe0A\x01R\x06memoId\"\xac\x01\n" +
+	"\amemo_id\x18\x02 \x01(\tB\x03\xe0A\x01R\x06memoId\"\x7f\n" +
 	"\x11UpdateMemoRequest\x12(\n" +
 	"\x04memo\x18\x01 \x01(\v2\x0f.memos.api.MemoB\x03\xe0A\x02R\x04memo\x12@\n" +
 	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x03\xe0A\x02R\n" +
-	"updateMask\x12+\n" +
-	"\x0fedit_session_id\x18\x03 \x01(\tB\x03\xe0A\x01R\reditSessionId\"Z\n" +
+	"updateMask\"Z\n" +
 	"\x11DeleteMemoRequest\x12*\n" +
 	"\x04name\x18\x01 \x01(\tB\x16\xe0A\x02\xfaA\x10\n" +
 	"\x0ememos.api/MemoR\x04name\x12\x19\n" +
@@ -2698,20 +2523,7 @@ const file_api_memo_service_proto_rawDesc = "" +
 	"\x1bBatchGetLinkMetadataRequest\x12\x17\n" +
 	"\x04urls\x18\x01 \x03(\tB\x03\xe0A\x02R\x04urls\"\\\n" +
 	"\x1cBatchGetLinkMetadataResponse\x12<\n" +
-	"\rlink_metadata\x18\x01 \x03(\v2\x17.memos.api.LinkMetadataR\flinkMetadata\"\x87\x01\n" +
-	"\x1aAcquireMemoEditLockRequest\x12*\n" +
-	"\x04name\x18\x01 \x01(\tB\x16\xe0A\x02\xfaA\x10\n" +
-	"\x0ememos.api/MemoR\x04name\x12\"\n" +
-	"\n" +
-	"session_id\x18\x02 \x01(\tB\x03\xe0A\x02R\tsessionId\x12\x19\n" +
-	"\x05renew\x18\x03 \x01(\bB\x03\xe0A\x01R\x05renew\"A\n" +
-	"\fMemoEditLock\x121\n" +
-	"\x12expires_in_seconds\x18\x01 \x01(\x05B\x03\xe0A\x03R\x10expiresInSeconds\"l\n" +
-	"\x1aReleaseMemoEditLockRequest\x12*\n" +
-	"\x04name\x18\x01 \x01(\tB\x16\xe0A\x02\xfaA\x10\n" +
-	"\x0ememos.api/MemoR\x04name\x12\"\n" +
-	"\n" +
-	"session_id\x18\x02 \x01(\tB\x03\xe0A\x02R\tsessionId*[\n" +
+	"\rlink_metadata\x18\x01 \x03(\v2\x17.memos.api.LinkMetadataR\flinkMetadata*[\n" +
 	"\n" +
 	"Visibility\x12\x1a\n" +
 	"\x16VISIBILITY_UNSPECIFIED\x10\x00\x12\v\n" +
@@ -2719,7 +2531,7 @@ const file_api_memo_service_proto_rawDesc = "" +
 	"\tPROTECTED\x10\x02\x12\n" +
 	"\n" +
 	"\x06PUBLIC\x10\x03\x12\t\n" +
-	"\x05SPACE\x10\x042\x87\x15\n" +
+	"\x05SPACE\x10\x042\xf8\x12\n" +
 	"\vMemoService\x12]\n" +
 	"\tListMemos\x12\x1b.memos.api.ListMemosRequest\x1a\x1c.memos.api.ListMemosResponse\"\x15\xdaA\x00\x82\xd3\xe4\x93\x02\f\x12\n" +
 	"/api/memos\x12Y\n" +
@@ -2745,9 +2557,7 @@ const file_api_memo_service_proto_rawDesc = "" +
 	"\x0fDeleteMemoShare\x12!.memos.api.DeleteMemoShareRequest\x1a\x16.google.protobuf.Empty\"+\xdaA\x04name\x82\xd3\xe4\x93\x02\x1e*\x1c/api/{name=memos/*/shares/*}\x12i\n" +
 	"\rGetSharedMemo\x12\x1f.memos.api.GetSharedMemoRequest\x1a\x0f.memos.api.Memo\"&\x82\xd3\xe4\x93\x02 \x12\x1e/api/shares/{share_token}/memo\x12p\n" +
 	"\x0fGetLinkMetadata\x12!.memos.api.GetLinkMetadataRequest\x1a\x17.memos.api.LinkMetadata\"!\x82\xd3\xe4\x93\x02\x1b\x12\x19/api/memos/-/linkMetadata\x12\x96\x01\n" +
-	"\x14BatchGetLinkMetadata\x12&.memos.api.BatchGetLinkMetadataRequest\x1a'.memos.api.BatchGetLinkMetadataResponse\"-\x82\xd3\xe4\x93\x02':\x01*\"\"/api/memos/-/linkMetadata:batchGet\x12\x85\x01\n" +
-	"\x13AcquireMemoEditLock\x12%.memos.api.AcquireMemoEditLockRequest\x1a\x17.memos.api.MemoEditLock\".\x82\xd3\xe4\x93\x02(:\x01*\"#/api/{name=memos/*}:acquireEditLock\x12\x84\x01\n" +
-	"\x13ReleaseMemoEditLock\x12%.memos.api.ReleaseMemoEditLockRequest\x1a\x16.google.protobuf.Empty\".\x82\xd3\xe4\x93\x02(:\x01*\"#/api/{name=memos/*}:releaseEditLockB\x8f\x01\n" +
+	"\x14BatchGetLinkMetadata\x12&.memos.api.BatchGetLinkMetadataRequest\x1a'.memos.api.BatchGetLinkMetadataResponse\"-\x82\xd3\xe4\x93\x02':\x01*\"\"/api/memos/-/linkMetadata:batchGetB\x8f\x01\n" +
 	"\rcom.memos.apiB\x10MemoServiceProtoP\x01Z'github.com/usememos/memos/proto/gen/api\xa2\x02\x03MAX\xaa\x02\tMemos.Api\xca\x02\tMemos\\Api\xe2\x02\x15Memos\\Api\\GPBMetadata\xea\x02\n" +
 	"Memos::Apib\x06proto3"
 
@@ -2764,7 +2574,7 @@ func file_api_memo_service_proto_rawDescGZIP() []byte {
 }
 
 var file_api_memo_service_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_api_memo_service_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
+var file_api_memo_service_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
 var file_api_memo_service_proto_goTypes = []any{
 	(Visibility)(0),                      // 0: memos.api.Visibility
 	(MemoRelation_Type)(0),               // 1: memos.api.MemoRelation.Type
@@ -2800,46 +2610,43 @@ var file_api_memo_service_proto_goTypes = []any{
 	(*GetLinkMetadataRequest)(nil),       // 31: memos.api.GetLinkMetadataRequest
 	(*BatchGetLinkMetadataRequest)(nil),  // 32: memos.api.BatchGetLinkMetadataRequest
 	(*BatchGetLinkMetadataResponse)(nil), // 33: memos.api.BatchGetLinkMetadataResponse
-	(*AcquireMemoEditLockRequest)(nil),   // 34: memos.api.AcquireMemoEditLockRequest
-	(*MemoEditLock)(nil),                 // 35: memos.api.MemoEditLock
-	(*ReleaseMemoEditLockRequest)(nil),   // 36: memos.api.ReleaseMemoEditLockRequest
-	(*Memo_Property)(nil),                // 37: memos.api.Memo.Property
-	(*MemoRelation_MemoRef)(nil),         // 38: memos.api.MemoRelation.MemoRef
-	(State)(0),                           // 39: memos.api.State
-	(*Attachment)(nil),                   // 40: memos.api.Attachment
-	(*timestamppb.Timestamp)(nil),        // 41: google.protobuf.Timestamp
-	(*fieldmaskpb.FieldMask)(nil),        // 42: google.protobuf.FieldMask
-	(*emptypb.Empty)(nil),                // 43: google.protobuf.Empty
+	(*Memo_Property)(nil),                // 34: memos.api.Memo.Property
+	(*MemoRelation_MemoRef)(nil),         // 35: memos.api.MemoRelation.MemoRef
+	(State)(0),                           // 36: memos.api.State
+	(*Attachment)(nil),                   // 37: memos.api.Attachment
+	(*timestamppb.Timestamp)(nil),        // 38: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),        // 39: google.protobuf.FieldMask
+	(*emptypb.Empty)(nil),                // 40: google.protobuf.Empty
 }
 var file_api_memo_service_proto_depIdxs = []int32{
 	11, // 0: memos.api.Memo.location:type_name -> memos.api.Location
 	0,  // 1: memos.api.Memo.visibility:type_name -> memos.api.Visibility
-	39, // 2: memos.api.Memo.state:type_name -> memos.api.State
-	40, // 3: memos.api.Memo.attachments:type_name -> memos.api.Attachment
+	36, // 2: memos.api.Memo.state:type_name -> memos.api.State
+	37, // 3: memos.api.Memo.attachments:type_name -> memos.api.Attachment
 	15, // 4: memos.api.Memo.relations:type_name -> memos.api.MemoRelation
 	19, // 5: memos.api.Memo.reactions:type_name -> memos.api.Reaction
-	37, // 6: memos.api.Memo.property:type_name -> memos.api.Memo.Property
-	41, // 7: memos.api.Memo.create_time:type_name -> google.protobuf.Timestamp
-	41, // 8: memos.api.Memo.update_time:type_name -> google.protobuf.Timestamp
-	39, // 9: memos.api.ListMemosRequest.state:type_name -> memos.api.State
+	34, // 6: memos.api.Memo.property:type_name -> memos.api.Memo.Property
+	38, // 7: memos.api.Memo.create_time:type_name -> google.protobuf.Timestamp
+	38, // 8: memos.api.Memo.update_time:type_name -> google.protobuf.Timestamp
+	36, // 9: memos.api.ListMemosRequest.state:type_name -> memos.api.State
 	2,  // 10: memos.api.ListMemosResponse.memos:type_name -> memos.api.Memo
 	2,  // 11: memos.api.CreateMemoRequest.memo:type_name -> memos.api.Memo
 	2,  // 12: memos.api.UpdateMemoRequest.memo:type_name -> memos.api.Memo
-	42, // 13: memos.api.UpdateMemoRequest.update_mask:type_name -> google.protobuf.FieldMask
-	39, // 14: memos.api.SemanticSearchMemosRequest.state:type_name -> memos.api.State
+	39, // 13: memos.api.UpdateMemoRequest.update_mask:type_name -> google.protobuf.FieldMask
+	36, // 14: memos.api.SemanticSearchMemosRequest.state:type_name -> memos.api.State
 	2,  // 15: memos.api.SemanticSearchMemosResponse.memos:type_name -> memos.api.Memo
-	40, // 16: memos.api.ListMemoAttachmentsResponse.attachments:type_name -> memos.api.Attachment
-	40, // 17: memos.api.SetMemoAttachmentsRequest.attachments:type_name -> memos.api.Attachment
-	38, // 18: memos.api.MemoRelation.memo:type_name -> memos.api.MemoRelation.MemoRef
-	38, // 19: memos.api.MemoRelation.related_memo:type_name -> memos.api.MemoRelation.MemoRef
+	37, // 16: memos.api.ListMemoAttachmentsResponse.attachments:type_name -> memos.api.Attachment
+	37, // 17: memos.api.SetMemoAttachmentsRequest.attachments:type_name -> memos.api.Attachment
+	35, // 18: memos.api.MemoRelation.memo:type_name -> memos.api.MemoRelation.MemoRef
+	35, // 19: memos.api.MemoRelation.related_memo:type_name -> memos.api.MemoRelation.MemoRef
 	1,  // 20: memos.api.MemoRelation.type:type_name -> memos.api.MemoRelation.Type
 	15, // 21: memos.api.ListMemoRelationsResponse.relations:type_name -> memos.api.MemoRelation
 	15, // 22: memos.api.SetMemoRelationsRequest.relations:type_name -> memos.api.MemoRelation
-	41, // 23: memos.api.Reaction.create_time:type_name -> google.protobuf.Timestamp
+	38, // 23: memos.api.Reaction.create_time:type_name -> google.protobuf.Timestamp
 	19, // 24: memos.api.ListMemoReactionsResponse.reactions:type_name -> memos.api.Reaction
 	19, // 25: memos.api.UpsertMemoReactionRequest.reaction:type_name -> memos.api.Reaction
-	41, // 26: memos.api.MemoShare.create_time:type_name -> google.protobuf.Timestamp
-	41, // 27: memos.api.MemoShare.expire_time:type_name -> google.protobuf.Timestamp
+	38, // 26: memos.api.MemoShare.create_time:type_name -> google.protobuf.Timestamp
+	38, // 27: memos.api.MemoShare.expire_time:type_name -> google.protobuf.Timestamp
 	24, // 28: memos.api.ListMemoSharesResponse.memo_shares:type_name -> memos.api.MemoShare
 	24, // 29: memos.api.CreateMemoShareRequest.memo_share:type_name -> memos.api.MemoShare
 	30, // 30: memos.api.BatchGetLinkMetadataResponse.link_metadata:type_name -> memos.api.LinkMetadata
@@ -2862,31 +2669,27 @@ var file_api_memo_service_proto_depIdxs = []int32{
 	29, // 47: memos.api.MemoService.GetSharedMemo:input_type -> memos.api.GetSharedMemoRequest
 	31, // 48: memos.api.MemoService.GetLinkMetadata:input_type -> memos.api.GetLinkMetadataRequest
 	32, // 49: memos.api.MemoService.BatchGetLinkMetadata:input_type -> memos.api.BatchGetLinkMetadataRequest
-	34, // 50: memos.api.MemoService.AcquireMemoEditLock:input_type -> memos.api.AcquireMemoEditLockRequest
-	36, // 51: memos.api.MemoService.ReleaseMemoEditLock:input_type -> memos.api.ReleaseMemoEditLockRequest
-	4,  // 52: memos.api.MemoService.ListMemos:output_type -> memos.api.ListMemosResponse
-	2,  // 53: memos.api.MemoService.GetMemo:output_type -> memos.api.Memo
-	2,  // 54: memos.api.MemoService.CreateMemo:output_type -> memos.api.Memo
-	2,  // 55: memos.api.MemoService.UpdateMemo:output_type -> memos.api.Memo
-	43, // 56: memos.api.MemoService.DeleteMemo:output_type -> google.protobuf.Empty
-	10, // 57: memos.api.MemoService.SemanticSearchMemos:output_type -> memos.api.SemanticSearchMemosResponse
-	13, // 58: memos.api.MemoService.ListMemoAttachments:output_type -> memos.api.ListMemoAttachmentsResponse
-	43, // 59: memos.api.MemoService.SetMemoAttachments:output_type -> google.protobuf.Empty
-	17, // 60: memos.api.MemoService.ListMemoRelations:output_type -> memos.api.ListMemoRelationsResponse
-	43, // 61: memos.api.MemoService.SetMemoRelations:output_type -> google.protobuf.Empty
-	21, // 62: memos.api.MemoService.ListMemoReactions:output_type -> memos.api.ListMemoReactionsResponse
-	43, // 63: memos.api.MemoService.DeleteMemoReaction:output_type -> google.protobuf.Empty
-	19, // 64: memos.api.MemoService.UpsertMemoReaction:output_type -> memos.api.Reaction
-	26, // 65: memos.api.MemoService.ListMemoShares:output_type -> memos.api.ListMemoSharesResponse
-	24, // 66: memos.api.MemoService.CreateMemoShare:output_type -> memos.api.MemoShare
-	43, // 67: memos.api.MemoService.DeleteMemoShare:output_type -> google.protobuf.Empty
-	2,  // 68: memos.api.MemoService.GetSharedMemo:output_type -> memos.api.Memo
-	30, // 69: memos.api.MemoService.GetLinkMetadata:output_type -> memos.api.LinkMetadata
-	33, // 70: memos.api.MemoService.BatchGetLinkMetadata:output_type -> memos.api.BatchGetLinkMetadataResponse
-	35, // 71: memos.api.MemoService.AcquireMemoEditLock:output_type -> memos.api.MemoEditLock
-	43, // 72: memos.api.MemoService.ReleaseMemoEditLock:output_type -> google.protobuf.Empty
-	52, // [52:73] is the sub-list for method output_type
-	31, // [31:52] is the sub-list for method input_type
+	4,  // 50: memos.api.MemoService.ListMemos:output_type -> memos.api.ListMemosResponse
+	2,  // 51: memos.api.MemoService.GetMemo:output_type -> memos.api.Memo
+	2,  // 52: memos.api.MemoService.CreateMemo:output_type -> memos.api.Memo
+	2,  // 53: memos.api.MemoService.UpdateMemo:output_type -> memos.api.Memo
+	40, // 54: memos.api.MemoService.DeleteMemo:output_type -> google.protobuf.Empty
+	10, // 55: memos.api.MemoService.SemanticSearchMemos:output_type -> memos.api.SemanticSearchMemosResponse
+	13, // 56: memos.api.MemoService.ListMemoAttachments:output_type -> memos.api.ListMemoAttachmentsResponse
+	40, // 57: memos.api.MemoService.SetMemoAttachments:output_type -> google.protobuf.Empty
+	17, // 58: memos.api.MemoService.ListMemoRelations:output_type -> memos.api.ListMemoRelationsResponse
+	40, // 59: memos.api.MemoService.SetMemoRelations:output_type -> google.protobuf.Empty
+	21, // 60: memos.api.MemoService.ListMemoReactions:output_type -> memos.api.ListMemoReactionsResponse
+	40, // 61: memos.api.MemoService.DeleteMemoReaction:output_type -> google.protobuf.Empty
+	19, // 62: memos.api.MemoService.UpsertMemoReaction:output_type -> memos.api.Reaction
+	26, // 63: memos.api.MemoService.ListMemoShares:output_type -> memos.api.ListMemoSharesResponse
+	24, // 64: memos.api.MemoService.CreateMemoShare:output_type -> memos.api.MemoShare
+	40, // 65: memos.api.MemoService.DeleteMemoShare:output_type -> google.protobuf.Empty
+	2,  // 66: memos.api.MemoService.GetSharedMemo:output_type -> memos.api.Memo
+	30, // 67: memos.api.MemoService.GetLinkMetadata:output_type -> memos.api.LinkMetadata
+	33, // 68: memos.api.MemoService.BatchGetLinkMetadata:output_type -> memos.api.BatchGetLinkMetadataResponse
+	50, // [50:69] is the sub-list for method output_type
+	31, // [31:50] is the sub-list for method input_type
 	31, // [31:31] is the sub-list for extension type_name
 	31, // [31:31] is the sub-list for extension extendee
 	0,  // [0:31] is the sub-list for field type_name
@@ -2907,7 +2710,7 @@ func file_api_memo_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_memo_service_proto_rawDesc), len(file_api_memo_service_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   37,
+			NumMessages:   34,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
