@@ -1,5 +1,5 @@
 import { Button } from "@usememos/ui";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DrawingSheet } from "@/components/DrawingSheet";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
@@ -59,6 +59,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
   autoFocus,
   onFocusModeExit,
   onFocusModeChange,
+  enterFocusModeOnOpen,
   placeholder,
   defaultCreateTime,
   onConfirm,
@@ -74,8 +75,11 @@ export const EditSession: React.FC<EditSessionProps> = ({
   // typing (which changes content) does not re-render the editor shell and its
   // toolbar/metadata children.
   const isFocusMode = useEditorSelector((s) => s.ui.isFocusMode);
-  // Report focus-mode changes so a host can react; inline hosts pass nothing.
-  useEffect(() => {
+  // Report focus-mode changes so a host can react; inline hosts pass nothing. A layout effect, so a
+  // host's response (the memo grid untrapping its tile) commits inside the toggle's flushSync, before
+  // the view transition captures the new frame; a passive effect lands after the capture, which
+  // snapshots the frame still trapped at card size and leaves it hovering over the sheet.
+  useLayoutEffect(() => {
     onFocusModeChange?.(isFocusMode);
   }, [isFocusMode, onFocusModeChange]);
   const isSaving = useEditorSelector((s) => s.ui.isLoading.saving);
@@ -141,6 +145,15 @@ export const EditSession: React.FC<EditSessionProps> = ({
   const { discardDraft } = useAutoSave(draftKey, isInitialized, editDraftBase);
 
   const { containerRef: editorContainerRef, placeholderHeight, animateFocusMode } = useFocusMode(isFocusMode);
+
+  // Entered after mount, not mounted in focus mode: the frame's height on the page is measured
+  // first, so its placeholder holds the layout, and the entry animates like the ＋ menu's.
+  const enteredFocusModeOnOpen = useRef(false);
+  useEffect(() => {
+    if (!enterFocusModeOnOpen || enteredFocusModeOnOpen.current) return;
+    enteredFocusModeOnOpen.current = true;
+    if (!getState().ui.isFocusMode) animateFocusMode(() => dispatch(actions.toggleFocusMode()));
+  }, [enterFocusModeOnOpen, animateFocusMode, getState, dispatch, actions]);
 
   // Live-sync the draft's createTime/updateTime to the calendar-derived prop.
   // Only applies in create mode; edit mode owns its own timestamps. Runs after
@@ -244,11 +257,18 @@ export const EditSession: React.FC<EditSessionProps> = ({
   }, [draftKey, editorMode]);
 
   // Hosted: focus mode is the host's frame, so leaving it dismisses the host.
+  // Opened in focus mode by the editor setting: leaving it closes the edit the same way, keeping
+  // the draft (unlike Cancel), so unsaved text is back the next time the memo is opened.
   // Inline: focus mode is a view this editor owns and toggles in place.
   const handleToggleFocusMode = () => {
     if (onFocusModeExit) {
       rememberCursor();
       onFocusModeExit();
+      return;
+    }
+    if (isFocusMode && enteredFocusModeOnOpen.current && onCancel) {
+      rememberCursor();
+      if (!getState().ui.isLoading.saving) onCancel();
       return;
     }
     animateFocusMode(() => dispatch(actions.toggleFocusMode()));

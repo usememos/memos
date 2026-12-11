@@ -551,6 +551,10 @@ message UserSetting {
     // which shows and edits memos as Markdown text instead of formatted text.
     // The official client calls this "Markdown mode".
     bool source_mode = 1 [(google.api.field_behavior) = OPTIONAL];
+
+    // Optional. Whether the official client opens an existing memo for editing
+    // in focus mode, with the editor filling the screen.
+    bool focus_mode = 2 [(google.api.field_behavior) = OPTIONAL];
   }
 }
 
