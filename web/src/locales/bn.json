@@ -674,6 +674,13 @@
     "open-ai-settings": "AI সেটিংস খুলুন"
   },
   "setting": {
+    "offline": {
+      "label": "অফলাইন",
+      "description": "সংরক্ষিত নোট অফলাইনে পড়ুন। আবার সংযোগ পেলে নতুন নোট ও মন্তব্য সিঙ্ক হবে।",
+      "kept-on-device": "এই ডিভাইসে রাখা আছে",
+      "images": "ছবি",
+      "pending-hint": "অফলাইনে পড়া বন্ধ করলেও সিঙ্ক না হওয়া এই আইটেম ও সংযুক্তিগুলি সংরক্ষিত থাকবে।"
+    },
     "access-token": {
       "access-token-copied-to-clipboard": "অ্যাক্সেস টোকেন ক্লিপবোর্ডে কপি করা হয়েছে",
       "access-token-deleted": "অ্যাক্সেস টোকেন `{{description}}` মুছে ফেলা হয়েছে",

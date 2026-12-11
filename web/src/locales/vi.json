@@ -498,6 +498,13 @@
     "back-to-top": "Lên đầu trang"
   },
   "setting": {
+    "offline": {
+      "label": "Ngoại tuyến",
+      "description": "Đọc ghi chú đã lưu khi ngoại tuyến. Ghi chú và bình luận mới sẽ đồng bộ khi có kết nối trở lại.",
+      "kept-on-device": "Được lưu trên thiết bị này",
+      "images": "Hình ảnh",
+      "pending-hint": "Tắt chế độ đọc ngoại tuyến vẫn giữ lại các mục chưa đồng bộ này cùng tệp đính kèm."
+    },
     "member": {
       "admin": "Quản trị viên",
       "archive-member": "Lưu trữ thành viên",

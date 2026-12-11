@@ -603,6 +603,13 @@
     "open-ai-settings": "Yapay zekâ ayarlarını aç"
   },
   "setting": {
+    "offline": {
+      "label": "Çevrimdışı",
+      "description": "Kaydedilen notları çevrimdışı okuyun. Yeni notlar ve yorumlar yeniden bağlandığınızda eşitlenir.",
+      "kept-on-device": "Bu cihazda saklananlar",
+      "images": "Görseller",
+      "pending-hint": "Çevrimdışı okumayı kapattığınızda eşitlenmemiş bu öğeler ve ekleri korunur."
+    },
     "access-token": {
       "access-token-copied-to-clipboard": "Erişim belirteci panoya kopyalandı",
       "access-token-deleted": "`{{description}}` erişim belirteci silindi",

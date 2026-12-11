@@ -541,6 +541,13 @@
     "back-to-top": "Zurück nach oben"
   },
   "setting": {
+    "offline": {
+      "label": "Offline",
+      "description": "Gespeicherte Memos sind offline lesbar. Neue Memos und Kommentare werden bei der nächsten Verbindung synchronisiert.",
+      "kept-on-device": "Auf diesem Gerät gespeichert",
+      "images": "Bilder",
+      "pending-hint": "Beim Ausschalten bleiben diese noch nicht synchronisierten Einträge und ihre Anhänge erhalten."
+    },
     "access-token": {
       "access-token-copied-to-clipboard": "Zugangstoken in die Zwischenablage kopiert",
       "access-token-deleted": "Zugangstoken `{{description}}` gelöscht",

@@ -18,7 +18,7 @@ import { memoShareKeys } from "@/hooks/useMemoShareQueries";
 import { userKeys } from "@/hooks/useUserQueries";
 import { buildMemoCommentsFilter, buildMemoNamesFilter } from "@/lib/cel-filter";
 import { DEFAULT_LIST_MEMOS_PAGE_SIZE } from "@/lib/constants";
-import { isInfiniteData, isMemo, mapMemoCollection, memosOfPage } from "@/lib/memo-collection";
+import { isMemo, mapMemoCollection, memosInQueryData } from "@/lib/memo-collection";
 import { canQueueMemo, enqueueMemo, getOutboxUser, getPendingMemo, type QueuedFile, subscribeOutbox } from "@/lib/offline/outbox";
 import { requestOutboxDrain } from "@/lib/offline/outbox-drain";
 import { forgetUnavailableMemo } from "@/lib/offline/reading-copy";
@@ -83,18 +83,6 @@ function patchMemos(memos: Memo[], update: MemoPatch): Memo[] {
     return { ...memo, ...update };
   });
   return changed ? next : memos;
-}
-
-function* memosInQueryData(data: unknown): Generator<Memo> {
-  if (isMemo(data)) {
-    yield data;
-    return;
-  }
-  const pages = isInfiniteData(data) ? data.pages : [data];
-  for (const page of pages) {
-    const memos = memosOfPage(page);
-    if (memos) yield* memos;
-  }
 }
 
 function findMemoInQueryData(data: unknown, name: string): Memo | undefined {

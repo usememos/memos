@@ -534,6 +534,13 @@
     "back-to-top": "回到顶部"
   },
   "setting": {
+    "offline": {
+      "label": "离线",
+      "description": "断网时可以阅读本机已保存的备忘录。新写的备忘录和评论会在联网后同步。",
+      "kept-on-device": "保留在此设备上",
+      "images": "图片",
+      "pending-hint": "关闭离线阅读后，这些尚未同步的内容及其附件仍会保留。"
+    },
     "member": {
       "active": "启用中",
       "admin": "管理员",

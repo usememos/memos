@@ -541,6 +541,13 @@
     "back-to-top": "Tillbaka till toppen"
   },
   "setting": {
+    "offline": {
+      "label": "Offline",
+      "description": "Läs sparade anteckningar offline. Nya anteckningar och kommentarer synkas när du är online igen.",
+      "kept-on-device": "Sparat på den här enheten",
+      "images": "Bilder",
+      "pending-hint": "Om du stänger av offlineläsning behålls dessa osynkade objekt och deras bilagor."
+    },
     "access-token": {
       "access-token-copied-to-clipboard": "Åtkomsttoken kopierad till urklipp",
       "access-token-deleted": "Åtkomsttoken `{{description}}` raderad",

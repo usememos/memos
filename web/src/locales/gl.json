@@ -541,6 +541,13 @@
     "back-to-top": "Volver arriba"
   },
   "setting": {
+    "offline": {
+      "label": "Sen conexión",
+      "description": "Le sen conexión as notas gardadas. As novas notas e comentarios sincronízanse ao volver conectar.",
+      "kept-on-device": "Gardado neste dispositivo",
+      "images": "Imaxes",
+      "pending-hint": "Ao desactivar a lectura sen conexión consérvanse estes elementos sen sincronizar e os seus anexos."
+    },
     "access-token": {
       "access-token-copied-to-clipboard": "Token de acceso copiado ao portapapeis",
       "access-token-deleted": "Eliminouse o token de acceso `{{description}}`",

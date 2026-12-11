@@ -541,6 +541,13 @@
     "back-to-top": "Terug naar boven"
   },
   "setting": {
+    "offline": {
+      "label": "Offline",
+      "description": "Lees opgeslagen memo’s offline. Nieuwe memo’s en reacties worden gesynchroniseerd zodra je weer online bent.",
+      "kept-on-device": "Bewaard op dit apparaat",
+      "images": "Afbeeldingen",
+      "pending-hint": "Als je offline lezen uitschakelt, blijven deze niet-gesynchroniseerde items en hun bijlagen behouden."
+    },
     "access-token": {
       "access-token-copied-to-clipboard": "Accesstoken gekopieerd naar klembord",
       "access-token-deleted": "Accesstoken `{{description}}` verwijderd",

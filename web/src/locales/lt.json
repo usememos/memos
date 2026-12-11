@@ -581,6 +581,13 @@
     "back-to-top": "Atgal į viršų"
   },
   "setting": {
+    "offline": {
+      "label": "Neprisijungta",
+      "description": "Skaitykite įrašytus užrašus neprisijungę. Nauji užrašai ir komentarai bus sinchronizuoti vėl prisijungus.",
+      "kept-on-device": "Laikoma šiame įrenginyje",
+      "images": "Vaizdai",
+      "pending-hint": "Išjungus skaitymą neprisijungus šie nesinchronizuoti elementai ir jų priedai išlieka."
+    },
     "access-token": {
       "access-token-copied-to-clipboard": "Prieigos prieigos raktas nukopijuotas į mainų sritį",
       "access-token-deleted": "Prieigos prieigos raktas `{{description}}` ištrintas",

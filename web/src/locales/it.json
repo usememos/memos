@@ -542,6 +542,13 @@
     "back-to-top": "Torna su"
   },
   "setting": {
+    "offline": {
+      "label": "Offline",
+      "description": "Leggi offline i memo salvati. I nuovi memo e commenti si sincronizzano quando torni online.",
+      "kept-on-device": "Conservato su questo dispositivo",
+      "images": "Immagini",
+      "pending-hint": "Disattivando la lettura offline, questi elementi non sincronizzati e i loro allegati vengono conservati."
+    },
     "access-token": {
       "access-token-copied-to-clipboard": "Token di accesso copiato negli appunti",
       "access-token-deleted": "Token di accesso `{{description}}` eliminato",

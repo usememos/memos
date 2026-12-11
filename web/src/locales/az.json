@@ -674,6 +674,13 @@
     "open-ai-settings": "AI ayarlarını aç"
   },
   "setting": {
+    "offline": {
+      "label": "Oflayn",
+      "description": "Saxlanmış qeydləri oflayn oxuyun. Yeni qeydlər və şərhlər yenidən qoşulduqda sinxronlaşdırılır.",
+      "kept-on-device": "Bu cihazda saxlanılanlar",
+      "images": "Şəkillər",
+      "pending-hint": "Oflayn oxunu söndürdükdə sinxronlaşdırılmamış bu elementlər və onların qoşmaları saxlanılır."
+    },
     "access-token": {
       "access-token-copied-to-clipboard": "Giriş tokeni mübadilə buferinə kopyalandı",
       "access-token-deleted": "`{{description}}` giriş tokeni silindi",

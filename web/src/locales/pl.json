@@ -543,6 +543,13 @@
     "back-to-top": "Powrót na górę"
   },
   "setting": {
+    "offline": {
+      "label": "Offline",
+      "description": "Zapisane notatki można czytać offline. Nowe notatki i komentarze zostaną zsynchronizowane po połączeniu z siecią.",
+      "kept-on-device": "Przechowywane na tym urządzeniu",
+      "images": "Obrazy",
+      "pending-hint": "Wyłączenie czytania offline zachowa te niezsynchronizowane elementy i ich załączniki."
+    },
     "access-token": {
       "access-token-copied-to-clipboard": "Token dostępu skopiowany do schowka",
       "access-token-deleted": "Token dostępu `{{description}}` został usunięty",

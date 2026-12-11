@@ -542,6 +542,13 @@
     "back-to-top": "Torna a dalt"
   },
   "setting": {
+    "offline": {
+      "label": "Sense connexió",
+      "description": "Llegeix sense connexió els memos desats. Els memos i els comentaris nous se sincronitzen quan et tornes a connectar.",
+      "kept-on-device": "Desat en aquest dispositiu",
+      "images": "Imatges",
+      "pending-hint": "En desactivar la lectura sense connexió es conserven aquests elements pendents de sincronitzar i els seus adjunts."
+    },
     "access-token": {
       "access-token-copied-to-clipboard": "Token d'accés copiat al porta-retalls",
       "access-token-deleted": "Token d'accés `{{description}}` eliminat",

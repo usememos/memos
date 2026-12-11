@@ -498,6 +498,13 @@
     "back-to-top": "맨 위로 돌아가기"
   },
   "setting": {
+    "offline": {
+      "label": "오프라인",
+      "description": "저장된 메모를 오프라인에서 읽을 수 있습니다. 새 메모와 댓글은 다시 연결되면 동기화됩니다.",
+      "kept-on-device": "이 기기에 보관됨",
+      "images": "이미지",
+      "pending-hint": "오프라인 읽기를 꺼도 동기화되지 않은 항목과 첨부 파일은 유지됩니다."
+    },
     "member": {
       "admin": "관리자",
       "archive-member": "멤버 보관처리",

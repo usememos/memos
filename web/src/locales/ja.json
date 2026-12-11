@@ -541,6 +541,13 @@
     "back-to-top": "トップに戻る"
   },
   "setting": {
+    "offline": {
+      "label": "オフライン",
+      "description": "保存済みのメモはオフラインで読めます。新しいメモとコメントは再接続時に同期されます。",
+      "kept-on-device": "このデバイスに保存済み",
+      "images": "画像",
+      "pending-hint": "オフライン閲覧を無効にしても、未同期の項目と添付ファイルは保持されます。"
+    },
     "access-token": {
       "access-token-copied-to-clipboard": "アクセストークンをクリップボードにコピーしました",
       "access-token-deleted": "アクセストークン `{{description}}` を削除しました",

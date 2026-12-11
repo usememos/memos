@@ -620,6 +620,13 @@
     "back-to-top": "回到頂端"
   },
   "setting": {
+    "offline": {
+      "label": "離線",
+      "description": "離線時可以閱讀本機已儲存的備忘錄。新增的備忘錄和留言會在連線後同步。",
+      "kept-on-device": "保留在此裝置上",
+      "images": "圖片",
+      "pending-hint": "關閉離線閱讀後，這些尚未同步的內容和附件仍會保留。"
+    },
     "access-token": {
       "access-token-copied-to-clipboard": "存取令牌已複製到剪貼簿",
       "access-token-deleted": "存取令牌 `{{description}}` 已刪除",

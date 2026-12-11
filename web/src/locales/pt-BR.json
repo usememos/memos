@@ -499,6 +499,13 @@
     "back-to-top": "Voltar ao Topo"
   },
   "setting": {
+    "offline": {
+      "label": "Offline",
+      "description": "Leia os memos salvos offline. Novos memos e comentários são sincronizados quando você se reconecta.",
+      "kept-on-device": "Mantido neste dispositivo",
+      "images": "Imagens",
+      "pending-hint": "Desativar a leitura offline mantém estes itens não sincronizados e seus anexos."
+    },
     "member": {
       "admin": "Admin",
       "archive-member": "Arquivar membro",

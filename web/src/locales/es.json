@@ -542,6 +542,13 @@
     "back-to-top": "Volver al principio"
   },
   "setting": {
+    "offline": {
+      "label": "Sin conexión",
+      "description": "Lee sin conexión los memos guardados. Los nuevos memos y comentarios se sincronizan al volver a conectarte.",
+      "kept-on-device": "Guardado en este dispositivo",
+      "images": "Imágenes",
+      "pending-hint": "Al desactivar la lectura sin conexión se conservan estos elementos pendientes de sincronización y sus adjuntos."
+    },
     "access-token": {
       "access-token-copied-to-clipboard": "Token de acceso copiado al portapapeles",
       "access-token-deleted": "Token de acceso `{{description}}` eliminado",

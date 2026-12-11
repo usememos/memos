@@ -541,6 +541,13 @@
     "back-to-top": "Vissza az oldal tetejére"
   },
   "setting": {
+    "offline": {
+      "label": "Offline",
+      "description": "A mentett jegyzetek offline is olvashatók. Az új jegyzetek és hozzászólások újracsatlakozáskor szinkronizálódnak.",
+      "kept-on-device": "Ezen az eszközön tárolva",
+      "images": "Képek",
+      "pending-hint": "Az offline olvasás kikapcsolása megőrzi ezeket a még nem szinkronizált elemeket és mellékleteiket."
+    },
     "access-token": {
       "access-token-copied-to-clipboard": "Hozzáférési token vágólapra másolva",
       "access-token-deleted": "Hozzáférési token `{{description}}` törölve",

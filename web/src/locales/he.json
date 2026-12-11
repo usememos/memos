@@ -613,6 +613,13 @@
     "back-to-top": "חזרה לראש הדף"
   },
   "setting": {
+    "offline": {
+      "label": "לא מקוון",
+      "description": "אפשר לקרוא פתקים שמורים ללא חיבור. פתקים ותגובות חדשים יסונכרנו לאחר החיבור מחדש.",
+      "kept-on-device": "שמור במכשיר זה",
+      "images": "תמונות",
+      "pending-hint": "כיבוי הקריאה ללא חיבור משאיר את הפריטים שטרם סונכרנו ואת הקבצים המצורפים אליהם."
+    },
     "access-token": {
       "access-token-copied-to-clipboard": "אסימון הגישה הועתק ללוח",
       "access-token-deleted": "אסימון הגישה `{{description}}` נמחק",

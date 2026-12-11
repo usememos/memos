@@ -581,6 +581,13 @@
     "back-to-top": "Späť na začiatok"
   },
   "setting": {
+    "offline": {
+      "label": "Offline",
+      "description": "Uložené poznámky môžete čítať offline. Nové poznámky a komentáre sa synchronizujú po pripojení.",
+      "kept-on-device": "Uložené na tomto zariadení",
+      "images": "Obrázky",
+      "pending-hint": "Po vypnutí čítania offline zostanú tieto nesynchronizované položky a ich prílohy zachované."
+    },
     "access-token": {
       "access-token-copied-to-clipboard": "Prístupový token bol skopírovaný do schránky",
       "access-token-deleted": "Prístupový token `{{description}}` bol odstránený",

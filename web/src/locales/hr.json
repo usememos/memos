@@ -542,6 +542,13 @@
     "back-to-top": "Na vrh"
   },
   "setting": {
+    "offline": {
+      "label": "Izvan mreže",
+      "description": "Čitajte spremljene bilješke izvan mreže. Nove bilješke i komentari sinkroniziraju se kad se ponovno povežete.",
+      "kept-on-device": "Spremljeno na ovom uređaju",
+      "images": "Slike",
+      "pending-hint": "Isključivanjem čitanja izvan mreže zadržavaju se ove nesinkronizirane stavke i njihovi privitci."
+    },
     "access-token": {
       "access-token-copied-to-clipboard": "Token pristupa kopiran u međuspremnik",
       "access-token-deleted": "Token pristupa `{{description}}` obrisan",

@@ -580,6 +580,13 @@
     "back-to-top": "Înapoi sus"
   },
   "setting": {
+    "offline": {
+      "label": "Offline",
+      "description": "Citește offline notițele salvate. Notițele și comentariile noi se sincronizează la reconectare.",
+      "kept-on-device": "Păstrat pe acest dispozitiv",
+      "images": "Imagini",
+      "pending-hint": "Dezactivarea citirii offline păstrează aceste elemente nesincronizate și atașamentele lor."
+    },
     "access-token": {
       "access-token-copied-to-clipboard": "Token de acces copiat în clipboard",
       "access-token-deleted": "Jetonul de acces `{{description}}` a fost șters",

@@ -32,6 +32,7 @@ import { useTranslate } from "@/utils/i18n";
 import ManagedByConfigurationChip from "./ManagedByConfigurationChip";
 import SemanticSearchPlayground from "./SemanticSearchPlayground";
 import SettingGroup from "./SettingGroup";
+import { SettingList, SettingListItem } from "./SettingList";
 import SettingSection from "./SettingSection";
 import SettingTable from "./SettingTable";
 import TagSuggestionsPlayground from "./TagSuggestionsPlayground";
@@ -554,7 +555,7 @@ function ProviderStatus({ provider }: { provider: LocalAIProvider }) {
 function FormActions({ canTry, onTry, children }: { canTry: boolean; onTry: () => void; children: ReactNode }) {
   const t = useTranslate();
   return (
-    <div className="flex max-w-3xl flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       {/* A playground runs on the saved setting, so it is offered once there is one. */}
       {canTry && (
         <Button type="button" variant="neutral" icon={<PlayIcon />} onClick={onTry}>
@@ -595,15 +596,14 @@ function ProviderField({
   );
 
   return (
-    <Field.Root className="sm:col-span-2">
-      <Field.Label>{t("setting.ai.transcription-provider")}</Field.Label>
+    <SettingListItem label={t("setting.ai.transcription-provider")} description={noProviders ? t("setting.ai.no-providers") : undefined}>
       <Select.Root
         value={providerId || "__none__"}
         items={providerOptions}
         onValueChange={(value) => onChange(!value || value === "__none__" ? "" : value)}
         disabled={locked || noProviders}
       >
-        <Select.Trigger className="w-full">
+        <Select.Trigger className="w-full @sm:w-64 @xl:w-80">
           <Select.Value />
         </Select.Trigger>
         <Select.Popup>
@@ -629,8 +629,7 @@ function ProviderField({
           )}
         </Select.Popup>
       </Select.Root>
-      {noProviders && <Field.Description>{t("setting.ai.no-providers")}</Field.Description>}
-    </Field.Root>
+    </SettingListItem>
   );
 }
 
@@ -666,8 +665,11 @@ function ModelField({
   const example = items[0] ?? "";
 
   return (
-    <Field.Root className="sm:col-span-2" invalid={!!error}>
-      <Field.Label>{t("setting.ai.transcription-model")}</Field.Label>
+    <SettingListItem
+      label={t("setting.ai.transcription-model")}
+      description={example ? t("setting.ai.model-help", { example }) : undefined}
+      error={error}
+    >
       <Combobox.Root
         items={items}
         inputValue={value}
@@ -680,6 +682,7 @@ function ModelField({
         readOnly={readOnly}
       >
         <Combobox.Input
+          className="w-full @sm:w-64 @xl:w-80"
           ref={inputRef}
           icon={null}
           placeholder={example}
@@ -700,9 +703,7 @@ function ModelField({
           </Combobox.List>
         </Combobox.Popup>
       </Combobox.Root>
-      {example && <Field.Description>{t("setting.ai.model-help", { example })}</Field.Description>}
-      {error && <Field.Error match>{error}</Field.Error>}
-    </Field.Root>
+    </SettingListItem>
   );
 }
 
@@ -771,7 +772,7 @@ function TextGenerationSettings({
           showSeparator
           actions={locked ? <ManagedByConfigurationChip resource={managed} /> : undefined}
         >
-          <div className="grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-2">
+          <SettingList>
             <ProviderField
               providers={providers}
               providerId={providerId}
@@ -799,7 +800,7 @@ function TextGenerationSettings({
                 }}
               />
             )}
-          </div>
+          </SettingList>
           <FormActions canTry={!!savedProvider} onTry={() => setTrying(true)}>
             <Button type="submit" variant="primary" loading={saving} disabled={!canSave}>
               {t("common.save")}
@@ -919,7 +920,7 @@ function AISearchSettings({
           showSeparator
           actions={locked ? <ManagedByConfigurationChip resource={managed} /> : undefined}
         >
-          <div className="grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-2">
+          <SettingList>
             <ProviderField
               providers={providers}
               providerId={providerId}
@@ -947,7 +948,7 @@ function AISearchSettings({
                 }}
               />
             )}
-          </div>
+          </SettingList>
           {providerId && (
             <p className="max-w-3xl mu-caption text-mu-text-secondary">
               {reindexes ? `${t("setting.ai.search-privacy")} ${t("setting.ai.search-reindex-note")}` : t("setting.ai.search-privacy")}
@@ -1014,7 +1015,7 @@ const TranscriptionForm = ({
   };
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-3xl">
+    <SettingList>
       <ProviderField
         providers={providers}
         providerId={transcription.providerId}
@@ -1038,9 +1039,9 @@ const TranscriptionForm = ({
             onChange={(model) => update({ model })}
           />
 
-          <Field.Root>
-            <Field.Label>{t("setting.ai.transcription-language")}</Field.Label>
+          <SettingListItem label={t("setting.ai.transcription-language")} description={t("setting.ai.transcription-language-help")}>
             <Input
+              className="w-full @sm:w-64 @xl:w-80"
               value={transcription.language}
               onChange={(e) => update({ language: e.target.value })}
               placeholder={t("setting.ai.transcription-language-placeholder")}
@@ -1051,11 +1052,13 @@ const TranscriptionForm = ({
               autoCapitalize="off"
               autoComplete="off"
             />
-            <Field.Description>{t("setting.ai.transcription-language-help")}</Field.Description>
-          </Field.Root>
+          </SettingListItem>
 
-          <Field.Root className="sm:col-span-2">
-            <Field.Label>{t("setting.ai.transcription-prompt")}</Field.Label>
+          <SettingListItem
+            label={t("setting.ai.transcription-prompt")}
+            description={t("setting.ai.transcription-prompt-help")}
+            orientation="vertical"
+          >
             <Textarea
               value={transcription.prompt}
               onChange={(e) => update({ prompt: e.target.value })}
@@ -1065,11 +1068,10 @@ const TranscriptionForm = ({
               readOnly={saving}
               maxLength={4096}
             />
-            <Field.Description>{t("setting.ai.transcription-prompt-help")}</Field.Description>
-          </Field.Root>
+          </SettingListItem>
         </>
       )}
-    </div>
+    </SettingList>
   );
 };
 

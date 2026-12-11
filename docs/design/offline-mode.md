@@ -221,7 +221,10 @@ the cost of keeping a copy at all.
 
 **The switch.** `Keep memos on this device`, on by default, kept with the other per-browser choices in
 `memos-device-preferences`. Turning it off deletes the reading copy and stops writing it. It does not affect the app shell,
-which holds no user data, or the outbox, which holds only the user's own unsent writes.
+which holds no user data, or the outbox, which holds only the user's own unsent writes. Personal settings → Offline holds
+the switch and, while it is on, what is kept on the device: counts of distinct memos and comments, the number of cached
+images with their size, and the estimated size of the whole copy. The figures follow the copy as it is written and cleared.
+Unsent writes and their attachments are reported separately, and only the kinds that are waiting are listed.
 
 On an origin that is not a secure context the switch is shown disabled, with the reason that it needs HTTPS. Nothing else in the
 app mentions it.
@@ -397,7 +400,7 @@ changes except the frontend cache rule.
 | `web/src/sw/sw.ts` (new), `web/vite/precache-manifest.ts` (new), `web/vite.config.mts` | The worker, the build step that writes the file list into it, and a stable `/sw.js` output |
 | `web/src/lib/offline/register-sw.ts` (new) | Register in production builds on secure contexts; raise the update prompt |
 | `web/src/lib/offline/snapshot.ts`, `view-store.ts` (new) | The account snapshot; the stored views with their allowlist, age limit and count cap |
-| `web/src/hooks/useDevicePreferences.ts`, `web/src/components/Settings/PreferencesSection.tsx` | The `Keep memos on this device` switch |
+| `web/src/hooks/useDevicePreferences.ts`, `web/src/components/Settings/OfflineSection.tsx` | The `Keep memos on this device` switch |
 | `web/src/locales/*.json` | Every new string, in all locales |
 | `server/frontend/frontend.go`, `server/frontend/frontend_test.go` | The `no-cache` rule for `/sw.js` |
 | `web/tests/*.test.ts(x)`, `web/tests/offline/` (new) | Unit tests, and a browser suite that runs against a built instance |

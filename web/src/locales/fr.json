@@ -542,6 +542,13 @@
     "back-to-top": "Retour en haut"
   },
   "setting": {
+    "offline": {
+      "label": "Hors ligne",
+      "description": "Consultez les mémos enregistrés hors ligne. Les nouveaux mémos et commentaires seront synchronisés à la reconnexion.",
+      "kept-on-device": "Conservé sur cet appareil",
+      "images": "Images",
+      "pending-hint": "Désactiver la lecture hors ligne conserve ces éléments non synchronisés et leurs pièces jointes."
+    },
     "access-token": {
       "access-token-copied-to-clipboard": "Jeton d'accès copié dans le presse-papiers",
       "access-token-deleted": "Jeton d'accès `{{description}}` supprimé",

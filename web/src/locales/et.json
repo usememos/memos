@@ -579,6 +579,13 @@
     "back-to-top": "Tagasi üles"
   },
   "setting": {
+    "offline": {
+      "label": "Võrguühenduseta",
+      "description": "Loe salvestatud märkmeid võrguühenduseta. Uued märkmed ja kommentaarid sünkroonitakse ühenduse taastumisel.",
+      "kept-on-device": "Selles seadmes hoitav",
+      "images": "Pildid",
+      "pending-hint": "Võrguühenduseta lugemise väljalülitamisel säilivad need sünkroonimata kirjed ja nende manused."
+    },
     "access-token": {
       "access-token-copied-to-clipboard": "Juurdepääsuluba kopeeriti lõikelauale",
       "access-token-deleted": "Juurdepääsuluba `{{description}}` on kustutatud",

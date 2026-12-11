@@ -580,6 +580,13 @@
     "back-to-top": "Atpakaļ uz augšu"
   },
   "setting": {
+    "offline": {
+      "label": "Bezsaistē",
+      "description": "Lasiet saglabātās piezīmes bezsaistē. Jaunās piezīmes un komentāri tiks sinhronizēti, atjaunojot savienojumu.",
+      "kept-on-device": "Glabājas šajā ierīcē",
+      "images": "Attēli",
+      "pending-hint": "Izslēdzot lasīšanu bezsaistē, šie nesinhronizētie vienumi un to pielikumi tiek saglabāti."
+    },
     "access-token": {
       "access-token-copied-to-clipboard": "Piekļuves pilnvara ir kopēta starpliktuvē",
       "access-token-deleted": "Piekļuves pilnvara `{{description}}` ir izdzēsta",

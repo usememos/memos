@@ -674,6 +674,13 @@
     "open-ai-settings": "Opne KI-innstillingar"
   },
   "setting": {
+    "offline": {
+      "label": "Fråkopla",
+      "description": "Les lagra notat fråkopla. Nye notat og kommentarar vert synkroniserte når du koplar til att.",
+      "kept-on-device": "Lagra på denne eininga",
+      "images": "Bilete",
+      "pending-hint": "Når du slår av fråkopla lesing, vert desse usynkroniserte elementa og vedlegga deira tekne vare på."
+    },
     "access-token": {
       "about-description": "Ein personleg åtgangslykel (PAT) er ein løynd lykel som autentiserer API-førespurnader på vegner av kontoen din. Alle appar og skript som har ein slik lykel, til dømes ein MCP-tenar, eit kommandolineverkty eller ein mobilklient, kan gjera alt du kan gjera i Memos, til lykelen går ut eller du slettar han. Send han som Bearer-legitimasjon i Authorization-hovudfeltet:",
       "access-token-copied-to-clipboard": "Åtgangslykelen er kopiert til utklippstavla",

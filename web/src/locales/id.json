@@ -498,6 +498,13 @@
     "back-to-top": "Kembali ke Atas"
   },
   "setting": {
+    "offline": {
+      "label": "Offline",
+      "description": "Baca memo tersimpan saat offline. Memo dan komentar baru disinkronkan saat Anda terhubung kembali.",
+      "kept-on-device": "Tersimpan di perangkat ini",
+      "images": "Gambar",
+      "pending-hint": "Menonaktifkan baca offline tetap menyimpan item yang belum disinkronkan beserta lampirannya."
+    },
     "member": {
       "admin": "Admin",
       "archive-member": "Arsip anggota",

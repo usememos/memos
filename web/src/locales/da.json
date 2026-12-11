@@ -579,6 +579,13 @@
     "back-to-top": "Tilbage til toppen"
   },
   "setting": {
+    "offline": {
+      "label": "Offline",
+      "description": "Læs gemte noter offline. Nye noter og kommentarer synkroniseres, når du er online igen.",
+      "kept-on-device": "Gemt på denne enhed",
+      "images": "Billeder",
+      "pending-hint": "Hvis du slår offlinelæsning fra, bevares disse usynkroniserede elementer og deres vedhæftede filer."
+    },
     "access-token": {
       "access-token-copied-to-clipboard": "Adgangstoken kopieret til udklipsholder",
       "access-token-deleted": "Adgangstoken `{{description}}` slettet",

@@ -409,9 +409,16 @@ test("turning the device switch off deletes the kept copy and keeps unsent memos
   await writeMemo("Unsent when the switch went off");
   await expect(card("Unsent when the switch went off").locator(WAITING)).toBeVisible();
 
-  await page.goto("/setting#preference");
+  await page.goto("/setting#offline");
   const keep = page.getByRole("switch", { name: "Offline reading" });
   await expect(keep).toBeChecked();
+  // Each figure is a name over its value. One memo waits; the copy has a size.
+  const waiting = page.getByRole("group", { name: "Waiting to sync" });
+  await expect(waiting.getByRole("term")).toHaveText(["Memos", "Size"]);
+  await expect(waiting.getByRole("definition").first()).toHaveText("1");
+  const keptFigures = page.getByRole("group", { name: "Kept on this device" });
+  await expect(keptFigures.getByRole("term")).toHaveText(["Memos", "Comments", "Images", "Size"]);
+  await expect(keptFigures.getByRole("definition").last()).toContainText("≈");
   // The page loads what it can and says nothing about the rest: the status row already says
   // the app is offline, and the browser's own words for it are not shown.
   await expect(offlineStatus()).toBeVisible();
@@ -449,6 +456,9 @@ test("turning the device switch off deletes the kept copy and keeps unsent memos
   }
   expect(await image).toBe(200);
   await expect(keep).not.toBeChecked();
+  // Nothing is kept, so nothing is measured.
+  await expect(keptFigures).toHaveCount(0);
+  await expect(waiting.getByRole("definition").first()).toHaveText("1");
   await expect.poll(kept).toEqual({ views: 0, snapshots: 0, images: false });
   expect(await outbox()).toEqual({ queued: 1, rejected: 0 });
 
@@ -469,7 +479,7 @@ test("turning the device switch off deletes the kept copy and keeps unsent memos
   expect(await serverMemos("Unsent when the switch went off")).toHaveLength(1);
 
   // Back on for the rest of the suite.
-  await page.goto("/setting#preference");
+  await page.goto("/setting#offline");
   await page.getByRole("switch", { name: "Offline reading" }).click();
   await expect(page.getByRole("switch", { name: "Offline reading" })).toBeChecked();
   // The account and the instance are kept from this moment, not from the next start.
@@ -1184,7 +1194,7 @@ test("queues and sends on a plain-HTTP origin, where nothing can be kept for rea
     expect(await serverMemos("Written on plain HTTP", plain)).toHaveLength(1);
 
     // The switch is there, off, and says why.
-    await plain.goto("/setting#preference");
+    await plain.goto("/setting#offline");
     const keep = plain.getByRole("switch", { name: "Offline reading" });
     await expect(keep).toBeDisabled();
     await expect(keep).not.toBeChecked();

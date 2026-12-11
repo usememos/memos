@@ -674,6 +674,13 @@
     "open-ai-settings": "Open AI settings"
   },
   "setting": {
+    "offline": {
+      "label": "Offline",
+      "description": "Read saved memos offline. New memos and comments sync when you reconnect.",
+      "kept-on-device": "Kept on this device",
+      "images": "Images",
+      "pending-hint": "Turning off offline reading keeps these unsynced items and their attachments."
+    },
     "access-token": {
       "access-token-copied-to-clipboard": "Access token copied to clipboard",
       "access-token-deleted": "Access token `{{description}}` deleted",

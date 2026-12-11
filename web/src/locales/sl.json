@@ -543,6 +543,13 @@
     "back-to-top": "Nazaj na vrh"
   },
   "setting": {
+    "offline": {
+      "label": "Brez povezave",
+      "description": "Shranjene zapiske lahko berete brez povezave. Novi zapiski in komentarji se sinhronizirajo ob ponovni povezavi.",
+      "kept-on-device": "Shranjeno v tej napravi",
+      "images": "Slike",
+      "pending-hint": "Ko izklopite branje brez povezave, se ti nesinhronizirani elementi in njihove priloge ohranijo."
+    },
     "access-token": {
       "access-token-copied-to-clipboard": "Žeton za dostop je kopiran v odložišče",
       "access-token-deleted": "Dostopni žeton `{{description}}` je izbrisan",
