@@ -400,6 +400,17 @@
     "use-current": "Użyj bieżącej Memo"
   },
   "memo": {
+    "batch": {
+      "select": "Zaznacz",
+      "selected": "Zaznaczono: {{count}}",
+      "select-loaded": "Zaznacz wszystkie wczytane",
+      "clear": "Wyczyść zaznaczenie",
+      "delete": "Usunąć zaznaczone Memos ({{count}})?",
+      "delete-description": "Usunięte zostaną też ich załączniki, linki i odwołania. Tej czynności nie można cofnąć.",
+      "deleted": "Usunięto",
+      "failed": "Niepowodzenia: {{count}}",
+      "undo": "Cofnij"
+    },
     "no-memos-yet": "Nie ma jeszcze Memo",
     "no-matching-memos": "Brak pasujących Memo",
     "clear-filters": "Wyczyść filtry",

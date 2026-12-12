@@ -400,6 +400,17 @@
     "use-current": "Huidige Memo gebruiken"
   },
   "memo": {
+    "batch": {
+      "select": "Selecteren",
+      "selected": "{{count}} geselecteerd",
+      "select-loaded": "Alle geladen Memos selecteren",
+      "clear": "Selectie wissen",
+      "delete": "Geselecteerde Memos verwijderen ({{count}})?",
+      "delete-description": "Ook de bijlagen, links en verwijzingen worden verwijderd. Dit kan niet ongedaan worden gemaakt.",
+      "deleted": "Verwijderd",
+      "failed": "Mislukt: {{count}}",
+      "undo": "Ongedaan maken"
+    },
     "no-memos-yet": "Nog geen Memo’s",
     "no-matching-memos": "Geen overeenkomende Memo’s",
     "clear-filters": "Filters wissen",

@@ -431,6 +431,17 @@
     "use-current": "Güncel Memo kullan"
   },
   "memo": {
+    "batch": {
+      "select": "Seç",
+      "selected": "{{count}} seçildi",
+      "select-loaded": "Yüklenenlerin tümünü seç",
+      "clear": "Seçimi temizle",
+      "delete": "Seçili Memo’lar silinsin mi ({{count}})?",
+      "delete-description": "Ekleri, bağlantıları ve referansları da kaldırılır. Bu işlem geri alınamaz.",
+      "deleted": "Silindi",
+      "failed": "Başarısız: {{count}}",
+      "undo": "Geri al"
+    },
     "no-memos-yet": "Henüz Memo’lar yok",
     "no-matching-memos": "Eşleşen Memo’lar yok",
     "clear-filters": "Filtreleri temizle",

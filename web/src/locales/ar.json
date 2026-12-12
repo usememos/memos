@@ -357,6 +357,17 @@
     "empty-comment": "تعليق فارغ"
   },
   "memo": {
+    "batch": {
+      "select": "تحديد",
+      "selected": "المحدّد: {{count}}",
+      "select-loaded": "تحديد كل ما تم تحميله",
+      "clear": "إلغاء التحديد",
+      "delete": "حذف الـ Memos المحددة ({{count}})؟",
+      "delete-description": "سيؤدي هذا أيضًا إلى إزالة مرفقاتها وروابطها ومراجعها. لا يمكن التراجع عن هذا الإجراء.",
+      "deleted": "تم الحذف",
+      "failed": "عدد العمليات الفاشلة: {{count}}",
+      "undo": "تراجع"
+    },
     "no-memos-yet": "لا توجد Memo بعد",
     "no-matching-memos": "لا توجد Memo مطابقة",
     "clear-filters": "مسح عوامل التصفية",

@@ -400,6 +400,17 @@
     "use-current": "Використати поточний Memo"
   },
   "memo": {
+    "batch": {
+      "select": "Вибрати",
+      "selected": "Вибрано: {{count}}",
+      "select-loaded": "Вибрати всі завантажені",
+      "clear": "Зняти виділення",
+      "delete": "Видалити вибрані Memos ({{count}})?",
+      "delete-description": "Їхні вкладення, посилання й згадки також буде видалено. Цю дію не можна скасувати.",
+      "deleted": "Видалено",
+      "failed": "Не вдалося: {{count}}",
+      "undo": "Скасувати"
+    },
     "no-memos-yet": "Поки немає Memo",
     "no-matching-memos": "Немає відповідних Memo",
     "clear-filters": "Очистити фільтри",

@@ -357,6 +357,17 @@
     "empty-comment": "نظر خالی"
   },
   "memo": {
+    "batch": {
+      "select": "انتخاب",
+      "selected": "انتخاب‌شده: {{count}}",
+      "select-loaded": "انتخاب همهٔ موارد بارگیری‌شده",
+      "clear": "لغو انتخاب",
+      "delete": "Memos انتخاب‌شده ({{count}}) حذف شوند؟",
+      "delete-description": "پیوست‌ها، پیوندها و ارجاع‌های آن‌ها نیز حذف می‌شوند. این کار برگشت‌پذیر نیست.",
+      "deleted": "حذف شد",
+      "failed": "ناموفق: {{count}}",
+      "undo": "واگرد"
+    },
     "no-memos-yet": "هنوز Memo‌ها وجود ندارد",
     "no-matching-memos": "Memo‌ها منطبقی وجود ندارد",
     "clear-filters": "فیلترها را پاک کنید",

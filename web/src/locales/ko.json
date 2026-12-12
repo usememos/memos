@@ -357,6 +357,17 @@
     "empty-comment": "빈 댓글"
   },
   "memo": {
+    "batch": {
+      "select": "선택",
+      "selected": "{{count}}개 선택됨",
+      "select-loaded": "불러온 항목 모두 선택",
+      "clear": "선택 해제",
+      "delete": "선택한 Memo {{count}}개를 삭제할까요?",
+      "delete-description": "첨부 파일, 링크, 참조도 함께 삭제됩니다. 이 작업은 되돌릴 수 없습니다.",
+      "deleted": "삭제됨",
+      "failed": "{{count}}개 실패",
+      "undo": "실행 취소"
+    },
     "no-memos-yet": "아직 Memo가 없습니다",
     "no-matching-memos": "일치하는 Memo가 없습니다",
     "clear-filters": "필터 지우기",

@@ -438,6 +438,17 @@
     "use-current": "Kasuta praegust Memo"
   },
   "memo": {
+    "batch": {
+      "select": "Vali",
+      "selected": "Valitud: {{count}}",
+      "select-loaded": "Vali kõik laaditud",
+      "clear": "Tühista valik",
+      "delete": "Kas kustutada valitud Memos ({{count}})?",
+      "delete-description": "Samuti eemaldatakse nende manused, lingid ja viited. Seda ei saa tagasi võtta.",
+      "deleted": "Kustutatud",
+      "failed": "Ebaõnnestus: {{count}}",
+      "undo": "Võta tagasi"
+    },
     "no-memos-yet": "Memo veel pole",
     "no-matching-memos": "Vastavaid Memo pole",
     "clear-filters": "Tühjenda filtrid",

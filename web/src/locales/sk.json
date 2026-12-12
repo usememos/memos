@@ -438,6 +438,17 @@
     "use-current": "Použiť aktuálnu Memo"
   },
   "memo": {
+    "batch": {
+      "select": "Vybrať",
+      "selected": "Vybrané: {{count}}",
+      "select-loaded": "Vybrať všetky načítané",
+      "clear": "Zrušiť výber",
+      "delete": "Odstrániť vybrané Memos ({{count}})?",
+      "delete-description": "Odstránia sa aj ich prílohy, odkazy a referencie. Túto akciu nemožno vrátiť späť.",
+      "deleted": "Odstránené",
+      "failed": "Zlyhalo: {{count}}",
+      "undo": "Späť"
+    },
     "no-memos-yet": "Zatiaľ žiadne Memo",
     "no-matching-memos": "Žiadne zodpovedajúce Memo",
     "clear-filters": "Vymazať filtre",

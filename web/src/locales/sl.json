@@ -400,6 +400,17 @@
     "use-current": "Uporabi trenutni Memo"
   },
   "memo": {
+    "batch": {
+      "select": "Izberi",
+      "selected": "Izbrano: {{count}}",
+      "select-loaded": "Izberi vse naložene",
+      "clear": "Prekliči izbor",
+      "delete": "Izbrišem izbrane Memos ({{count}})?",
+      "delete-description": "Odstranjene bodo tudi njihove priloge, povezave in sklici. Tega dejanja ni mogoče razveljaviti.",
+      "deleted": "Izbrisano",
+      "failed": "Ni uspelo: {{count}}",
+      "undo": "Razveljavi"
+    },
     "no-memos-yet": "Še ni Memo",
     "no-matching-memos": "Ni ustreznih Memo",
     "clear-filters": "Počisti filtre",

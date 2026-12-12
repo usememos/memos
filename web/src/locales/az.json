@@ -502,6 +502,17 @@
     "use-current": "Cari Memo istifadə et"
   },
   "memo": {
+    "batch": {
+      "select": "Seç",
+      "selected": "Seçilən: {{count}}",
+      "select-loaded": "Bütün yüklənənləri seç",
+      "clear": "Seçimi təmizlə",
+      "delete": "Seçilmiş Memos silinsin ({{count}})?",
+      "delete-description": "Qoşmalar, keçidlər və istinadlar da silinəcək. Bu əməliyyatı geri qaytarmaq mümkün deyil.",
+      "deleted": "Silindi",
+      "failed": "Uğursuz: {{count}}",
+      "undo": "Geri al"
+    },
     "no-memos-yet": "Hələ Memo yoxdur",
     "no-matching-memos": "Uyğun Memo yoxdur",
     "clear-filters": "Filtrləri təmizlə",

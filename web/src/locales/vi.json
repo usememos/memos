@@ -357,6 +357,17 @@
     "empty-comment": "Bình luận trống"
   },
   "memo": {
+    "batch": {
+      "select": "Chọn",
+      "selected": "Đã chọn {{count}}",
+      "select-loaded": "Chọn tất cả mục đã tải",
+      "clear": "Bỏ chọn tất cả",
+      "delete": "Xóa các Memo đã chọn ({{count}})?",
+      "delete-description": "Các tệp đính kèm, liên kết và tham chiếu cũng sẽ bị xóa. Không thể hoàn tác thao tác này.",
+      "deleted": "Đã xóa",
+      "failed": "Thất bại: {{count}}",
+      "undo": "Hoàn tác"
+    },
     "no-memos-yet": "Chưa có Memo nào",
     "no-matching-memos": "Không có Memo phù hợp",
     "clear-filters": "Xóa bộ lọc",

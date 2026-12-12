@@ -438,6 +438,17 @@
     "use-current": "Izmantot pašreizējo Memo"
   },
   "memo": {
+    "batch": {
+      "select": "Atlasīt",
+      "selected": "Atlasīts: {{count}}",
+      "select-loaded": "Atlasīt visus ielādētos",
+      "clear": "Notīrīt atlasi",
+      "delete": "Dzēst atlasītos Memos ({{count}})?",
+      "delete-description": "Tiks noņemti arī to pielikumi, saites un atsauces. Šo darbību nevar atsaukt.",
+      "deleted": "Izdzēsts",
+      "failed": "Neizdevās: {{count}}",
+      "undo": "Atsaukt"
+    },
     "no-memos-yet": "Vēl nav Memo",
     "no-matching-memos": "Nav atbilstošu Memo",
     "clear-filters": "Notīrīt filtrus",

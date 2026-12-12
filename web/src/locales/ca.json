@@ -400,6 +400,17 @@
     "use-current": "Usa el Memo actual"
   },
   "memo": {
+    "batch": {
+      "select": "Selecciona",
+      "selected": "Selecció: {{count}}",
+      "select-loaded": "Selecciona tots els carregats",
+      "clear": "Neteja la selecció",
+      "delete": "Vols suprimir els Memos seleccionats ({{count}})?",
+      "delete-description": "També se'n suprimiran els fitxers adjunts, els enllaços i les referències. No es pot desfer aquesta acció.",
+      "deleted": "S'han suprimit",
+      "failed": "Errors: {{count}}",
+      "undo": "Desfés"
+    },
     "no-memos-yet": "Encara no hi ha Memos",
     "no-matching-memos": "No hi ha Memos coincidents",
     "clear-filters": "Esborra els filtres",

@@ -357,6 +357,17 @@
     "empty-comment": "Komentar kosong"
   },
   "memo": {
+    "batch": {
+      "select": "Pilih",
+      "selected": "{{count}} dipilih",
+      "select-loaded": "Pilih semua yang dimuat",
+      "clear": "Hapus pilihan",
+      "delete": "Hapus Memo yang dipilih ({{count}})?",
+      "delete-description": "Lampiran, tautan, dan referensinya juga akan dihapus. Tindakan ini tidak dapat diurungkan.",
+      "deleted": "Dihapus",
+      "failed": "Gagal: {{count}}",
+      "undo": "Urungkan"
+    },
     "no-memos-yet": "Belum ada Memo",
     "no-matching-memos": "Tidak ada Memo yang cocok",
     "clear-filters": "Hapus filter",

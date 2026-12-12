@@ -400,6 +400,17 @@
     "use-current": "Использовать текущий Memo"
   },
   "memo": {
+    "batch": {
+      "select": "Выбрать",
+      "selected": "Выбрано: {{count}}",
+      "select-loaded": "Выбрать все загруженные",
+      "clear": "Снять выделение",
+      "delete": "Удалить выбранные Memos ({{count}})?",
+      "delete-description": "Их вложения, ссылки и упоминания тоже будут удалены. Это действие нельзя отменить.",
+      "deleted": "Удалено",
+      "failed": "Не удалось: {{count}}",
+      "undo": "Отменить"
+    },
     "no-memos-yet": "Memo пока нет",
     "no-matching-memos": "Нет подходящих Memo",
     "clear-filters": "Очистить фильтры",

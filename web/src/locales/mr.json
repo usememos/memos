@@ -357,6 +357,17 @@
     "empty-comment": "रिकामी टिप्पणी"
   },
   "memo": {
+    "batch": {
+      "select": "निवडा",
+      "selected": "निवडलेले: {{count}}",
+      "select-loaded": "लोड झालेले सर्व निवडा",
+      "clear": "निवड रद्द करा",
+      "delete": "निवडलेले Memos ({{count}}) हटवायचे का?",
+      "delete-description": "त्यांच्या संलग्न फायली, दुवे आणि संदर्भही काढले जातील. ही कृती पूर्ववत करता येणार नाही.",
+      "deleted": "हटवले",
+      "failed": "अयशस्वी: {{count}}",
+      "undo": "पूर्ववत करा"
+    },
     "no-memos-yet": "अजून कोणतेही Memo नाहीत",
     "no-matching-memos": "जुळणारे Memo नाहीत",
     "clear-filters": "फिल्टर्स काढून टाका",

@@ -357,6 +357,17 @@
     "empty-comment": "ความคิดเห็นว่าง"
   },
   "memo": {
+    "batch": {
+      "select": "เลือก",
+      "selected": "เลือกแล้ว {{count}} รายการ",
+      "select-loaded": "เลือกทั้งหมดที่โหลดแล้ว",
+      "clear": "ล้างการเลือก",
+      "delete": "ลบ Memo ที่เลือก {{count}} รายการไหม",
+      "delete-description": "ไฟล์แนบ ลิงก์ และการอ้างอิงจะถูกลบด้วย การดำเนินการนี้เลิกทำไม่ได้",
+      "deleted": "ลบแล้ว",
+      "failed": "ล้มเหลว {{count}} รายการ",
+      "undo": "เลิกทำ"
+    },
     "no-memos-yet": "ยังไม่มี Memo",
     "no-matching-memos": "ไม่มี Memo ที่ตรงกัน",
     "clear-filters": "ล้างตัวกรอง",

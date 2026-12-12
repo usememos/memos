@@ -479,6 +479,17 @@
     "use-current": "使用目前的 Memo"
   },
   "memo": {
+    "batch": {
+      "select": "選取",
+      "selected": "已選 {{count}} 則",
+      "select-loaded": "全選已載入的 Memo",
+      "clear": "取消全選",
+      "delete": "刪除選取的 {{count}} 則 Memo？",
+      "delete-description": "相關附件、連結和引用也會一併移除。此操作無法復原。",
+      "deleted": "已刪除",
+      "failed": "{{count}} 則操作失敗",
+      "undo": "復原"
+    },
     "no-memos-yet": "還沒有 Memo",
     "no-matching-memos": "沒有符合的 Memo",
     "clear-filters": "清除篩選條件",

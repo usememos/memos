@@ -400,6 +400,17 @@
     "use-current": "Utiliser le Memo actuel"
   },
   "memo": {
+    "batch": {
+      "select": "Sélectionner",
+      "selected": "Sélection : {{count}}",
+      "select-loaded": "Sélectionner tous les Memos chargés",
+      "clear": "Tout désélectionner",
+      "delete": "Supprimer les Memos sélectionnés ({{count}}) ?",
+      "delete-description": "Leurs pièces jointes, liens et références seront aussi supprimés. Cette action est irréversible.",
+      "deleted": "Suppression effectuée",
+      "failed": "Échecs : {{count}}",
+      "undo": "Annuler"
+    },
     "no-memos-yet": "Aucun Memo pour l’instant",
     "no-matching-memos": "Aucun Memo correspondant",
     "clear-filters": "Effacer les filtres",

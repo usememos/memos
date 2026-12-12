@@ -357,6 +357,17 @@
     "empty-comment": "Comentário vazio"
   },
   "memo": {
+    "batch": {
+      "select": "Selecionar",
+      "selected": "Seleção: {{count}}",
+      "select-loaded": "Selecionar todos os carregados",
+      "clear": "Limpar seleção",
+      "delete": "Excluir os Memos selecionados ({{count}})?",
+      "delete-description": "Os anexos, links e referências também serão removidos. Esta ação não pode ser desfeita.",
+      "deleted": "Excluídos",
+      "failed": "Falhas: {{count}}",
+      "undo": "Desfazer"
+    },
     "no-memos-yet": "Nenhum Memo ainda",
     "no-matching-memos": "Nenhum Memo correspondente",
     "clear-filters": "Limpar filtros",

@@ -393,6 +393,17 @@
     "empty-comment": "空评论"
   },
   "memo": {
+    "batch": {
+      "select": "选择",
+      "selected": "已选 {{count}} 条",
+      "select-loaded": "全选已加载的 Memo",
+      "clear": "取消全选",
+      "delete": "删除选中的 {{count}} 条 Memo？",
+      "delete-description": "相关附件、链接和引用也会一并移除。此操作无法撤销。",
+      "deleted": "已删除",
+      "failed": "{{count}} 条操作失败",
+      "undo": "撤销"
+    },
     "no-memos-yet": "还没有 Memo",
     "no-matching-memos": "没有符合条件的 Memo",
     "clear-filters": "清除筛选",

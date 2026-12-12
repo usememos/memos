@@ -438,6 +438,17 @@
     "use-current": "Naudoti dabartinį Memo"
   },
   "memo": {
+    "batch": {
+      "select": "Žymėti",
+      "selected": "Pasirinkta: {{count}}",
+      "select-loaded": "Pasirinkti visus įkeltus",
+      "clear": "Atšaukti pasirinkimą",
+      "delete": "Ištrinti pasirinktus Memos ({{count}})?",
+      "delete-description": "Taip pat bus pašalinti jų priedai, nuorodos ir nuorodos į kitus Memo. Šio veiksmo atšaukti negalima.",
+      "deleted": "Ištrinta",
+      "failed": "Nepavyko: {{count}}",
+      "undo": "Anuliuoti"
+    },
     "no-memos-yet": "Memo dar nėra",
     "no-matching-memos": "Nėra atitinkančių Memo",
     "clear-filters": "Išvalyti filtrus",

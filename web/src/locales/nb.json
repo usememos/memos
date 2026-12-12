@@ -400,6 +400,17 @@
     "use-current": "Bruk det gjeldende Memo"
   },
   "memo": {
+    "batch": {
+      "select": "Velg",
+      "selected": "{{count}} valgt",
+      "select-loaded": "Velg alle innlastede",
+      "clear": "Fjern markering",
+      "delete": "Slette valgte Memos ({{count}})?",
+      "delete-description": "Vedlegg, lenker og referanser fjernes også. Dette kan ikke angres.",
+      "deleted": "Slettet",
+      "failed": "Mislyktes: {{count}}",
+      "undo": "Angre"
+    },
     "no-memos-yet": "Ingen Memo ennå",
     "no-matching-memos": "Ingen samsvarende Memo",
     "clear-filters": "Tøm filtre",

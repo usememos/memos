@@ -400,6 +400,17 @@
     "use-current": "Använd det aktuella Memo"
   },
   "memo": {
+    "batch": {
+      "select": "Markera",
+      "selected": "Markerade: {{count}}",
+      "select-loaded": "Markera alla inlästa",
+      "clear": "Avmarkera alla",
+      "delete": "Ta bort markerade Memos ({{count}})?",
+      "delete-description": "Deras bilagor, länkar och referenser tas också bort. Det går inte att ångra.",
+      "deleted": "Borttaget",
+      "failed": "Misslyckades: {{count}}",
+      "undo": "Ångra"
+    },
     "no-memos-yet": "Inga Memo ännu",
     "no-matching-memos": "Inga matchande Memo",
     "clear-filters": "Rensa filter",

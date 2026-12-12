@@ -400,6 +400,17 @@
     "use-current": "Použít aktuální Memo"
   },
   "memo": {
+    "batch": {
+      "select": "Vybrat",
+      "selected": "Vybráno: {{count}}",
+      "select-loaded": "Vybrat vše načtené",
+      "clear": "Zrušit výběr",
+      "delete": "Smazat vybrané Memos ({{count}})?",
+      "delete-description": "Smažou se také jejich přílohy, odkazy a reference. Tuto akci nelze vrátit zpět.",
+      "deleted": "Smazáno",
+      "failed": "Selhalo: {{count}}",
+      "undo": "Zpět"
+    },
     "no-memos-yet": "Zatím žádné Memo",
     "no-matching-memos": "Žádné odpovídající Memo",
     "clear-filters": "Vymazat filtry",

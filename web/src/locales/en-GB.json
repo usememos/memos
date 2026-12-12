@@ -400,6 +400,17 @@
     "use-current": "Use the current memo"
   },
   "memo": {
+    "batch": {
+      "select": "Select",
+      "selected": "{{count}} selected",
+      "select-loaded": "Select all loaded",
+      "clear": "Clear selection",
+      "delete": "Delete selected memos ({{count}})?",
+      "delete-description": "This also removes their attachments, links, and references. This can't be undone.",
+      "deleted": "Deleted",
+      "failed": "{{count}} failed",
+      "undo": "Undo"
+    },
     "no-memos-yet": "No memos yet",
     "no-matching-memos": "No matching memos",
     "clear-filters": "Clear filters",

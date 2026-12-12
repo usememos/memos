@@ -438,6 +438,17 @@
     "use-current": "Користи тренутну Memo"
   },
   "memo": {
+    "batch": {
+      "select": "Изабери",
+      "selected": "Изабрано: {{count}}",
+      "select-loaded": "Изабери све учитане",
+      "clear": "Поништи избор",
+      "delete": "Обрисати изабране Memos ({{count}})?",
+      "delete-description": "Биће уклоњени и њихови прилози, везе и референце. Ова радња се не може опозвати.",
+      "deleted": "Обрисано",
+      "failed": "Неуспешно: {{count}}",
+      "undo": "Опозови"
+    },
     "no-memos-yet": "Још нема Memo",
     "no-matching-memos": "Нема одговарајућих Memo",
     "clear-filters": "Обриши филтере",

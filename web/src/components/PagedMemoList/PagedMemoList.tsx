@@ -32,6 +32,7 @@ import OfflineUnavailable from "../OfflineUnavailable";
 import Placeholder from "../Placeholder";
 import EmptyLine from "./EmptyLine";
 import MemoListError from "./MemoListError";
+import { MemoSelectionProvider } from "./MemoSelection";
 import { estimateMemoCardHeight } from "./memoCardHeight";
 
 // Memo identity for React keys and grid planning. The pages use it for their renderer keys too,
@@ -200,9 +201,10 @@ const PagedMemoList = (props: Props) => {
   // phrase instead of by time, so it swaps the query and keeps everything around it.
   const aboutQuery = getAboutSearchQuery(filters);
   const listFilter = combineCELFilters(props.contextFilter, props.filter);
+  const state = props.state || State.NORMAL;
   const listQuery = useInfiniteMemos(
     {
-      state: props.state || State.NORMAL,
+      state,
       orderBy: props.orderBy || "create_time desc",
       filter: listFilter,
       pageSize: props.pageSize || DEFAULT_LIST_MEMOS_PAGE_SIZE,
@@ -213,7 +215,7 @@ const PagedMemoList = (props: Props) => {
     {
       query: aboutQuery ?? "",
       filter: listFilter,
-      state: props.state || State.NORMAL,
+      state,
       pageSize: props.pageSize || DEFAULT_LIST_MEMOS_PAGE_SIZE,
     },
     { enabled: (props.enabled ?? true) && !!aboutQuery },
@@ -268,10 +270,12 @@ const PagedMemoList = (props: Props) => {
   // a freshly created memo to the very top so it stays visible above pins.
   const { newMemoName } = useNewMemo();
   const sortedMemoList = useMemo(() => {
-    // An AI search keeps the server's order: closest first.
-    const sorted = props.listSort && !aboutQuery ? props.listSort(memos) : memos;
+    // Keep AI matches in relevance order. Apply state changes locally, including Undo,
+    // so moving a memo doesn't spend another search request on every loaded page.
+    if (aboutQuery) return memos.filter((memo) => memo.state === state);
+    const sorted = props.listSort ? props.listSort(memos) : memos;
     return hoistMemoToFront(sorted, newMemoName);
-  }, [memos, props.listSort, newMemoName, aboutQuery]);
+  }, [memos, props.listSort, newMemoName, aboutQuery, state]);
 
   // Auto-fetch hook: fetches more content when page isn't scrollable
   useAutoFetchWhenNotScrollable({
@@ -470,7 +474,17 @@ const PagedMemoList = (props: Props) => {
     </MentionResolutionProvider>
   );
 
-  return children;
+  return (
+    <MemoSelectionProvider
+      memos={displayMemoList}
+      outbox={outboxItems}
+      owner={currentUser?.name}
+      archived={state === State.ARCHIVED}
+      scope={JSON.stringify([currentUser?.name, props.state, listFilter, memoView, filters])}
+    >
+      {children}
+    </MemoSelectionProvider>
+  );
 };
 
 const BackToTop = () => {

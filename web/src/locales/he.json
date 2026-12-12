@@ -471,6 +471,17 @@
     "use-current": "שימוש ב־Memo הנוכחי"
   },
   "memo": {
+    "batch": {
+      "select": "בחירה",
+      "selected": "נבחרו: {{count}}",
+      "select-loaded": "בחירת כל מה שנטען",
+      "clear": "ניקוי הבחירה",
+      "delete": "למחוק את ה־Memos שנבחרו ({{count}})?",
+      "delete-description": "גם הקבצים המצורפים, הקישורים וההפניות שלהם יוסרו. לא ניתן לבטל פעולה זו.",
+      "deleted": "נמחקו",
+      "failed": "נכשלו: {{count}}",
+      "undo": "ביטול פעולה"
+    },
     "no-memos-yet": "אין Memo עדיין",
     "no-matching-memos": "אין Memo תואמים",
     "clear-filters": "נקה מסננים",

@@ -400,6 +400,17 @@
     "use-current": "Jelenlegi Memo használata"
   },
   "memo": {
+    "batch": {
+      "select": "Kijelölés",
+      "selected": "Kijelölve: {{count}}",
+      "select-loaded": "Összes betöltött kijelölése",
+      "clear": "Kijelölés megszüntetése",
+      "delete": "Törlöd a kijelölt Memo-bejegyzéseket ({{count}})?",
+      "delete-description": "A mellékleteik, hivatkozásaik és utalásaik is törlődnek. A művelet nem vonható vissza.",
+      "deleted": "Törölve",
+      "failed": "Sikertelen: {{count}}",
+      "undo": "Visszavonás"
+    },
     "no-memos-yet": "Még nincsenek Memo",
     "no-matching-memos": "Nincsenek egyező Memo",
     "clear-filters": "Szűrők törlése",

@@ -400,6 +400,17 @@
     "use-current": "Upotrijebi trenutačnu Memo"
   },
   "memo": {
+    "batch": {
+      "select": "Odaberi",
+      "selected": "Odabrano: {{count}}",
+      "select-loaded": "Odaberi sve učitane",
+      "clear": "Poništi odabir",
+      "delete": "Izbrisati odabrane Memos ({{count}})?",
+      "delete-description": "Izbrisat će se i njihovi privici, poveznice i reference. Ova se radnja ne može poništiti.",
+      "deleted": "Izbrisano",
+      "failed": "Neuspjelo: {{count}}",
+      "undo": "Poništi"
+    },
     "no-memos-yet": "Još nema Memo",
     "no-matching-memos": "Nema odgovarajućih Memo",
     "clear-filters": "Obriši filtere",

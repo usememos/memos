@@ -438,6 +438,17 @@
     "use-current": "Folosește Memo actual"
   },
   "memo": {
+    "batch": {
+      "select": "Selectează",
+      "selected": "Selectate: {{count}}",
+      "select-loaded": "Selectează toate cele încărcate",
+      "clear": "Anulează selecția",
+      "delete": "Ștergi Memos selectate ({{count}})?",
+      "delete-description": "Se vor șterge și atașamentele, linkurile și referințele lor. Acțiunea nu poate fi anulată.",
+      "deleted": "Șterse",
+      "failed": "Eșecuri: {{count}}",
+      "undo": "Anulare"
+    },
     "no-memos-yet": "Niciun Memo-uri încă",
     "no-matching-memos": "Nu există Memo-uri potrivite",
     "clear-filters": "Ștergeți filtrele",

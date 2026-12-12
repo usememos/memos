@@ -438,6 +438,17 @@
     "use-current": "Käytä nykyistä Memo"
   },
   "memo": {
+    "batch": {
+      "select": "Valitse",
+      "selected": "Valittu: {{count}}",
+      "select-loaded": "Valitse kaikki ladatut",
+      "clear": "Tyhjennä valinta",
+      "delete": "Poistetaanko valitut Memot ({{count}})?",
+      "delete-description": "Myös niiden liitteet, linkit ja viittaukset poistetaan. Tätä ei voi kumota.",
+      "deleted": "Poistettu",
+      "failed": "Epäonnistui: {{count}}",
+      "undo": "Kumoa"
+    },
     "no-memos-yet": "Ei vielä Memot",
     "no-matching-memos": "Ei vastaavia Memot",
     "clear-filters": "Tyhjennä suodattimet",

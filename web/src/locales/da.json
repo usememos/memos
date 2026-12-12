@@ -438,6 +438,17 @@
     "use-current": "Brug det aktuelle Memo"
   },
   "memo": {
+    "batch": {
+      "select": "Vælg",
+      "selected": "{{count}} valgt",
+      "select-loaded": "Vælg alle indlæste",
+      "clear": "Ryd markering",
+      "delete": "Slet valgte Memos ({{count}})?",
+      "delete-description": "Det fjerner også deres vedhæftede filer, links og henvisninger. Det kan ikke fortrydes.",
+      "deleted": "Slettet",
+      "failed": "Mislykkedes: {{count}}",
+      "undo": "Fortryd"
+    },
     "no-memos-yet": "Ingen Memos endnu",
     "no-matching-memos": "Ingen matchende Memos",
     "clear-filters": "Ryd filtre",

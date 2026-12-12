@@ -400,6 +400,17 @@
     "use-current": "現在のMemoを使用"
   },
   "memo": {
+    "batch": {
+      "select": "選択",
+      "selected": "{{count}}件選択中",
+      "select-loaded": "読み込み済みの項目をすべて選択",
+      "clear": "選択を解除",
+      "delete": "選択した{{count}}件のMemoを削除しますか？",
+      "delete-description": "添付ファイル、リンク、参照も削除されます。この操作は取り消せません。",
+      "deleted": "削除しました",
+      "failed": "{{count}}件失敗しました",
+      "undo": "元に戻す"
+    },
     "no-memos-yet": "まだMemoはありません",
     "no-matching-memos": "一致するMemoはありません",
     "clear-filters": "フィルターをクリア",

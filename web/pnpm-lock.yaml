@@ -42,8 +42,8 @@ importers:
         specifier: 26.12.1
         version: 26.12.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@usememos/ui':
-        specifier: 26.12.0
-        version: 26.12.0(@base-ui/react@1.9.0(@types/react@19.3.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(lucide-react@1.80.0(@types/react@19.3.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 26.12.2
+        version: 26.12.2(@base-ui/react@1.9.0(@types/react@19.3.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(lucide-react@1.80.0(@types/react@19.3.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -1062,8 +1062,8 @@ packages:
       react-dom:
         optional: true
 
-  '@usememos/ui@26.12.0':
-    resolution: {integrity: sha512-dyoXq/ONzvUOkXkh+h3lX7IiY6H4VslureL8p5u5e21cDaeRXUizv5OecwzvO2BkUYP0zDv8KKRAAyeWmEkpDA==}
+  '@usememos/ui@26.12.2':
+    resolution: {integrity: sha512-VX3VtUFlkDOr5n6v8r0US1ExJ6oQXj3V1KJSw6yvj73+ks2ANPOoglip6aMTG60D4EMcj7f+1swxLX3hn8n0NA==}
     peerDependencies:
       '@base-ui/react': 1.9.0
       lucide-react: '>=1.0.0'
@@ -2642,7 +2642,7 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@usememos/ui@26.12.0(@base-ui/react@1.9.0(@types/react@19.3.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(lucide-react@1.80.0(@types/react@19.3.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@usememos/ui@26.12.2(@base-ui/react@1.9.0(@types/react@19.3.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(lucide-react@1.80.0(@types/react@19.3.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@base-ui/react': 1.9.0(@types/react@19.3.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       lucide-react: 1.80.0(@types/react@19.3.2)(react@19.3.1)

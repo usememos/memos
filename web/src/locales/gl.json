@@ -400,6 +400,17 @@
     "use-current": "Usar o Memo actual"
   },
   "memo": {
+    "batch": {
+      "select": "Seleccionar",
+      "selected": "Selección: {{count}}",
+      "select-loaded": "Seleccionar todos os cargados",
+      "clear": "Limpar a selección",
+      "delete": "Queres eliminar os Memos seleccionados ({{count}})?",
+      "delete-description": "Tamén se eliminarán os seus anexos, ligazóns e referencias. Esta acción non se pode desfacer.",
+      "deleted": "Eliminados",
+      "failed": "Erros: {{count}}",
+      "undo": "Desfacer"
+    },
     "no-memos-yet": "Aínda non hai Memos",
     "no-matching-memos": "Non hai Memos coincidentes",
     "clear-filters": "Borrar filtros",

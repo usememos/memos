@@ -400,6 +400,17 @@
     "use-current": "Aktuelles Memo verwenden"
   },
   "memo": {
+    "batch": {
+      "select": "Auswählen",
+      "selected": "{{count}} ausgewählt",
+      "select-loaded": "Alle geladenen auswählen",
+      "clear": "Auswahl aufheben",
+      "delete": "Ausgewählte Memos löschen ({{count}})?",
+      "delete-description": "Auch ihre Anhänge, Links und Verweise werden entfernt. Das kann nicht rückgängig gemacht werden.",
+      "deleted": "Gelöscht",
+      "failed": "Fehlgeschlagen: {{count}}",
+      "undo": "Rückgängig"
+    },
     "no-memos-yet": "Noch keine Memos",
     "no-matching-memos": "Keine passenden Memos",
     "clear-filters": "Filter löschen",

@@ -502,6 +502,17 @@
     "place-placeholder": "Vel eit punkt først."
   },
   "memo": {
+    "batch": {
+      "select": "Vel",
+      "selected": "{{count}} valde",
+      "select-loaded": "Vel alle innlasta",
+      "clear": "Fjern merking",
+      "delete": "Slette valde Memos ({{count}})?",
+      "delete-description": "Vedlegg, lenkjer og referansar blir òg fjerna. Dette kan ikkje angrast.",
+      "deleted": "Sletta",
+      "failed": "Mislukkast: {{count}}",
+      "undo": "Angre"
+    },
     "no-memos-yet": "Ingen Memo enno",
     "no-matching-memos": "Ingen Memo samsvarar",
     "clear-filters": "Tøm filter",
