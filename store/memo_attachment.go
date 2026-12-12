@@ -44,23 +44,19 @@ type MemoMutation struct {
 }
 
 // MemoAttachmentBindingOwnerAllowed reports whether an unbound attachment may
-// be bound to a memo: it must be owned by the memo author, or by the acting
-// instance administrator. Ownership is never transferred between accounts.
+// be bound by its uploader. Instance admins may also bind the author's files.
 func MemoAttachmentBindingOwnerAllowed(attachmentCreatorID, memoCreatorID, actorUserID int32, actorIsAdmin bool) bool {
-	if attachmentCreatorID == memoCreatorID {
-		return true
-	}
-	return actorIsAdmin && attachmentCreatorID == actorUserID
+	return attachmentCreatorID == actorUserID || (actorIsAdmin && attachmentCreatorID == memoCreatorID)
 }
 
-// MemoAttachmentRemovalAllowed reports whether an attachment may be removed
-// from a memo. Removal deletes the attachment, so it must be bound to that
-// memo and owned by the actor unless the actor is an instance administrator.
-func MemoAttachmentRemovalAllowed(attachment *Attachment, memoID, actorUserID int32, actorIsAdmin bool) bool {
+// MemoAttachmentRemovalAllowed checks a removal after authorizing memo management.
+// An editor can remove the author's uploads and their own from this memo.
+// Only instance admins can remove another contributor's uploads.
+func MemoAttachmentRemovalAllowed(attachment *Attachment, memoID, memoCreatorID, actorUserID int32, actorIsAdmin bool) bool {
 	if attachment == nil || attachment.MemoID == nil || *attachment.MemoID != memoID {
 		return false
 	}
-	return actorIsAdmin || attachment.CreatorID == actorUserID
+	return actorIsAdmin || attachment.CreatorID == actorUserID || attachment.CreatorID == memoCreatorID
 }
 
 // WritePolicy returns the transport-facing policy governing the mutation, if

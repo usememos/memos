@@ -58,6 +58,12 @@ func validatePostgresMemoWritePolicy(ctx context.Context, tx *sql.Tx, memoID int
 		return nil, err
 	}
 	snapshot.SpaceID = store.NullInt32Pointer(sourceSpace)
+	if spaceID := policy.SpaceAdminSpaceID; spaceID != nil {
+		if err := authorizePostgresSpaceAdmin(ctx, tx, *spaceID, policy.ActorUserID); err != nil {
+			return nil, err
+		}
+		snapshot.ActorIsSpaceAdmin = true
+	}
 	if err := populatePostgresMemoPolicySpaceState(ctx, tx, policy.ActorUserID, update, snapshot); err != nil {
 		return nil, err
 	}

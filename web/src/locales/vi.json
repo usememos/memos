@@ -1111,7 +1111,7 @@
       "accept": "Chấp nhận",
       "accept-success": "Lời mời đã được chấp nhận. {{space}} hiện đã có trong Không gian của bạn.",
       "active-user": "Người dùng Memos đang hoạt động",
-      "admin-role-description": "Có thể chỉnh sửa không gian này, mời người dùng và quản lý thành viên.",
+      "admin-role-description": "Có thể chỉnh sửa không gian này, mời người dùng, quản lý thành viên và các Memo được chia sẻ tại đây.",
       "already-invited": "Lời mời đang chờ xử lý",
       "already-member": "Đã là thành viên",
       "cancel-invitation": "Hủy lời mời",

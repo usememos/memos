@@ -93,24 +93,25 @@ func (s *APIService) canUserAccessMentionMemos(ctx context.Context, target *stor
 	return s.canUserAccessMentionContext(ctx, facts, target)
 }
 
-func (s *APIService) shouldSkipMentionInbox(ctx context.Context, facts *mentionContextFacts, target *store.User, memo *store.Memo, relatedMemo *store.Memo) bool {
+func (s *APIService) shouldSkipMentionInbox(ctx context.Context, facts *mentionContextFacts, target *store.User, memo *store.Memo, relatedMemo *store.Memo, senderID int32) bool {
 	if target == nil || memo == nil {
 		return true
 	}
 
-	if target.ID == memo.CreatorID {
+	if target.ID == senderID {
 		return true
 	}
 
-	// Comment creation already generates a memo-comment inbox item for the parent creator.
-	if relatedMemo != nil && target.ID == relatedMemo.CreatorID && memo.CreatorID != relatedMemo.CreatorID {
+	// The comment notification already identifies the author. A mention
+	// added later by an administrator has a different sender.
+	if relatedMemo != nil && target.ID == relatedMemo.CreatorID && senderID == memo.CreatorID {
 		return true
 	}
 
 	return !s.canUserAccessMentionContext(ctx, facts, target)
 }
 
-func (s *APIService) dispatchMemoMentionNotifications(ctx context.Context, memo *store.Memo, relatedMemo *store.Memo, previousContent string) error {
+func (s *APIService) dispatchMemoMentionNotifications(ctx context.Context, memo *store.Memo, relatedMemo *store.Memo, previousContent string, senderID int32) error {
 	if memo == nil {
 		return nil
 	}
@@ -137,7 +138,7 @@ func (s *APIService) dispatchMemoMentionNotifications(ctx context.Context, memo 
 		if _, exists := previousTargets[userID]; exists {
 			continue
 		}
-		if s.shouldSkipMentionInbox(ctx, facts, target, memo, relatedMemo) {
+		if s.shouldSkipMentionInbox(ctx, facts, target, memo, relatedMemo, senderID) {
 			continue
 		}
 
@@ -149,7 +150,7 @@ func (s *APIService) dispatchMemoMentionNotifications(ctx context.Context, memo 
 		}
 
 		if _, err := s.createInboxWithEmailNotification(ctx, &store.Inbox{
-			SenderID:   memo.CreatorID,
+			SenderID:   senderID,
 			ReceiverID: target.ID,
 			Status:     store.UNREAD,
 			Message: &storepb.InboxMessage{
@@ -166,8 +167,8 @@ func (s *APIService) dispatchMemoMentionNotifications(ctx context.Context, memo 
 	return nil
 }
 
-func (s *APIService) dispatchMemoMentionNotificationsBestEffort(ctx context.Context, memo *store.Memo, relatedMemo *store.Memo, previousContent string) {
-	if err := s.dispatchMemoMentionNotifications(ctx, memo, relatedMemo, previousContent); err != nil {
+func (s *APIService) dispatchMemoMentionNotificationsBestEffort(ctx context.Context, memo *store.Memo, relatedMemo *store.Memo, previousContent string, senderID int32) {
+	if err := s.dispatchMemoMentionNotifications(ctx, memo, relatedMemo, previousContent, senderID); err != nil {
 		slog.Warn("Failed to dispatch memo mention notifications", slog.Any("err", err), slog.Int64("memo_id", int64(memo.ID)))
 	}
 }

@@ -15,7 +15,11 @@ import "google/protobuf/timestamp.proto";
 option go_package = "gen/api";
 
 // MemoService manages memos and their attachments, relations, comments,
-// reactions, and share links.
+// reactions, and share links. Memo management is available to the creator
+// and instance administrators. An active administrator of the assigned Space
+// can also manage NORMAL memos with SPACE, PROTECTED or PUBLIC visibility.
+// Management does not change authorship or override audience, membership or
+// attachment ownership rules.
 service MemoService {
   // ListMemos lists the memos the caller can read, comments included. Narrow
   // to top-level memos with the filter `parent == null`. Anonymous callers can
@@ -43,8 +47,9 @@ service MemoService {
     option (google.api.method_signature) = "memo";
   }
 
-  // UpdateMemo updates the memo fields listed in update_mask. Requires the memo
-  // creator or an instance administrator.
+  // UpdateMemo updates the fields listed in update_mask. Requires memo
+  // management permission. When a Space admin archives another user's memo
+  // or makes it private, the response contains only the memo name.
   rpc UpdateMemo(UpdateMemoRequest) returns (Memo) {
     option (google.api.http) = {
       patch: "/api/{memo.name=memos/*}"
@@ -55,7 +60,7 @@ service MemoService {
 
   // DeleteMemo deletes the named memo and its comment subtree, including nested
   // replies and their owned resources. It removes incident relations for all
-  // deleted memos. Requires the memo creator or an instance administrator.
+  // deleted memos. Requires memo management permission.
   rpc DeleteMemo(DeleteMemoRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {delete: "/api/{name=memos/*}"};
     option (google.api.method_signature) = "name";
@@ -79,8 +84,7 @@ service MemoService {
 
   // SetMemoAttachments replaces the full set of attachments on a memo with the
   // provided list (not an append). Pass the complete desired set; an empty list
-  // clears all attachments. Idempotent. Requires the memo creator or an
-  // instance administrator.
+  // clears all attachments. Idempotent. Requires memo management permission.
   rpc SetMemoAttachments(SetMemoAttachmentsRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {
       patch: "/api/{name=memos/*}/attachments"
@@ -97,8 +101,7 @@ service MemoService {
   }
 
   // SetMemoRelations replaces the full set of relations on a memo with the
-  // provided list. An empty list clears them. Requires the memo creator or an
-  // instance administrator.
+  // provided list. An empty list clears them. Requires memo management permission.
   rpc SetMemoRelations(SetMemoRelationsRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {
       patch: "/api/{name=memos/*}/relations"
@@ -131,16 +134,14 @@ service MemoService {
     option (google.api.method_signature) = "parent";
   }
 
-  // ListMemoShares lists all share links for a memo. Requires the memo creator
-  // or an instance administrator.
+  // ListMemoShares lists all share links for a memo. Requires memo management permission.
   rpc ListMemoShares(ListMemoSharesRequest) returns (ListMemoSharesResponse) {
     option (google.api.http) = {get: "/api/{parent=memos/*}/shares"};
     option (google.api.method_signature) = "parent";
   }
 
-  // CreateMemoShare creates a share link for a memo. Requires the memo creator
-  // or an instance administrator. Only active memos without SPACE visibility
-  // can be shared.
+  // CreateMemoShare creates a share link for a memo. Requires memo management
+  // permission. Only active memos without SPACE visibility can be shared.
   rpc CreateMemoShare(CreateMemoShareRequest) returns (MemoShare) {
     option (google.api.http) = {
       post: "/api/{parent=memos/*}/shares"
@@ -149,8 +150,7 @@ service MemoService {
     option (google.api.method_signature) = "parent,memo_share";
   }
 
-  // DeleteMemoShare revokes a share link. Requires the memo creator or an
-  // instance administrator.
+  // DeleteMemoShare revokes a share link. Requires memo management permission.
   rpc DeleteMemoShare(DeleteMemoShareRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {delete: "/api/{name=memos/*/shares/*}"};
     option (google.api.method_signature) = "name";

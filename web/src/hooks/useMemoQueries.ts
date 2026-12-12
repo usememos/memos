@@ -529,6 +529,18 @@ export function useUpdateMemo(name: string | undefined) {
     },
     onSuccess: (updatedMemo, { updateMask }) => {
       const queued = queuedUpdates();
+      queryClient.invalidateQueries({ queryKey: userKeys.stats() });
+      queryClient.invalidateQueries({ queryKey: attachmentKeys.lists() });
+      // An archive or private transition can end a Space admin's read access.
+      if (!updatedMemo.creator && (updateMask.includes("state") || updateMask.includes("visibility"))) {
+        // A refused update queued behind this one must not restore the old content.
+        for (const mutation of queued) {
+          const context = mutation.state.context as MemoUpdateContext | undefined;
+          if (context) context.previousMemo = undefined;
+        }
+        queryClient.setQueryData(memoKeys.detail(updatedMemo.name), null);
+        return forgetUnavailableMemo(queryClient, updatedMemo.name);
+      }
       if (updateMask.includes("space")) {
         if (queued.length === 0) {
           queryClient.invalidateQueries({ queryKey: memoKeys.all });
@@ -542,10 +554,6 @@ export function useUpdateMemo(name: string | undefined) {
           });
         }
       }
-      // Invalidate user stats
-      queryClient.invalidateQueries({ queryKey: userKeys.stats() });
-      // Placement changes move linked attachments between scoped libraries.
-      queryClient.invalidateQueries({ queryKey: attachmentKeys.lists() });
       // Update cache with server response, under the patches of the updates queued behind this one
       const memo = rebaseQueued(updatedMemo, queued);
       queryClient.setQueryData(memoKeys.detail(updatedMemo.name), memo);

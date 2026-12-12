@@ -1251,7 +1251,7 @@
       "accept": "Priimti",
       "accept-success": "Kvietimas priimtas. {{space}} dabar yra jūsų erdvėse.",
       "active-user": "Aktyvus Memos vartotojas",
-      "admin-role-description": "Gali redaguoti šią erdvę, kviesti vartotojus ir valdyti narius.",
+      "admin-role-description": "Gali redaguoti šią erdvę, kviesti naudotojus ir tvarkyti narius bei čia bendrinamus Memos.",
       "already-invited": "Kvietimas jau laukia patvirtinimo.",
       "already-member": "Jau yra narys.",
       "cancel-invitation": "Atšaukti kvietimą.",

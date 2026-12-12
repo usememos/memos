@@ -1210,7 +1210,7 @@
       "accept": "Prihvati",
       "accept-success": "Pozivnica prihvaćena. {{space}} je sada u Vašim prostorima.",
       "active-user": "Aktivni Memos korisnik",
-      "admin-role-description": "Može uređivati ​​ovaj prostor, pozivati ​​korisnike i upravljati članovima.",
+      "admin-role-description": "Može uređivati ovaj prostor, pozivati korisnike te upravljati članovima i ovdje podijeljenim Memos.",
       "already-invited": "Pozivnica je već na čekanju",
       "already-member": "Već je član",
       "cancel-invitation": "Otkaži pozivnicu",

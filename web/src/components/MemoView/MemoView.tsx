@@ -3,13 +3,14 @@ import { useLocation } from "react-router-dom";
 import { useColumnGridUntrapped } from "@/components/ColumnGrid/ColumnGridContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useResolvedUser } from "@/contexts/MentionResolutionContext";
+import { useCanManageMemo } from "@/hooks/useCanManageMemo";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { usePendingMemo } from "@/hooks/useOutbox";
 import { isMemoBlurred } from "@/lib/tag";
 import { cn } from "@/lib/utils";
 import { State } from "@/types/proto/api/common_pb";
 import { lazyWithReload } from "@/utils/lazy";
-import { canManageMemo } from "@/utils/user";
+import { isCreatorOrInstanceAdmin } from "@/utils/user";
 import { MemoBody, MemoCommentListView, MemoHeader, MemoParentStripView, SyncFailureNotice } from "./components";
 import MemoPinnedMark from "./components/MemoPinnedMark";
 import { MEMO_CARD_BASE_CLASSES } from "./constants";
@@ -34,16 +35,18 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
     showSpace,
   } = props;
   const cardRef = useRef<HTMLElement>(null);
-  const [isEditing, setIsEditing] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
   const [cardWidth, setCardWidth] = useState(0);
 
   const currentUser = useCurrentUser();
   const { userTagsSetting } = useAuth();
   const creator = useResolvedUser(memoData.creator, { enabled: Boolean(showCreator || props.shareImageDialogOpen) });
   const isArchived = memoData.state === State.ARCHIVED;
-  // A memo still in the outbox does not exist on the server, so nothing can be changed on it yet.
+  // The outbox offers a local edit by its own action while the memo is waiting.
   const pending = usePendingMemo(memoData.name);
-  const readonly = !canManageMemo(memoData, currentUser) || Boolean(pending);
+  const readonly = !useCanManageMemo(pending ? undefined : memoData, currentUser);
+  const canOpenEditor = !readonly || Boolean(pending);
+  const isEditing = editorOpen && canOpenEditor;
   const location = useLocation();
   const parentPage = resolveMemoParentPage({
     explicitParentPage: parentPageProp,
@@ -78,13 +81,14 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
   // The body edits in place: the card, its header and its frame stay, and the memo's
   // own editing session takes the body's place until it saves or cancels.
   const openEditor = useCallback(() => {
+    if (!canOpenEditor) return;
     if (isEditing) {
       focusMountedEditor();
       return;
     }
-    setIsEditing(true);
-  }, [focusMountedEditor, isEditing]);
-  const closeEditor = useCallback(() => setIsEditing(false), []);
+    setEditorOpen(true);
+  }, [canOpenEditor, focusMountedEditor, isEditing]);
+  const closeEditor = useCallback(() => setEditorOpen(false), []);
 
   // The grid keys tiles by memo name (see getMemoKey), so the focused editor
   // identifies its own tile by name and untraps it for the duration.
@@ -222,7 +226,7 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
             onOpenChange={setPreviewOpen}
             items={previewState.items}
             initialIndex={previewState.index}
-            drawingContext={{ memo: memoData, canEdit: !readonly }}
+            drawingContext={{ memo: memoData, canEdit: !readonly && isCreatorOrInstanceAdmin(memoData, currentUser) }}
           />
         </Suspense>
       )}

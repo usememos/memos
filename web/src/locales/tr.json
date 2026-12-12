@@ -759,7 +759,7 @@
       "accept": "Kabul et",
       "accept-success": "Daveti kabul ettin. {{space}} artık Alanların listesinde.",
       "active-user": "Aktif Memos kullanıcısı",
-      "admin-role-description": "Bu alanı düzenleyebilir, yeni kullanıcılar davet edebilir ve üyeleri yönetebilir.",
+      "admin-role-description": "Bu alanı düzenleyebilir, kullanıcıları davet edebilir, üyeleri ve burada paylaşılan Memo öğelerini yönetebilir.",
       "already-invited": "Zaten bekleyen bir daveti var",
       "already-member": "Zaten üye",
       "cancel-invitation": "Daveti iptal et",

@@ -1209,7 +1209,7 @@
       "accept": "Accepter",
       "accept-success": "Invitation acceptée. {{space}} est maintenant dans Vos espaces.",
       "active-user": "Utilisateur Memos actif",
-      "admin-role-description": "Peut modifier cet espace, inviter des utilisateurs et gérer les membres.",
+      "admin-role-description": "Peut modifier cet espace, inviter des utilisateurs et gérer les membres et les Memos partagés ici.",
       "already-invited": "Invitation déjà en attente",
       "already-member": "Déjà membre",
       "cancel-invitation": "Annuler l'invitation",

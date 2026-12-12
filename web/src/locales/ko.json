@@ -1111,7 +1111,7 @@
       "accept": "수락",
       "accept-success": "초대 수락됨. {{space}}님이 이제 내 공간에 있습니다.",
       "active-user": "Memos님 활성 사용자",
-      "admin-role-description": "이 공간을 편집하고, 사용자를 초대하고, 멤버를 관리할 수 있습니다.",
+      "admin-role-description": "이 공간을 편집하고 사용자를 초대하며 멤버와 이곳에 공유된 Memo를 관리할 수 있습니다.",
       "already-invited": "초대가 이미 대기 중입니다.",
       "already-member": "이미 회원입니다.",
       "cancel-invitation": "초대 취소",

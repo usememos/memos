@@ -7,7 +7,7 @@
 Both modes show the memo through the same binding of [`@usememos/editor`](https://github.com/usememos/editor), a block editor whose storage format is standard Markdown, so a memo looks the same while editing and after saving. Blocks the user did not edit are saved byte for byte; edited blocks are written in a normalized style.
 
 ```tsx
-<MemoEditor name="memos/abc" />                                     // view; the owner can tick tasks
+<MemoEditor name="memos/abc" />                                     // view; anyone who can manage the memo can tick tasks
 <MemoEditor mode="edit" name="memos/abc" onConfirm onCancel />      // edit in place
 <MemoEditor draft={{ parent: "memos/abc" }} onConfirm onCancel />   // new comment
 <MemoEditor draft={{ scope: "home", space, createTime }} />         // new memo

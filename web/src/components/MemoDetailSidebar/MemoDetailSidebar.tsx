@@ -27,6 +27,7 @@ import { createMemoNavigationState } from "@/components/MemoView/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
 import { useOverflowTitle } from "@/hooks";
+import { useCanManageMemo } from "@/hooks/useCanManageMemo";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { MEMO_COMMENTS_ANCHOR_ID } from "@/lib/memo-comments";
 import { isMemoBlurred } from "@/lib/tag";
@@ -35,7 +36,7 @@ import { cn } from "@/lib/utils";
 import { State } from "@/types/proto/api/common_pb";
 import { Memo, type MemoRelation, Visibility } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
-import { canManageMemo } from "@/utils/user";
+import { isCreatorOrInstanceAdmin } from "@/utils/user";
 import MemoOutline from "./MemoOutline";
 import MemoSharePanel from "./MemoSharePanel";
 
@@ -114,13 +115,13 @@ const MemoDetailSidebar = ({
   const { userTagsSetting } = useAuth();
   const [sharePanelOpen, setSharePanelOpen] = useState(false);
 
-  const readonly = forceReadonly || !canManageMemo(memo, currentUser);
-  const canEdit = !!onEdit && !readonly && memo.state === State.NORMAL;
+  const canManage = useCanManageMemo(memo, currentUser);
+  const canEdit = !!onEdit && !forceReadonly && canManage && memo.state === State.NORMAL;
   const canComment = !!onCommentCreate && !forceReadonly && !!currentUser && memo.state === State.NORMAL;
   const canManageShares =
     !forceReadonly &&
     !memo.parent &&
-    canManageMemo(memo, currentUser) &&
+    isCreatorOrInstanceAdmin(memo, currentUser) &&
     memo.state === State.NORMAL &&
     memo.visibility !== Visibility.SPACE;
 

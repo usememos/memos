@@ -1207,7 +1207,7 @@
       "accept": "Godta",
       "accept-success": "Invitasjonen er godkjent. {{space}} er nå i Dine områder.",
       "active-user": "Aktiv Memos-bruker",
-      "admin-role-description": "Kan redigere dette området, invitere brukere og administrere medlemmer.",
+      "admin-role-description": "Kan redigere dette området, invitere brukere og administrere medlemmer og Memos som deles her.",
       "already-invited": "Invitasjonen venter allerede",
       "already-member": "Allerede medlem",
       "cancel-invitation": "Avbryt invitasjonen",

@@ -160,11 +160,20 @@ func sameOptionalInt32(left, right *int32) bool {
 	return *left == *right
 }
 
-func memoWritePolicy(actorUserID int32, lifecycleOnly bool) *store.MemoWritePolicy {
-	return &store.MemoWritePolicy{
-		ActorUserID:   actorUserID,
-		LifecycleOnly: lifecycleOnly,
+func (s *APIService) authorizeMemoManagement(ctx context.Context, memo *store.Memo, user *store.User) (*store.MemoWritePolicy, error) {
+	policy := &store.MemoWritePolicy{ActorUserID: user.ID}
+	if access.IsMemoCreatorOrInstanceAdmin(user, memo) {
+		return policy, nil
 	}
+	allowed, err := access.CanManageSpaceMemo(ctx, s.Store, memo, user)
+	if err != nil {
+		return nil, status.Error(codes.Internal, "failed to resolve memo permissions")
+	}
+	if !allowed {
+		return nil, status.Error(codes.PermissionDenied, "permission denied")
+	}
+	policy.SpaceAdminSpaceID = memo.SpaceID
+	return policy, nil
 }
 
 func mapMemoWriteError(err error, operation string) error {
@@ -173,7 +182,10 @@ func mapMemoWriteError(err error, operation string) error {
 		return status.Errorf(codes.FailedPrecondition, "memo state changed: %v", err)
 	case stderrors.Is(err, store.ErrMemoSpaceNotWritable):
 		return status.Error(codes.FailedPrecondition, "memo space is no longer writable")
-	case stderrors.Is(err, store.ErrMemoSpaceMembershipRequired), stderrors.Is(err, store.ErrMemoPermissionDenied):
+	case stderrors.Is(err, store.ErrMemoSpaceMembershipRequired),
+		stderrors.Is(err, store.ErrMemoPermissionDenied),
+		stderrors.Is(err, store.ErrSpaceNotFound),
+		stderrors.Is(err, store.ErrSpacePermissionDenied):
 		return status.Error(codes.PermissionDenied, "permission denied")
 	case stderrors.Is(err, store.ErrMemoShareConflict):
 		return status.Error(codes.FailedPrecondition, "revoke active shares before using the SPACE audience")

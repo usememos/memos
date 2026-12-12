@@ -1209,7 +1209,7 @@
       "accept": "Accetta",
       "accept-success": "Invito accettato. {{space}} è ora nei tuoi spazi.",
       "active-user": "Utente Memos attivo",
-      "admin-role-description": "Può modificare questo spazio, invitare utenti e gestire i membri.",
+      "admin-role-description": "Può modificare questo spazio, invitare utenti e gestire i membri e i Memo condivisi qui.",
       "already-invited": "Invito già in sospeso",
       "already-member": "Già membro",
       "cancel-invitation": "Annulla invito",

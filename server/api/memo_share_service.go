@@ -21,7 +21,6 @@ import (
 )
 
 // CreateMemoShare creates an opaque share link for a memo.
-// Only the memo's creator may call this.
 func (s *APIService) CreateMemoShare(ctx context.Context, request *apipb.CreateMemoShareRequest) (*apipb.MemoShare, error) {
 	user, err := s.fetchCurrentUser(ctx)
 	if err != nil {
@@ -48,8 +47,9 @@ func (s *APIService) CreateMemoShare(ctx context.Context, request *apipb.CreateM
 	if memo.RowStatus != store.Normal {
 		return nil, status.Errorf(codes.FailedPrecondition, "only active memos can be shared")
 	}
-	if !access.CanManageMemo(user, memo) {
-		return nil, status.Errorf(codes.PermissionDenied, "permission denied")
+	policy, err := s.authorizeMemoManagement(ctx, memo, user)
+	if err != nil {
+		return nil, err
 	}
 	if memo.Visibility == store.SpaceAudience {
 		return nil, status.Errorf(codes.FailedPrecondition, "SPACE audience memos cannot be shared")
@@ -64,7 +64,6 @@ func (s *APIService) CreateMemoShare(ctx context.Context, request *apipb.CreateM
 	}
 
 	// Generate a URL-safe token using shortuuid (base57-encoded UUID v4, 22 chars, 122-bit entropy).
-	policy := memoWritePolicy(user.ID, false)
 	policy.CreatingShare = true
 	ms, err := s.Store.CreateMemoShare(ctx, &store.MemoShare{
 		UID:       shortuuid.New(),
@@ -81,7 +80,6 @@ func (s *APIService) CreateMemoShare(ctx context.Context, request *apipb.CreateM
 }
 
 // ListMemoShares lists all share links for a memo.
-// Only the memo's creator may call this.
 func (s *APIService) ListMemoShares(ctx context.Context, request *apipb.ListMemoSharesRequest) (*apipb.ListMemoSharesResponse, error) {
 	user, err := s.fetchCurrentUser(ctx)
 	if err != nil {
@@ -102,8 +100,9 @@ func (s *APIService) ListMemoShares(ctx context.Context, request *apipb.ListMemo
 	if memo == nil {
 		return nil, status.Errorf(codes.NotFound, "memo not found")
 	}
-	if !access.CanManageMemo(user, memo) {
-		return nil, status.Errorf(codes.PermissionDenied, "permission denied")
+	_, err = s.authorizeMemoManagement(ctx, memo, user)
+	if err != nil {
+		return nil, err
 	}
 	if err := s.requireAssignedMemoWritable(ctx, memo, user); err != nil {
 		return nil, err
@@ -122,7 +121,6 @@ func (s *APIService) ListMemoShares(ctx context.Context, request *apipb.ListMemo
 }
 
 // DeleteMemoShare revokes a share link.
-// Only the memo's creator may call this.
 func (s *APIService) DeleteMemoShare(ctx context.Context, request *apipb.DeleteMemoShareRequest) (*emptypb.Empty, error) {
 	user, err := s.fetchCurrentUser(ctx)
 	if err != nil {
@@ -146,8 +144,9 @@ func (s *APIService) DeleteMemoShare(ctx context.Context, request *apipb.DeleteM
 	if memo == nil {
 		return nil, status.Errorf(codes.NotFound, "memo not found")
 	}
-	if !access.CanManageMemo(user, memo) {
-		return nil, status.Errorf(codes.PermissionDenied, "permission denied")
+	policy, err := s.authorizeMemoManagement(ctx, memo, user)
+	if err != nil {
+		return nil, err
 	}
 	ms, err := s.Store.GetMemoShare(ctx, &store.FindMemoShare{UID: &shareToken})
 	if err != nil {
@@ -160,7 +159,7 @@ func (s *APIService) DeleteMemoShare(ctx context.Context, request *apipb.DeleteM
 	if err := s.Store.DeleteMemoShare(ctx, &store.DeleteMemoShare{
 		UID:    &shareToken,
 		MemoID: &memo.ID,
-		Policy: memoWritePolicy(user.ID, false),
+		Policy: policy,
 	}); err != nil {
 		return nil, mapMemoWriteError(err, "failed to delete memo share")
 	}

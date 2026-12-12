@@ -1207,7 +1207,7 @@
       "accept": "Acceptera",
       "accept-success": "Inbjudan accepterad. {{space}} finns nu i dina utrymmen.",
       "active-user": "Aktiv Memos-användare",
-      "admin-role-description": "Kan redigera detta utrymme, bjuda in användare och hantera medlemmar.",
+      "admin-role-description": "Kan redigera det här utrymmet, bjuda in användare och hantera medlemmar och Memos som delas här.",
       "already-invited": "Inbjudan väntar redan",
       "already-member": "Redan medlem",
       "cancel-invitation": "Avbryt inbjudan",

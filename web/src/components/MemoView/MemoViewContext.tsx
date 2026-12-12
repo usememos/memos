@@ -45,7 +45,7 @@ export const useMemoViewContext = (): MemoViewContextValue => {
 };
 
 export const useMemoViewDerived = () => {
-  const { memo, isArchived, readonly } = useMemoViewContext();
+  const { memo, isArchived } = useMemoViewContext();
   const { timeBasis } = useView();
   const location = useLocation();
 
@@ -62,7 +62,6 @@ export const useMemoViewDerived = () => {
 
   return {
     isArchived,
-    readonly,
     isInMemoDetailPage,
     commentAmount,
     createTime,

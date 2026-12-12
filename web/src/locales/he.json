@@ -1281,7 +1281,7 @@
       "accept": "קבל",
       "accept-success": "ההזמנה התקבלה. {{space}} נמצא כעת במרחבים שלך.",
       "active-user": "משתמש פעיל של Memos",
-      "admin-role-description": "יכול לערוך מרחב זה, להזמין משתמשים ולנהל חברים.",
+      "admin-role-description": "יכול לערוך את המרחב הזה, להזמין משתמשים ולנהל את החברים ואת פריטי ה־Memo ששותפו כאן.",
       "already-invited": "ההזמנה כבר ממתינה",
       "already-member": "כבר חבר",
       "cancel-invitation": "בטל הזמנה",

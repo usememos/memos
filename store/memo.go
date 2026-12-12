@@ -20,8 +20,8 @@ var ErrMemoSpaceNotWritable = errors.New("memo space is not writable")
 // active member of its assigned space.
 var ErrMemoSpaceMembershipRequired = errors.New("active space membership required")
 
-// ErrMemoPermissionDenied indicates that the actor no longer owns the memo
-// being mutated.
+// ErrMemoPermissionDenied indicates that the actor cannot perform the memo
+// mutation.
 var ErrMemoPermissionDenied = errors.New("memo mutation permission denied")
 
 // ErrMemoShareConflict indicates that an active share conflicts with a
@@ -44,6 +44,11 @@ const (
 
 func (v Visibility) String() string {
 	return string(v)
+}
+
+// AllowsSpaceAdminManagement reports whether the memo's Space can grant management rights.
+func AllowsSpaceAdminManagement(state RowStatus, visibility Visibility) bool {
+	return state == Normal && (visibility == SpaceAudience || visibility == Protected || visibility == Public)
 }
 
 type Memo struct {
@@ -120,19 +125,22 @@ type RefreshMemoDerivedPayload struct {
 
 // JSON returns the tags and property encoded the way memo payloads are stored.
 func (r *RefreshMemoDerivedPayload) JSON() (tags string, property string, err error) {
-	tagList := r.Tags
-	if tagList == nil {
-		tagList = []string{}
+	return MarshalMemoDerivedPayload(r.Tags, r.Property)
+}
+
+// MarshalMemoDerivedPayload encodes the content-derived fields of a memo's payload.
+func MarshalMemoDerivedPayload(tags []string, property *storepb.MemoPayload_Property) (string, string, error) {
+	if tags == nil {
+		tags = []string{}
 	}
-	tagBytes, err := json.Marshal(tagList)
+	tagBytes, err := json.Marshal(tags)
 	if err != nil {
 		return "", "", errors.Wrap(err, "failed to marshal memo tags")
 	}
-	prop := r.Property
-	if prop == nil {
-		prop = &storepb.MemoPayload_Property{}
+	if property == nil {
+		property = &storepb.MemoPayload_Property{}
 	}
-	propertyBytes, err := protojson.Marshal(prop)
+	propertyBytes, err := protojson.Marshal(property)
 	if err != nil {
 		return "", "", errors.Wrap(err, "failed to marshal memo property")
 	}
@@ -149,9 +157,12 @@ type UpdateMemo struct {
 	Visibility *Visibility
 	Pinned     *bool
 	Payload    *storepb.MemoPayload
-	SpaceID    *int32
-	ClearSpace bool
-	// Policy is set by transport-facing author mutations. Drivers revalidate it
+	// DerivedPayload replaces the tags and property without overwriting
+	// independently edited metadata such as the location.
+	DerivedPayload *storepb.MemoPayload
+	SpaceID        *int32
+	ClearSpace     bool
+	// Policy is set by transport-facing memo mutations. Drivers revalidate it
 	// in the same transaction as the update; nil preserves trusted internal and
 	// migration callers.
 	Policy *MemoWritePolicy
@@ -169,6 +180,9 @@ type MemoWritePolicy struct {
 	// CreatingShare rejects a share if the memo's current audience is
 	// SPACE. Share revocation deliberately leaves this false.
 	CreatingShare bool
+	// SpaceAdminSpaceID scopes management to an active administrator
+	// of the Space where the memo was when the request was authorized.
+	SpaceAdminSpaceID *int32
 }
 
 // MemoActorState is the actor's user row state as read inside a mutation
@@ -192,7 +206,9 @@ func NewMemoActorState(rowStatus RowStatus, role Role) MemoActorState {
 type MemoWriteSnapshot struct {
 	// ActorIsAdmin is true when the policy actor is an active instance
 	// administrator. It bypasses authorship and membership checks only.
-	ActorIsAdmin       bool
+	ActorIsAdmin bool
+	// ActorIsSpaceAdmin is checked for the exact Space in SpaceAdminSpaceID.
+	ActorIsSpaceAdmin  bool
 	CreatorID          int32
 	RowStatus          RowStatus
 	SpaceID            *int32
@@ -305,9 +321,6 @@ func (s *Store) UpdateMemo(ctx context.Context, update *UpdateMemo) error {
 	if err := validateMemoWritePolicy(update.Policy); err != nil {
 		return err
 	}
-	if update.Policy == nil {
-		return s.driver.UpdateMemo(ctx, update)
-	}
 	return s.driver.UpdateMemo(ctx, update)
 }
 
@@ -330,6 +343,9 @@ func validateMemoWritePolicy(policy *MemoWritePolicy) error {
 	if policy.LifecycleOnly && policy.CreatingShare {
 		return errors.New("memo write policy has conflicting actions")
 	}
+	if policy.SpaceAdminSpaceID != nil && (*policy.SpaceAdminSpaceID <= 0 || policy.LifecycleOnly) {
+		return errors.New("invalid Space admin policy")
+	}
 	return nil
 }
 
@@ -342,10 +358,12 @@ func ValidateMemoWriteSnapshot(policy *MemoWritePolicy, update *UpdateMemo, snap
 	if policy == nil || snapshot == nil {
 		return errors.New("memo write policy snapshot is required")
 	}
-	// An instance administrator is the superuser for named memo operations and
-	// is not held to authorship or Space membership. Structural validity below
-	// still applies to every actor.
-	if !snapshot.ActorIsAdmin && snapshot.CreatorID != policy.ActorUserID {
+	if spaceID := policy.SpaceAdminSpaceID; spaceID != nil {
+		if !snapshot.ActorIsSpaceAdmin || !sameMemoSpace(snapshot.SpaceID, spaceID) ||
+			!AllowsSpaceAdminManagement(snapshot.RowStatus, snapshot.Visibility) {
+			return ErrMemoPermissionDenied
+		}
+	} else if !snapshot.ActorIsAdmin && snapshot.CreatorID != policy.ActorUserID {
 		return ErrMemoPermissionDenied
 	}
 	if snapshot.RowStatus != Normal && snapshot.RowStatus != Archived {
@@ -425,7 +443,8 @@ func isLifecycleOnlyMemoUpdate(update *UpdateMemo) bool {
 		update.RowStatus == nil &&
 		update.Content == nil &&
 		update.Pinned == nil &&
-		update.Payload == nil
+		update.Payload == nil &&
+		update.DerivedPayload == nil
 }
 
 // NullInt32Pointer converts a nullable SQL integer to an optional int32.

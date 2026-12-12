@@ -1208,7 +1208,7 @@
       "accept": "Accepta",
       "accept-success": "Invitació acceptada. {{space}} ara és a Els vostres espais.",
       "active-user": "Usuari actiu de Memos",
-      "admin-role-description": "Pot editar aquest espai, convidar usuaris i gestionar membres.",
+      "admin-role-description": "Pot editar aquest espai, convidar usuaris i gestionar els membres i els Memos compartits aquí.",
       "already-invited": "La invitació ja està pendent",
       "already-member": "Ja sou membre",
       "cancel-invitation": "Cancel·la la invitació",

@@ -921,7 +921,7 @@
       "accept": "Accept",
       "accept-success": "Invitation accepted. {{space}} is now in Your spaces.",
       "active-user": "Active Memos user",
-      "admin-role-description": "Can edit this space, invite users, and manage members.",
+      "admin-role-description": "Can edit this space, invite users, and manage members and Memos shared here.",
       "already-invited": "Invitation already pending",
       "already-member": "Already a member",
       "cancel-invitation": "Cancel invitation",

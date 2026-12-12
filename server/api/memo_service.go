@@ -12,7 +12,6 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/emptypb"
 
-	"github.com/usememos/memos/core/access"
 	"github.com/usememos/memos/core/memopayload"
 	"github.com/usememos/memos/internal/ratelimit"
 	apipb "github.com/usememos/memos/proto/gen/api"
@@ -106,7 +105,7 @@ func (s *APIService) CreateMemo(ctx context.Context, request *apipb.CreateMemoRe
 	s.SSEHub.publishMemoChanged()
 	s.MemoEmbedding.NotifyMemos(memo.ID)
 
-	s.dispatchMemoMentionNotificationsBestEffort(ctx, memo, parentMemo, "")
+	s.dispatchMemoMentionNotificationsBestEffort(ctx, memo, parentMemo, "", user.ID)
 
 	return memoMessage, nil
 }
@@ -356,10 +355,6 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 	if user == nil {
 		return nil, status.Errorf(codes.Unauthenticated, "user not authenticated")
 	}
-	if !access.CanManageMemo(user, memo) {
-		return nil, status.Errorf(codes.PermissionDenied, "permission denied")
-	}
-
 	update := &store.UpdateMemo{
 		ID: memo.ID,
 	}
@@ -367,12 +362,11 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 	for _, path := range request.UpdateMask.Paths {
 		updatePaths[path] = true
 	}
-	lifecycleOnly := updatePaths["space"]
-	for path := range updatePaths {
-		if path != "space" && path != "visibility" {
-			lifecycleOnly = false
-		}
+	policy, err := s.authorizeMemoManagement(ctx, memo, user)
+	if err != nil {
+		return nil, err
 	}
+	update.Policy = policy
 	nextSpaceID := memo.SpaceID
 	if updatePaths["space"] {
 		if request.Memo.Space == nil || request.Memo.GetSpace() == "" {
@@ -401,7 +395,7 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 	// A removed author receives a lifecycle exception only for a real withdraw
 	// or move. Merely including the current Space in the mask must not smuggle
 	// an audience-only mutation past membership checks.
-	lifecycleOnly = lifecycleOnly && spaceChanged
+	policy.LifecycleOnly = policy.SpaceAdminSpaceID == nil && spaceChanged && (len(updatePaths) == 1 || (len(updatePaths) == 2 && updatePaths["visibility"]))
 	if nextVisibility == store.SpaceAudience && nextSpaceID == nil {
 		return nil, status.Errorf(codes.InvalidArgument, "SPACE visibility requires a space")
 	}
@@ -411,25 +405,20 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 	if memo.Visibility == store.SpaceAudience && nextSpaceID == nil && nextVisibility == store.SpaceAudience {
 		return nil, status.Errorf(codes.InvalidArgument, "unassigning a memo with SPACE visibility requires a replacement visibility")
 	}
-	update.Policy = memoWritePolicy(user.ID, lifecycleOnly)
 	previousContent := memo.Content
-	contentUpdated := false
-	attachmentsUpdated := false
-	relationsUpdated := false
-	nextMemo := *memo
-	if memo.Payload != nil {
-		nextMemo.Payload = &storepb.MemoPayload{}
-		proto.Merge(nextMemo.Payload, memo.Payload)
+	contentUpdated := updatePaths["content"]
+	nextMemo := store.Memo{Content: memo.Content}
+	// Without a location change, persist only fields derived from the new text.
+	if updatePaths["location"] {
+		nextMemo.Payload = proto.CloneOf(memo.Payload)
 	}
 
 	for _, path := range request.UpdateMask.Paths {
-		// Collaboration fields were validated together above so placement and
-		// audience transitions cannot be observed independently.
-		if path == "visibility" || path == "space" {
+		switch path {
+		case "visibility", "space", "attachments", "relations":
+			// Placement and audience are handled above, attachments and relations below.
 			continue
-		}
-		if path == "content" {
-			contentUpdated = true
+		case "content":
 			if err := s.checkMemoContentQuota(ctx, memo.CreatorID, request.Memo.Content); err != nil {
 				return nil, err
 			}
@@ -438,19 +427,23 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 				return nil, status.Errorf(codes.Internal, "failed to rebuild memo payload: %v", err)
 			}
 			update.Content = &nextMemo.Content
-			update.Payload = nextMemo.Payload
-		} else if path == "pinned" {
+			if !updatePaths["location"] {
+				update.DerivedPayload = nextMemo.Payload
+			} else {
+				update.Payload = nextMemo.Payload
+			}
+		case "pinned":
 			update.Pinned = &request.Memo.Pinned
-		} else if path == "state" {
+		case "state":
 			rowStatus := convertStateToStore(request.Memo.State)
 			update.RowStatus = &rowStatus
-		} else if path == "create_time" {
+		case "create_time":
 			if request.Memo.CreateTime == nil || !request.Memo.CreateTime.IsValid() {
 				return nil, status.Errorf(codes.InvalidArgument, "create_time is invalid")
 			}
 			createdTs := request.Memo.CreateTime.AsTime().Unix()
 			update.CreatedTs = &createdTs
-		} else if path == "update_time" {
+		case "update_time":
 			updatedTsSec := time.Now().Unix()
 			if request.Memo.UpdateTime != nil {
 				if !request.Memo.UpdateTime.IsValid() {
@@ -459,39 +452,36 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 				updatedTsSec = request.Memo.UpdateTime.AsTime().Unix()
 			}
 			update.UpdatedTs = &updatedTsSec
-		} else if path == "display_time" {
+		case "display_time":
 			return nil, status.Errorf(codes.InvalidArgument, "display_time is not supported")
-		} else if path == "location" {
+		case "location":
 			if nextMemo.Payload == nil {
 				nextMemo.Payload = &storepb.MemoPayload{}
 			}
 			nextMemo.Payload.Location = convertLocationToStore(request.Memo.Location)
 			update.Payload = nextMemo.Payload
-		} else if path == "attachments" {
-			attachmentsUpdated = true
-		} else if path == "relations" {
-			relationsUpdated = true
-		} else {
+		default:
 			return nil, status.Errorf(codes.InvalidArgument, "invalid update path: %s", path)
 		}
 	}
 
 	var preparedAttachments *preparedMemoAttachments
-	if attachmentsUpdated {
+	if updatePaths["attachments"] {
 		preparedAttachments, err = s.prepareMemoAttachments(ctx, user, memo, request.Memo.Attachments)
 		if err != nil {
 			return nil, err
 		}
 	}
-	var preparedRelations []*store.MemoRelation
-	if relationsUpdated {
-		preparedRelations, err = s.prepareMemoRelations(ctx, memo, request.Memo.Relations)
+	var relations *[]*store.MemoRelation
+	if updatePaths["relations"] {
+		prepared, err := s.prepareMemoRelations(ctx, memo, request.Memo.Relations)
 		if err != nil {
 			return nil, err
 		}
+		relations = &prepared
 	}
 	var requiredAttachmentIDs []int32
-	if contentUpdated || attachmentsUpdated {
+	if contentUpdated || preparedAttachments != nil {
 		var finalAttachments []*store.Attachment
 		if preparedAttachments != nil {
 			finalAttachments = preparedAttachments.normalized
@@ -507,11 +497,7 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 		}
 	}
 
-	if contentUpdated || attachmentsUpdated || relationsUpdated {
-		var relations *[]*store.MemoRelation
-		if relationsUpdated {
-			relations = &preparedRelations
-		}
+	if contentUpdated || preparedAttachments != nil || relations != nil {
 		if err := s.applyMemoMutation(ctx, memo, preparedAttachments, update, requiredAttachmentIDs, relations); err != nil {
 			return nil, err
 		}
@@ -519,16 +505,20 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 		return nil, mapMemoWriteError(err, "failed to update memo")
 	}
 
+	if contentUpdated {
+		s.MemoEmbedding.NotifyMemos(memo.ID)
+	}
+	if user.ID != memo.CreatorID {
+		return s.finishDelegatedMemoUpdate(ctx, update, previousContent)
+	}
 	memo, commentContext, memoMessage, err := s.buildUpdatedMemoState(ctx, memo.ID)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to build updated memo state")
 	}
 	if contentUpdated {
-		s.dispatchMemoMentionNotificationsBestEffort(ctx, memo, commentContext, previousContent)
-		s.MemoEmbedding.NotifyMemos(memo.ID)
+		s.dispatchMemoMentionNotificationsBestEffort(ctx, memo, commentContext, previousContent, user.ID)
 	}
 	s.dispatchMemoUpdatedSideEffects(ctx, memoMessage)
-
 	return memoMessage, nil
 }
 
@@ -554,33 +544,20 @@ func (s *APIService) DeleteMemo(ctx context.Context, request *apipb.DeleteMemoRe
 	if user == nil {
 		return nil, status.Errorf(codes.Unauthenticated, "user not authenticated")
 	}
-	if !access.CanManageMemo(user, memo) {
-		return nil, status.Errorf(codes.PermissionDenied, "permission denied")
+	policy, err := s.authorizeMemoManagement(ctx, memo, user)
+	if err != nil {
+		return nil, err
 	}
-	var deletedMemoMessage *apipb.Memo
-	// Deletion is a narrow lifecycle capability and may remain available after
-	// the author loses read access to a memo with the SPACE audience. Only
-	// build a content-bearing webhook payload when the actor can still read the
-	// memo immediately before deletion.
-	if s.checkMemoReadAccess(ctx, memo) == nil {
-		reactions, err := s.Store.ListReactions(ctx, &store.FindReaction{MemoID: &memo.ID})
-		if err != nil {
-			return nil, status.Errorf(codes.Internal, "failed to list reactions")
-		}
-		attachments, err := s.Store.ListAttachments(ctx, &store.FindAttachment{MemoID: &memo.ID})
-		if err != nil {
-			return nil, status.Errorf(codes.Internal, "failed to list attachments")
-		}
-		deleteRelations, _ := s.loadMemoRelations(ctx, memo)
-		if memoMessage, err := s.convertMemoFromStore(ctx, memo, reactions, attachments, deleteRelations); err == nil {
-			deletedMemoMessage = memoMessage
-		}
+	// Only send the creator a projection they could read before deletion.
+	deletedMemoMessage, err := s.getMemoAsCreator(ctx, memo.CreatorID, request.Name)
+	if err != nil {
+		return nil, err
 	}
 
-	deleteResult, err := s.Store.DeleteMemoWithPolicy(ctx, &store.DeleteMemoWithPolicy{MemoID: memo.ID, ActorUserID: user.ID})
+	deleteResult, err := s.Store.DeleteMemoWithPolicy(ctx, &store.DeleteMemoWithPolicy{MemoID: memo.ID, ActorUserID: user.ID, SpaceAdminSpaceID: policy.SpaceAdminSpaceID})
 	if err != nil {
 		switch {
-		case stderrors.Is(err, store.ErrMemoPermissionDenied):
+		case stderrors.Is(err, store.ErrMemoPermissionDenied), stderrors.Is(err, store.ErrSpacePermissionDenied), stderrors.Is(err, store.ErrSpaceNotFound):
 			return nil, status.Error(codes.PermissionDenied, "permission denied")
 		case stderrors.Is(err, store.ErrMemoMutationConflict):
 			return nil, status.Error(codes.FailedPrecondition, "memo changed or no longer exists")
