@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createRef } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import MemoActionMenu from "@/components/MemoActionMenu";
+import MemoActionMenu, { type MemoActionMenuProps } from "@/components/MemoActionMenu";
 import { State } from "@/types/proto/api/common_pb";
 import { type Memo, MemoSchema } from "@/types/proto/api/memo_service_pb";
 
@@ -41,10 +41,10 @@ const LocationProbe = () => {
   );
 };
 
-const openMenu = async (memo: Memo, props: { readonly?: boolean; canEditContent?: boolean; parentPage?: string } = {}) => {
+const openMenu = async (memo: Memo, props: Partial<MemoActionMenuProps> = {}) => {
   render(
     <MemoryRouter initialEntries={["/explore"]}>
-      <MemoActionMenu memo={memo} {...props} />
+      <MemoActionMenu editAccess="full" memo={memo} {...props} />
       <LocationProbe />
     </MemoryRouter>,
   );
@@ -115,7 +115,7 @@ describe("MemoActionMenu", () => {
   it("offers only Restore and Delete on an archived memo", async () => {
     render(
       <MemoryRouter>
-        <MemoActionMenu memo={memoOf({ state: State.ARCHIVED, property: { hasTaskList: true } })} />
+        <MemoActionMenu editAccess="full" memo={memoOf({ state: State.ARCHIVED, property: { hasTaskList: true } })} />
       </MemoryRouter>,
     );
     fireEvent.click(screen.getByRole("button", { name: "common.more" }));
@@ -124,14 +124,13 @@ describe("MemoActionMenu", () => {
   });
 
   it("gives a viewer Open and Copy only", async () => {
-    await openMenu(memoOf(), { readonly: true });
+    await openMenu(memoOf(), { editAccess: "none" });
     expect(menuItemLabels()).toEqual(["common.open", "common.copy"]);
   });
 
   it("offers a Space admin Edit and task actions for a memo they do not manage", async () => {
     await openMenu(memoOf({ space: "spaces/work", property: { hasTaskList: true, hasIncompleteTasks: true } }), {
-      readonly: true,
-      canEditContent: true,
+      editAccess: "content",
     });
     expect(menuItemLabels()).toEqual(["common.edit", "memo.task-actions.check-all", "common.open", "common.copy"]);
     fireEvent.click(screen.getByRole("menuitem", { name: "common.edit" }));
@@ -143,7 +142,7 @@ describe("MemoActionMenu", () => {
     render(
       <MemoryRouter>
         <article ref={cardRef} tabIndex={-1}>
-          <MemoActionMenu memo={memoOf()} readonly cardRef={cardRef} />
+          <MemoActionMenu memo={memoOf()} editAccess="none" cardRef={cardRef} />
           <p>Memo body</p>
           <a href="/explore">Explore</a>
         </article>
@@ -171,7 +170,7 @@ describe("MemoActionMenu", () => {
     render(
       <MemoryRouter>
         <article ref={cardRef}>
-          <MemoActionMenu memo={memoOf()} cardRef={cardRef} />
+          <MemoActionMenu editAccess="full" memo={memoOf()} cardRef={cardRef} />
           <p>First line</p>
           <p>Second line</p>
         </article>
@@ -207,7 +206,7 @@ describe("MemoActionMenu", () => {
   });
 
   it("gives a read-only comment only Copy", async () => {
-    await openMenu(memoOf({ name: "memos/2", parent: "memos/1" }), { readonly: true });
+    await openMenu(memoOf({ name: "memos/2", parent: "memos/1" }), { editAccess: "none" });
     expect(menuItemLabels()).toEqual(["common.copy"]);
   });
 
@@ -215,7 +214,7 @@ describe("MemoActionMenu", () => {
     const memo = create(MemoSchema, { name: "memos/1", state: State.NORMAL, pinned: false });
     render(
       <MemoryRouter>
-        <MemoActionMenu memo={memo} />
+        <MemoActionMenu editAccess="full" memo={memo} />
       </MemoryRouter>,
     );
 

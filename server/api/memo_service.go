@@ -363,22 +363,16 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 	for _, path := range request.UpdateMask.Paths {
 		updatePaths[path] = true
 	}
-	delegatedContentEdit := user.ID != memo.CreatorID && updatePaths["content"]
+	only := func(required, optional string) bool {
+		return updatePaths[required] && (len(updatePaths) == 1 || (len(updatePaths) == 2 && updatePaths[optional]))
+	}
 	spaceAdminEdit := !access.CanManageMemo(user, memo)
 	if spaceAdminEdit {
-		contentOnly := updatePaths["content"] &&
-			(len(updatePaths) == 1 || (len(updatePaths) == 2 && updatePaths["update_time"] && request.Memo.UpdateTime == nil))
-		if !contentOnly {
+		if !only("content", "update_time") || (updatePaths["update_time"] && request.Memo.UpdateTime != nil) {
 			return nil, status.Error(codes.PermissionDenied, "permission denied")
 		}
 		if err := s.requireSpaceAdminMemoContentEdit(ctx, memo, user); err != nil {
 			return nil, err
-		}
-	}
-	lifecycleOnly := updatePaths["space"]
-	for path := range updatePaths {
-		if path != "space" && path != "visibility" {
-			lifecycleOnly = false
 		}
 	}
 	nextSpaceID := memo.SpaceID
@@ -409,7 +403,7 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 	// A removed author receives a lifecycle exception only for a real withdraw
 	// or move. Merely including the current Space in the mask must not smuggle
 	// an audience-only mutation past membership checks.
-	lifecycleOnly = lifecycleOnly && spaceChanged
+	lifecycleOnly := spaceChanged && only("space", "visibility")
 	if nextVisibility == store.SpaceAudience && nextSpaceID == nil {
 		return nil, status.Errorf(codes.InvalidArgument, "SPACE visibility requires a space")
 	}
@@ -424,23 +418,18 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 		update.Policy.SpaceAdminEditSpaceID = memo.SpaceID
 	}
 	previousContent := memo.Content
-	contentUpdated := false
-	attachmentsUpdated := false
-	relationsUpdated := false
-	nextMemo := *memo
-	if memo.Payload != nil {
-		nextMemo.Payload = &storepb.MemoPayload{}
-		proto.Merge(nextMemo.Payload, memo.Payload)
+	contentUpdated := updatePaths["content"]
+	nextMemo := store.Memo{Content: memo.Content}
+	if !spaceAdminEdit && (contentUpdated || updatePaths["location"]) {
+		nextMemo.Payload = proto.CloneOf(memo.Payload)
 	}
 
 	for _, path := range request.UpdateMask.Paths {
-		// Collaboration fields were validated together above so placement and
-		// audience transitions cannot be observed independently.
-		if path == "visibility" || path == "space" {
+		switch path {
+		case "visibility", "space", "attachments", "relations":
+			// Placement and audience are handled above, attachments and relations below.
 			continue
-		}
-		if path == "content" {
-			contentUpdated = true
+		case "content":
 			if err := s.checkMemoContentQuota(ctx, memo.CreatorID, request.Memo.Content); err != nil {
 				return nil, err
 			}
@@ -449,19 +438,23 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 				return nil, status.Errorf(codes.Internal, "failed to rebuild memo payload: %v", err)
 			}
 			update.Content = &nextMemo.Content
-			update.Payload = nextMemo.Payload
-		} else if path == "pinned" {
+			if spaceAdminEdit {
+				update.DerivedPayload = nextMemo.Payload
+			} else {
+				update.Payload = nextMemo.Payload
+			}
+		case "pinned":
 			update.Pinned = &request.Memo.Pinned
-		} else if path == "state" {
+		case "state":
 			rowStatus := convertStateToStore(request.Memo.State)
 			update.RowStatus = &rowStatus
-		} else if path == "create_time" {
+		case "create_time":
 			if request.Memo.CreateTime == nil || !request.Memo.CreateTime.IsValid() {
 				return nil, status.Errorf(codes.InvalidArgument, "create_time is invalid")
 			}
 			createdTs := request.Memo.CreateTime.AsTime().Unix()
 			update.CreatedTs = &createdTs
-		} else if path == "update_time" {
+		case "update_time":
 			updatedTsSec := time.Now().Unix()
 			if request.Memo.UpdateTime != nil {
 				if !request.Memo.UpdateTime.IsValid() {
@@ -470,46 +463,40 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 				updatedTsSec = request.Memo.UpdateTime.AsTime().Unix()
 			}
 			update.UpdatedTs = &updatedTsSec
-		} else if path == "display_time" {
+		case "display_time":
 			return nil, status.Errorf(codes.InvalidArgument, "display_time is not supported")
-		} else if path == "location" {
+		case "location":
 			if nextMemo.Payload == nil {
 				nextMemo.Payload = &storepb.MemoPayload{}
 			}
 			nextMemo.Payload.Location = convertLocationToStore(request.Memo.Location)
 			update.Payload = nextMemo.Payload
-		} else if path == "attachments" {
-			attachmentsUpdated = true
-		} else if path == "relations" {
-			relationsUpdated = true
-		} else {
+		default:
 			return nil, status.Errorf(codes.InvalidArgument, "invalid update path: %s", path)
 		}
 	}
-	if spaceAdminEdit {
-		update.DerivedPayload = update.Payload
-		update.Payload = nil
-	}
+	delegatedContentEdit := contentUpdated && user.ID != memo.CreatorID
 	if delegatedContentEdit && update.UpdatedTs == nil {
 		update.UpdatedTs = new(time.Now().Unix())
 	}
 
 	var preparedAttachments *preparedMemoAttachments
-	if attachmentsUpdated {
+	if updatePaths["attachments"] {
 		preparedAttachments, err = s.prepareMemoAttachments(ctx, user, memo, request.Memo.Attachments)
 		if err != nil {
 			return nil, err
 		}
 	}
-	var preparedRelations []*store.MemoRelation
-	if relationsUpdated {
-		preparedRelations, err = s.prepareMemoRelations(ctx, memo, request.Memo.Relations)
+	var relations *[]*store.MemoRelation
+	if updatePaths["relations"] {
+		prepared, err := s.prepareMemoRelations(ctx, memo, request.Memo.Relations)
 		if err != nil {
 			return nil, err
 		}
+		relations = &prepared
 	}
 	var requiredAttachmentIDs []int32
-	if contentUpdated || attachmentsUpdated {
+	if contentUpdated || preparedAttachments != nil {
 		var finalAttachments []*store.Attachment
 		if preparedAttachments != nil {
 			finalAttachments = preparedAttachments.normalized
@@ -525,11 +512,7 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 		}
 	}
 
-	if contentUpdated || attachmentsUpdated || relationsUpdated {
-		var relations *[]*store.MemoRelation
-		if relationsUpdated {
-			relations = &preparedRelations
-		}
+	if contentUpdated || preparedAttachments != nil || relations != nil {
 		if err := s.applyMemoMutation(ctx, memo, preparedAttachments, update, requiredAttachmentIDs, relations); err != nil {
 			return nil, err
 		}

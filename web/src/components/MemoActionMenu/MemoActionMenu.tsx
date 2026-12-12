@@ -39,7 +39,7 @@ import { useMemoContextMenu } from "./useMemoContextMenu";
 const MENU_ROW_CLASSES = menuClasses();
 
 const MemoActionMenu = (props: MemoActionMenuProps) => {
-  const { memo, parentPage, readonly, canEditContent = !readonly } = props;
+  const { memo, parentPage, editAccess } = props;
   const t = useTranslate();
   // Changing a saved memo needs the server. While the app is offline those actions stay in
   // place, disabled, and a note at the foot of the menu says why; hiding them would look like
@@ -119,7 +119,7 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
   );
 
   const renderItems = () => {
-    if (readonly && (!canEditContent || isArchived)) {
+    if (editAccess === "none" || (isArchived && editAccess !== "full")) {
       return (
         <>
           {openItem}
@@ -159,7 +159,7 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
           ))}
 
         {/* A comment has no place of its own to pin or archive; it lives under its parent. */}
-        {!readonly && !isComment && (
+        {editAccess === "full" && !isComment && (
           <>
             <Menu.Separator />
             <Menu.Item
@@ -179,7 +179,7 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
         {openItem}
         {copySubmenu}
 
-        {!readonly && (
+        {editAccess === "full" && (
           <>
             <Menu.Separator />
             {deleteItem}

@@ -113,6 +113,17 @@ func TestMemoUpdateAndDeleteWebhooksRespectCurrentReadAccess(t *testing.T) {
 
 func TestDelegatedMemoUpdateDispatchesAfterEditorLosesReadAccess(t *testing.T) {
 	t.Setenv("DRIVER", "sqlite")
+	testDelegatedMemoUpdate(t, codes.PermissionDenied)
+}
+
+func TestDelegatedMemoUpdateDispatchesAfterEditorResponseFails(t *testing.T) {
+	testDelegatedMemoUpdate(t, codes.Internal)
+}
+
+// Both failures happen after commit. The author still receives the update
+// and the mention even when the editor cannot receive a response.
+func testDelegatedMemoUpdate(t *testing.T, wantCode codes.Code) {
+	t.Helper()
 	ctx := context.Background()
 	service := newIntegrationService(t)
 	owner := createSpaceTestUser(ctx, t, service, "update-webhook-owner", store.RoleUser)
@@ -131,94 +142,32 @@ func TestDelegatedMemoUpdateDispatchesAfterEditorLosesReadAccess(t *testing.T) {
 	require.NoError(t, err)
 	received := captureMemoWebhooks(ownerCtx, t, service, owner)
 
-	// Revoke the editor's membership after the write guard succeeds, so the
-	// committed content is already unreadable to the editor on reload.
-	trigger := fmt.Sprintf(`
-		CREATE TRIGGER revoke_memo_editor_membership
-		AFTER UPDATE OF content ON memo
-		BEGIN
-			DELETE FROM space_member WHERE space_id = NEW.space_id AND user_id = %d;
-		END`, editor.ID)
-	_, err = service.Store.GetDriver().GetDB().ExecContext(ctx, trigger)
-	require.NoError(t, err)
-
-	// A failed projection for this editor must not block either side effect.
-	service.Store = store.New(&memoEditorResponseFailure{Driver: service.Store.GetDriver(), editorID: editor.ID}, service.Profile)
-	t.Cleanup(func() { _ = service.Store.Close() })
-	client := service.SSEHub.Subscribe()
-	t.Cleanup(func() { service.SSEHub.Unsubscribe(client) })
-	content := "Updated for @" + owner.Username
-	response, err := service.UpdateMemo(userCtx(ctx, editor.ID), &apipb.UpdateMemoRequest{
-		Memo:       &apipb.Memo{Name: memo.Name, Content: content},
-		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"content"}},
-	})
-	require.Equal(t, codes.PermissionDenied, status.Code(err))
-	require.Nil(t, response)
-	select {
-	case event := <-client.events:
-		require.Equal(t, memoChangedSSEFrame, string(event))
-	default:
-		require.FailNow(t, "committed memo update was not published")
+	if wantCode == codes.PermissionDenied {
+		// Revoke the editor's membership after the write guard succeeds, so the
+		// committed content is already unreadable to the editor on reload.
+		trigger := fmt.Sprintf(`
+			CREATE TRIGGER revoke_memo_editor_membership
+			AFTER UPDATE OF content ON memo
+			BEGIN
+				DELETE FROM space_member WHERE space_id = NEW.space_id AND user_id = %d;
+			END`, editor.ID)
+		_, err = service.Store.GetDriver().GetDB().ExecContext(ctx, trigger)
+		require.NoError(t, err)
 	}
 
-	committed, err := service.GetMemo(ownerCtx, &apipb.GetMemoRequest{Name: memo.Name})
-	require.NoError(t, err)
-	require.Equal(t, content, committed.Content)
-
-	inboxes, err := service.Store.ListInboxes(ctx, &store.FindInbox{
-		ReceiverID:  &owner.ID,
-		MessageType: new(storepb.InboxMessage_MEMO_MENTION),
-	})
-	require.NoError(t, err)
-	require.Len(t, inboxes, 1)
-	require.Equal(t, editor.ID, inboxes[0].SenderID)
-
-	select {
-	case body := <-received:
-		var payload memoWebhookPayload
-		require.NoError(t, json.Unmarshal(body, &payload))
-		require.Equal(t, "memos.memo.updated", payload.ActivityType)
-		require.Equal(t, memo.Name, payload.Memo.GetName())
-		require.Equal(t, content, payload.Memo.GetContent())
-	case <-time.After(3 * time.Second):
-		require.FailNow(t, "committed memo update webhook was not delivered")
-	}
-}
-
-func TestDelegatedMemoUpdateDispatchesAfterEditorResponseFails(t *testing.T) {
-	ctx := context.Background()
-	service := newIntegrationService(t)
-	owner := createSpaceTestUser(ctx, t, service, "projection-owner", store.RoleUser)
-	editor := createSpaceTestUser(ctx, t, service, "projection-editor", store.RoleUser)
-	ownerCtx := userCtx(ctx, owner.ID)
-	space, err := service.CreateSpace(ownerCtx, &apipb.CreateSpaceRequest{
-		SpaceId: "projection-space",
-		Space:   &apipb.Space{Title: "Shared notes"},
-	})
-	require.NoError(t, err)
-	inviteAndAcceptSpaceTestUser(ctx, t, service, owner, editor, space, apipb.SpaceMember_ADMIN)
-
-	memo, err := service.CreateMemo(ownerCtx, &apipb.CreateMemoRequest{
-		Memo: &apipb.Memo{Content: "Shared memo", Visibility: apipb.Visibility_SPACE, Space: &space.Name},
-	})
-	require.NoError(t, err)
-	received := captureMemoWebhooks(ownerCtx, t, service, owner)
-
-	client := service.SSEHub.Subscribe()
-	t.Cleanup(func() { service.SSEHub.Unsubscribe(client) })
-	// Keep the editor's membership so the response reaches ListReactions.
-	// The webhook builds its payload under the owner's context.
 	fault := &memoEditorResponseFailure{Driver: service.Store.GetDriver(), editorID: editor.ID}
 	service.Store = store.New(fault, service.Profile)
 	t.Cleanup(func() { _ = service.Store.Close() })
 
+	client := service.SSEHub.Subscribe()
+	t.Cleanup(func() { service.SSEHub.Unsubscribe(client) })
 	content := "Updated for @" + owner.Username
 	response, err := service.UpdateMemo(userCtx(ctx, editor.ID), &apipb.UpdateMemoRequest{
 		Memo:       &apipb.Memo{Name: memo.Name, Content: content},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"content"}},
 	})
-	require.Equal(t, codes.Internal, status.Code(err))
-	require.True(t, fault.triggered.Load(), "the editor's response must reach the injected projection failure")
+	require.Equal(t, wantCode, status.Code(err))
+	require.Equal(t, wantCode == codes.Internal, fault.triggered.Load(), "only an authorized editor reaches response projection")
 	require.Nil(t, response)
 	select {
 	case event := <-client.events:

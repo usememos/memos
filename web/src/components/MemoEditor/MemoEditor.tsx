@@ -1,7 +1,7 @@
 import { type ReactNode, Suspense, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useCanEditMemoContent } from "@/hooks/useCanEditMemoContent";
 import useCurrentUser from "@/hooks/useCurrentUser";
+import { useMemoEditAccess } from "@/hooks/useMemoEditAccess";
 import { useMemoByName, useMemoRecord, useUpdateMemo } from "@/hooks/useMemoQueries";
 import type { MemoSuggestion } from "@/lib/memo-suggestions";
 import { cn } from "@/lib/utils";
@@ -130,7 +130,7 @@ export const MemoEditor = (props: MemoEditorProps) => {
 const MemoEditorView = ({ name, compact, parentPage, className, contentClassName, onClick, onDoubleClick }: MemoEditorViewProps) => {
   const { data: memo } = useMemoByName(name);
   const currentUser = useCurrentUser();
-  const canEditContent = useCanEditMemoContent(memo, currentUser);
+  const editAccess = useMemoEditAccess(memo, currentUser);
   const { mutate: updateMemo } = useUpdateMemo(name);
   if (!memo) return null;
 
@@ -143,7 +143,7 @@ const MemoEditorView = ({ name, compact, parentPage, className, contentClassName
       attachments={memo.attachments}
       parentPage={parentPage}
       compact={compact}
-      onTaskToggle={canEditContent ? handleTaskToggle : undefined}
+      onTaskToggle={editAccess === "none" ? undefined : handleTaskToggle}
       className={className}
       contentClassName={contentClassName}
       onClick={onClick}
