@@ -142,7 +142,7 @@ func claimString(claims map[string]any, path string) string {
 	value, ok := claims[path]
 	if !ok {
 		value = any(claims)
-		for _, segment := range strings.Split(path, ".") {
+		for segment := range strings.SplitSeq(path, ".") {
 			object, ok := value.(map[string]any)
 			if !ok {
 				return ""

@@ -238,6 +238,52 @@ func TestIdentityProviderExchangeTokenClientAuthentication(t *testing.T) {
 	}
 }
 
+func TestIdentityProviderUserInfoNestedClaims(t *testing.T) {
+	s := newMockServer(t, "", "", []byte(`{
+		"profile": {"id": "123", "name": "Alice", "email": "alice@example.com"},
+		"avatar": {"large": "https://example.com/avatar.png"}
+	}`))
+	defer s.Close()
+
+	provider, err := NewIdentityProvider(&storepb.OAuth2Config{
+		ClientId:     "test-client-id",
+		ClientSecret: "test-client-secret",
+		TokenUrl:     s.URL + "/oauth2/token",
+		UserInfoUrl:  s.URL + "/oauth2/userinfo",
+		FieldMapping: &storepb.FieldMapping{
+			Identifier:  "profile.id",
+			DisplayName: "profile.name",
+			Email:       "profile.email",
+			AvatarUrl:   "avatar.large",
+		},
+	})
+	require.NoError(t, err)
+
+	info, err := provider.UserInfo(t.Context(), "test-access-token")
+	require.NoError(t, err)
+	assert.Equal(t, &idp.IdentityProviderUserInfo{
+		Identifier:  "123",
+		DisplayName: "Alice",
+		Email:       "alice@example.com",
+		AvatarURL:   "https://example.com/avatar.png",
+	}, info)
+}
+
+func TestClaimString(t *testing.T) {
+	claims := map[string]any{
+		"profile.id":   "literal",
+		"profile.name": nil,
+		"profile":      map[string]any{"id": "nested", "name": "Alice", "number": 123},
+	}
+
+	// An exact key takes precedence even when its value is not a string.
+	assert.Equal(t, "literal", claimString(claims, "profile.id"))
+	assert.Empty(t, claimString(claims, "profile.name"))
+	assert.Empty(t, claimString(claims, "profile.number"))
+	assert.Empty(t, claimString(claims, "profile.missing"))
+	assert.Empty(t, claimString(claims, "profile.id.value"))
+}
+
 func TestIdentityProviderUserInfoUsesContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
