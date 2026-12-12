@@ -51,10 +51,6 @@ vi.mock("@/contexts/SpaceContext", () => ({
   useSpaceContext: () => ({ selectSpace: state.selectAmbientSpace }),
 }));
 
-vi.mock("@/components/SpaceMark", () => ({
-  default: () => <span aria-hidden>space-mark</span>,
-}));
-
 vi.mock("@/components/UserAvatar", () => ({
   default: () => <span aria-hidden data-testid="user-avatar" />,
 }));

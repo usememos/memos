@@ -5,14 +5,18 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoEditor } from "@/components/MemoEditor/MemoEditor";
 import { memoKeys } from "@/hooks/useMemoQueries";
-import { ListMemosResponseSchema, type Memo, MemoSchema } from "@/types/proto/api/memo_service_pb";
+import { State } from "@/types/proto/api/common_pb";
+import { ListMemosResponseSchema, type Memo, MemoSchema, Visibility } from "@/types/proto/api/memo_service_pb";
+import { SpaceMember_Role } from "@/types/proto/api/space_service_pb";
 
 const state = vi.hoisted(() => ({ currentUser: undefined as { name: string; role?: string } | undefined }));
 const api = vi.hoisted(() => ({ getMemo: vi.fn(), updateMemo: vi.fn() }));
+const spaceRoles = vi.hoisted(() => ({ get: vi.fn() }));
 
 vi.mock("@/connect", () => ({ memoServiceClient: api }));
 vi.mock("@/hooks/useCurrentUser", () => ({ default: () => state.currentUser }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ userTagsSetting: undefined }) }));
+vi.mock("@/contexts/SpaceContext", () => ({ useSpaceRole: spaceRoles.get }));
 vi.mock("@/contexts/ViewContext", () => ({ useLinkPreviewEnabled: () => false }));
 vi.mock("@/contexts/MemoFilterContext", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/contexts/MemoFilterContext")>()),
@@ -94,5 +98,34 @@ describe("MemoEditor in view mode", () => {
     const { container } = renderMemo("memos/one");
 
     expect(container.querySelector("input.mbe-checkbox")).toBeDisabled();
+  });
+
+  it.each([
+    [SpaceMember_Role.ADMIN, "spaces/work", Visibility.SPACE, true],
+    [SpaceMember_Role.ADMIN, "spaces/other", Visibility.PUBLIC, false],
+    [SpaceMember_Role.ADMIN, "spaces/work", Visibility.PRIVATE, false],
+    [SpaceMember_Role.USER, "spaces/work", Visibility.SPACE, false],
+  ] as const)("shows tasks according to the role %s, Space %s and audience %s", async (role, space, visibility, editable) => {
+    const { client, renderMemo } = setup();
+    state.currentUser = { name: "users/editor" };
+    spaceRoles.get.mockImplementation((name) => (name === "spaces/work" ? role : undefined));
+    const sharedMemo = create(MemoSchema, { ...memo("- [ ] First"), state: State.NORMAL, space, visibility });
+    client.setQueryData(memoKeys.detail(sharedMemo.name), sharedMemo);
+    api.updateMemo.mockResolvedValue({ ...sharedMemo, content: "- [x] First" });
+
+    const { container } = renderMemo(sharedMemo.name);
+    const task = container.querySelector<HTMLInputElement>("input.mbe-checkbox")!;
+    expect(task.disabled).toBe(!editable);
+    if (editable) {
+      await act(async () => fireEvent.mouseDown(task));
+      await waitFor(() =>
+        expect(api.updateMemo).toHaveBeenCalledWith(
+          expect.objectContaining({
+            memo: expect.objectContaining({ name: sharedMemo.name, content: "- [x] First" }),
+            updateMask: expect.objectContaining({ paths: ["content", "update_time"] }),
+          }),
+        ),
+      );
+    }
   });
 });

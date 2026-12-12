@@ -7,7 +7,7 @@
 Both modes show the memo through the same binding of [`@usememos/editor`](https://github.com/usememos/editor), a block editor whose storage format is standard Markdown, so a memo looks the same while editing and after saving. Blocks the user did not edit are saved byte for byte; edited blocks are written in a normalized style.
 
 ```tsx
-<MemoEditor name="memos/abc" />                                     // view; the owner can tick tasks
+<MemoEditor name="memos/abc" />                                     // view; anyone who can manage the memo can tick tasks
 <MemoEditor mode="edit" name="memos/abc" onConfirm onCancel />      // edit in place
 <MemoEditor draft={{ parent: "memos/abc" }} onConfirm onCancel />   // new comment
 <MemoEditor draft={{ scope: "home", space, createTime }} />         // new memo
@@ -87,7 +87,7 @@ image preparation, original bytes/order, active Chinese text at export, desktop/
 
 Hosts of a new top-level memo pass `useMemoSuggestions()` into `suggestions`; edits and comments show none. `EditorSuggestions` hides until the draft has text, drops suggestions already satisfied or accepted, and shows at most three. Acceptance history lives in the store so Undo does not immediately resuggest, and clears with the draft.
 
-When text generation is configured, the `#` picker also offers **Suggest tags with AI** below the saved tags it lists; with no tag to list it shows the command only when the picker is asked for (Ctrl+Space). Choosing it removes the active search token and sends the draft with up to 64 frequently used personal tags. Returned tags are added after the contextual tags, checklist and visibility suggestions already in the row, beyond their three slots, so a late answer moves nothing. An empty answer stays until the draft is cleared and offers Retry once the draft has changed; a spent hourly budget says so without Retry. Each click applies one suggestion to the draft.
+When text generation is configured, the `#` picker in new and existing top-level memos also offers **Suggest tags with AI** below the saved tags it lists (comments exclude it); with no tag to list it shows the command only when the picker is asked for (Ctrl+Space). Choosing it removes the active search token and sends the draft with up to 64 frequently used personal tags. Returned tags are added after the contextual tags, checklist and visibility suggestions already in the row, beyond their three slots, so a late answer moves nothing. An empty answer stays until the draft is cleared and offers Retry once the draft has changed; a spent hourly budget says so without Retry. Each click applies one suggestion to the draft.
 
 ### Presentation: in a card, inline, hosted
 

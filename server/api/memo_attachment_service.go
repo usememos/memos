@@ -37,8 +37,9 @@ func (s *APIService) SetMemoAttachments(ctx context.Context, request *apipb.SetM
 	if memo == nil {
 		return nil, status.Errorf(codes.NotFound, "memo not found")
 	}
-	if !access.CanManageMemo(user, memo) {
-		return nil, status.Errorf(codes.PermissionDenied, "permission denied")
+	policy, err := s.authorizeMemoManagement(ctx, memo, user)
+	if err != nil {
+		return nil, err
 	}
 	prepared, err := s.prepareMemoAttachments(ctx, user, memo, request.Attachments)
 	if err != nil {
@@ -49,7 +50,7 @@ func (s *APIService) SetMemoAttachments(ctx context.Context, request *apipb.SetM
 		return nil, err
 	}
 	updatedTsSec := time.Now().Unix()
-	if err := s.applyMemoMutation(ctx, memo, prepared, &store.UpdateMemo{ID: memo.ID, UpdatedTs: &updatedTsSec}, requiredAttachmentIDs, nil); err != nil {
+	if err := s.applyMemoMutation(ctx, memo, prepared, &store.UpdateMemo{ID: memo.ID, UpdatedTs: &updatedTsSec, Policy: policy}, requiredAttachmentIDs, nil); err != nil {
 		return nil, err
 	}
 	_, _, memoMessage, err := s.buildUpdatedMemoState(ctx, memo.ID)
@@ -98,7 +99,7 @@ func (s *APIService) prepareMemoAttachments(
 	removedAttachments := make([]*store.Attachment, 0)
 	for _, attachment := range currentAttachments {
 		if !requestedIDs[attachment.ID] {
-			if !store.MemoAttachmentRemovalAllowed(attachment, memo.ID, user.ID, access.IsInstanceAdmin(user)) {
+			if !store.MemoAttachmentRemovalAllowed(attachment, memo.ID, memo.CreatorID, user.ID, access.IsInstanceAdmin(user)) {
 				return nil, status.Errorf(codes.PermissionDenied, "cannot remove another user's attachment")
 			}
 			removedAttachments = append(removedAttachments, attachment)
@@ -203,20 +204,20 @@ func (s *APIService) applyMemoMutation(
 	if user == nil {
 		return status.Error(codes.Unauthenticated, "user not authenticated")
 	}
-	if !access.CanManageMemo(user, memo) {
-		return status.Error(codes.PermissionDenied, "permission denied")
-	}
-	policy := memoWritePolicy(user.ID, false)
+	policy := &store.MemoWritePolicy{ActorUserID: user.ID}
 	if memoUpdate != nil && memoUpdate.Policy != nil {
 		policy = memoUpdate.Policy
 	} else if memoUpdate != nil {
 		memoUpdate.Policy = policy
 	}
+	if policy.ActorUserID != user.ID || (policy.SpaceAdminSpaceID == nil && !access.IsMemoCreatorOrInstanceAdmin(user, memo)) {
+		return status.Error(codes.PermissionDenied, "permission denied")
+	}
 	if prepared == nil {
 		prepared = &preparedMemoAttachments{}
 	}
 	if len(prepared.removed) > 0 {
-		if _, err := s.validateAttachmentMotionGroupDeletion(ctx, user, prepared.removed); err != nil {
+		if _, err := s.validateAttachmentMotionGroupDeletion(ctx, prepared.removed); err != nil {
 			return err
 		}
 	}
@@ -285,10 +286,7 @@ func (s *APIService) normalizeMemoAttachmentRequest(
 		}
 		_, alreadyInTarget := currentByID[attachment.ID]
 		if !alreadyInTarget && !store.MemoAttachmentBindingOwnerAllowed(attachment.CreatorID, memo.CreatorID, user.ID, access.IsInstanceAdmin(user)) {
-			// Hide another user's unlinked or foreign-memo attachment from the
-			// caller. A new binding must be owned by the memo author or by the
-			// acting administrator; ownership is never transferred between
-			// accounts.
+			// Do not reveal files outside the caller's attachment library.
 			return nil, status.Errorf(codes.NotFound, "attachment not found: %s", attachmentUID)
 		}
 		if attachment.MemoID != nil && !alreadyInTarget {

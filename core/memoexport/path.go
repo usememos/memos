@@ -85,6 +85,9 @@ func SafeFilename(filename string) string {
 	if index := strings.IndexByte(stem, '.'); index >= 0 {
 		stem = stem[:index]
 	}
+	// Win32 strips trailing spaces and dots from a path component before
+	// matching device names, so "CON .txt" still opens the console device.
+	stem = strings.TrimRight(stem, " .")
 	if _, reserved := reservedWindowsNames[strings.ToUpper(stem)]; reserved {
 		return "_" + safe
 	}

@@ -91,7 +91,7 @@ func (d *DB) ApplyMemoMutation(ctx context.Context, mutation *store.MemoMutation
 		return errors.Wrap(store.ErrMemoMutationConflict, "removed attachment no longer exists")
 	}
 	for _, attachment := range removedAttachments {
-		if !store.MemoAttachmentRemovalAllowed(attachment, mutation.MemoID, actorUserID, actorIsAdmin) {
+		if !store.MemoAttachmentRemovalAllowed(attachment, mutation.MemoID, mutation.MemoCreatorID, actorUserID, actorIsAdmin) {
 			return errors.Wrap(store.ErrMemoMutationConflict, "attachment is no longer removable from the memo")
 		}
 	}
@@ -219,6 +219,13 @@ func applyMemoUpdate(ctx context.Context, executor memoUpdateExecer, update *sto
 			return errors.Wrap(err, "failed to marshal memo payload")
 		}
 		set, args = append(set, "`payload` = ?"), append(args, string(payload))
+	} else if v := update.DerivedPayload; v != nil {
+		tags, property, err := store.MarshalMemoDerivedPayload(v.Tags, v.Property)
+		if err != nil {
+			return err
+		}
+		set = append(set, memoDerivedPayloadAssignment)
+		args = append(args, tags, property)
 	}
 	if update.ClearSpace {
 		set = append(set, "`space_id` = NULL")

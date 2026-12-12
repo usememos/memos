@@ -26,16 +26,18 @@ export const SettingList = ({ children, ...props }: SettingListProps) => {
 interface SettingListItemProps {
   label: ReactNode;
   description?: ReactNode;
+  error?: string;
   orientation?: "horizontal" | "vertical";
   /** The row's one control, placed at the end of the row. */
   children?: ReactNode;
 }
 
 /** A labeled settings control; wide controls stack when the row has little room. */
-export const SettingListItem = ({ label, description, children, orientation = "horizontal" }: SettingListItemProps) => {
+export const SettingListItem = ({ label, description, error, children, orientation = "horizontal" }: SettingListItemProps) => {
   return (
     <List.Item className="@container">
       <Field.Root
+        invalid={error ? true : undefined}
         orientation={orientation}
         className={cn(
           "@max-sm:has-[.mu-input-root,.mu-textarea,.mu-select-trigger,.mu-combobox-input]:flex",
@@ -47,6 +49,7 @@ export const SettingListItem = ({ label, description, children, orientation = "h
         <Field.Label>{label}</Field.Label>
         {description && <Field.Description>{description}</Field.Description>}
         {children}
+        {error && <Field.Error match>{error}</Field.Error>}
       </Field.Root>
     </List.Item>
   );
@@ -63,6 +66,50 @@ export const StatRow = ({ label, value }: { label: string; value: string }) => (
     <StatValue value={value} />
   </List.Item>
 );
+
+export interface StatFigure {
+  label: string;
+  value: string;
+  /** A second, smaller figure beside the value, such as the size of what was counted. */
+  note?: string;
+  /** Nothing to count, or not counted yet: the value recedes. */
+  quiet?: boolean;
+}
+
+// The widest row holds four figures; fewer share the row between them.
+const STRIP_COLUMNS = ["", "@xl:grid-cols-1", "@xl:grid-cols-2", "@xl:grid-cols-3", "@xl:grid-cols-4"];
+
+/**
+ * Read-only figures side by side, each a name over its value; two across where the box is narrow.
+ * Named by the enclosing SettingGroup's title. Edge and padding match a List row's.
+ */
+export const StatStrip = ({ figures, busy }: { figures: StatFigure[]; busy?: boolean }) => {
+  const groupTitleId = useContext(SettingGroupTitleContext);
+  return (
+    <div
+      role="group"
+      aria-labelledby={groupTitleId}
+      aria-busy={busy}
+      className="@container overflow-hidden rounded-mu-lg border border-mu-line bg-mu-surface"
+    >
+      {/* Each cell draws the line above and before it; the pull tucks the outermost ones under the box's edge. */}
+      <dl className={cn("-ms-px -mt-px grid grid-cols-2", STRIP_COLUMNS[Math.min(figures.length, 4)])}>
+        {figures.map(({ label, value, note, quiet }) => (
+          <div
+            key={label}
+            className="flex min-w-0 flex-col gap-0.5 border-s border-t border-mu-line px-[calc(var(--mu-space-4)-1px)] py-[calc(var(--mu-space-3)-1px)]"
+          >
+            <dt className="mu-caption text-mu-text-secondary">{label}</dt>
+            <dd className={cn("mu-title tabular-nums", quiet ? "text-mu-text-secondary" : "text-mu-text")}>
+              {value}
+              {note && <span className="ms-2 mu-caption text-mu-text-secondary">{note}</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+};
 
 interface SettingPanelProps {
   children: ReactNode;

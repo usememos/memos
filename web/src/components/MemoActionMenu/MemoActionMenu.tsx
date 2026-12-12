@@ -7,6 +7,7 @@ import {
   BookmarkMinusIcon,
   BookmarkPlusIcon,
   CheckCheckIcon,
+  CircleCheckIcon,
   CloudOffIcon,
   CopyIcon,
   Edit3Icon,
@@ -28,11 +29,10 @@ import type { MemoActionMenuProps } from "./types";
 import { useMemoContextMenu } from "./useMemoContextMenu";
 
 /**
- * The memo's action menu, grouped by what each action does to the card:
- * write on it (Edit, the task action), place it (Pin, Archive), reach it beyond
- * the feed (Open its page, Copy its link or content), then Delete last.
+ * Group editing and task actions first, then Pin and Archive. Select, Open and
+ * Copy leave the memo unchanged. Delete stays last in its own group.
  * A memo's Space is changed in the editor, not here. An archived memo offers
- * only Restore and Delete, and a viewer only Open and Copy.
+ * Select, Restore and Delete, and a viewer only Open and Copy.
  */
 /** The open link is a real link, so its row takes the package's menu row classes. */
 const MENU_ROW_CLASSES = menuClasses();
@@ -111,6 +111,12 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
     </Menu.SubmenuRoot>
   );
 
+  const selectItem = props.onSelect && !isComment && (
+    <Menu.Item onClick={props.onSelect} icon={<CircleCheckIcon />} disabled={unreachable}>
+      {t("memo.batch.select")}
+    </Menu.Item>
+  );
+
   const deleteItem = (
     <Menu.Item onClick={handleDeleteMemoClick} icon={<TrashIcon />} danger disabled={unreachable}>
       {t("common.delete")}
@@ -130,6 +136,7 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
     if (isArchived) {
       return (
         <>
+          {selectItem}
           <Menu.Item onClick={handleToggleMemoStatusClick} icon={<ArchiveRestoreIcon />} disabled={unreachable}>
             {t("common.restore")}
           </Menu.Item>
@@ -175,6 +182,7 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
         )}
 
         <Menu.Separator />
+        {selectItem}
         {openItem}
         {copySubmenu}
 

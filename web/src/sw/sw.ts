@@ -4,11 +4,11 @@
  * user last saw is kept by the app, in IndexedDB (see `web/src/lib/offline`).
  *
  * It is hand-written and has no imports, so the build emits it as one classic script at
- * `/sw.js`. `web/vite/service-worker.ts` writes the list of built files into it.
+ * `/sw.js`. `web/vite/service-worker.mts` writes the list of built files into it.
  */
 
 /** Written in by the build: a version that changes with any precached file, and the files. */
-declare const __MEMOS_SW_MANIFEST__: { version: string; precache: string[] };
+declare const __MEMOS_SW_MANIFEST__: { version: string; precache: string[]; onDemandAssets: string[] };
 
 // This file is type-checked with the page's DOM library, which has no service worker
 // globals, so the few it uses are described here.
@@ -25,7 +25,7 @@ interface MessageEventLike extends ExtendableEventLike {
 interface WorkerScope {
   location: Location;
   skipWaiting(): Promise<void>;
-  clients: { claim(): Promise<void> };
+  clients: { claim(): Promise<void>; matchAll(options: { includeUncontrolled: boolean }): Promise<{ id: string }[]> };
   addEventListener(type: "install" | "activate", listener: (event: ExtendableEventLike) => void): void;
   addEventListener(type: "fetch", listener: (event: FetchEventLike) => void): void;
   addEventListener(type: "message", listener: (event: MessageEventLike) => void): void;
@@ -46,7 +46,7 @@ const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 /** The most images kept. Beyond it the ones stored first are dropped. */
 const IMAGE_MAX_ENTRIES = 400;
 /** A refresh answered with one of these means the stored copy must go. */
-const GONE_STATUSES = new Set([403, 404, 410]);
+const GONE_STATUSES = new Set([401, 403, 404, 410]);
 const INDEX_URL = "/index.html";
 
 /** Paths the app shell must never answer: they belong to the server. */
@@ -58,20 +58,61 @@ const isServerPath = (pathname: string) =>
   SERVER_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`) || pathname.startsWith(`${prefix}.`));
 
 worker.addEventListener("install", (event) => {
-  // The new version is fetched whole, past the HTTP cache, before it can take over. It then
-  // waits: the page decides when to switch, so a reload never interrupts an open editor.
-  event.waitUntil(
-    caches.open(SHELL_CACHE).then((cache) => cache.addAll(manifest.precache.map((url) => new Request(url, { cache: "reload" })))),
-  );
+  event.waitUntil(installShell());
 });
+
+async function installShell() {
+  const shells = (await caches.keys()).filter((name) => name.startsWith(SHELL_PREFIX));
+  const oldShells = shells.filter((name) => name !== SHELL_CACHE);
+  const cache = await caches.open(SHELL_CACHE);
+  try {
+    const missing = new Set(manifest.precache);
+    const reusable = new Set([...manifest.precache, ...manifest.onDemandAssets].filter((url) => /^\/assets\/.+-[\w-]{8}\.\w+$/.test(url)));
+    for (const name of oldShells) {
+      const previous = await caches.open(name);
+      await Promise.all(
+        (await previous.keys()).map(async (request) => {
+          const path = new URL(request.url).pathname;
+          if (!reusable.has(path)) return;
+          const response = await previous.match(request);
+          if (!response) return;
+          await cache.put(path, response);
+          reusable.delete(path);
+          missing.delete(path);
+        }),
+      );
+    }
+    // Copy a previously used renderer or language when its hash still matches. Only
+    // missing precache entries (including all fixed-name files) need the network.
+    await cache.addAll(Array.from(missing, (url) => new Request(url, { cache: "reload" })));
+  } catch (error) {
+    // A failed install should release the space it used. A rollback may target a cache
+    // still in use by old clients, so only remove a cache created by this installation.
+    if (!shells.includes(SHELL_CACHE)) await caches.delete(SHELL_CACHE);
+    throw error;
+  }
+}
 
 worker.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
+      // A tab can keep running the previous bundle after a sibling accepts the update.
+      // Remember which clients could still request each retired shell's hashed assets.
+      const clients = await worker.clients.matchAll({ includeUncontrolled: true });
+      const live = new Set(clients.map((client) => client.id));
+      const ownersKey = "/sw.js?retired-shell-clients";
       for (const name of await caches.keys()) {
-        if (name.startsWith(SHELL_PREFIX) && name !== SHELL_CACHE) await caches.delete(name);
+        if (!name.startsWith(SHELL_PREFIX)) continue;
+        const cache = await caches.open(name);
+        if (name === SHELL_CACHE) {
+          await cache.delete(ownersKey); // A rollback can reactivate a retired shell.
+          continue;
+        }
+        const saved = await cache.match(ownersKey);
+        const owners: string[] = saved ? await saved.json() : [...live];
+        if (!owners.some((id) => live.has(id))) await caches.delete(name);
+        else if (!saved) await cache.put(ownersKey, Response.json(owners));
       }
-      // Take the open pages at once on a first install, so they are served from here on.
       await worker.clients.claim();
     })(),
   );
@@ -102,6 +143,14 @@ async function cacheShellFiles(urls: string[]) {
   }
 }
 
+function decodePath(path: string): string | undefined {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return undefined;
+  }
+}
+
 worker.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
@@ -109,16 +158,23 @@ worker.addEventListener("fetch", (event) => {
   if (url.origin !== worker.location.origin) return;
 
   if (request.mode === "navigate") {
-    if (!isServerPath(url.pathname)) event.respondWith(serveShell());
-    return;
+    // Match the Go frontend's SPA routes. Static files keep their own responses,
+    // and hidden paths and server endpoints are handled by the server.
+    const path = decodePath(url.pathname);
+    if (path === undefined || isServerPath(path)) return;
+    if (!path.includes("/.") && !path.split("/").pop()?.includes(".")) {
+      event.respondWith(serveShell());
+      return;
+    }
   }
   if (url.pathname.startsWith("/assets/")) {
     event.respondWith(serveAsset(event, request, url.pathname));
     return;
   }
   if (url.pathname.startsWith("/file/attachments/")) {
-    // A ranged request is media being seeked; it is never served from a stored whole file.
-    if (!request.headers.has("range")) event.respondWith(serveImage(event, request));
+    // Seeking media and checking a drawing before replacing it both require the server.
+    if (request.headers.has("range") || request.cache === "no-store" || request.headers.get("Cache-Control") === "no-store") return;
+    event.respondWith(serveImage(event, request));
     return;
   }
   if (!isServerPath(url.pathname)) {
@@ -139,6 +195,11 @@ async function serveAsset(event: FetchEventLike, request: Request, pathname: str
   const cache = await caches.open(SHELL_CACHE);
   const cached = await cache.match(pathname);
   if (cached) return cached;
+  for (const name of await caches.keys()) {
+    if (!name.startsWith(SHELL_PREFIX) || name === SHELL_CACHE) continue;
+    const previous = await caches.match(pathname, { cacheName: name });
+    if (previous) return previous;
+  }
   const response = await fetch(request);
   // The worker may be stopped once the response is handed over. The write is tied to the
   // event so it finishes first; a file that cannot be stored is still served.
@@ -151,8 +212,10 @@ async function serveAsset(event: FetchEventLike, request: Request, pathname: str
  * attachment keeps its address when its content is replaced.
  */
 async function serveImage(event: FetchEventLike, request: Request): Promise<Response> {
-  if (!(await caches.has(IMAGE_CACHE))) return fetch(request);
-  const cache = await caches.open(IMAGE_CACHE);
+  const cache = await navigator.locks?.request(IMAGE_CACHE, { mode: "shared" }, async () =>
+    (await caches.has(IMAGE_CACHE)) ? caches.open(IMAGE_CACHE) : undefined,
+  );
+  if (!cache) return fetch(request);
   const cached = await cache.match(request.url);
   const refresh = fetch(request).then(async (response) => {
     try {
@@ -160,8 +223,8 @@ async function serveImage(event: FetchEventLike, request: Request): Promise<Resp
         await cache.put(request.url, response.clone());
         // Only a new address adds an entry; refreshing a stored one leaves the count as it was.
         if (!cached) event.waitUntil(trimImages(cache));
-      } else if (cached && GONE_STATUSES.has(response.status)) {
-        // The server no longer serves it to this user: deleted, or no longer theirs to see.
+      } else if (response.status === 200 || response.type === "opaque" || GONE_STATUSES.has(response.status)) {
+        // The current file is ineligible or inaccessible. Retaining the old bytes would hide the replacement.
         await cache.delete(request.url);
       }
     } catch {

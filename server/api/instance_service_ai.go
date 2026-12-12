@@ -38,7 +38,7 @@ func (s *APIService) checkAIProviderConnections(ctx context.Context, setting *st
 		if sameAIConnection(provider, previous) && previous.GetApiKey() == provider.GetApiKey() {
 			continue
 		}
-		if err := checkAIProviderConnection(ctx, convertAIProviderConfigFromStore(provider)); err != nil {
+		if err := checkAIProviderConnection(ctx, ai.ProviderFromStore(provider)); err != nil {
 			return err
 		}
 	}

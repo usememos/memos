@@ -2,7 +2,7 @@
  * Reading choices kept in this browser only. Nothing here reaches the server, so they differ
  * from account settings (locale, theme, default visibility) that follow the user across
  * devices, and from the Timeline view options, which only shape the feed. A choice that
- * applies wherever memos are listed belongs here, not in a view option.
+ * applies wherever memos are shown belongs here, not in a view option.
  */
 export interface DevicePreferences {
   /** Render bare links as preview cards wherever a memo is shown. */
@@ -11,6 +11,8 @@ export interface DevicePreferences {
   doubleClickEdit: boolean;
   /** Collapse longer memos in every memo list. A grid layout collapses them regardless. */
   compactMode: boolean;
+  /** Let memos use the whole width of the window, in every memo list and on a memo's own page. */
+  fullWidth: boolean;
   /** Show comments beside memos in every memo list, and count them in the lists' statistics. */
   includeComments: boolean;
   /**
@@ -26,6 +28,7 @@ export const DEFAULT_DEVICE_PREFERENCES: DevicePreferences = {
   linkPreview: true,
   doubleClickEdit: false,
   compactMode: false,
+  fullWidth: false,
   includeComments: false,
   keepOnDevice: true,
 };
@@ -40,6 +43,7 @@ const parse = (raw: string | null): DevicePreferences => {
       linkPreview: readBoolean(data.linkPreview, DEFAULT_DEVICE_PREFERENCES.linkPreview),
       doubleClickEdit: readBoolean(data.doubleClickEdit, DEFAULT_DEVICE_PREFERENCES.doubleClickEdit),
       compactMode: readBoolean(data.compactMode, DEFAULT_DEVICE_PREFERENCES.compactMode),
+      fullWidth: readBoolean(data.fullWidth, DEFAULT_DEVICE_PREFERENCES.fullWidth),
       includeComments: readBoolean(data.includeComments, DEFAULT_DEVICE_PREFERENCES.includeComments),
       keepOnDevice: readBoolean(data.keepOnDevice, DEFAULT_DEVICE_PREFERENCES.keepOnDevice),
     };
@@ -70,20 +74,33 @@ export const getDevicePreferences = (): DevicePreferences => {
   return snapshot;
 };
 
+const TIMELINE_VIEW_OPTIONS_KEY = "memos-view-setting";
+const FORMER_TIMELINE_VIEW_OPTIONS = ["compactMode", "fullWidth"] as const;
+
 /**
- * Compact mode was a Timeline view option before it applied to every list. A choice saved
- * there is copied here once, so it outlives the Timeline options being saved again without
- * it. Nothing is copied once compact mode has a value of its own here.
+ * Compact mode and full width were Timeline view options before they applied beyond the feed.
+ * A choice saved there moves here once: it is copied unless the preference already has a value
+ * of its own, and it leaves the Timeline options either way, so an old choice cannot come back
+ * after these preferences are cleared.
  */
-export function carryOverTimelineCompactMode(): void {
+export function carryOverTimelineChoices(): void {
   try {
+    const timeline = JSON.parse(localStorage.getItem(TIMELINE_VIEW_OPTIONS_KEY) ?? "null") as Record<string, unknown> | null;
+    if (!timeline || typeof timeline !== "object") return;
+    const former = FORMER_TIMELINE_VIEW_OPTIONS.filter((key) => key in timeline);
+    if (former.length === 0) return;
+
     const stored = JSON.parse(localStorage.getItem(DEVICE_PREFERENCES_KEY) ?? "null") as Partial<DevicePreferences> | null;
-    if (typeof stored?.compactMode === "boolean") return;
-    const timeline = JSON.parse(localStorage.getItem("memos-view-setting") ?? "null") as { compactMode?: unknown } | null;
-    if (typeof timeline?.compactMode !== "boolean") return;
-    localStorage.setItem(DEVICE_PREFERENCES_KEY, JSON.stringify({ ...stored, compactMode: timeline.compactMode }));
+    const carried: Partial<DevicePreferences> = {};
+    for (const key of former) {
+      const value = timeline[key];
+      if (typeof value === "boolean" && typeof stored?.[key] !== "boolean") carried[key] = value;
+      delete timeline[key];
+    }
+    if (Object.keys(carried).length > 0) localStorage.setItem(DEVICE_PREFERENCES_KEY, JSON.stringify({ ...stored, ...carried }));
+    localStorage.setItem(TIMELINE_VIEW_OPTIONS_KEY, JSON.stringify(timeline));
   } catch (error) {
-    console.warn("Failed to carry over the saved compact mode:", error);
+    console.warn("Failed to carry over the saved Timeline choices:", error);
   }
 }
 
@@ -97,7 +114,7 @@ export const subscribeDevicePreferences = (listener: () => void) => {
 };
 
 if (typeof window !== "undefined") {
-  carryOverTimelineCompactMode();
+  carryOverTimelineChoices();
   window.addEventListener("storage", (event) => {
     if (event.key === null || event.key === DEVICE_PREFERENCES_KEY) notify();
   });

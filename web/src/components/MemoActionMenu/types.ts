@@ -7,4 +7,5 @@ export interface MemoActionMenuProps {
   parentPage?: string;
   readonly?: boolean;
   onEdit?: () => void;
+  onSelect?: () => void;
 }

@@ -1,7 +1,7 @@
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { Button } from "@usememos/ui";
 import { CheckIcon, TrashIcon, UsersIcon, XIcon } from "lucide-react";
-import SpaceMark from "@/components/SpaceMark";
+import SpaceIcon from "@/components/SpaceIcon";
 import SpaceRoleBadge from "@/components/SpaceRoleBadge";
 import UserAvatar from "@/components/UserAvatar";
 import { useSpaceContext } from "@/contexts/SpaceContext";
@@ -164,7 +164,7 @@ function SpaceInvitationMessage({ notification }: Props) {
 
           <div className="flex flex-col gap-3 rounded-mu-lg border border-mu-line/60 bg-mu-well/20 p-3 sm:flex-row sm:items-center">
             <div className="flex min-w-0 flex-1 items-center gap-3">
-              <SpaceMark icon={space.icon} size="lg" />
+              <SpaceIcon icon={space.icon} variant="row" />
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                   <span className="truncate mu-label text-mu-text/95">{space.title}</span>

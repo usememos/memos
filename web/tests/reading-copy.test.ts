@@ -5,20 +5,23 @@ import { QueryClient } from "@tanstack/react-query";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEVICE_PREFERENCES_KEY } from "@/hooks/useDevicePreferences";
-import { closeOfflineDatabaseForTests } from "@/lib/offline/db";
+import { closeOfflineDatabaseForTests, SNAPSHOT_STORE, withStore } from "@/lib/offline/db";
 import { enqueueMemo, loadOutbox, resetOutboxForTests, setOutboxUser } from "@/lib/offline/outbox";
 import {
   canKeepReadingCopy,
   clearReadingCopy,
+  forgetUnavailableMemo,
   isReadingCopyEnabled,
   isStoredQuery,
   loadSnapshot,
+  measureReadingCopy,
   noteClearingElsewhere,
   READING_COPY_MAX_AGE_MS,
   resetReadingCopyForTests,
   saveSnapshot,
   setReadingCopyUser,
   startViewStore,
+  subscribeReadingCopy,
   trimViews,
 } from "@/lib/offline/reading-copy";
 import { AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
@@ -111,6 +114,53 @@ describe("reading copy", () => {
       expect(isStoredQuery(["memo-shares", "memos/one"])).toBe(false);
     });
 
+    it("counts distinct memos and comments across stored views and clears the usage with the copy", async () => {
+      const client = open();
+      const list = listResponse();
+      const [memo] = list.memos;
+      const comment = create(MemoSchema, { name: "memos/reply", parent: memo.name, content: "reply" });
+      client.setQueryData(LIST_KEY, { pages: [list, { memos: [memo, comment] }], pageParams: ["", "next"] });
+      client.setQueryData(["memos", "detail", memo.name], memo);
+      client.setQueryData(["memos", "calendar"], [comment]);
+      await settle();
+
+      const usage = await measureReadingCopy(ALICE);
+      expect(usage).toMatchObject({ memoCount: 1, commentCount: 1, imageCount: 0, imageBytes: 0 });
+      expect(usage.dataBytes).toBeGreaterThan(0);
+      // Batched profile views store a Map rather than a plain object.
+      client.setQueryData(["users", "byNames", ["users/bob"]], new Map([["users/bob", { description: "x".repeat(2048) }]]));
+      await settle();
+      expect((await measureReadingCopy(ALICE)).dataBytes).toBeGreaterThan(usage.dataBytes + 2048);
+      await expect(measureReadingCopy("users/bob")).rejects.toThrow();
+      // A page showing the figures hears of every write and clearing, until it stops listening.
+      const changed = vi.fn();
+      const unsubscribe = subscribeReadingCopy(changed);
+      client.setQueryData(["memos", "detail", comment.name], comment);
+      await settle();
+      await vi.waitFor(() => expect(changed).toHaveBeenCalledTimes(1));
+      await clearReadingCopy();
+      expect(changed).toHaveBeenCalledTimes(2);
+      expect(await measureReadingCopy(ALICE)).toMatchObject({ dataBytes: 0, memoCount: 0, commentCount: 0 });
+      unsubscribe();
+      await clearReadingCopy();
+      expect(changed).toHaveBeenCalledTimes(2);
+    });
+
+    it("counts cached image entries, including responses without a length, and never creates a missing cache", async () => {
+      const cache = {
+        keys: async () => ["thumbnail", "original"],
+        match: async (key: string) =>
+          key === "thumbnail" ? new Response("abc", { headers: { "Content-Length": "3" } }) : new Response("image"),
+      };
+      const storage = { has: vi.fn().mockResolvedValue(true), open: vi.fn().mockResolvedValue(cache) };
+      vi.stubGlobal("caches", storage);
+      vi.stubGlobal("navigator", { locks: { request: (_name: string, _options: unknown, read: () => Promise<unknown>) => read() } });
+      expect(await measureReadingCopy(ALICE)).toMatchObject({ imageCount: 2, imageBytes: 8 });
+      storage.has.mockResolvedValue(false);
+      expect(await measureReadingCopy(ALICE)).toMatchObject({ imageCount: 0, imageBytes: 0 });
+      expect(storage.open).toHaveBeenCalledTimes(1);
+    });
+
     it("is only possible in a secure context, and only while the device switch is on", () => {
       expect(isReadingCopyEnabled()).toBe(true);
 
@@ -143,6 +193,26 @@ describe("reading copy", () => {
       expect(restored.memos[0].createTime?.seconds).toBe(BigInt(Date.parse("2026-11-29T08:00:00Z") / 1000));
       // It keeps the time it was fetched, so it counts as stale and is refreshed when possible.
       expect(second.getQueryState(LIST_KEY)?.dataUpdatedAt).toBe(first.getQueryState(LIST_KEY)?.dataUpdatedAt);
+    });
+
+    it("removes a deleted memo from unmounted details, lookups and paginated lists", async () => {
+      const first = open();
+      const memo = listResponse().memos[0];
+      const detail = ["memos", "detail", memo.name];
+      const lookup = ["memos", "lookup", memo.name];
+      first.setQueryData(detail, memo);
+      first.setQueryData(lookup, memo);
+      first.setQueryData(LIST_KEY, { pages: [listResponse()], pageParams: [""] });
+      await settle();
+      first.clear();
+      await forgetUnavailableMemo(first, memo.name);
+      const second = open();
+      for (const key of [detail, lookup, LIST_KEY]) {
+        void second.prefetchQuery({ queryKey: key, queryFn: () => new Promise(() => undefined) });
+      }
+      await vi.waitFor(() => expect(second.getQueryData(detail)).toBeNull());
+      expect(second.getQueryData(lookup)).toBeNull();
+      expect(second.getQueryData(LIST_KEY)).toMatchObject({ pages: [{ memos: [] }] });
     });
 
     it("does not overwrite data the server has already answered with", async () => {
@@ -261,6 +331,14 @@ describe("reading copy", () => {
   });
 
   describe("snapshots", () => {
+    it("reads a compatible snapshot from a previous build and rejects a different schema", async () => {
+      const snapshot = { kind: "account", user: ALICE, savedAt: Date.now(), build: "previous", schema: 1, value: { name: ALICE } };
+      await withStore(SNAPSHOT_STORE, "readwrite", (store) => store.put(snapshot));
+      expect(await loadSnapshot("account")).toEqual({ user: ALICE, value: { name: ALICE } });
+      await withStore(SNAPSHOT_STORE, "readwrite", (store) => store.put({ ...snapshot, schema: 2 }));
+      expect(await loadSnapshot("account")).toBeUndefined();
+    });
+
     it("keeps the account the app started with, for a start with no server", async () => {
       await saveSnapshot("account", ALICE, { currentUser: { name: ALICE, username: "alice" } });
 

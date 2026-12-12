@@ -1,5 +1,6 @@
 import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
 import { getDevicePreferences } from "@/lib/device-preferences";
+import { memosInQueryData, withoutMemo } from "@/lib/memo-collection";
 import { memoNamePrefix } from "@/lib/resource-names";
 import { SNAPSHOT_STORE, VIEWS_STORE, withStore, withTransaction } from "./db";
 import { getPendingMemo } from "./outbox";
@@ -24,17 +25,12 @@ const IMAGE_CACHE = "memos-images";
 const SCHEMA = 1;
 const WRITE_DELAY_MS = 250;
 
-declare const __MEMOS_BUILD_ID__: string | undefined;
-/** Changes with every build, so data written by another version of the app is never read. */
-const BUILD = typeof __MEMOS_BUILD_ID__ === "string" ? __MEMOS_BUILD_ID__ : "dev";
-
 interface StoredView {
   hash: string;
   key: QueryKey;
   data: unknown;
   updatedAt: number;
   user: string;
-  build: string;
   schema: number;
 }
 
@@ -45,7 +41,6 @@ interface StoredSnapshot {
   /** The user it was taken for. Empty for the instance snapshot, which is kept only while a user is known. */
   user: string;
   savedAt: number;
-  build: string;
   schema: number;
   value: unknown;
 }
@@ -150,18 +145,34 @@ function getClearingChannel(): BroadcastChannel | null {
   if (clearingChannel !== undefined) return clearingChannel;
   try {
     clearingChannel = new BroadcastChannel(CLEARING_CHANNEL);
-    clearingChannel.onmessage = noteClearingElsewhere;
+    clearingChannel.onmessage = (event) => {
+      if (event.data === "cleared") noteClearingElsewhere();
+    };
   } catch {
     clearingChannel = null;
   }
   return clearingChannel;
 }
 
+const changeListeners = new Set<() => void>();
+
+/** Calls `listener` whenever this page writes to the copy or clears it. Returns the way to stop. */
+export function subscribeReadingCopy(listener: () => void): () => void {
+  changeListeners.add(listener);
+  return () => {
+    changeListeners.delete(listener);
+  };
+}
+
+function noteCopyChanged() {
+  for (const listener of changeListeners) listener();
+}
+
 // Views written since the last trim, so a long-lived tab keeps to the cap too.
 let writesSinceTrim = 0;
 const TRIM_AFTER_WRITES = 25;
 
-const isCurrent = (record: { build: string; schema: number }) => record.build === BUILD && record.schema === SCHEMA;
+const isCurrent = (record: { schema: number }) => record.schema === SCHEMA;
 const isFresh = (time: number) => Date.now() - time <= READING_COPY_MAX_AGE_MS;
 
 // ---------------------------------------------------------------------------
@@ -198,12 +209,13 @@ export async function saveSnapshot(kind: SnapshotKind, user: string, value: unkn
         if (lastInstance) void saveSnapshot("instance", "", lastInstance.value);
       }
     }
-    const snapshot: StoredSnapshot = { kind, user, savedAt: Date.now(), build: BUILD, schema: SCHEMA, value };
+    const snapshot: StoredSnapshot = { kind, user, savedAt: Date.now(), schema: SCHEMA, value };
     await withTransaction(SNAPSHOT_STORE, "readwrite", (transaction) => {
       // Decided as the transaction is made: a clearing that began earlier has already been
       // seen here, and one that begins later runs after this write and removes it.
       if (isStill(since)) transaction.objectStore(SNAPSHOT_STORE).put(snapshot);
     });
+    noteCopyChanged();
   } catch (error) {
     console.warn("Could not keep the reading copy snapshot:", error);
   }
@@ -266,7 +278,6 @@ async function writeView(query: Query) {
     data,
     updatedAt: dataUpdatedAt || Date.now(),
     user,
-    build: BUILD,
     schema: SCHEMA,
   };
   // Taken before the wait: a clearing that happens meanwhile voids this write.
@@ -280,6 +291,7 @@ async function writeView(query: Query) {
     // Data that cannot be stored, or a full disk: the view is simply not kept.
     return;
   }
+  noteCopyChanged();
   if (++writesSinceTrim >= TRIM_AFTER_WRITES) void trimViews();
 }
 
@@ -335,7 +347,7 @@ async function restoreView(queryClient: QueryClient, query: Query) {
     if (!isStill(since)) return;
     if (!record || record.user !== user || user !== viewUser || !isCurrent(record) || !isFresh(record.updatedAt)) return;
     // The server may have answered while the copy was being read.
-    if (query.state.data !== undefined) return;
+    if (query.state.data !== undefined || queryClient.getQueryCache().get(query.queryHash) !== query) return;
     restoring++;
     try {
       queryClient.setQueryData(query.queryKey, record.data, { updatedAt: record.updatedAt });
@@ -347,7 +359,40 @@ async function restoreView(queryClient: QueryClient, query: Query) {
   }
 }
 
-/** Drops views that are out of date, belong to another user or another build, and the oldest beyond the cap. */
+function forgetMemoInMemory(client: QueryClient, name: string) {
+  for (const [key, data] of client.getQueriesData({ queryKey: ["memos"] })) {
+    const next = withoutMemo(data, name);
+    if (next !== data) client.setQueryData(key, next);
+  }
+}
+
+/** A confirmed deletion or refusal must also remove copies in views that are no longer mounted. */
+export async function forgetUnavailableMemo(client: QueryClient, name: string) {
+  forgetMemoInMemory(client, name);
+  const user = viewUser;
+  if (!user || !canKeepReadingCopy()) return;
+  getClearingChannel()?.postMessage({ user, unavailableMemo: name });
+  try {
+    await withTransaction(VIEWS_STORE, "readwrite", (transaction) => {
+      const request = transaction.objectStore(VIEWS_STORE).openCursor();
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) return;
+        const view = cursor.value as StoredView;
+        if (view.user === user && view.key[0] === "memos") {
+          const data = withoutMemo(view.data, name);
+          if (data !== view.data) cursor.update({ ...view, data });
+        }
+        cursor.continue();
+      };
+    });
+  } catch {
+    // An unreadable view store can still hold the old text. Clear it before the next restore.
+    await clearReadingCopy();
+  }
+}
+
+/** Drops views that are out of date, belong to another user or an incompatible schema, and the oldest beyond the cap. */
 export async function trimViews(): Promise<void> {
   writesSinceTrim = 0;
   try {
@@ -384,12 +429,25 @@ export async function trimViews(): Promise<void> {
  */
 export function startViewStore(queryClient: QueryClient): () => void {
   // Listening from the start, so a sign-out in another tab is heard here.
-  getClearingChannel();
+  const channel = getClearingChannel();
+  const onMessage = (event: MessageEvent) => {
+    if (event.data?.user === viewUser && typeof event.data?.unavailableMemo === "string") {
+      forgetMemoInMemory(queryClient, event.data.unavailableMemo);
+    }
+  };
+  channel?.addEventListener("message", onMessage);
   const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
     const { query } = event;
     if (!isStoredQuery(query.queryKey)) return;
     if (event.type === "added") {
       void restoreView(queryClient, query);
+    } else if (event.type === "removed") {
+      const entry = pendingWrites.get(query.queryHash);
+      if (entry?.query === query) {
+        clearTimeout(entry.timer);
+        pendingWrites.delete(query.queryHash);
+        if (entry.dirty) void writeView(query);
+      }
     } else if (event.type === "updated" && event.action.type === "success") {
       // Data just read back from the copy does not need writing again.
       if (restoring === 0) scheduleWrite(query);
@@ -404,6 +462,7 @@ export function startViewStore(queryClient: QueryClient): () => void {
   }
   return () => {
     unsubscribe();
+    channel?.removeEventListener("message", onMessage);
     if (typeof window !== "undefined") {
       window.removeEventListener("pagehide", flushWrites);
       document.removeEventListener("visibilitychange", handleVisibility);
@@ -415,6 +474,77 @@ export function startViewStore(queryClient: QueryClient): () => void {
 // Images and clearing
 // ---------------------------------------------------------------------------
 
+async function measureImages() {
+  // Only the worker with Web Locks support can populate this cache. Inspecting an
+  // empty cache must not create it: its existence enables offline image storage.
+  const cache =
+    typeof caches !== "undefined" && navigator.locks
+      ? await navigator.locks.request(IMAGE_CACHE, { mode: "shared" }, async () =>
+          (await caches.has(IMAGE_CACHE)) ? caches.open(IMAGE_CACHE) : undefined,
+        )
+      : undefined;
+  let imageCount = 0;
+  let imageBytes = 0;
+  if (cache) {
+    for (const key of await cache.keys()) {
+      const response = await cache.match(key);
+      if (!response) continue;
+      const length = Number(response.headers.get("content-length"));
+      imageBytes += Number.isFinite(length) && length > 0 ? length : (await response.blob()).size;
+      imageCount++;
+    }
+  }
+  return { imageCount, imageBytes };
+}
+
+/** Estimates stored payload sizes; counts each memo once even when several views contain it. */
+export async function measureReadingCopy(user: string) {
+  if (!(await copyIsUsable())) throw new Error("Reading copy is closed until its clearing finishes");
+  const since = clearings;
+  const [views, snapshots, images] = await Promise.all([
+    withStore<StoredView[]>(VIEWS_STORE, "readonly", (store) => store.getAll()),
+    withStore<StoredSnapshot[]>(SNAPSHOT_STORE, "readonly", (store) => store.getAll()),
+    measureImages(),
+  ]);
+  if (user !== viewUser || since !== clearings || snapshots?.some((s) => s.kind === "account" && s.user !== user)) {
+    throw new Error("Reading copy changed while measuring");
+  }
+  const memos = new Set<string>();
+  const comments = new Set<string>();
+  const encoder = new TextEncoder();
+  // IndexedDB has no per-store byte counter. Estimate the UTF-8 record size,
+  // including repeated list entries and metadata, separately from unique counts.
+  const recordBytes = (value: unknown) => {
+    const json = JSON.stringify(value, (_, field) => {
+      if (field instanceof Map) return Array.from(field.entries());
+      return typeof field === "bigint" ? field.toString() : field;
+    });
+    return encoder.encode(json).byteLength;
+  };
+  let dataBytes = 0;
+  for (const snapshot of snapshots ?? []) dataBytes += recordBytes(snapshot);
+  for (const view of views ?? []) {
+    if (view.user !== user) continue;
+    dataBytes += recordBytes(view);
+    if (view.key[0] !== "memos" || !isFresh(view.updatedAt) || !isCurrent(view)) continue;
+    for (const memo of memosInQueryData(view.data)) {
+      if (memo?.name?.startsWith(memoNamePrefix)) (memo.parent ? comments : memos).add(memo.name);
+    }
+  }
+  return { dataBytes, memoCount: memos.size, commentCount: comments.size, ...images };
+}
+
+// The worker takes the same lock while obtaining a handle. A deletion cannot fall
+// between its existence check and open(), which would recreate the cache.
+async function setImageCacheEnabled(enabled: boolean): Promise<void> {
+  const change = async () => {
+    if (enabled && isReadingCopyEnabled()) await caches.open(IMAGE_CACHE);
+    else await caches.delete(IMAGE_CACHE);
+  };
+  if (navigator.locks) await navigator.locks.request(IMAGE_CACHE, change);
+  else await change();
+}
+
 /**
  * Turns the image cache on or off to match the reading copy. The service worker fills the
  * cache only while it exists, so creating and deleting it here is the whole switch.
@@ -422,8 +552,7 @@ export function startViewStore(queryClient: QueryClient): () => void {
 export async function syncImageCache(signedIn: boolean): Promise<void> {
   if (typeof caches === "undefined") return;
   try {
-    if (signedIn && isReadingCopyEnabled()) await caches.open(IMAGE_CACHE);
-    else await caches.delete(IMAGE_CACHE);
+    await setImageCacheEnabled(signedIn);
   } catch {
     // No Cache Storage here.
   }
@@ -456,7 +585,7 @@ async function runClearing(recovering: boolean): Promise<void> {
   const work = Promise.allSettled([
     hasDatabase ? withStore(VIEWS_STORE, "readwrite", (store) => store.clear()) : undefined,
     hasDatabase ? withStore(SNAPSHOT_STORE, "readwrite", (store) => store.clear()) : undefined,
-    typeof caches !== "undefined" ? caches.delete(IMAGE_CACHE) : undefined,
+    typeof caches !== "undefined" ? setImageCacheEnabled(false) : undefined,
   ]);
   clearingsUnderWay.add(work);
   const results = await work;
@@ -469,6 +598,7 @@ async function runClearing(recovering: boolean): Promise<void> {
     if (!clearingFailed) markClearing(false);
     clearingFailed = false;
   }
+  noteCopyChanged();
 }
 
 /** Test seam: forgets everything held in memory, as a fresh page load would. */
@@ -477,6 +607,7 @@ export function resetReadingCopyForTests() {
   clearingsUnderWay.clear();
   clearingFailed = false;
   writesSinceTrim = 0;
+  changeListeners.clear();
   viewUser = undefined;
   heldInstance = undefined;
   lastInstance = undefined;

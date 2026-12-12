@@ -12,14 +12,17 @@ import {
 import { type CreateMemoRequest, CreateMemoRequestSchema, LocationSchema, type Memo, MemoSchema } from "@/types/proto/api/memo_service_pb";
 import {
   attachmentNameOf,
+  beginOutboxCreate,
   countOutboxAttempt,
   decodeOutboxRequest,
   getOutboxRecord,
   getOutboxUser,
   isOutboxAvailable,
+  markDiscardChecked,
   markOutboxFile,
   memoNameOf,
   nextQueuedRecord,
+  OTHER_USER_RETENTION_MS,
   type OutboxFile,
   type OutboxRecord,
   readOutboxFile,
@@ -196,12 +199,25 @@ async function resolveExisting(record: OutboxRecord, request: CreateMemoRequest)
     const current = await syncOutboxRecord(record.id);
     if (!current || !sameRequest(current.request, record.request)) return CONTINUE;
     const wanted = request.memo ?? create(MemoSchema);
-    const paths = changedPaths(existing, wanted);
+    const differences = changedPaths(existing, wanted);
+    if (!current.editedPaths && differences.length) {
+      // A pre-upgrade record cannot tell us which side changed. Keep both versions.
+      await rejectOutboxRecord(
+        record.id,
+        { code: Code.FailedPrecondition, message: "This memo also changed on the server. Review your local changes before syncing" },
+        record.request,
+      );
+      return CONTINUE;
+    }
+    const paths = differences.filter(
+      (path) => current.editedPaths?.includes(path) || (path === "visibility" && current.editedPaths?.includes("space")),
+    );
     if (paths.length === 0) return settle(record, existing, request);
     // The server's copy is from an attempt made before the memo was edited here. Confirming
     // it as it is would drop that edit, so the memo is brought up to date first.
+    let updated: Memo;
     try {
-      const updated = await memoServiceClient.updateMemo({
+      updated = await memoServiceClient.updateMemo({
         memo: create(MemoSchema, {
           name: existing.name,
           content: wanted.content,
@@ -213,10 +229,10 @@ async function resolveExisting(record: OutboxRecord, request: CreateMemoRequest)
         }),
         updateMask: create(FieldMaskSchema, { paths }),
       });
-      return await settle(record, updated, request);
     } catch (error) {
       return handleFailure(record, error);
     }
+    return settle(record, updated, request);
   }
   await renewOutboxRecordId(record.id);
   return CONTINUE;
@@ -312,14 +328,16 @@ async function sendRecord(record: OutboxRecord): Promise<StepResult> {
   // An edit may have added a file since the uploads began. The memo is not created before
   // every file it names is on the server; the next pass uploads what is left.
   if (sent.files?.some((file) => file.state !== "uploaded")) return CONTINUE;
+  if (!(await beginOutboxCreate(sent)) || sent.user !== getOutboxUser()) return CONTINUE;
   const request = decodeOutboxRequest(sent);
+  let memo: Memo;
   try {
-    const memo = await memoServiceClient.createMemo(toServerRequest(request));
-    return await settle(sent, memo, request);
+    memo = await memoServiceClient.createMemo(toServerRequest(request));
   } catch (error) {
     if (hasConnectCode(error, Code.AlreadyExists)) return resolveExisting(sent, request);
     return handleFailure(sent, error);
   }
+  return settle(sent, memo, request);
 }
 
 /**
@@ -328,21 +346,43 @@ async function sendRecord(record: OutboxRecord): Promise<StepResult> {
  * the request that happened to be in flight.
  */
 async function settle(sent: OutboxRecord, memo: Memo, request: CreateMemoRequest): Promise<StepResult> {
-  const now = getOutboxRecord(sent.id);
-  if (!now) {
-    // Discarded meanwhile: the memo must not exist. If it cannot be deleted, it is shown,
-    // so that it can be deleted by hand.
-    try {
-      await memoServiceClient.deleteMemo({ name: memo.name });
-    } catch {
-      if (sent.user === getOutboxUser()) await sink(memo, request);
-    }
-    return CONTINUE;
-  }
+  const now = await syncOutboxRecord(sent.id);
+  if (!now) return CONTINUE;
+  if (now.discardedAt) return undoDiscardedCreate(now, memo);
   // Edited meanwhile: the server holds the older text. The record stays in the queue, and
   // the next pass finds the memo on the server and brings it up to date.
   if (!sameRequest(now.request, sent.request)) return CONTINUE;
   return confirmSent(now, memo, request);
+}
+
+/** An explicit discard survives a lost create reply and a page reload. */
+async function undoDiscardedCreate(record: OutboxRecord, created?: Memo): Promise<StepResult> {
+  if (record.user !== getOutboxUser()) return STOP;
+  let memo = created;
+  try {
+    memo ??= await memoServiceClient.getMemo({ name: memoNameOf(record.id) });
+    if (record.user !== getOutboxUser()) return STOP;
+    if (memo.creator === record.user) await memoServiceClient.deleteMemo({ name: memo.name });
+  } catch (error) {
+    const verdict = classifyFailure(error);
+    if (verdict.kind === "wait" || verdict.kind === "unauthenticated" || verdict.kind === "unreachable")
+      return handleFailure(record, error);
+    if (verdict.kind === "unclear") return unanswered();
+    if (hasConnectCode(error, Code.NotFound, Code.PermissionDenied) && !memo) {
+      // Another tab's create can still be in flight. Leave its explicit discard for the late reply.
+      if (Date.now() - (record.discardedAt ?? 0) < OTHER_USER_RETENTION_MS) {
+        await markDiscardChecked(record.id);
+        return CONTINUE;
+      }
+    } else if (memo && !hasConnectCode(error, Code.NotFound)) {
+      // Keep the server's copy accessible if the compensating delete fails.
+      if (record.user === getOutboxUser()) await sink(memo, create(CreateMemoRequestSchema, { memo }));
+    } else if (!memo) {
+      return unanswered();
+    }
+  }
+  await removeOutboxRecord(record.id);
+  return CONTINUE;
 }
 
 /** Applies what a failed upload or create means to the record. */
@@ -354,6 +394,7 @@ async function handleFailure(record: OutboxRecord, error: unknown): Promise<Step
     case "unauthenticated":
       return STOP;
     case "wait":
+      if (verdict.delayMs !== undefined) rememberRetryAfter(record.user, verdict.delayMs);
       return { stop: true, retryInMs: verdict.delayMs };
     case "rejected":
       // The verdict is on the request that was sent. A memo edited since stays queued.
@@ -372,12 +413,39 @@ async function handleFailure(record: OutboxRecord, error: unknown): Promise<Step
   }
 }
 
+// The server limits the account. A fresh tab or another enqueue must honor the same deadline.
+const retryDeadlines = new Map<string, number>();
+const retryKey = (user: string) => `memos-outbox-retry-after:${user}`;
+
+function retryDeadline(user: string): number {
+  const local = retryDeadlines.get(user) ?? 0;
+  try {
+    return Math.max(local, Number(localStorage.getItem(retryKey(user))) || 0);
+  } catch {
+    return local;
+  }
+}
+
+function rememberRetryAfter(user: string, delay: number) {
+  const deadline = Math.max(retryDeadline(user), Date.now() + delay);
+  try {
+    localStorage.setItem(retryKey(user), String(deadline));
+  } catch {
+    retryDeadlines.set(user, deadline);
+  }
+}
+
 async function drainQueue() {
   for (;;) {
     if (getReachability() !== "online") return;
     const record = nextQueuedRecord();
     if (!record) return;
-    const result = await sendRecord(record);
+    const wait = retryDeadline(record.user) - Date.now();
+    if (wait > 0) {
+      requestOutboxDrain(Math.min(wait, 2_147_483_647));
+      return;
+    }
+    const result = record.discardedAt ? await undoDiscardedCreate(record) : await sendRecord(record);
     if (result.stop) {
       if (result.retryInMs !== undefined) requestOutboxDrain(result.retryInMs);
       return;

@@ -16,7 +16,7 @@ that read it are `useReachability` and `useOutbox` in `web/src/hooks/`.
 | `reading-copy.ts`  | What the user last saw: the account and instance snapshots, the stored views, and the image cache's switch |
 | `register-sw.ts`   | Registering the service worker, and whether a new version waits for a reload                               |
 
-The service worker itself is `web/src/sw/sw.ts`, emitted as `/sw.js` by `web/vite/service-worker.ts`. It keeps the app's files
+The service worker itself is `web/src/sw/sw.ts`, emitted as `/sw.js` by `web/vite/service-worker.mts`. It keeps the app's files
 and the attachment images that were shown, and never an API response.
 
 ## Rules
@@ -32,7 +32,8 @@ and the attachment images that were shown, and never an API response.
 - **A create carries an ID made here.** A retry that the server already served is answered with `AlreadyExists`, which
   `outbox-drain.ts` treats as sent once it has checked the memo is this user's.
 - **Only the answer to a record's current text settles it.** A memo edited while it was being sent, or after a lost reply, is
-  brought up to date with `UpdateMemo`; one discarded meanwhile is deleted on the server.
+  brought up to date with `UpdateMemo` for fields edited locally after the first create attempt. A missing record can mean
+  another tab confirmed it. Only an explicit discard undoes a create on the server. Rate-limit deadlines apply across tabs.
 - **A memo still in the outbox is never fetched.** Its name does not exist on the server yet. `findMemoRecord` and the detail
   query answer it from the outbox; a `NotFound` would strip it from every cached view.
 - **Mutations use `networkMode: "always"`.** A write that cannot reach the server fails at once and the editor keeps the draft.
@@ -44,14 +45,16 @@ and the attachment images that were shown, and never an API response.
 
 - **The reading copy follows the query cache.** `startViewStore` restores a view when its query is created and writes it when
   a fetch succeeds. `isStoredQuery` is the allowlist, and names each key it keeps: a new query key is left out until it is
-  added. An administrator's views, invitations, notifications and settings stay out. A view with nothing stored shows
+  added. A confirmed deletion also removes the memo from stored details and collections. An administrator's views, invitations, notifications and settings stay out. A view with nothing stored shows
   `OfflineUnavailable`, not an error.
 - **Nothing is decided about the user while startup is loading.** "No user yet" is not "signed out": the image cache, the
   snapshots and the views are created or cleared only once the identity is known.
-- **Signing out, a refused session and the device switch clear the reading copy.** A server error is not a refusal. `clearReadingCopy` deletes the snapshots,
-  the views and the image cache. The app's own files stay, and so does the outbox, which holds what the server does not have.
-- **A new worker waits.** `register-sw.ts` only records that one is ready; the status row (`SidebarUpdateNotice`) offers the
-  reload, and `applyUpdate` sends `SKIP_WAITING` only when it is pressed, so an open editor is never reloaded. Every open tab keeps a working offer: one whose worker another tab already put in charge reloads directly.
+- **Signing out, a refused session and the device switch clear the reading copy.** `clearReadingCopy` deletes the snapshots,
+  views and images. The worker takes a shared Web Lock while opening the image cache. Clearing takes the same lock
+  exclusively. The app shell and the outbox survive.
+- **A new worker waits.** Accepting the reload sends `SKIP_WAITING`. Closing the last old tab also activates the update.
+  Each install reuses unchanged hashed assets from older shells and fetches HTML and public files again.
+  Previously used renderers and languages carry over while their hashes match. Other open tabs can reload when ready. Compatible reading copies survive app updates.
 
 - **Say it from the user's side.** A memo is saved and synced, never "sent". Use the three phrases and nothing else: "Offline",
   "Saved on this device", "Couldn't sync". Read the state with `useSyncStatus` and mark a memo with `useShowsAsWaiting`, which

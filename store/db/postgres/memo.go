@@ -112,15 +112,18 @@ func validatePostgresMemoSpaceMember(ctx context.Context, tx *sql.Tx, spaceID, u
 	return nil
 }
 
-func (d *DB) ListMemos(ctx context.Context, find *store.FindMemo) ([]*store.Memo, error) {
+// memoWhere returns the conditions, joined with AND, and their arguments that
+// select the memos find describes. The conditions may refer to the memo_creator
+// and memo_space joins.
+func memoWhere(ctx context.Context, find *store.FindMemo) ([]string, []any, error) {
 	where, args := []string{"1 = 1"}, []any{}
 
 	engine, err := filter.DefaultEngine()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if err := filter.AppendConditions(ctx, engine, find.Filters, filter.DialectPostgres, &where, &args); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if v := find.ID; v != nil {
 		where, args = append(where, "memo.id = "+placeholder(len(args)+1)), append(args, *v)
@@ -176,6 +179,14 @@ func (d *DB) ListMemos(ctx context.Context, find *store.FindMemo) ([]*store.Memo
 			SELECT 1 FROM memo_relation AS comment_relation
 			WHERE comment_relation.memo_id = memo.id AND comment_relation.type = 'COMMENT'
 		)`)
+	}
+	return where, args, nil
+}
+
+func (d *DB) ListMemos(ctx context.Context, find *store.FindMemo) ([]*store.Memo, error) {
+	where, args, err := memoWhere(ctx, find)
+	if err != nil {
+		return nil, err
 	}
 
 	order := "DESC"
@@ -295,10 +306,19 @@ func (d *DB) CountUserMemos(ctx context.Context, creatorID int32) (int64, error)
 	return count, nil
 }
 
-// ListMemoIDs lists the ID of every memo, comments included, in every row
-// status and Space, in ascending order.
-func (d *DB) ListMemoIDs(ctx context.Context) ([]int32, error) {
-	rows, err := d.db.QueryContext(ctx, "SELECT id FROM memo ORDER BY id")
+// ListMemoIDs lists, in ascending order, the ID of every memo find describes.
+func (d *DB) ListMemoIDs(ctx context.Context, find *store.FindMemo) ([]int32, error) {
+	where, args, err := memoWhere(ctx, find)
+	if err != nil {
+		return nil, err
+	}
+	query := `SELECT memo.id
+		FROM memo
+		LEFT JOIN "user" AS memo_creator ON memo.creator_id = memo_creator.id
+		LEFT JOIN space AS memo_space ON memo.space_id = memo_space.id
+		WHERE ` + strings.Join(where, " AND ") + `
+		ORDER BY memo.id`
+	rows, err := d.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to list memo IDs")
 	}
@@ -357,6 +377,10 @@ func (d *DB) DeleteMemo(ctx context.Context, delete *store.DeleteMemo) error {
 	return nil
 }
 
+func memoDerivedPayloadAssignment(offset int) string {
+	return "payload = jsonb_set(jsonb_set(COALESCE(payload, '{}'::jsonb), '{tags}', " + placeholder(offset+1) + "::jsonb), '{property}', " + placeholder(offset+2) + "::jsonb)"
+}
+
 // RefreshMemoDerivedPayload sets the payload's tags and property while the
 // content is unchanged; jsonb_set keeps every other payload key.
 func (d *DB) RefreshMemoDerivedPayload(ctx context.Context, refresh *store.RefreshMemoDerivedPayload) error {
@@ -365,7 +389,7 @@ func (d *DB) RefreshMemoDerivedPayload(ctx context.Context, refresh *store.Refre
 		return err
 	}
 	if _, err := d.db.ExecContext(ctx,
-		"UPDATE memo SET payload = jsonb_set(jsonb_set(COALESCE(payload, '{}'::jsonb), '{tags}', "+placeholder(1)+"::jsonb), '{property}', "+placeholder(2)+"::jsonb) WHERE id = "+placeholder(3)+" AND content = "+placeholder(4),
+		"UPDATE memo SET "+memoDerivedPayloadAssignment(0)+" WHERE id = "+placeholder(3)+" AND content = "+placeholder(4),
 		tags, property, refresh.ID, refresh.Content,
 	); err != nil {
 		return errors.Wrap(err, "failed to refresh memo payload")

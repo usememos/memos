@@ -3,23 +3,29 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/pkg/errors"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	"github.com/usememos/memos/internal/webhook"
 	apipb "github.com/usememos/memos/proto/gen/api"
+	storepb "github.com/usememos/memos/proto/gen/store"
+	"github.com/usememos/memos/server/auth"
 	"github.com/usememos/memos/store"
 )
 
-func TestDeleteMemoWebhooksRespectCurrentReadAccess(t *testing.T) {
+func TestMemoUpdateAndDeleteWebhooksRespectCurrentReadAccess(t *testing.T) {
 	ctx := context.Background()
 	service := newIntegrationService(t)
 	owner := createSpaceTestUser(ctx, t, service, "delete-webhook-owner", store.RoleUser)
@@ -58,34 +64,22 @@ func TestDeleteMemoWebhooksRespectCurrentReadAccess(t *testing.T) {
 	_, err = service.GetMemo(ownerCtx, &apipb.GetMemoRequest{Name: hiddenMemo.Name})
 	require.Equal(t, codes.PermissionDenied, status.Code(err))
 
-	received := make(chan []byte, 4)
-	receiver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body, readErr := io.ReadAll(r.Body)
-		if readErr != nil {
-			http.Error(w, readErr.Error(), http.StatusBadRequest)
-			return
-		}
-		received <- body
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"code":0}`))
-	}))
-	defer receiver.Close()
+	received := captureMemoWebhooks(ownerCtx, t, service, owner)
 
-	receiverHost, _, err := net.SplitHostPort(receiver.Listener.Addr().String())
-	require.NoError(t, err)
-	require.NoError(t, webhook.ConfigurePrivateDestinationAllowlist([]string{receiverHost}))
-	defer func() {
-		require.NoError(t, webhook.ConfigurePrivateDestinationAllowlist(nil))
-	}()
-	_, err = service.CreateUserWebhook(ownerCtx, &apipb.CreateUserWebhookRequest{
-		Parent: BuildUserName(owner.Username),
-		Webhook: &apipb.UserWebhook{
-			DisplayName: "delete-capture",
-			Url:         receiver.URL,
-		},
+	_, err = service.UpdateMemo(successorCtx, &apipb.UpdateMemoRequest{
+		Memo:       &apipb.Memo{Name: hiddenMemo.Name, Content: "still unreadable after a Space admin edit"},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"content"}},
+	})
+	require.NoError(t, err, "the Space admin can edit a readable memo whose author has left")
+	admin := createSpaceTestUser(ctx, t, service, "update-webhook-admin", store.RoleAdmin)
+	adminCtx := userCtx(ctx, admin.ID)
+	_, err = service.UpdateMemo(adminCtx, &apipb.UpdateMemoRequest{
+		Memo:       &apipb.Memo{Name: hiddenMemo.Name, Content: "still unreadable after an instance admin edit"},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"content"}},
 	})
 	require.NoError(t, err)
-
+	_, err = service.SetMemoRelations(adminCtx, &apipb.SetMemoRelationsRequest{Name: hiddenMemo.Name})
+	require.NoError(t, err)
 	_, err = service.DeleteMemo(ownerCtx, &apipb.DeleteMemoRequest{Name: hiddenMemo.Name})
 	require.NoError(t, err, "the author retains narrow lifecycle authority after losing membership")
 	select {
@@ -115,4 +109,140 @@ func TestDeleteMemoWebhooksRespectCurrentReadAccess(t *testing.T) {
 		require.Failf(t, "unexpected additional deletion webhook", "received %s", extra)
 	case <-time.After(200 * time.Millisecond):
 	}
+}
+
+func TestDelegatedMemoUpdateDispatchesAfterEditorLosesReadAccess(t *testing.T) {
+	t.Setenv("DRIVER", "sqlite")
+	testDelegatedMemoUpdate(t, codes.PermissionDenied)
+}
+
+func TestDelegatedMemoUpdateDispatchesAfterEditorResponseFails(t *testing.T) {
+	testDelegatedMemoUpdate(t, codes.Internal)
+}
+
+// Both failures happen after commit. The author still receives the update
+// and the mention even when the editor cannot receive a response.
+func testDelegatedMemoUpdate(t *testing.T, wantCode codes.Code) {
+	t.Helper()
+	ctx := context.Background()
+	service := newIntegrationService(t)
+	owner := createSpaceTestUser(ctx, t, service, "update-webhook-owner", store.RoleUser)
+	editor := createSpaceTestUser(ctx, t, service, "update-webhook-editor", store.RoleUser)
+	ownerCtx := userCtx(ctx, owner.ID)
+	space, err := service.CreateSpace(ownerCtx, &apipb.CreateSpaceRequest{
+		SpaceId: "update-webhook-space",
+		Space:   &apipb.Space{Title: "Shared notes"},
+	})
+	require.NoError(t, err)
+	inviteAndAcceptSpaceTestUser(ctx, t, service, owner, editor, space, apipb.SpaceMember_ADMIN)
+
+	memo, err := service.CreateMemo(ownerCtx, &apipb.CreateMemoRequest{
+		Memo: &apipb.Memo{Content: "Shared memo", Visibility: apipb.Visibility_SPACE, Space: &space.Name},
+	})
+	require.NoError(t, err)
+	received := captureMemoWebhooks(ownerCtx, t, service, owner)
+
+	if wantCode == codes.PermissionDenied {
+		// Revoke the editor's membership after the write guard succeeds, so the
+		// committed content is already unreadable to the editor on reload.
+		trigger := fmt.Sprintf(`
+			CREATE TRIGGER revoke_memo_editor_membership
+			AFTER UPDATE OF content ON memo
+			BEGIN
+				DELETE FROM space_member WHERE space_id = NEW.space_id AND user_id = %d;
+			END`, editor.ID)
+		_, err = service.Store.GetDriver().GetDB().ExecContext(ctx, trigger)
+		require.NoError(t, err)
+	}
+
+	fault := &memoEditorResponseFailure{Driver: service.Store.GetDriver(), editorID: editor.ID}
+	service.Store = store.New(fault, service.Profile)
+	t.Cleanup(func() { _ = service.Store.Close() })
+
+	client := service.SSEHub.Subscribe()
+	t.Cleanup(func() { service.SSEHub.Unsubscribe(client) })
+	content := "Updated for @" + owner.Username
+	response, err := service.UpdateMemo(userCtx(ctx, editor.ID), &apipb.UpdateMemoRequest{
+		Memo:       &apipb.Memo{Name: memo.Name, Content: content},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"content"}},
+	})
+	require.Equal(t, wantCode, status.Code(err))
+	require.Equal(t, wantCode == codes.Internal, fault.triggered.Load(), "only an authorized editor reaches response projection")
+	require.Nil(t, response)
+	select {
+	case event := <-client.events:
+		require.Equal(t, memoChangedSSEFrame, string(event))
+	default:
+		require.FailNow(t, "committed memo update was not published")
+	}
+
+	committed, err := service.GetMemo(ownerCtx, &apipb.GetMemoRequest{Name: memo.Name})
+	require.NoError(t, err)
+	require.Equal(t, content, committed.Content)
+
+	inboxes, err := service.Store.ListInboxes(ctx, &store.FindInbox{
+		ReceiverID:  &owner.ID,
+		MessageType: new(storepb.InboxMessage_MEMO_MENTION),
+	})
+	require.NoError(t, err)
+	require.Len(t, inboxes, 1)
+	require.Equal(t, editor.ID, inboxes[0].SenderID)
+
+	select {
+	case body := <-received:
+		var payload memoWebhookPayload
+		require.NoError(t, json.Unmarshal(body, &payload))
+		require.Equal(t, "memos.memo.updated", payload.ActivityType)
+		require.Equal(t, memo.Name, payload.Memo.GetName())
+		require.Equal(t, content, payload.Memo.GetContent())
+	case <-time.After(3 * time.Second):
+		require.FailNow(t, "committed memo update webhook was not delivered")
+	}
+}
+
+type memoEditorResponseFailure struct {
+	store.Driver
+	editorID  int32
+	triggered atomic.Bool
+}
+
+func (d *memoEditorResponseFailure) ListReactions(ctx context.Context, find *store.FindReaction) ([]*store.Reaction, error) {
+	if auth.GetUserID(ctx) == d.editorID {
+		d.triggered.Store(true)
+		return nil, errors.New("could not build the editor's response")
+	}
+	return d.Driver.ListReactions(ctx, find)
+}
+
+// The integration service owns the underlying driver.
+func (*memoEditorResponseFailure) Close() error {
+	return nil
+}
+
+func captureMemoWebhooks(ownerCtx context.Context, t *testing.T, service *APIService, owner *store.User) <-chan []byte {
+	t.Helper()
+	received := make(chan []byte, 4)
+	receiver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		received <- body
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"code":0}`))
+	}))
+	t.Cleanup(receiver.Close)
+	receiverHost, _, err := net.SplitHostPort(receiver.Listener.Addr().String())
+	require.NoError(t, err)
+	require.NoError(t, webhook.ConfigurePrivateDestinationAllowlist([]string{receiverHost}))
+	t.Cleanup(func() {
+		require.NoError(t, webhook.ConfigurePrivateDestinationAllowlist(nil))
+	})
+	_, err = service.CreateUserWebhook(ownerCtx, &apipb.CreateUserWebhookRequest{
+		Parent:  BuildUserName(owner.Username),
+		Webhook: &apipb.UserWebhook{DisplayName: "capture-memo-webhooks", Url: receiver.URL},
+	})
+	require.NoError(t, err)
+	return received
 }

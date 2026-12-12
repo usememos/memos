@@ -192,10 +192,21 @@ message InstanceAISetting {
 
   // The text generation capability. Unset means off.
   TextGenerationConfig text_generation = 3;
+
+  // The text embedding capability, used by semantic search. Unset means off.
+  EmbeddingConfig embedding = 4;
 }
 
 // TextGenerationConfig selects the provider and model for text generation. Both are set whenever it is.
 message TextGenerationConfig {
+  // The ID of an entry in InstanceAISetting.providers.
+  string provider_id = 1;
+  // The provider's model identifier.
+  string model = 2;
+}
+
+// EmbeddingConfig selects the provider and model for text embedding. Both are set whenever it is.
+message EmbeddingConfig {
   // The ID of an entry in InstanceAISetting.providers.
   string provider_id = 1;
   // The provider's model identifier.

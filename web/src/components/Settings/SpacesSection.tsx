@@ -6,8 +6,8 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import CreateSpaceDialog from "@/components/CreateSpaceDialog";
 import InviteSpaceMemberDialog from "@/components/Settings/InviteSpaceMemberDialog";
 import SettingSection from "@/components/Settings/SettingSection";
+import SpaceIcon from "@/components/SpaceIcon";
 import SpaceIconPicker from "@/components/SpaceIconPicker";
-import SpaceMark from "@/components/SpaceMark";
 import SpaceRoleBadge from "@/components/SpaceRoleBadge";
 import UserAvatar from "@/components/UserAvatar";
 import useCurrentUser from "@/hooks/useCurrentUser";
@@ -194,7 +194,7 @@ const SpacesSection = () => {
                   return (
                     <List.Item key={invitation.name} className="flex flex-col gap-3 sm:flex-row sm:items-center">
                       <div className="flex min-w-0 flex-1 items-center gap-3">
-                        <SpaceMark icon={invitation.space?.icon} size="lg" />
+                        <SpaceIcon icon={invitation.space?.icon} variant="row" />
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <p className="truncate mu-label">{title}</p>
@@ -279,7 +279,7 @@ const SpacesSection = () => {
                         onClick={() => handleOpenSpace(space.name)}
                         className="group"
                       >
-                        <SpaceMark icon={space.icon} size="lg" />
+                        <SpaceIcon icon={space.icon} variant="row" />
                         <div className="min-w-0 flex-1">
                           <div className="flex min-w-0 flex-wrap items-center gap-2">
                             <p className="truncate mu-label">{space.title}</p>
@@ -464,7 +464,7 @@ const SpaceDetail = ({ space, viewerName, onBack }: SpaceDetailProps) => {
       </button>
 
       <header className="flex min-w-0 flex-col gap-3 border-b border-mu-line/70 pb-4 sm:flex-row sm:items-center">
-        <SpaceMark icon={space.icon} size="xl" />
+        <SpaceIcon icon={space.icon} variant="heading" />
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h1 className="truncate mu-heading">{space.title}</h1>
@@ -514,7 +514,7 @@ const SpaceDetail = ({ space, viewerName, onBack }: SpaceDetailProps) => {
                   {isAdmin ? (
                     <SpaceIconPicker value={icon} onChange={setIcon} disabled={updateSpace.isPending} />
                   ) : (
-                    <SpaceMark icon={icon} size="lg" className="size-8" />
+                    <SpaceIcon icon={icon} variant="row" className="p-1.5" />
                   )}
                   <Input id="space-settings-title" value={title} onChange={(event) => setTitle(event.target.value)} readOnly={!isAdmin} />
                 </div>

@@ -1,4 +1,5 @@
 import { create } from "@bufbuild/protobuf";
+import { useQueryClient } from "@tanstack/react-query";
 import { Badge, Button, Combobox, Dialog, Field, Input, Link, Menu, Select, Spinner, Textarea, Tooltip } from "@usememos/ui";
 import { isEqual } from "lodash-es";
 import { CircleAlertIcon, EllipsisIcon, EyeIcon, EyeOffIcon, PlayIcon, PlusIcon } from "lucide-react";
@@ -6,18 +7,20 @@ import { Fragment, type ReactNode, useEffect, useId, useMemo, useRef, useState }
 import { v4 as uuidv4 } from "uuid";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { useInstance } from "@/contexts/InstanceContext";
-import { useAIProviderModels, useAIProviderTypes } from "@/hooks/useAIQueries";
+import { aiKeys, useAIProviderModels, useAIProviderTypes, useEmbeddingIndexStatus } from "@/hooks/useAIQueries";
 import { isFieldManaged, useManagedResource } from "@/hooks/useConfigurationQueries";
 import { useFieldErrors } from "@/hooks/useFieldErrors";
 import { useOverflowTitle } from "@/hooks/useOverflowTitle";
 import i18n from "@/i18n";
-import { type AIFailureReason, getErrorInfo, getErrorMessage } from "@/lib/error";
+import { type AIFailureReason, describeAIFailureReason, getErrorInfo, getErrorMessage } from "@/lib/error";
 import { AICapabilityKind, type AIProviderTypeInfo } from "@/types/proto/api/ai_service_pb";
 import {
   InstanceSetting_AIProviderConfig,
   InstanceSetting_AIProviderConfigSchema,
   InstanceSetting_AIProviderType,
   InstanceSetting_AISettingSchema,
+  type InstanceSetting_EmbeddingConfig,
+  InstanceSetting_EmbeddingConfigSchema,
   InstanceSetting_Key,
   type InstanceSetting_TextGenerationConfig,
   InstanceSetting_TextGenerationConfigSchema,
@@ -27,7 +30,9 @@ import {
 } from "@/types/proto/api/instance_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import ManagedByConfigurationChip from "./ManagedByConfigurationChip";
+import SemanticSearchPlayground from "./SemanticSearchPlayground";
 import SettingGroup from "./SettingGroup";
+import { SettingList, SettingListItem } from "./SettingList";
 import SettingSection from "./SettingSection";
 import SettingTable from "./SettingTable";
 import TagSuggestionsPlayground from "./TagSuggestionsPlayground";
@@ -176,9 +181,11 @@ const AISection = () => {
   const providersLocked = isFieldManaged(managed, "aiSetting.providers");
   const transcriptionLocked = isFieldManaged(managed, "aiSetting.transcription");
   const textGenerationLocked = isFieldManaged(managed, "aiSetting.textGeneration");
-  const [savingSection, setSavingSection] = useState<"providers" | "transcription" | "textGeneration">();
+  const embeddingLocked = isFieldManaged(managed, "aiSetting.embedding");
+  const [savingSection, setSavingSection] = useState<"providers" | "transcription" | "textGeneration" | "embedding">();
   const saving = savingSection !== undefined;
   const saveInstanceSetting = useInstanceSettingUpdater();
+  const queryClient = useQueryClient();
   const { aiSetting: originalSetting } = useInstance();
   const providers = useMemo(() => originalSetting.providers.map(toLocalProvider), [originalSetting.providers]);
   const [transcription, setTranscription] = useState<LocalTranscription>(() => toLocalTranscription(originalSetting.transcription));
@@ -222,13 +229,14 @@ const AISection = () => {
       providers?: LocalAIProvider[];
       transcription?: InstanceSetting_TranscriptionConfig | null;
       textGeneration?: InstanceSetting_TextGenerationConfig | null;
+      embedding?: InstanceSetting_EmbeddingConfig | null;
     },
     onError?: (error: unknown) => void,
   ) => {
     if (saving) return false;
     setSavingSection(section);
     try {
-      return await saveInstanceSetting({
+      const saved = await saveInstanceSetting({
         key: InstanceSetting_Key.AI,
         setting: create(InstanceSettingSchema, {
           name: buildInstanceSettingName(InstanceSetting_Key.AI),
@@ -238,12 +246,16 @@ const AISection = () => {
               providers: (changes.providers ?? providers).map(toProviderConfig),
               transcription: changes.transcription === undefined ? originalSetting.transcription : (changes.transcription ?? undefined),
               textGeneration: changes.textGeneration === undefined ? originalSetting.textGeneration : (changes.textGeneration ?? undefined),
+              embedding: changes.embedding === undefined ? originalSetting.embedding : (changes.embedding ?? undefined),
             }),
           },
         }),
         errorContext,
         onError,
       });
+      // A new provider or model starts a new index, so its progress is read again.
+      if (saved) void queryClient.invalidateQueries({ queryKey: aiKeys.embeddingIndexStatus });
+      return saved;
     } finally {
       setSavingSection(undefined);
     }
@@ -275,6 +287,7 @@ const AISection = () => {
       providers: nextProviders,
       transcription: originalSetting.transcription?.providerId === target.id ? null : undefined,
       textGeneration: originalSetting.textGeneration?.providerId === target.id ? null : undefined,
+      embedding: originalSetting.embedding?.providerId === target.id ? null : undefined,
     });
     if (!ok) return;
     if (transcription.providerId === target.id) {
@@ -288,6 +301,7 @@ const AISection = () => {
     const features: string[] = [];
     if (originalSetting.transcription?.providerId === providerId) features.push(t("setting.ai.transcription-title"));
     if (originalSetting.textGeneration?.providerId === providerId) features.push(t("setting.ai.text-generation-title"));
+    if (originalSetting.embedding?.providerId === providerId) features.push(t("setting.ai.search-title"));
     return features;
   };
   const affectedFeatures = deleteTarget ? usedBy(deleteTarget.id) : [];
@@ -380,7 +394,8 @@ const AISection = () => {
                         disabled={
                           saving ||
                           (transcriptionLocked && originalSetting.transcription?.providerId === provider.id) ||
-                          (textGenerationLocked && originalSetting.textGeneration?.providerId === provider.id)
+                          (textGenerationLocked && originalSetting.textGeneration?.providerId === provider.id) ||
+                          (embeddingLocked && originalSetting.embedding?.providerId === provider.id)
                         }
                         onClick={() => setDeleteTarget(provider)}
                         danger
@@ -446,6 +461,15 @@ const AISection = () => {
         saving={savingSection === "textGeneration"}
         busy={saving}
         onSave={(config) => persistAISetting("Update text generation", "textGeneration", { textGeneration: config })}
+      />
+      <AISearchSettings
+        config={originalSetting.embedding}
+        providers={providers}
+        locked={embeddingLocked}
+        managed={managed}
+        saving={savingSection === "embedding"}
+        busy={saving}
+        onSave={(config) => persistAISetting("Update AI search", "embedding", { embedding: config })}
       />
 
       <TranscriptionPlayground
@@ -531,7 +555,7 @@ function ProviderStatus({ provider }: { provider: LocalAIProvider }) {
 function FormActions({ canTry, onTry, children }: { canTry: boolean; onTry: () => void; children: ReactNode }) {
   const t = useTranslate();
   return (
-    <div className="flex max-w-3xl flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       {/* A playground runs on the saved setting, so it is offered once there is one. */}
       {canTry && (
         <Button type="button" variant="neutral" icon={<PlayIcon />} onClick={onTry}>
@@ -572,15 +596,14 @@ function ProviderField({
   );
 
   return (
-    <Field.Root className="sm:col-span-2">
-      <Field.Label>{t("setting.ai.transcription-provider")}</Field.Label>
+    <SettingListItem label={t("setting.ai.transcription-provider")} description={noProviders ? t("setting.ai.no-providers") : undefined}>
       <Select.Root
         value={providerId || "__none__"}
         items={providerOptions}
         onValueChange={(value) => onChange(!value || value === "__none__" ? "" : value)}
         disabled={locked || noProviders}
       >
-        <Select.Trigger className="w-full">
+        <Select.Trigger className="w-full @sm:w-64 @xl:w-80">
           <Select.Value />
         </Select.Trigger>
         <Select.Popup>
@@ -606,8 +629,7 @@ function ProviderField({
           )}
         </Select.Popup>
       </Select.Root>
-      {noProviders && <Field.Description>{t("setting.ai.no-providers")}</Field.Description>}
-    </Field.Root>
+    </SettingListItem>
   );
 }
 
@@ -643,8 +665,11 @@ function ModelField({
   const example = items[0] ?? "";
 
   return (
-    <Field.Root className="sm:col-span-2" invalid={!!error}>
-      <Field.Label>{t("setting.ai.transcription-model")}</Field.Label>
+    <SettingListItem
+      label={t("setting.ai.transcription-model")}
+      description={example ? t("setting.ai.model-help", { example }) : undefined}
+      error={error}
+    >
       <Combobox.Root
         items={items}
         inputValue={value}
@@ -657,6 +682,7 @@ function ModelField({
         readOnly={readOnly}
       >
         <Combobox.Input
+          className="w-full @sm:w-64 @xl:w-80"
           ref={inputRef}
           icon={null}
           placeholder={example}
@@ -677,9 +703,7 @@ function ModelField({
           </Combobox.List>
         </Combobox.Popup>
       </Combobox.Root>
-      {example && <Field.Description>{t("setting.ai.model-help", { example })}</Field.Description>}
-      {error && <Field.Error match>{error}</Field.Error>}
-    </Field.Root>
+    </SettingListItem>
   );
 }
 
@@ -748,7 +772,7 @@ function TextGenerationSettings({
           showSeparator
           actions={locked ? <ManagedByConfigurationChip resource={managed} /> : undefined}
         >
-          <div className="grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-2">
+          <SettingList>
             <ProviderField
               providers={providers}
               providerId={providerId}
@@ -776,7 +800,7 @@ function TextGenerationSettings({
                 }}
               />
             )}
-          </div>
+          </SettingList>
           <FormActions canTry={!!savedProvider} onTry={() => setTrying(true)}>
             <Button type="submit" variant="primary" loading={saving} disabled={!canSave}>
               {t("common.save")}
@@ -790,6 +814,173 @@ function TextGenerationSettings({
         onOpenChange={setTrying}
         source={`${savedProvider?.title ?? ""} · ${config?.model ?? ""}`}
         unsaved={changed}
+      />
+    </>
+  );
+}
+
+/** How far the memos are indexed for AI search, and the last provider failure if indexing is stuck. */
+function AISearchProgress({ enabled }: { enabled: boolean }) {
+  const t = useTranslate();
+  const { data: status } = useEmbeddingIndexStatus(enabled);
+  if (!enabled || !status) return null;
+  const memoCount = Number(status.memoCount);
+  const indexedCount = Number(status.indexedCount);
+  const failure = status.lastFailureReason ? (describeAIFailureReason(status.lastFailureReason) ?? status.lastFailureReason) : undefined;
+  return (
+    <div role="status" className="flex max-w-3xl flex-col gap-1 mu-caption text-mu-text-secondary">
+      <p className="tabular-nums">
+        {indexedCount < memoCount
+          ? t("setting.ai.search-indexing", { indexed: indexedCount, total: memoCount })
+          : t("setting.ai.search-indexed", { count: memoCount })}
+      </p>
+      {failure && (
+        <p className="flex items-baseline gap-1.5 text-mu-danger">
+          <CircleAlertIcon aria-hidden className="mu-icon-sm shrink-0 translate-y-0.5" />
+          <span className="min-w-0">{t("setting.ai.search-last-failure", { reason: failure })}</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function AISearchSettings({
+  config,
+  providers,
+  locked,
+  managed,
+  saving,
+  busy,
+  onSave,
+}: {
+  config?: InstanceSetting_EmbeddingConfig;
+  providers: LocalAIProvider[];
+  locked: boolean;
+  managed: ReturnType<typeof useManagedResource>;
+  saving: boolean;
+  busy: boolean;
+  /** `null` turns AI search off. */
+  onSave: (config: InstanceSetting_EmbeddingConfig | null) => Promise<boolean>;
+}) {
+  const t = useTranslate();
+  const fieldErrors = useFieldErrors<"model">();
+  const modelRef = useRef<HTMLInputElement>(null);
+  const [selectedId, setSelectedId] = useState(config?.providerId ?? "");
+  const [model, setModel] = useState(config?.model ?? "");
+  // Follow the saved config when it changes, during render rather than by remounting: a remount
+  // would drop keyboard focus from the field or button that just saved.
+  const saved = JSON.stringify([config?.providerId ?? "", config?.model ?? ""]);
+  const [shown, setShown] = useState(saved);
+  if (shown !== saved) {
+    setShown(saved);
+    setSelectedId(config?.providerId ?? "");
+    setModel(config?.model ?? "");
+  }
+  const [trying, setTrying] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const provider = providers.find((item) => item.id === selectedId);
+  const providerId = provider?.id ?? "";
+  const modelId = providerId ? model.trim() : "";
+  const savedProvider = providers.find((item) => item.id === config?.providerId);
+  const changed = providerId !== (config?.providerId ?? "") || modelId !== (config?.model ?? "");
+  const canSave = !locked && !busy && changed;
+  // Another model's embeddings can't be compared, so changing it indexes every memo again.
+  const reindexes = Boolean(config && providerId && changed);
+  const { data: indexStatus } = useEmbeddingIndexStatus(!!config);
+  const indexing = Boolean(indexStatus && Number(indexStatus.indexedCount) < Number(indexStatus.memoCount));
+
+  // Saving needs a model; the field says so instead of a disabled button staying silent.
+  const hasModel = () => {
+    if (!providerId || modelId) return true;
+    fieldErrors.set("model", t("setting.ai.model-required"));
+    modelRef.current?.focus();
+    return false;
+  };
+  const save = () => onSave(providerId ? create(InstanceSetting_EmbeddingConfigSchema, { providerId, model: modelId }) : null);
+
+  return (
+    <>
+      <form
+        aria-label={t("setting.ai.search-title")}
+        className="flex flex-col gap-5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!canSave || !hasModel()) return;
+          // Turning it on sends every memo to the provider, so it is confirmed once.
+          if (!config && providerId) {
+            setConfirming(true);
+            return;
+          }
+          void save();
+        }}
+      >
+        <SettingGroup
+          title={t("setting.ai.search-title")}
+          description={t("setting.ai.search-description")}
+          showSeparator
+          actions={locked ? <ManagedByConfigurationChip resource={managed} /> : undefined}
+        >
+          <SettingList>
+            <ProviderField
+              providers={providers}
+              providerId={providerId}
+              locked={locked || saving}
+              kind={AICapabilityKind.EMBEDDING}
+              noneLabel={t("setting.ai.search-disabled")}
+              onChange={(id) => {
+                // The typed model stays: it is the writer's input, and clearing it would be a silent loss.
+                setSelectedId(id);
+                fieldErrors.clear("model");
+              }}
+            />
+            {providerId && (
+              <ModelField
+                provider={provider}
+                kind={AICapabilityKind.EMBEDDING}
+                value={model}
+                inputRef={modelRef}
+                error={fieldErrors.errors.model}
+                disabled={locked}
+                readOnly={saving}
+                onChange={(next) => {
+                  setModel(next);
+                  fieldErrors.clear("model");
+                }}
+              />
+            )}
+          </SettingList>
+          {providerId && (
+            <p className="max-w-3xl mu-caption text-mu-text-secondary">
+              {reindexes ? `${t("setting.ai.search-privacy")} ${t("setting.ai.search-reindex-note")}` : t("setting.ai.search-privacy")}
+            </p>
+          )}
+          <AISearchProgress enabled={!!config} />
+          <FormActions canTry={!!savedProvider} onTry={() => setTrying(true)}>
+            <Button type="submit" variant="primary" loading={saving} disabled={!canSave}>
+              {t("common.save")}
+            </Button>
+          </FormActions>
+        </SettingGroup>
+      </form>
+      {/* Outside the form: React events bubble through the dialog's portal, so a nested submit would save this form. */}
+      <SemanticSearchPlayground
+        open={trying}
+        onOpenChange={setTrying}
+        source={`${savedProvider?.title ?? ""} · ${config?.model ?? ""}`}
+        unsaved={changed}
+        indexing={indexing}
+      />
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={t("setting.ai.search-confirm-title")}
+        description={t("setting.ai.search-confirm-description", { provider: provider?.title ?? "" })}
+        confirmLabel={t("setting.ai.search-confirm")}
+        cancelLabel={t("common.cancel")}
+        onConfirm={async () => {
+          setConfirming(false);
+          await save();
+        }}
       />
     </>
   );
@@ -824,7 +1015,7 @@ const TranscriptionForm = ({
   };
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-3xl">
+    <SettingList>
       <ProviderField
         providers={providers}
         providerId={transcription.providerId}
@@ -848,9 +1039,9 @@ const TranscriptionForm = ({
             onChange={(model) => update({ model })}
           />
 
-          <Field.Root>
-            <Field.Label>{t("setting.ai.transcription-language")}</Field.Label>
+          <SettingListItem label={t("setting.ai.transcription-language")} description={t("setting.ai.transcription-language-help")}>
             <Input
+              className="w-full @sm:w-64 @xl:w-80"
               value={transcription.language}
               onChange={(e) => update({ language: e.target.value })}
               placeholder={t("setting.ai.transcription-language-placeholder")}
@@ -861,11 +1052,13 @@ const TranscriptionForm = ({
               autoCapitalize="off"
               autoComplete="off"
             />
-            <Field.Description>{t("setting.ai.transcription-language-help")}</Field.Description>
-          </Field.Root>
+          </SettingListItem>
 
-          <Field.Root className="sm:col-span-2">
-            <Field.Label>{t("setting.ai.transcription-prompt")}</Field.Label>
+          <SettingListItem
+            label={t("setting.ai.transcription-prompt")}
+            description={t("setting.ai.transcription-prompt-help")}
+            orientation="vertical"
+          >
             <Textarea
               value={transcription.prompt}
               onChange={(e) => update({ prompt: e.target.value })}
@@ -875,11 +1068,10 @@ const TranscriptionForm = ({
               readOnly={saving}
               maxLength={4096}
             />
-            <Field.Description>{t("setting.ai.transcription-prompt-help")}</Field.Description>
-          </Field.Root>
+          </SettingListItem>
         </>
       )}
-    </div>
+    </SettingList>
   );
 };
 

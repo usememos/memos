@@ -29,7 +29,7 @@ const MemoSpaceBadge = ({ spaceName }: MemoSpaceBadgeProps) => {
       tone="outline"
       title={accessibleLabel}
       className={cn("min-w-0 shrink", showUid && uid ? "max-w-52 sm:max-w-64" : "max-w-36 sm:max-w-48")}
-      icon={<SpaceIcon icon={knownSpace?.icon} size={12} />}
+      icon={<SpaceIcon icon={knownSpace?.icon} variant="badge" />}
     >
       <span className="flex min-w-0 items-baseline overflow-hidden">
         <span className="min-w-0 flex-1 truncate">

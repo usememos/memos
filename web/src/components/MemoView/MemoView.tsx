@@ -1,20 +1,36 @@
-import { forwardRef, memo, Suspense, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { CheckIcon } from "lucide-react";
+import {
+  forwardRef,
+  memo,
+  Suspense,
+  useCallback,
+  useContext,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useLocation } from "react-router-dom";
 import { useColumnGridUntrapped } from "@/components/ColumnGrid/ColumnGridContext";
+import { SelectedMemoNamesContext, useMemoSelection } from "@/components/PagedMemoList/MemoSelectionContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useResolvedUser } from "@/contexts/MentionResolutionContext";
+import { useCanManageMemo } from "@/hooks/useCanManageMemo";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { usePendingMemo } from "@/hooks/useOutbox";
 import { isMemoBlurred } from "@/lib/tag";
 import { cn } from "@/lib/utils";
 import { State } from "@/types/proto/api/common_pb";
+import { useTranslate } from "@/utils/i18n";
 import { lazyWithReload } from "@/utils/lazy";
-import { canManageMemo } from "@/utils/user";
+import { isCreatorOrInstanceAdmin } from "@/utils/user";
 import { MemoBody, MemoCommentListView, MemoHeader, MemoParentStripView, SyncFailureNotice } from "./components";
 import MemoPinnedMark from "./components/MemoPinnedMark";
 import { MEMO_CARD_BASE_CLASSES } from "./constants";
 import { useImagePreview } from "./hooks";
-import { MemoViewContext } from "./MemoViewContext";
+import { MemoViewContext, useMemoViewContext } from "./MemoViewContext";
 import { isMemoDetailPath, resolveMemoParentPage, showsParentStrip } from "./navigation";
 import type { MemoViewHandle, MemoViewProps } from "./types";
 
@@ -34,16 +50,26 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
     showSpace,
   } = props;
   const cardRef = useRef<HTMLElement>(null);
-  const [isEditing, setIsEditing] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
   const [cardWidth, setCardWidth] = useState(0);
 
   const currentUser = useCurrentUser();
   const { userTagsSetting } = useAuth();
   const creator = useResolvedUser(memoData.creator, { enabled: Boolean(showCreator || props.shareImageDialogOpen) });
   const isArchived = memoData.state === State.ARCHIVED;
-  // A memo still in the outbox does not exist on the server, so nothing can be changed on it yet.
+  // The outbox offers a local edit by its own action while the memo is waiting.
   const pending = usePendingMemo(memoData.name);
-  const readonly = !canManageMemo(memoData, currentUser) || Boolean(pending);
+  const readonly = !useCanManageMemo(pending ? undefined : memoData, currentUser);
+  const canOpenEditor = !readonly || Boolean(pending);
+  const isEditing = editorOpen && canOpenEditor;
+  const selection = useMemoSelection();
+  const selecting = selection?.selecting;
+  const setEditing = selection?.setEditing;
+  useLayoutEffect(() => {
+    if (!isEditing || !setEditing) return;
+    setEditing(memoData.name, true);
+    return () => setEditing(memoData.name, false);
+  }, [isEditing, memoData.name, setEditing]);
   const location = useLocation();
   const parentPage = resolveMemoParentPage({
     explicitParentPage: parentPageProp,
@@ -78,13 +104,14 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
   // The body edits in place: the card, its header and its frame stay, and the memo's
   // own editing session takes the body's place until it saves or cancels.
   const openEditor = useCallback(() => {
+    if (!canOpenEditor || selecting) return;
     if (isEditing) {
       focusMountedEditor();
       return;
     }
-    setIsEditing(true);
-  }, [focusMountedEditor, isEditing]);
-  const closeEditor = useCallback(() => setIsEditing(false), []);
+    setEditorOpen(true);
+  }, [canOpenEditor, focusMountedEditor, isEditing, selecting]);
+  const closeEditor = useCallback(() => setEditorOpen(false), []);
 
   // The grid keys tiles by memo name (see getMemoKey), so the focused editor
   // identifies its own tile by name and untraps it for the duration.
@@ -192,8 +219,7 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
     <article
       className={cn(
         MEMO_CARD_BASE_CLASSES,
-        "group/memo",
-        hasStrip ? "mb-0" : "mb-2",
+        (hasStrip || selection) && "mb-0",
         showParentStrip && "rounded-t-none",
         showCommentPreview && "rounded-b-none",
         className,
@@ -222,7 +248,7 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
             onOpenChange={setPreviewOpen}
             items={previewState.items}
             initialIndex={previewState.index}
-            drawingContext={{ memo: memoData, canEdit: !readonly }}
+            drawingContext={{ memo: memoData, canEdit: !readonly && isCreatorOrInstanceAdmin(memoData, currentUser) }}
           />
         </Suspense>
       )}
@@ -235,18 +261,61 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
     </article>
   );
 
-  const memoDisplay = hasStrip ? (
-    <div className="w-full mb-2">
+  const content = (
+    <>
       {showParentStrip && <MemoParentStripView />}
       {article}
       {showCommentPreview && <MemoCommentListView />}
-    </div>
-  ) : (
-    article
+    </>
   );
 
-  return <MemoViewContext.Provider value={contextValue}>{memoDisplay}</MemoViewContext.Provider>;
+  const selectable = !readonly && !pending && selection?.eligible.has(memoData.name);
+  return (
+    <MemoViewContext.Provider value={contextValue}>
+      {selection ? (
+        <div className="relative mb-2 w-full">
+          <div inert={selecting} className={cn(selecting && !selectable && "opacity-60")}>
+            {content}
+          </div>
+          {selecting && selectable && <SelectionButton disabled={selection.busy} onClick={() => selection.toggle(memoData.name)} />}
+        </div>
+      ) : hasStrip ? (
+        <div className="w-full mb-2">{content}</div>
+      ) : (
+        article
+      )}
+    </MemoViewContext.Provider>
+  );
 });
+
+function SelectionButton({ disabled, onClick }: { disabled: boolean; onClick: () => void }) {
+  const t = useTranslate();
+  const { memo, blurred } = useMemoViewContext();
+  const selected = useContext(SelectedMemoNamesContext)?.has(memo.name);
+  const label = blurred ? memo.name : memo.content.slice(0, 80) || memo.name;
+  return (
+    <button
+      type="button"
+      aria-label={`${t("memo.batch.select")} · ${label}`}
+      aria-pressed={selected}
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        "mu-focus absolute inset-0 cursor-pointer rounded-mu-lg border border-transparent transition-colors disabled:cursor-wait",
+        selected ? "border-mu-primary/30 bg-mu-primary/5" : "hover:border-mu-primary/15",
+      )}
+    >
+      <span
+        className={cn(
+          "absolute end-[19px] top-[15px] flex size-[18px] items-center justify-center rounded-full border",
+          selected ? "border-mu-primary bg-mu-primary text-mu-on-primary" : "border-mu-control-edge bg-mu-surface",
+        )}
+      >
+        {selected && <CheckIcon className="mu-icon-sm" />}
+      </span>
+    </button>
+  );
+}
 
 MemoView.displayName = "MemoView";
 

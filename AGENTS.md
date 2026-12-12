@@ -112,7 +112,7 @@ Black-box service tests live in `server/api/test/`, unit tests next to the code.
 | Internal package logic | Relevant `internal/` package tests | `go test -v -race ./internal/...` |
 | Frontend behavior | Components/hooks/contexts under `web/src/` | `cd web && pnpm lint && pnpm test` |
 | Frontend production output | Vite config or release-sensitive UI | `cd web && pnpm build` or `pnpm release` |
-| Offline behavior or the service worker | `web/src/lib/offline/`, `web/src/sw/`, `web/vite/service-worker.ts` | `cd web && pnpm test && pnpm test:offline` |
+| Offline behavior or the service worker | `web/src/lib/offline/`, `web/src/sw/`, `web/vite/service-worker.mts` | `cd web && pnpm test && pnpm test:offline` |
 | Proto API | `.proto` source, generated outputs, `proto/api/CHANGELOG.md` for breaks | `cd proto && buf generate && buf lint` |
 | Public unauthenticated route | `server/api/acl_config.go` | Targeted server test or manual route check |
 
@@ -144,7 +144,7 @@ Black-box service tests live in `server/api/test/`, unit tests next to the code.
 - Style with Tailwind CSS v4 and the package's `mu-` utilities (`bg-mu-surface`, `text-mu-text-secondary`, `rounded-mu-md`),
   text with its type classes (`mu-caption`, `mu-body`, `mu-label`, `mu-title`), and `cn()` for class merging. No Tailwind
   text sizes or old color names (`muted-foreground`, `destructive`, `popover`). The exceptions are the brand wordmark and
-  emoji glyphs, whose font size is their icon box (`SpaceIcon`, `SpaceMark`, `MemoViewIcon`, `CustomIconPicker`, `ReactionSelector`).
+  emoji glyphs, whose font size is their icon box (`SpaceIcon`, `MemoViewIcon`, `CustomIconPicker`, `ReactionSelector`).
 - Custom controls using `mu-focus` must reserve a real 1px border (transparent for borderless controls).
 - Focus shows through `mu-focus`. Never add `ring-*` or `focus-visible:ring-*`, and never pair `mu-focus` with
   `outline-none`, which overrides it. Visually hidden text uses `mu-visually-hidden`; a control that appears on focus keeps

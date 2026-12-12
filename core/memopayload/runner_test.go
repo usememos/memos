@@ -129,8 +129,8 @@ type deleteAfterListingDriver struct {
 	store.Driver
 }
 
-func (d *deleteAfterListingDriver) ListMemoIDs(ctx context.Context) ([]int32, error) {
-	ids, err := d.Driver.ListMemoIDs(ctx)
+func (d *deleteAfterListingDriver) ListMemoIDs(ctx context.Context, find *store.FindMemo) ([]int32, error) {
+	ids, err := d.Driver.ListMemoIDs(ctx, find)
 	if err != nil || len(ids) == 0 {
 		return ids, err
 	}

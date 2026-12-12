@@ -1,7 +1,7 @@
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { type Location, type Memo, Visibility } from "@/types/proto/api/memo_service_pb";
 import type { User } from "@/types/proto/api/user_service_pb";
-import { canManageMemo } from "@/utils/user";
+import { isCreatorOrInstanceAdmin } from "@/utils/user";
 import { cacheService } from "./services/cacheService";
 import { memoService } from "./services/memoService";
 import { createInitialState, type EditorState } from "./state/types";
@@ -22,7 +22,7 @@ export const canChooseSpaceFor = ({
   currentUser: User | undefined;
   parentMemoName?: string;
   defaultSpace?: string;
-}): boolean => (memo ? !memo.parent && canManageMemo(memo, currentUser) : !parentMemoName && !defaultSpace);
+}): boolean => (memo ? !memo.parent && isCreatorOrInstanceAdmin(memo, currentUser) : !parentMemoName && !defaultSpace);
 
 /**
  * The audience a new memo starts with, taken from where it is written: a comment takes

@@ -41,7 +41,7 @@ const LocationProbe = () => {
   );
 };
 
-const openMenu = async (memo: Memo, props: { readonly?: boolean; parentPage?: string } = {}) => {
+const openMenu = async (memo: Memo, props: { readonly?: boolean; parentPage?: string; onSelect?: () => void } = {}) => {
   render(
     <MemoryRouter initialEntries={["/explore"]}>
       <MemoActionMenu memo={memo} {...props} />
@@ -68,6 +68,16 @@ describe("MemoActionMenu", () => {
     expect(menuItemLabels()).toEqual(["common.edit", "common.pin", "common.archive", "common.open", "common.copy", "common.delete"]);
     const separators = screen.getAllByRole("separator");
     expect(separators[separators.length - 1].nextElementSibling).toBe(screen.getByRole("menuitem", { name: "common.delete" }));
+  });
+
+  it("starts the Open and Copy group with Select when the list supports selection", async () => {
+    const onSelect = vi.fn();
+    await openMenu(memoOf({ pinned: true }), { onSelect });
+    const select = screen.getByRole("menuitem", { name: "memo.batch.select" });
+    expect(select.previousElementSibling).toHaveAttribute("role", "separator");
+    expect(menuItemLabels().slice(2, 6)).toEqual(["common.archive", "memo.batch.select", "common.open", "common.copy"]);
+    fireEvent.click(select);
+    expect(onSelect).toHaveBeenCalledOnce();
   });
 
   it("offers Unpin on a pinned memo", async () => {

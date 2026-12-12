@@ -10,6 +10,7 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -31,6 +32,8 @@ const (
 	AICapabilityKind_TEXT_GENERATION AICapabilityKind = 1
 	// Speech to text, used by AIService.Transcribe.
 	AICapabilityKind_TRANSCRIPTION AICapabilityKind = 2
+	// Text embedding, used by MemoService.SemanticSearchMemos.
+	AICapabilityKind_EMBEDDING AICapabilityKind = 3
 )
 
 // Enum value maps for AICapabilityKind.
@@ -39,11 +42,13 @@ var (
 		0: "AI_CAPABILITY_KIND_UNSPECIFIED",
 		1: "TEXT_GENERATION",
 		2: "TRANSCRIPTION",
+		3: "EMBEDDING",
 	}
 	AICapabilityKind_value = map[string]int32{
 		"AI_CAPABILITY_KIND_UNSPECIFIED": 0,
 		"TEXT_GENERATION":                1,
 		"TRANSCRIPTION":                  2,
+		"EMBEDDING":                      3,
 	}
 )
 
@@ -395,6 +400,118 @@ func (x *ListAIProviderModelsResponse) GetModels() []string {
 	return nil
 }
 
+// Request message for AIService.GetEmbeddingIndexStatus.
+type GetEmbeddingIndexStatusRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetEmbeddingIndexStatusRequest) Reset() {
+	*x = GetEmbeddingIndexStatusRequest{}
+	mi := &file_api_ai_service_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetEmbeddingIndexStatusRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetEmbeddingIndexStatusRequest) ProtoMessage() {}
+
+func (x *GetEmbeddingIndexStatusRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_ai_service_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetEmbeddingIndexStatusRequest.ProtoReflect.Descriptor instead.
+func (*GetEmbeddingIndexStatusRequest) Descriptor() ([]byte, []int) {
+	return file_api_ai_service_proto_rawDescGZIP(), []int{6}
+}
+
+// EmbeddingIndexStatus is the progress of the index that MemoService.SemanticSearchMemos reads.
+type EmbeddingIndexStatus struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The number of memos on the instance, comments and archived memos included.
+	MemoCount int32 `protobuf:"varint,1,opt,name=memo_count,json=memoCount,proto3" json:"memo_count,omitempty"`
+	// The number of memos indexed with the current embedding model and text. Zero when the embedding capability
+	// is off.
+	IndexedCount int32 `protobuf:"varint,2,opt,name=indexed_count,json=indexedCount,proto3" json:"indexed_count,omitempty"`
+	// The AI failure reason of the indexer's last failed provider call, as in the errors of AIService.SuggestTags.
+	// Empty when its last call succeeded or none has failed since the server started.
+	LastFailureReason string `protobuf:"bytes,3,opt,name=last_failure_reason,json=lastFailureReason,proto3" json:"last_failure_reason,omitempty"`
+	// When the last failed provider call happened. Unset when last_failure_reason is empty.
+	LastFailureTime *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=last_failure_time,json=lastFailureTime,proto3" json:"last_failure_time,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *EmbeddingIndexStatus) Reset() {
+	*x = EmbeddingIndexStatus{}
+	mi := &file_api_ai_service_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EmbeddingIndexStatus) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EmbeddingIndexStatus) ProtoMessage() {}
+
+func (x *EmbeddingIndexStatus) ProtoReflect() protoreflect.Message {
+	mi := &file_api_ai_service_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EmbeddingIndexStatus.ProtoReflect.Descriptor instead.
+func (*EmbeddingIndexStatus) Descriptor() ([]byte, []int) {
+	return file_api_ai_service_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *EmbeddingIndexStatus) GetMemoCount() int32 {
+	if x != nil {
+		return x.MemoCount
+	}
+	return 0
+}
+
+func (x *EmbeddingIndexStatus) GetIndexedCount() int32 {
+	if x != nil {
+		return x.IndexedCount
+	}
+	return 0
+}
+
+func (x *EmbeddingIndexStatus) GetLastFailureReason() string {
+	if x != nil {
+		return x.LastFailureReason
+	}
+	return ""
+}
+
+func (x *EmbeddingIndexStatus) GetLastFailureTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LastFailureTime
+	}
+	return nil
+}
+
 // Request message for AIService.SuggestTags.
 type SuggestTagsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -409,7 +526,7 @@ type SuggestTagsRequest struct {
 
 func (x *SuggestTagsRequest) Reset() {
 	*x = SuggestTagsRequest{}
-	mi := &file_api_ai_service_proto_msgTypes[6]
+	mi := &file_api_ai_service_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -421,7 +538,7 @@ func (x *SuggestTagsRequest) String() string {
 func (*SuggestTagsRequest) ProtoMessage() {}
 
 func (x *SuggestTagsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_ai_service_proto_msgTypes[6]
+	mi := &file_api_ai_service_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -434,7 +551,7 @@ func (x *SuggestTagsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SuggestTagsRequest.ProtoReflect.Descriptor instead.
 func (*SuggestTagsRequest) Descriptor() ([]byte, []int) {
-	return file_api_ai_service_proto_rawDescGZIP(), []int{6}
+	return file_api_ai_service_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *SuggestTagsRequest) GetContent() string {
@@ -463,7 +580,7 @@ type SuggestTagsResponse struct {
 
 func (x *SuggestTagsResponse) Reset() {
 	*x = SuggestTagsResponse{}
-	mi := &file_api_ai_service_proto_msgTypes[7]
+	mi := &file_api_ai_service_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -475,7 +592,7 @@ func (x *SuggestTagsResponse) String() string {
 func (*SuggestTagsResponse) ProtoMessage() {}
 
 func (x *SuggestTagsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_ai_service_proto_msgTypes[7]
+	mi := &file_api_ai_service_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -488,7 +605,7 @@ func (x *SuggestTagsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SuggestTagsResponse.ProtoReflect.Descriptor instead.
 func (*SuggestTagsResponse) Descriptor() ([]byte, []int) {
-	return file_api_ai_service_proto_rawDescGZIP(), []int{7}
+	return file_api_ai_service_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *SuggestTagsResponse) GetTags() []string {
@@ -509,7 +626,7 @@ type TranscribeRequest struct {
 
 func (x *TranscribeRequest) Reset() {
 	*x = TranscribeRequest{}
-	mi := &file_api_ai_service_proto_msgTypes[8]
+	mi := &file_api_ai_service_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -521,7 +638,7 @@ func (x *TranscribeRequest) String() string {
 func (*TranscribeRequest) ProtoMessage() {}
 
 func (x *TranscribeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_ai_service_proto_msgTypes[8]
+	mi := &file_api_ai_service_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -534,7 +651,7 @@ func (x *TranscribeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TranscribeRequest.ProtoReflect.Descriptor instead.
 func (*TranscribeRequest) Descriptor() ([]byte, []int) {
-	return file_api_ai_service_proto_rawDescGZIP(), []int{8}
+	return file_api_ai_service_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *TranscribeRequest) GetAudio() *TranscriptionAudio {
@@ -555,7 +672,7 @@ type TranscribeResponse struct {
 
 func (x *TranscribeResponse) Reset() {
 	*x = TranscribeResponse{}
-	mi := &file_api_ai_service_proto_msgTypes[9]
+	mi := &file_api_ai_service_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -567,7 +684,7 @@ func (x *TranscribeResponse) String() string {
 func (*TranscribeResponse) ProtoMessage() {}
 
 func (x *TranscribeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_ai_service_proto_msgTypes[9]
+	mi := &file_api_ai_service_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -580,7 +697,7 @@ func (x *TranscribeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TranscribeResponse.ProtoReflect.Descriptor instead.
 func (*TranscribeResponse) Descriptor() ([]byte, []int) {
-	return file_api_ai_service_proto_rawDescGZIP(), []int{9}
+	return file_api_ai_service_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *TranscribeResponse) GetText() string {
@@ -610,7 +727,7 @@ type TranscriptionAudio struct {
 
 func (x *TranscriptionAudio) Reset() {
 	*x = TranscriptionAudio{}
-	mi := &file_api_ai_service_proto_msgTypes[10]
+	mi := &file_api_ai_service_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -622,7 +739,7 @@ func (x *TranscriptionAudio) String() string {
 func (*TranscriptionAudio) ProtoMessage() {}
 
 func (x *TranscriptionAudio) ProtoReflect() protoreflect.Message {
-	mi := &file_api_ai_service_proto_msgTypes[10]
+	mi := &file_api_ai_service_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -635,7 +752,7 @@ func (x *TranscriptionAudio) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TranscriptionAudio.ProtoReflect.Descriptor instead.
 func (*TranscriptionAudio) Descriptor() ([]byte, []int) {
-	return file_api_ai_service_proto_rawDescGZIP(), []int{10}
+	return file_api_ai_service_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *TranscriptionAudio) GetSource() isTranscriptionAudio_Source {
@@ -699,7 +816,7 @@ var File_api_ai_service_proto protoreflect.FileDescriptor
 
 const file_api_ai_service_proto_rawDesc = "" +
 	"\n" +
-	"\x14api/ai_service.proto\x12\tmemos.api\x1a\x1aapi/instance_service.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\"\x1c\n" +
+	"\x14api/ai_service.proto\x12\tmemos.api\x1a\x1aapi/instance_service.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x1c\n" +
 	"\x1aListAIProviderTypesRequest\"c\n" +
 	"\x1bListAIProviderTypesResponse\x12D\n" +
 	"\x0eprovider_types\x18\x01 \x03(\v2\x1d.memos.api.AIProviderTypeInfoR\rproviderTypes\"\x9b\x02\n" +
@@ -717,7 +834,14 @@ const file_api_ai_service_proto_rawDesc = "" +
 	"\vprovider_id\x18\x01 \x01(\tB\x03\xe0A\x02R\n" +
 	"providerId\"6\n" +
 	"\x1cListAIProviderModelsResponse\x12\x16\n" +
-	"\x06models\x18\x01 \x03(\tR\x06models\"_\n" +
+	"\x06models\x18\x01 \x03(\tR\x06models\" \n" +
+	"\x1eGetEmbeddingIndexStatusRequest\"\xd2\x01\n" +
+	"\x14EmbeddingIndexStatus\x12\x1d\n" +
+	"\n" +
+	"memo_count\x18\x01 \x01(\x05R\tmemoCount\x12#\n" +
+	"\rindexed_count\x18\x02 \x01(\x05R\findexedCount\x12.\n" +
+	"\x13last_failure_reason\x18\x03 \x01(\tR\x11lastFailureReason\x12F\n" +
+	"\x11last_failure_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x0flastFailureTime\"_\n" +
 	"\x12SuggestTagsRequest\x12\x1d\n" +
 	"\acontent\x18\x01 \x01(\tB\x03\xe0A\x02R\acontent\x12*\n" +
 	"\x0ecandidate_tags\x18\x02 \x03(\tB\x03\xe0A\x01R\rcandidateTags\")\n" +
@@ -732,17 +856,19 @@ const file_api_ai_service_proto_rawDesc = "" +
 	"\x03uri\x18\x02 \x01(\tH\x00R\x03uri\x12\x1f\n" +
 	"\bfilename\x18\x03 \x01(\tB\x03\xe0A\x01R\bfilename\x12&\n" +
 	"\fcontent_type\x18\x04 \x01(\tB\x03\xe0A\x01R\vcontentTypeB\b\n" +
-	"\x06source*^\n" +
+	"\x06source*m\n" +
 	"\x10AICapabilityKind\x12\"\n" +
 	"\x1eAI_CAPABILITY_KIND_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fTEXT_GENERATION\x10\x01\x12\x11\n" +
-	"\rTRANSCRIPTION\x10\x022\xbd\x04\n" +
+	"\rTRANSCRIPTION\x10\x02\x12\r\n" +
+	"\tEMBEDDING\x10\x032\xcb\x05\n" +
 	"\tAIService\x12p\n" +
 	"\n" +
 	"Transcribe\x12\x1c.memos.api.TranscribeRequest\x1a\x1d.memos.api.TranscribeResponse\"%\xdaA\x05audio\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/api/ai:transcribe\x12\x8f\x01\n" +
 	"\vSuggestTags\x12\x1d.memos.api.SuggestTagsRequest\x1a\x1e.memos.api.SuggestTagsResponse\"A\xdaA\x16content,candidate_tags\xdaA\acontent\x82\xd3\xe4\x93\x02\x18:\x01*\"\x13/api/ai:suggestTags\x12\x83\x01\n" +
 	"\x13ListAIProviderTypes\x12%.memos.api.ListAIProviderTypesRequest\x1a&.memos.api.ListAIProviderTypesResponse\"\x1d\x82\xd3\xe4\x93\x02\x17\x12\x15/api/ai/providerTypes\x12\xa5\x01\n" +
-	"\x14ListAIProviderModels\x12&.memos.api.ListAIProviderModelsRequest\x1a'.memos.api.ListAIProviderModelsResponse\"<\xdaA\vprovider_id\x82\xd3\xe4\x93\x02(\x12&/api/ai/providers/{provider_id}/modelsB\x8d\x01\n" +
+	"\x14ListAIProviderModels\x12&.memos.api.ListAIProviderModelsRequest\x1a'.memos.api.ListAIProviderModelsResponse\"<\xdaA\vprovider_id\x82\xd3\xe4\x93\x02(\x12&/api/ai/providers/{provider_id}/models\x12\x8b\x01\n" +
+	"\x17GetEmbeddingIndexStatus\x12).memos.api.GetEmbeddingIndexStatusRequest\x1a\x1f.memos.api.EmbeddingIndexStatus\"$\x82\xd3\xe4\x93\x02\x1e\x12\x1c/api/ai/embeddingIndexStatusB\x8d\x01\n" +
 	"\rcom.memos.apiB\x0eAiServiceProtoP\x01Z'github.com/usememos/memos/proto/gen/api\xa2\x02\x03MAX\xaa\x02\tMemos.Api\xca\x02\tMemos\\Api\xe2\x02\x15Memos\\Api\\GPBMetadata\xea\x02\n" +
 	"Memos::Apib\x06proto3"
 
@@ -759,41 +885,47 @@ func file_api_ai_service_proto_rawDescGZIP() []byte {
 }
 
 var file_api_ai_service_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_api_ai_service_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_api_ai_service_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_api_ai_service_proto_goTypes = []any{
-	(AICapabilityKind)(0),                // 0: memos.api.AICapabilityKind
-	(*ListAIProviderTypesRequest)(nil),   // 1: memos.api.ListAIProviderTypesRequest
-	(*ListAIProviderTypesResponse)(nil),  // 2: memos.api.ListAIProviderTypesResponse
-	(*AIProviderTypeInfo)(nil),           // 3: memos.api.AIProviderTypeInfo
-	(*AICapability)(nil),                 // 4: memos.api.AICapability
-	(*ListAIProviderModelsRequest)(nil),  // 5: memos.api.ListAIProviderModelsRequest
-	(*ListAIProviderModelsResponse)(nil), // 6: memos.api.ListAIProviderModelsResponse
-	(*SuggestTagsRequest)(nil),           // 7: memos.api.SuggestTagsRequest
-	(*SuggestTagsResponse)(nil),          // 8: memos.api.SuggestTagsResponse
-	(*TranscribeRequest)(nil),            // 9: memos.api.TranscribeRequest
-	(*TranscribeResponse)(nil),           // 10: memos.api.TranscribeResponse
-	(*TranscriptionAudio)(nil),           // 11: memos.api.TranscriptionAudio
-	(InstanceSetting_AIProviderType)(0),  // 12: memos.api.InstanceSetting.AIProviderType
+	(AICapabilityKind)(0),                  // 0: memos.api.AICapabilityKind
+	(*ListAIProviderTypesRequest)(nil),     // 1: memos.api.ListAIProviderTypesRequest
+	(*ListAIProviderTypesResponse)(nil),    // 2: memos.api.ListAIProviderTypesResponse
+	(*AIProviderTypeInfo)(nil),             // 3: memos.api.AIProviderTypeInfo
+	(*AICapability)(nil),                   // 4: memos.api.AICapability
+	(*ListAIProviderModelsRequest)(nil),    // 5: memos.api.ListAIProviderModelsRequest
+	(*ListAIProviderModelsResponse)(nil),   // 6: memos.api.ListAIProviderModelsResponse
+	(*GetEmbeddingIndexStatusRequest)(nil), // 7: memos.api.GetEmbeddingIndexStatusRequest
+	(*EmbeddingIndexStatus)(nil),           // 8: memos.api.EmbeddingIndexStatus
+	(*SuggestTagsRequest)(nil),             // 9: memos.api.SuggestTagsRequest
+	(*SuggestTagsResponse)(nil),            // 10: memos.api.SuggestTagsResponse
+	(*TranscribeRequest)(nil),              // 11: memos.api.TranscribeRequest
+	(*TranscribeResponse)(nil),             // 12: memos.api.TranscribeResponse
+	(*TranscriptionAudio)(nil),             // 13: memos.api.TranscriptionAudio
+	(InstanceSetting_AIProviderType)(0),    // 14: memos.api.InstanceSetting.AIProviderType
+	(*timestamppb.Timestamp)(nil),          // 15: google.protobuf.Timestamp
 }
 var file_api_ai_service_proto_depIdxs = []int32{
 	3,  // 0: memos.api.ListAIProviderTypesResponse.provider_types:type_name -> memos.api.AIProviderTypeInfo
-	12, // 1: memos.api.AIProviderTypeInfo.type:type_name -> memos.api.InstanceSetting.AIProviderType
+	14, // 1: memos.api.AIProviderTypeInfo.type:type_name -> memos.api.InstanceSetting.AIProviderType
 	4,  // 2: memos.api.AIProviderTypeInfo.capabilities:type_name -> memos.api.AICapability
 	0,  // 3: memos.api.AICapability.kind:type_name -> memos.api.AICapabilityKind
-	11, // 4: memos.api.TranscribeRequest.audio:type_name -> memos.api.TranscriptionAudio
-	9,  // 5: memos.api.AIService.Transcribe:input_type -> memos.api.TranscribeRequest
-	7,  // 6: memos.api.AIService.SuggestTags:input_type -> memos.api.SuggestTagsRequest
-	1,  // 7: memos.api.AIService.ListAIProviderTypes:input_type -> memos.api.ListAIProviderTypesRequest
-	5,  // 8: memos.api.AIService.ListAIProviderModels:input_type -> memos.api.ListAIProviderModelsRequest
-	10, // 9: memos.api.AIService.Transcribe:output_type -> memos.api.TranscribeResponse
-	8,  // 10: memos.api.AIService.SuggestTags:output_type -> memos.api.SuggestTagsResponse
-	2,  // 11: memos.api.AIService.ListAIProviderTypes:output_type -> memos.api.ListAIProviderTypesResponse
-	6,  // 12: memos.api.AIService.ListAIProviderModels:output_type -> memos.api.ListAIProviderModelsResponse
-	9,  // [9:13] is the sub-list for method output_type
-	5,  // [5:9] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	15, // 4: memos.api.EmbeddingIndexStatus.last_failure_time:type_name -> google.protobuf.Timestamp
+	13, // 5: memos.api.TranscribeRequest.audio:type_name -> memos.api.TranscriptionAudio
+	11, // 6: memos.api.AIService.Transcribe:input_type -> memos.api.TranscribeRequest
+	9,  // 7: memos.api.AIService.SuggestTags:input_type -> memos.api.SuggestTagsRequest
+	1,  // 8: memos.api.AIService.ListAIProviderTypes:input_type -> memos.api.ListAIProviderTypesRequest
+	5,  // 9: memos.api.AIService.ListAIProviderModels:input_type -> memos.api.ListAIProviderModelsRequest
+	7,  // 10: memos.api.AIService.GetEmbeddingIndexStatus:input_type -> memos.api.GetEmbeddingIndexStatusRequest
+	12, // 11: memos.api.AIService.Transcribe:output_type -> memos.api.TranscribeResponse
+	10, // 12: memos.api.AIService.SuggestTags:output_type -> memos.api.SuggestTagsResponse
+	2,  // 13: memos.api.AIService.ListAIProviderTypes:output_type -> memos.api.ListAIProviderTypesResponse
+	6,  // 14: memos.api.AIService.ListAIProviderModels:output_type -> memos.api.ListAIProviderModelsResponse
+	8,  // 15: memos.api.AIService.GetEmbeddingIndexStatus:output_type -> memos.api.EmbeddingIndexStatus
+	11, // [11:16] is the sub-list for method output_type
+	6,  // [6:11] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_api_ai_service_proto_init() }
@@ -802,7 +934,7 @@ func file_api_ai_service_proto_init() {
 		return
 	}
 	file_api_instance_service_proto_init()
-	file_api_ai_service_proto_msgTypes[10].OneofWrappers = []any{
+	file_api_ai_service_proto_msgTypes[12].OneofWrappers = []any{
 		(*TranscriptionAudio_Content)(nil),
 		(*TranscriptionAudio_Uri)(nil),
 	}
@@ -812,7 +944,7 @@ func file_api_ai_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_ai_service_proto_rawDesc), len(file_api_ai_service_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   11,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

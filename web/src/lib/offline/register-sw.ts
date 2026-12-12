@@ -58,9 +58,7 @@ async function register() {
     const hadController = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (applying) window.location.reload();
-      // Another tab accepted the update. This page still runs the old version, whose files
-      // the new worker no longer keeps, so it is offered the reload too; it is never forced,
-      // because an editor may be open here.
+      // Another tab accepted the update. This page can reload when its editor is ready.
       else if (hadController) offerUpdate();
     });
 

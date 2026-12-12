@@ -83,7 +83,7 @@ const CreatorAvatar = ({ avatarUrl, name, size }: { avatarUrl?: string; name?: s
  */
 const PlaceGlyph = ({ icon, symbol: Glyph }: { icon?: Space_Icon; symbol?: LucideIcon }) => (
   <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center">
-    {Glyph ? <Glyph className="mu-icon size-5 shrink-0" /> : <SpaceIcon icon={icon} size={20} />}
+    {Glyph ? <Glyph className="mu-icon size-5 shrink-0" /> : <SpaceIcon icon={icon} variant="trigger" />}
   </span>
 );
 

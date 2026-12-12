@@ -1,4 +1,4 @@
-import { Button, Tooltip } from "@usememos/ui";
+import { Badge, Button, Tooltip } from "@usememos/ui";
 import dayjs from "dayjs";
 import { isEqual } from "lodash-es";
 import {
@@ -34,6 +34,10 @@ interface FilterConfig {
   getLabel: (value: string, t: ReturnType<typeof useTranslate>) => string;
   /** The chip shows a typed expression: monospace, wider, and clicking it reopens Quick Find to edit. */
   editableQuery?: boolean;
+  /** Clicking the chip reopens Quick Find with its words, in the chip's normal type. */
+  reopensQuickFind?: boolean;
+  /** The chip marks results found through the instance's AI provider. */
+  ai?: boolean;
 }
 
 const FILTER_CONFIGS: Record<FilterFactor, FilterConfig> = {
@@ -53,6 +57,12 @@ const FILTER_CONFIGS: Record<FilterFactor, FilterConfig> = {
     icon: SearchIcon,
     getLabel: (value) => value,
     editableQuery: true,
+  },
+  aboutSearch: {
+    icon: SearchIcon,
+    getLabel: (value, t) => t("search.about-chip", { query: value }),
+    reopensQuickFind: true,
+    ai: true,
   },
   displayTime: {
     icon: CalendarIcon,
@@ -98,15 +108,26 @@ interface FilterChipProps {
   onRemove: () => void;
   /** When set, the label is a button that edits the filter; the label is also shown in full as a tooltip. */
   onEdit?: { label: string; onClick: () => void };
+  /** Sets the label in monospace, for a typed expression. */
+  mono?: boolean;
+  /** Marks a filter whose results come from the instance's AI provider. */
+  ai?: boolean;
 }
 
 /** One chip for anything narrowing the list, so a view, a tag and a day are announced the same way. */
-const FilterChip = ({ icon: Icon, customIcon, label, onRemove, onEdit }: FilterChipProps) => {
+const FilterChip = ({ icon: Icon, customIcon, label, onRemove, onEdit, mono, ai }: FilterChipProps) => {
   const t = useTranslate();
   const body = (
     <>
       {customIcon ?? (Icon && <Icon className="mu-icon-sm text-mu-text-secondary shrink-0" />)}
-      <span className={cn("text-mu-text/80 truncate", onEdit ? "font-mono mu-caption max-w-64" : "font-medium max-w-32")}>{label}</span>
+      <span className={cn("text-mu-text/80 truncate", mono ? "font-mono mu-caption max-w-64" : "font-medium max-w-48")}>{label}</span>
+      {ai && (
+        <span className="flex shrink-0">
+          <Badge tone="outline" size="xs">
+            {t("search.ai-label")}
+          </Badge>
+        </span>
+      )}
     </>
   );
   return (
@@ -188,10 +209,12 @@ const MemoFilters = ({ className }: { className?: string }) => {
           label={getFilterDisplayText(filter)}
           onRemove={() => handleRemoveFilter(filter)}
           onEdit={
-            FILTER_CONFIGS[filter.factor]?.editableQuery
+            FILTER_CONFIGS[filter.factor]?.editableQuery || FILTER_CONFIGS[filter.factor]?.reopensQuickFind
               ? { label: t("search.edit-query"), onClick: () => setQuickFindOpen(true) }
               : undefined
           }
+          mono={FILTER_CONFIGS[filter.factor]?.editableQuery}
+          ai={FILTER_CONFIGS[filter.factor]?.ai}
         />
       ))}
     </div>

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { deriveDefaultCreateTimeFromDate } from "@/components/MemoEditor/edit/utils/deriveDefaultCreateTime";
 import { MEMO_PANEL_INSET, MEMO_PANEL_TITLE_CLASS, MEMO_PANEL_WIDTH_CSS, MemoPanel, MemoPanelList } from "@/components/MemoPanel";
+import OfflineUnavailable from "@/components/OfflineUnavailable";
 import MemoListError from "@/components/PagedMemoList/MemoListError";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
@@ -12,6 +13,7 @@ import useCurrentUser from "@/hooks/useCurrentUser";
 import { useFilteredMemoStats } from "@/hooks/useFilteredMemoStats";
 import useMediaQuery from "@/hooks/useMediaQuery";
 import { useMemoFilters } from "@/hooks/useMemoFilters";
+import { useReachability } from "@/hooks/useReachability";
 import { formatDayLabel, formatMonthLabel, getToday } from "@/lib/calendar-utils";
 import { combineCELFilters } from "@/lib/cel-filter";
 import { isMemoBlurred } from "@/lib/tag";
@@ -40,6 +42,8 @@ export interface CalendarViewProps {
   month: string;
   /** `YYYY-MM-DD` of the open day, if any. */
   date?: string;
+  /** Year displayed in the open month picker. */
+  pickerYear?: string;
 }
 
 /**
@@ -53,7 +57,7 @@ export interface CalendarViewProps {
  * under it, the way phone calendars work, so a day is always shown there: today in the
  * current month, otherwise the first of the month, until the URL names one.
  */
-export const CalendarView = ({ month, date }: CalendarViewProps) => {
+export const CalendarView = ({ month, date, pickerYear }: CalendarViewProps) => {
   const t = useTranslate();
   const { i18n } = useTranslation();
   const navigate = useNavigate();
@@ -61,32 +65,19 @@ export const CalendarView = ({ month, date }: CalendarViewProps) => {
   const user = useCurrentUser();
   const md = useMediaQuery("md");
   const xl = useMediaQuery("xl");
-  const { userTagsSetting, isInitialized: authInitialized, isUserSettingsInitialized } = useAuth();
+  const { isInitialized: authInitialized, userTagsSetting, isUserSettingsInitialized } = useAuth();
   const { isInitialized: instanceInitialized } = useInstance();
-  const { memoFilter: contextFilter, creatorUsername } = useSpaceContext();
-
-  // The sidebar's view and tag filters narrow the month exactly as they narrow Home. They are
-  // not echoed as chips here: the sidebar already shows them checked and clears them on a
-  // second click, and search hands off to Home, so nothing can be active without a sidebar row.
+  const { creatorUsername, memoFilter } = useSpaceContext();
   const viewFilter = useMemoFilters({ includeMemoViews: true, includePinned: false });
-  // The scope filter includes both creator and Space, and matches the sidebar statistics.
-  const statsFilter = useMemo(() => combineCELFilters(contextFilter, viewFilter), [contextFilter, viewFilter]);
-  const monthFilter = useMemo(() => combineCELFilters(contextFilter, viewFilter), [contextFilter, viewFilter]);
-
-  // Statistics draw counts before the month's memos load, and are the only signal the grid
-  // has for days outside the month.
-  const { statistics } = useFilteredMemoStats({
-    context: "collection",
-    filter: statsFilter,
-    enabled: authInitialized && instanceInitialized,
-  });
+  const filter = combineCELFilters(memoFilter, viewFilter);
+  const stats = useFilteredMemoStats({ context: "collection", filter, enabled: authInitialized && instanceInitialized });
 
   const isRedacted = useCallback((memo: Memo) => isMemoBlurred(memo, userTagsSetting), [userTagsSetting]);
   // Snippets and thumbnails must not appear before the tag settings that decide what to blur
   // have loaded; until then the predicate would let everything through.
   const { model, isLoading, error, refetch } = useMonthMemos({
     month,
-    filter: monthFilter,
+    filter,
     isRedacted,
     enabled: isUserSettingsInitialized,
   });
@@ -114,9 +105,13 @@ export const CalendarView = ({ month, date }: CalendarViewProps) => {
   const showAuthors = authorNames.length > 1;
 
   const canCompose = Boolean(user && (!creatorUsername || creatorUsername === user.username));
-  const monthError = error && <MemoListError error={error} onRetry={refetch} />;
-  // A month that is loading or failed must not pass for an empty day.
-  const list = activeDate && !error && (
+  const unreachable = useReachability() === "unreachable";
+  // Nothing kept on this device for the month and no server to ask.
+  const unavailable = unreachable && isLoading;
+  const monthError = unavailable ? <OfflineUnavailable /> : error && <MemoListError error={error} onRetry={refetch} />;
+  // A month that is loading or failed must not pass for an empty day. An unavailable one still
+  // takes new memos, which wait in the outbox.
+  const list = activeDate && (!monthError || (unavailable && canCompose)) && (
     <MemoPanelList
       memos={activeMemos}
       selectionKey={activeDate}
@@ -135,9 +130,6 @@ export const CalendarView = ({ month, date }: CalendarViewProps) => {
     />
   );
 
-  // A failed month must not pass for an empty one.
-  const isEmptyMonth = !isLoading && !error && Object.keys(model).length === 0;
-
   return (
     <>
       {/* From md the section is viewport-tall so the grid can fill it. From xl it pads its end
@@ -148,14 +140,15 @@ export const CalendarView = ({ month, date }: CalendarViewProps) => {
         style={{ paddingInlineEnd: xl && panelOpen ? `calc(${MEMO_PANEL_WIDTH_CSS} + ${MEMO_PANEL_INSET}px)` : undefined }}
       >
         <CalendarHeader
+          stats={stats}
+          pickerYear={pickerYear}
+          date={date}
           month={month}
           monthLabel={monthLabel}
           today={today}
           activeDate={activeDate}
           closable={md}
           size={md ? "sm" : "md"}
-          counts={statistics.activityStats}
-          timeBasis={statistics.timeBasis}
         />
         {/* Above the grid, where it is in view at every size; the open panel carries it instead. */}
         {!panelOpen && monthError}
@@ -164,7 +157,7 @@ export const CalendarView = ({ month, date }: CalendarViewProps) => {
             month={month}
             monthLabel={monthLabel}
             today={today}
-            counts={statistics.activityStats}
+            counts={stats.statistics.activityStats}
             model={model}
             pending={isLoading}
             selectedDate={activeDate}
@@ -172,11 +165,6 @@ export const CalendarView = ({ month, date }: CalendarViewProps) => {
             showAuthors={showAuthors}
           />
         </MentionResolutionProvider>
-        {isEmptyMonth && md && (
-          <p className="mt-2 shrink-0 text-center mu-caption text-mu-text-secondary">
-            {t("calendar.no-memos-in-month", { month: monthLabel })}
-          </p>
-        )}
         {list && !md && (
           <section aria-label={dateLabel} className="mt-4 flex w-full flex-col">
             <header className="mb-3 border-b border-mu-line/70 pb-3">
@@ -189,7 +177,8 @@ export const CalendarView = ({ month, date }: CalendarViewProps) => {
 
       {md && (
         <MemoPanel open={panelOpen} title={dateLabel} reservedWidth={RESERVED_BESIDE_PANEL} busy={saving} onClose={closeDay}>
-          {monthError || list}
+          {monthError}
+          {list}
         </MemoPanel>
       )}
     </>

@@ -53,7 +53,7 @@ func (s SpaceMemberStatus) IsValid() bool {
 type SpaceMemberRole string
 
 const (
-	// SpaceMemberRoleAdmin can manage the space and its membership.
+	// SpaceMemberRoleAdmin can manage the Space, its members and shared memos.
 	SpaceMemberRoleAdmin SpaceMemberRole = "ADMIN"
 	// SpaceMemberRoleUser is a regular space member.
 	SpaceMemberRoleUser SpaceMemberRole = "USER"
