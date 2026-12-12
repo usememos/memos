@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/pkg/errors"
@@ -111,32 +112,49 @@ func (p *IdentityProvider) UserInfo(ctx context.Context, token string) (*idp.Ide
 	if err := json.Unmarshal(body, &claims); err != nil {
 		return nil, errors.Wrap(err, "failed to unmarshal response body")
 	}
-	userInfo := &idp.IdentityProviderUserInfo{}
-	if v, ok := claims[p.config.FieldMapping.Identifier].(string); ok {
-		userInfo.Identifier = v
+	userInfo := &idp.IdentityProviderUserInfo{
+		Identifier: claimString(claims, p.config.FieldMapping.Identifier),
 	}
 	if userInfo.Identifier == "" {
 		return nil, errors.Errorf("the field %q is not found in claims or has empty value", p.config.FieldMapping.Identifier)
 	}
 
-	// Best effort to map optional fields
+	// Best effort to map optional fields.
 	if p.config.FieldMapping.DisplayName != "" {
-		if v, ok := claims[p.config.FieldMapping.DisplayName].(string); ok {
-			userInfo.DisplayName = v
-		}
+		userInfo.DisplayName = claimString(claims, p.config.FieldMapping.DisplayName)
 	}
 	if userInfo.DisplayName == "" {
 		userInfo.DisplayName = userInfo.Identifier
 	}
 	if p.config.FieldMapping.Email != "" {
-		if v, ok := claims[p.config.FieldMapping.Email].(string); ok {
-			userInfo.Email = v
-		}
+		userInfo.Email = claimString(claims, p.config.FieldMapping.Email)
 	}
 	if p.config.FieldMapping.AvatarUrl != "" {
-		if v, ok := claims[p.config.FieldMapping.AvatarUrl].(string); ok {
-			userInfo.AvatarURL = v
-		}
+		userInfo.AvatarURL = claimString(claims, p.config.FieldMapping.AvatarUrl)
 	}
 	return userInfo, nil
+}
+
+// claimString resolves a claim path to a string. Exact keys win so claim names
+// containing dots keep working; otherwise dot-separated segments descend into
+// nested objects.
+func claimString(claims map[string]any, path string) string {
+	value, ok := claims[path]
+	if !ok {
+		value = any(claims)
+		for segment := range strings.SplitSeq(path, ".") {
+			object, ok := value.(map[string]any)
+			if !ok {
+				return ""
+			}
+			value, ok = object[segment]
+			if !ok {
+				return ""
+			}
+		}
+	}
+	if value, ok := value.(string); ok {
+		return value
+	}
+	return ""
 }
