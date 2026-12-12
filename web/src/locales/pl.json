@@ -827,8 +827,6 @@
       "template": "Szablon",
       "token-endpoint": "Endpoint wydawania tokenów",
       "update-sso": "Zaktualizuj SSO",
-      "user-agent": "User-Agent",
-      "user-agent-description": "Wysyłany z żądaniami tokenu i informacji o użytkowniku. Niektórzy dostawcy odrzucają domyślny User-Agent; pozostaw puste, aby użyć domyślnego Memos.",
       "user-endpoint": "Endpoint użytkownika",
       "account": "Konto",
       "accounts-description": "Przejrzyj każdego dostawcę tożsamości, zobacz bieżący stan połączenia i podłącz lub odłącz tożsamości zewnętrzne od tego konta.",

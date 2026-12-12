@@ -39,5 +39,4 @@ message OAuth2Config {
   string user_info_url = 5;
   repeated string scopes = 6;
   FieldMapping field_mapping = 7;
-  string user_agent = 8;
 }

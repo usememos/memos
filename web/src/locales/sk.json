@@ -1033,8 +1033,6 @@
       "token-endpoint": "Koncový bod tokenu",
       "update-sso": "Aktualizácia SSO",
       "update-sso-description": "Skontrolujte konfiguráciu poskytovateľa a potom uložte polia, ktoré by sa mali zmeniť.",
-      "user-agent": "User-Agent",
-      "user-agent-description": "Odosiela sa s požiadavkami na token a informácie o používateľovi. Niektorí poskytovatelia odmietajú predvolený User-Agent; ponechajte prázdne pre predvolenú hodnotu Memos.",
       "user-endpoint": "Používateľský koncový bod",
       "invalid-config": "Konfigurácia poskytovateľa identity je neplatná.",
       "provider-id-placeholder": "napr. github, okta-corp"

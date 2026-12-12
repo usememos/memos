@@ -826,8 +826,6 @@
       "template": "Modèle",
       "token-endpoint": "Point de terminaison du jeton",
       "update-sso": "Mettre à jour SSO",
-      "user-agent": "User-Agent",
-      "user-agent-description": "Envoyé avec les requêtes de jeton et d'informations utilisateur. Certains fournisseurs refusent le User-Agent par défaut ; laissez vide pour utiliser celui de Memos.",
       "user-endpoint": "Point de terminaison utilisateur",
       "account": "Compte",
       "accounts-description": "Passez en revue chaque fournisseur d'identité, consultez l'état actuel du lien et connectez ou déconnectez les identités externes de ce compte.",

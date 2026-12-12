@@ -825,8 +825,6 @@
       "template": "Modelo",
       "token-endpoint": "Token do punto de acceso",
       "update-sso": "Actualizar SSO",
-      "user-agent": "User-Agent",
-      "user-agent-description": "Envíase coas solicitudes de token e de información do usuario. Algúns provedores rexeitan o User-Agent predeterminado; déixao baleiro para usar o de Memos.",
       "user-endpoint": "Punto de acceso da usuaria",
       "account": "Conta",
       "accounts-description": "Revisa cada provedor de identidades, consulta o estado actual da ligazón e conecta ou desconecta identidades externas desta conta.",

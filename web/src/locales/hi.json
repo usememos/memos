@@ -705,8 +705,6 @@
       "template": "टेम्पलेट",
       "token-endpoint": "टोकन एंडपॉइंट",
       "update-sso": "SSO अपडेट करें",
-      "user-agent": "User-Agent",
-      "user-agent-description": "टोकन और उपयोगकर्ता जानकारी अनुरोधों के साथ भेजा जाता है। कुछ प्रदाता डिफ़ॉल्ट User-Agent अस्वीकार करते हैं; Memos का डिफ़ॉल्ट उपयोग करने के लिए खाली छोड़ें।",
       "user-endpoint": "यूज़र एंडपॉइंट",
       "label": "एसएसओ",
       "provider-uid": "UID",

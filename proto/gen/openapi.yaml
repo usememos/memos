@@ -5136,11 +5136,6 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/FieldMapping'
                     description: How user info claims map to user fields.
-                userAgent:
-                    type: string
-                    description: |-
-                        The User-Agent sent with token and user info requests. Some providers
-                         reject the default User-Agent. Empty uses the Memos default.
             description: OAuth2Config is the configuration of an OAuth2 identity provider.
         PersonalAccessToken:
             type: object

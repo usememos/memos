@@ -75,10 +75,12 @@ func TestNewIdentityProvider(t *testing.T) {
 }
 
 func newMockServer(t *testing.T, code, accessToken string, userinfo []byte) *httptest.Server {
+	const wantUserAgent = "usememos/memos (+https://github.com/usememos/memos)"
 	mux := http.NewServeMux()
 
 	var rawIDToken string
 	mux.HandleFunc("/oauth2/token", func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, wantUserAgent, r.UserAgent())
 		require.Equal(t, http.MethodPost, r.Method)
 
 		body, err := io.ReadAll(r.Body)
@@ -98,7 +100,8 @@ func newMockServer(t *testing.T, code, accessToken string, userinfo []byte) *htt
 		})
 		require.NoError(t, err)
 	})
-	mux.HandleFunc("/oauth2/userinfo", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("/oauth2/userinfo", func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, wantUserAgent, r.UserAgent())
 		w.Header().Set("Content-Type", "application/json")
 		_, err := w.Write(userinfo)
 		require.NoError(t, err)
@@ -130,6 +133,7 @@ func TestIdentityProvider(t *testing.T) {
 	require.NoError(t, err)
 
 	s := newMockServer(t, testCode, testAccessToken, userInfo)
+	defer s.Close()
 
 	oauth2, err := NewIdentityProvider(
 		&storepb.OAuth2Config{

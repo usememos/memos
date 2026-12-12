@@ -825,8 +825,6 @@
       "template": "Mal",
       "token-endpoint": "Token endepunkt",
       "update-sso": "Oppdater SSO",
-      "user-agent": "User-Agent",
-      "user-agent-description": "Sendes med token- og brukerinformasjonsforespørsler. Noen leverandører avviser standard User-Agent; la stå tomt for å bruke Memos-standard.",
       "user-endpoint": "Brukerendepunkt",
       "account": "Konto",
       "accounts-description": "Se gjennom hver identitetsleverandør, se gjeldende koblingsstatus, og koble til eller koble eksterne identiteter fra denne kontoen.",

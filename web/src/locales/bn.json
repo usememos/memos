@@ -1245,8 +1245,6 @@
       "token-endpoint": "টোকেন এন্ডপয়েন্ট",
       "update-sso": "SSO আপডেট করুন",
       "update-sso-description": "প্রোভাইডারের কনফিগারেশন দেখে নিন, তারপর যে ফিল্ডগুলো বদলাতে হবে সেগুলো সংরক্ষণ করুন।",
-      "user-agent": "User-Agent",
-      "user-agent-description": "টোকেন এবং ব্যবহারকারীর তথ্যের অনুরোধের সাথে পাঠানো হয়। কিছু প্রদানকারী ডিফল্ট User-Agent প্রত্যাখ্যান করে; Memos-এর ডিফল্ট ব্যবহার করতে খালি রাখুন।",
       "user-endpoint": "ইউজার এন্ডপয়েন্ট",
       "invalid-config": "আইডেন্টিটি প্রোভাইডারের কনফিগারেশন সঠিক নয়।",
       "provider-id-placeholder": "যেমন github, okta-corp"

@@ -826,8 +826,6 @@
       "template": "Predložak",
       "token-endpoint": "Krajnja točka tokena",
       "update-sso": "Ažuriraj SSO",
-      "user-agent": "User-Agent",
-      "user-agent-description": "Šalje se sa zahtjevima za token i korisničke podatke. Neki pružatelji odbijaju zadani User-Agent; ostavite prazno za Memosovu zadanu vrijednost.",
       "user-endpoint": "Krajnja točka korisnika",
       "account": "Račun",
       "accounts-description": "Pregledajte svakog pružatelja identiteta, pogledajte trenutno stanje veze i povežite ili odspojite vanjske identitete s ovog računa.",

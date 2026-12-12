@@ -1030,8 +1030,6 @@
       "token-endpoint": "Token galapunkts",
       "update-sso": "Atjauniniet SSO",
       "update-sso-description": "Pārskatiet nodrošinātāja konfigurāciju un pēc tam saglabājiet laukus, kas jāmaina.",
-      "user-agent": "User-Agent",
-      "user-agent-description": "Tiek nosūtīts ar marķiera un lietotāja informācijas pieprasījumiem. Daži pakalpojumu sniedzēji noraida noklusējuma User-Agent; atstājiet tukšu, lai izmantotu Memos noklusējumu.",
       "user-endpoint": "Lietotāja galapunkts",
       "invalid-config": "Identitātes nodrošinātāja konfigurācija nav derīga.",
       "provider-id-placeholder": "piem., github, okta-corp"

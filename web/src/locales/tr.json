@@ -1010,8 +1010,6 @@
       "template": "Şablon",
       "token-endpoint": "Belirteç uç noktası (Token endpoint)",
       "update-sso": "SSO'yu Güncelle",
-      "user-agent": "User-Agent",
-      "user-agent-description": "Belirteç ve kullanıcı bilgisi istekleriyle gönderilir. Bazı sağlayıcılar varsayılan User-Agent'ı reddeder; Memos varsayılanını kullanmak için boş bırakın.",
       "user-endpoint": "Kullanıcı bilgisi uç noktası",
       "account": "Hesap",
       "accounts-description": "Her kimlik sağlayıcıyı gözden geçir, mevcut bağlantı durumunu gör ve harici kimlikleri bu hesaba bağla veya bağlantısını kes.",

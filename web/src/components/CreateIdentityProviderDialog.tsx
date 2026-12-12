@@ -148,7 +148,6 @@ function createEmptyOAuth2Config(): OAuth2Config {
     authUrl: "",
     tokenUrl: "",
     userInfoUrl: "",
-    userAgent: "",
     scopes: [],
     fieldMapping: createEmptyFieldMapping(),
   });
@@ -562,14 +561,6 @@ function CreateIdentityProviderDialog({ open, onOpenChange, identityProvider, on
                     <Input placeholder={t("setting.sso.scopes")} value={oauth2Scopes} onChange={(e) => setOAuth2Scopes(e.target.value)} />
                   </FormField>
                 </div>
-
-                <FormField label={t("setting.sso.user-agent")} description={t("setting.sso.user-agent-description")}>
-                  <Input
-                    placeholder="usememos/memos (+https://github.com/usememos/memos)"
-                    value={oauth2Config.userAgent}
-                    onChange={(e) => setPartialOAuth2Config({ userAgent: e.target.value })}
-                  />
-                </FormField>
               </FormSection>
 
               <FormSection title={t("setting.sso.field-mapping")} description={t("setting.sso.field-mapping-description")}>

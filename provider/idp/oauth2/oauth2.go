@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/pkg/errors"
@@ -22,20 +21,14 @@ type IdentityProvider struct {
 	config *storepb.OAuth2Config
 }
 
-const (
-	userInfoRequestTimeout = 10 * time.Second
-	// defaultUserAgent identifies Memos to providers that reject library defaults.
-	defaultUserAgent = "usememos/memos (+https://github.com/usememos/memos)"
-)
+const userInfoRequestTimeout = 10 * time.Second
 
-// userAgentTransport sets the configured User-Agent on every request.
-type userAgentTransport struct {
-	userAgent string
-}
+// Some providers reject Go's default User-Agent on token and user info requests.
+type userAgentTransport struct{}
 
-func (t userAgentTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+func (userAgentTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	clone := req.Clone(req.Context())
-	clone.Header.Set("User-Agent", t.userAgent)
+	clone.Header.Set("User-Agent", "usememos/memos (+https://github.com/usememos/memos)")
 	return http.DefaultTransport.RoundTrip(clone)
 }
 
@@ -56,13 +49,6 @@ func NewIdentityProvider(config *storepb.OAuth2Config) (*IdentityProvider, error
 	return &IdentityProvider{
 		config: config,
 	}, nil
-}
-
-func (p *IdentityProvider) userAgent() string {
-	if userAgent := strings.TrimSpace(p.config.UserAgent); userAgent != "" {
-		return userAgent
-	}
-	return defaultUserAgent
 }
 
 // ExchangeToken returns the exchanged OAuth2 token using the given authorization code.
@@ -88,7 +74,7 @@ func (p *IdentityProvider) ExchangeToken(ctx context.Context, redirectURL, code,
 		opts = append(opts, oauth2.SetAuthURLParam("code_verifier", codeVerifier))
 	}
 
-	ctx = context.WithValue(ctx, oauth2.HTTPClient, &http.Client{Transport: userAgentTransport{userAgent: p.userAgent()}})
+	ctx = context.WithValue(ctx, oauth2.HTTPClient, &http.Client{Transport: userAgentTransport{}})
 	token, err := conf.Exchange(ctx, code, opts...)
 	if err != nil {
 		return "", errors.Wrap(err, "failed to exchange access token")
@@ -105,7 +91,7 @@ func (p *IdentityProvider) ExchangeToken(ctx context.Context, redirectURL, code,
 
 // UserInfo returns the parsed user information using the given OAuth2 token.
 func (p *IdentityProvider) UserInfo(ctx context.Context, token string) (*idp.IdentityProviderUserInfo, error) {
-	client := &http.Client{Timeout: userInfoRequestTimeout, Transport: userAgentTransport{userAgent: p.userAgent()}}
+	client := &http.Client{Timeout: userInfoRequestTimeout, Transport: userAgentTransport{}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, p.config.UserInfoUrl, nil)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to create http request")

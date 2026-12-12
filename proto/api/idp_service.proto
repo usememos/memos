@@ -170,10 +170,6 @@ message OAuth2Config {
 
   // How user info claims map to user fields.
   FieldMapping field_mapping = 7;
-
-  // The User-Agent sent with token and user info requests. Some providers
-  // reject the default User-Agent. Empty uses the Memos default.
-  string user_agent = 8;
 }
 
 // FieldMapping maps user info claims of an OAuth2 identity provider to user fields.

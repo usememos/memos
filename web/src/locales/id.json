@@ -705,8 +705,6 @@
       "template": "Templat",
       "token-endpoint": "Akhir Token",
       "update-sso": "Perbarui SSO",
-      "user-agent": "User-Agent",
-      "user-agent-description": "Dikirim dengan permintaan token dan informasi pengguna. Beberapa penyedia menolak User-Agent bawaan; biarkan kosong untuk menggunakan bawaan Memos.",
       "user-endpoint": "Akhir Pengguna",
       "label": "SSO",
       "provider-uid": "UID",

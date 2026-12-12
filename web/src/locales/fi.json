@@ -1027,8 +1027,6 @@
       "token-endpoint": "Token-päätepiste",
       "update-sso": "Päivitä SSO",
       "update-sso-description": "Tarkista palveluntarjoajan asetukset ja tallenna sitten kentät, joiden pitäisi muuttua.",
-      "user-agent": "User-Agent",
-      "user-agent-description": "Lähetetään tunnus- ja käyttäjätietopyyntöjen mukana. Jotkin palveluntarjoajat hylkäävät oletusarvoisen User-Agentin; jätä tyhjäksi käyttääksesi Memosin oletusta.",
       "user-endpoint": "Käyttäjän päätepiste",
       "invalid-config": "Identiteetintarjoajan määritys on virheellinen.",
       "provider-id-placeholder": "esim. github, okta-corp"

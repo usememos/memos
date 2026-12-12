@@ -825,8 +825,6 @@
       "template": "Mall",
       "token-endpoint": "Token-endpoint",
       "update-sso": "Uppdatera SSO",
-      "user-agent": "User-Agent",
-      "user-agent-description": "Skickas med token- och användarinformationsförfrågningar. Vissa leverantörer avvisar standard-User-Agenten; lämna tomt för att använda Memos standard.",
       "user-endpoint": "Användarendpoint",
       "account": "Konto",
       "accounts-description": "Granska varje identitetsleverantör, se det aktuella länktillståndet och anslut eller koppla bort externa identiteter från det här kontot.",

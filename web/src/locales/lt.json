@@ -1033,8 +1033,6 @@
       "token-endpoint": "Ženklo galutinis taškas",
       "update-sso": "Atnaujinkite SSO",
       "update-sso-description": "Peržiūrėkite teikėjo konfigūraciją, tada išsaugokite laukus, kurie turėtų būti pakeisti.",
-      "user-agent": "User-Agent",
-      "user-agent-description": "Siunčiama su prieigos rakto ir naudotojo informacijos užklausomis. Kai kurie teikėjai atmeta numatytąjį User-Agent; palikite tuščią, kad būtų naudojamas Memos numatytasis.",
       "user-endpoint": "Vartotojo galutinis taškas",
       "invalid-config": "Tapatybės teikėjo konfigūracija netinkama.",
       "provider-id-placeholder": "pvz., github, okta-corp"

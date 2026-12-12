@@ -709,8 +709,6 @@
       "template": "قالب",
       "token-endpoint": "نقطة نهاية الرمز",
       "update-sso": "تحديث SSO",
-      "user-agent": "User-Agent",
-      "user-agent-description": "يُرسل مع طلبات الرمز ومعلومات المستخدم. بعض المزوّدين يرفضون User-Agent الافتراضي؛ اتركه فارغًا لاستخدام الافتراضي في Memos.",
       "user-endpoint": "نقطة نهاية المستخدم",
       "label": "تسجيل موحد",
       "provider-uid": "UID",

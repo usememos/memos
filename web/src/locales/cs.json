@@ -827,8 +827,6 @@
       "template": "Šablona",
       "token-endpoint": "Koncový bod tokenu",
       "update-sso": "Aktualizovat SSO",
-      "user-agent": "User-Agent",
-      "user-agent-description": "Odesílá se s požadavky na token a informace o uživateli. Někteří poskytovatelé odmítají výchozí User-Agent; ponechte prázdné pro výchozí hodnotu Memos.",
       "user-endpoint": "Koncový bod uživatele",
       "account": "Účet",
       "accounts-description": "Zkontrolujte každého poskytovatele identity, podívejte se na aktuální stav propojení a připojte nebo odpojte externí identity od tohoto účtu.",

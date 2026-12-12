@@ -705,8 +705,6 @@
       "template": "قالب",
       "token-endpoint": "آدرس نقطه توکن",
       "update-sso": "بروزرسانی SSO",
-      "user-agent": "User-Agent",
-      "user-agent-description": "همراه با درخواست‌های توکن و اطلاعات کاربر ارسال می‌شود. برخی ارائه‌دهندگان User-Agent پیش‌فرض را رد می‌کنند؛ برای استفاده از پیش‌فرض Memos خالی بگذارید.",
       "user-endpoint": "آدرس نقطه کاربر",
       "label": "SSO",
       "provider-uid": "UID",
