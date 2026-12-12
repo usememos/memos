@@ -102,8 +102,9 @@ func (s *APIService) shouldSkipMentionInbox(ctx context.Context, facts *mentionC
 		return true
 	}
 
-	// Comment creation already generates a memo-comment inbox item for the parent creator.
-	if relatedMemo != nil && target.ID == relatedMemo.CreatorID && memo.CreatorID != relatedMemo.CreatorID {
+	// The comment notification already identifies the author. A mention
+	// added later by an administrator has a different sender.
+	if relatedMemo != nil && target.ID == relatedMemo.CreatorID && senderID == memo.CreatorID {
 		return true
 	}
 

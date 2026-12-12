@@ -363,6 +363,7 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 	for _, path := range request.UpdateMask.Paths {
 		updatePaths[path] = true
 	}
+	delegatedContentEdit := user.ID != memo.CreatorID && updatePaths["content"]
 	spaceAdminEdit := !access.CanManageMemo(user, memo)
 	if spaceAdminEdit {
 		contentOnly := updatePaths["content"] &&
@@ -488,9 +489,9 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 	if spaceAdminEdit {
 		update.DerivedPayload = update.Payload
 		update.Payload = nil
-		if update.UpdatedTs == nil {
-			update.UpdatedTs = new(time.Now().Unix())
-		}
+	}
+	if delegatedContentEdit && update.UpdatedTs == nil {
+		update.UpdatedTs = new(time.Now().Unix())
 	}
 
 	var preparedAttachments *preparedMemoAttachments
@@ -539,7 +540,7 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 	if contentUpdated {
 		s.MemoEmbedding.NotifyMemos(memo.ID)
 	}
-	if spaceAdminEdit {
+	if delegatedContentEdit {
 		return s.finishDelegatedMemoUpdate(ctx, memo.ID, previousContent, user.ID)
 	}
 	memo, commentContext, memoMessage, err := s.buildUpdatedMemoState(ctx, memo.ID)
@@ -547,7 +548,7 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 		return nil, errors.Wrap(err, "failed to build updated memo state")
 	}
 	if contentUpdated {
-		s.dispatchMemoMentionNotificationsBestEffort(ctx, memo, commentContext, previousContent, memo.CreatorID)
+		s.dispatchMemoMentionNotificationsBestEffort(ctx, memo, commentContext, previousContent, user.ID)
 	}
 	s.dispatchMemoUpdatedSideEffects(ctx, memoMessage)
 	return memoMessage, nil

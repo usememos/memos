@@ -71,6 +71,15 @@ func TestMemoUpdateAndDeleteWebhooksRespectCurrentReadAccess(t *testing.T) {
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"content"}},
 	})
 	require.NoError(t, err, "the Space admin can edit a readable memo whose author has left")
+	admin := createSpaceTestUser(ctx, t, service, "update-webhook-admin", store.RoleAdmin)
+	adminCtx := userCtx(ctx, admin.ID)
+	_, err = service.UpdateMemo(adminCtx, &apipb.UpdateMemoRequest{
+		Memo:       &apipb.Memo{Name: hiddenMemo.Name, Content: "still unreadable after an instance admin edit"},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"content"}},
+	})
+	require.NoError(t, err)
+	_, err = service.SetMemoRelations(adminCtx, &apipb.SetMemoRelationsRequest{Name: hiddenMemo.Name})
+	require.NoError(t, err)
 	_, err = service.DeleteMemo(ownerCtx, &apipb.DeleteMemoRequest{Name: hiddenMemo.Name})
 	require.NoError(t, err, "the author retains narrow lifecycle authority after losing membership")
 	select {

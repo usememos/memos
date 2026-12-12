@@ -828,6 +828,39 @@ func TestCreateCommentRejectsSelfReference(t *testing.T) {
 	require.Empty(t, comments.Memos)
 }
 
+func TestInstanceAdminMemoContentEdit(t *testing.T) {
+	ctx := context.Background()
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+
+	owner, err := ts.CreateRegularUser(ctx, "edit-owner")
+	require.NoError(t, err)
+	admin, err := ts.CreateHostUser(ctx, "edit-admin")
+	require.NoError(t, err)
+	ownerCtx := ts.CreateUserContext(ctx, owner.ID)
+	memo, err := ts.Service.CreateMemo(ownerCtx, &apipb.CreateMemoRequest{Memo: &apipb.Memo{
+		Content:    "Original",
+		Visibility: apipb.Visibility_PROTECTED,
+		UpdateTime: timestamppb.New(time.Unix(100, 0)),
+	}})
+	require.NoError(t, err)
+
+	updated, err := ts.Service.UpdateMemo(ts.CreateUserContext(ctx, admin.ID), &apipb.UpdateMemoRequest{
+		Memo:       &apipb.Memo{Name: memo.Name, Content: "Edited for @" + owner.Username},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"content"}},
+	})
+	require.NoError(t, err)
+	require.Equal(t, memo.Creator, updated.Creator)
+	require.Equal(t, memo.CreateTime.AsTime(), updated.CreateTime.AsTime())
+	require.Greater(t, updated.UpdateTime.Seconds, memo.UpdateTime.Seconds)
+
+	inbox, err := ts.Service.ListUserNotifications(ownerCtx, &apipb.ListUserNotificationsRequest{Parent: memo.Creator})
+	require.NoError(t, err)
+	require.Len(t, inbox.Notifications, 1)
+	require.Equal(t, "users/"+admin.Username, inbox.Notifications[0].Sender)
+	require.Equal(t, memo.Name, inbox.Notifications[0].GetMemoMention().GetMemo())
+}
+
 func TestSpaceAdminsCanEditReadableMemoContent(t *testing.T) {
 	ctx := context.Background()
 	ts := NewTestService(t)
@@ -904,6 +937,19 @@ func TestSpaceAdminsCanEditReadableMemoContent(t *testing.T) {
 	require.Len(t, inbox.Notifications, 1)
 	require.Equal(t, "users/"+editor.Username, inbox.Notifications[0].Sender)
 	require.Equal(t, memberMemo.Name, inbox.Notifications[0].GetMemoMention().GetMemo())
+
+	// A mention added by an editor is separate from the original comment notification.
+	comment, err := ts.Service.CreateMemo(peerCtx, &apipb.CreateMemoRequest{Memo: &apipb.Memo{
+		Parent: &memberMemo.Name, Space: &spaceName, Visibility: apipb.Visibility_SPACE, Content: "Reply",
+	}})
+	require.NoError(t, err)
+	_, err = update(editorCtx, &apipb.Memo{Name: comment.Name, Content: "Reply to @" + member.Username}, "content")
+	require.NoError(t, err)
+	inbox, err = ts.Service.ListUserNotifications(memberCtx, &apipb.ListUserNotificationsRequest{Parent: memberMemo.Creator})
+	require.NoError(t, err)
+	require.True(t, slices.ContainsFunc(inbox.Notifications, func(n *apipb.UserNotification) bool {
+		return n.Sender == "users/"+editor.Username && n.GetMemoMention().GetMemo() == comment.Name
+	}))
 
 	privateMemo := createMemo(peerCtx, &spaceName, apipb.Visibility_PRIVATE)
 	archived := createMemo(peerCtx, &spaceName, apipb.Visibility_SPACE)

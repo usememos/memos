@@ -93,8 +93,11 @@ func (s *APIService) dispatchMemoRelatedWebhook(ctx context.Context, memo *apipb
 	if creator == nil {
 		return status.Errorf(codes.NotFound, "memo creator not found")
 	}
-	creatorID := creator.ID
-	webhooks, err := s.Store.GetUserWebhooks(ctx, creatorID)
+	// Metadata, attachment and relation updates can also come from an instance admin.
+	if activityType == memoUpdatedWebhookActivity && auth.GetUserID(ctx) != creator.ID {
+		return s.dispatchMemoUpdatedWebhookAsCreator(ctx, creator.ID, memo.Name)
+	}
+	webhooks, err := s.Store.GetUserWebhooks(ctx, creator.ID)
 	if err != nil {
 		return err
 	}
@@ -104,17 +107,17 @@ func (s *APIService) dispatchMemoRelatedWebhook(ctx context.Context, memo *apipb
 	return nil
 }
 
-func (s *APIService) dispatchMemoUpdatedWebhookAsCreator(ctx context.Context, memo *store.Memo) error {
-	hooks, err := s.Store.GetUserWebhooks(ctx, memo.CreatorID)
+func (s *APIService) dispatchMemoUpdatedWebhookAsCreator(ctx context.Context, creatorID int32, memoName string) error {
+	hooks, err := s.Store.GetUserWebhooks(ctx, creatorID)
 	if err != nil || len(hooks) == 0 {
 		return err
 	}
-	creator, err := s.Store.GetUser(ctx, &store.FindUser{ID: &memo.CreatorID})
+	creator, err := s.Store.GetUser(ctx, &store.FindUser{ID: &creatorID})
 	if err != nil || !access.IsActiveUser(creator) {
 		return err
 	}
 	// The editor and the author can have different access to the memo and its references.
-	payload, err := s.GetMemo(auth.SetUserInContext(ctx, creator, ""), &apipb.GetMemoRequest{Name: buildMemoName(memo.UID)})
+	payload, err := s.GetMemo(auth.SetUserInContext(ctx, creator, ""), &apipb.GetMemoRequest{Name: memoName})
 	switch status.Code(err) {
 	case codes.OK:
 	case codes.NotFound, codes.PermissionDenied, codes.Unauthenticated:

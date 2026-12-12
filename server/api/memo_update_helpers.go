@@ -75,10 +75,11 @@ func (s *APIService) finishDelegatedMemoUpdate(ctx context.Context, memoID int32
 	} else {
 		s.dispatchMemoMentionNotificationsBestEffort(ctx, memo, parent, previousContent, editorID)
 	}
-	if err := s.dispatchMemoUpdatedWebhookAsCreator(ctx, memo); err != nil {
+	name := buildMemoName(memo.UID)
+	if err := s.dispatchMemoUpdatedWebhookAsCreator(ctx, memo.CreatorID, name); err != nil {
 		slog.Warn("Failed to dispatch memo updated webhook", slog.Any("err", err))
 	}
-	return s.GetMemo(ctx, &apipb.GetMemoRequest{Name: buildMemoName(memo.UID)})
+	return s.GetMemo(ctx, &apipb.GetMemoRequest{Name: name})
 }
 
 func (s *APIService) dispatchMemoUpdatedSideEffects(
