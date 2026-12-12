@@ -24,6 +24,15 @@ type IdentityProvider struct {
 
 const userInfoRequestTimeout = 10 * time.Second
 
+// Some providers reject Go's default User-Agent on token and user info requests.
+type userAgentTransport struct{}
+
+func (userAgentTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	clone := req.Clone(req.Context())
+	clone.Header.Set("User-Agent", "usememos/memos (+https://github.com/usememos/memos)")
+	return http.DefaultTransport.RoundTrip(clone)
+}
+
 // NewIdentityProvider initializes a new OAuth2 Identity Provider with the given configuration.
 func NewIdentityProvider(config *storepb.OAuth2Config) (*IdentityProvider, error) {
 	for v, field := range map[string]string{
@@ -66,6 +75,7 @@ func (p *IdentityProvider) ExchangeToken(ctx context.Context, redirectURL, code,
 		opts = append(opts, oauth2.SetAuthURLParam("code_verifier", codeVerifier))
 	}
 
+	ctx = context.WithValue(ctx, oauth2.HTTPClient, &http.Client{Transport: userAgentTransport{}})
 	token, err := conf.Exchange(ctx, code, opts...)
 	if err != nil {
 		return "", errors.Wrap(err, "failed to exchange access token")
@@ -82,7 +92,7 @@ func (p *IdentityProvider) ExchangeToken(ctx context.Context, redirectURL, code,
 
 // UserInfo returns the parsed user information using the given OAuth2 token.
 func (p *IdentityProvider) UserInfo(ctx context.Context, token string) (*idp.IdentityProviderUserInfo, error) {
-	client := &http.Client{Timeout: userInfoRequestTimeout}
+	client := &http.Client{Timeout: userInfoRequestTimeout, Transport: userAgentTransport{}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, p.config.UserInfoUrl, nil)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to create http request")
