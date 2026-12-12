@@ -395,6 +395,7 @@
     "keep-on-device": "Offline lezen",
     "keep-on-device-description": "Bewaart de Memo’s die je opent op dit apparaat, zodat je ze zonder verbinding kunt lezen. Als je dit uitschakelt, wordt die kopie verwijderd.",
     "needs-https": "Vereist HTTPS",
+    "draft-incomplete": "Een deel van dit concept kan verloren gaan. Sla het op voordat je deze pagina verlaat.",
     "draft-changed": "Deze Memo is gewijzigd sinds je aan dit concept begon.",
     "keep-draft": "Mijn concept behouden",
     "use-current": "Huidige Memo gebruiken"

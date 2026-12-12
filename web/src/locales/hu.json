@@ -395,6 +395,7 @@
     "keep-on-device": "Offline olvasás",
     "keep-on-device-description": "Megtartja ezen az eszközön a megnyitott Memo, hogy kapcsolat nélkül is olvashasd őket. Kikapcsoláskor ez a másolat törlődik.",
     "needs-https": "HTTPS szükséges",
+    "draft-incomplete": "A piszkozat egy része elveszhet. Mentsd el, mielőtt elhagyod az oldalt.",
     "draft-changed": "Ez a Memo megváltozott, mióta elkezdted ezt a piszkozatot.",
     "keep-draft": "Piszkozatom megtartása",
     "use-current": "Jelenlegi Memo használata"

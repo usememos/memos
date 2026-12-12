@@ -395,6 +395,7 @@
     "keep-on-device": "Čtení offline",
     "keep-on-device-description": "Uchovává na tomto zařízení Memo, které otevřete, abyste je mohli číst bez připojení. Vypnutím se tato kopie smaže.",
     "needs-https": "Vyžaduje HTTPS",
+    "draft-incomplete": "Koncept se nemusí podařit obnovit celý. Před opuštěním stránky ho uložte.",
     "draft-changed": "Toto Memo se od začátku tohoto konceptu změnila.",
     "keep-draft": "Ponechat můj koncept",
     "use-current": "Použít aktuální Memo"

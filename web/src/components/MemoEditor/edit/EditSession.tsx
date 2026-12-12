@@ -137,19 +137,15 @@ export const EditSession: React.FC<EditSessionProps> = ({
     onSavingChange?.(isSaving);
   }, [isSaving, onSavingChange]);
 
-  // Auto-save content to localStorage (subscribes to the store internally).
-  const { discardDraft } = useAutoSave(draftKey, isInitialized, editDraftBase);
+  const { discardDraft } = useAutoSave(draftKey, isInitialized, editDraftBase, memo ? undefined : defaultCreateTime);
 
   const { containerRef: editorContainerRef, placeholderHeight, animateFocusMode } = useFocusMode(isFocusMode);
 
-  // Live-sync the draft's createTime/updateTime to the calendar-derived prop.
-  // Only applies in create mode; edit mode owns its own timestamps. Runs after
-  // initial mount (the seed value is set in useMemoInit), and again whenever
-  // the prop changes — e.g., when the user picks a different calendar date
-  // while the editor is open.
+  // Only a change of calendar day overrides the timestamps restored on mount.
+  const previousDefaultTime = useRef(defaultCreateTime);
   useEffect(() => {
-    if (memo) return;
-    if (!isInitialized) return;
+    if (memo || !isInitialized || previousDefaultTime.current?.getTime() === defaultCreateTime?.getTime()) return;
+    previousDefaultTime.current = defaultCreateTime;
     dispatch(
       actions.setTimestamps({
         createTime: defaultCreateTime,
@@ -392,7 +388,13 @@ export const EditSession: React.FC<EditSessionProps> = ({
               {t("offline.keep-draft")}
             </Button>
             {onUseCurrentMemo && (
-              <Button size="sm" onClick={onUseCurrentMemo}>
+              <Button
+                size="sm"
+                onClick={() => {
+                  discardDraft();
+                  onUseCurrentMemo();
+                }}
+              >
                 {t("offline.use-current")}
               </Button>
             )}

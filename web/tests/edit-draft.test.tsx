@@ -125,6 +125,17 @@ describe("the draft of an edit", () => {
       expect(draft.baseUpdateTime).toBe(memoUpdateTimeKey(memo));
     });
 
+    it("keeps a timestamp-only change and leaves an untouched server timestamp alone", () => {
+      const memo = memoOf();
+      const date = new Date("2024-01-01T12:00:00Z");
+      const view = open(memo);
+      act(() => api.dispatch(api.actions.setTimestamps({ createTime: date })));
+      view.unmount();
+      expect(cacheService.loadDraft(KEY).updateTime).toBeUndefined();
+      const state = initialEditorState({ memo, draftKey: KEY });
+      expect(state.timestamps).toEqual({ createTime: date, updateTime: SAVED_AT });
+    });
+
     it("drops the draft again when the text is put back as it was", () => {
       const view = open(memoOf());
       act(() => api.dispatch(api.actions.updateContent("changed")));

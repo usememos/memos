@@ -1332,6 +1332,7 @@
     "keep-on-device": "离线阅读",
     "keep-on-device-description": "在此设备上保留你打开过的 Memo，以便在没有网络连接时阅读。关闭后会删除该副本。",
     "needs-https": "需要 HTTPS",
+    "draft-incomplete": "草稿可能无法完整恢复，请在离开此页面前保存。",
     "draft-changed": "自你开始编辑这份草稿以来，这条 Memo 已被更改。",
     "keep-draft": "保留我的草稿",
     "use-current": "使用当前 Memo"

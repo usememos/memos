@@ -433,6 +433,7 @@
     "keep-on-device": "Citire offline",
     "keep-on-device-description": "Păstrează pe acest dispozitiv Memo-uri pe care le deschizi, ca să le poți citi fără conexiune. Dezactivarea șterge acea copie.",
     "needs-https": "Necesită HTTPS",
+    "draft-incomplete": "O parte din ciornă se poate pierde. Salveaz-o înainte de a părăsi pagina.",
     "draft-changed": "Acest Memo s-a modificat de când ai început această ciornă.",
     "keep-draft": "Păstrează ciorna mea",
     "use-current": "Folosește Memo actual"

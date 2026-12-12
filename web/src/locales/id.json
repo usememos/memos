@@ -1296,6 +1296,7 @@
     "keep-on-device": "Baca offline",
     "keep-on-device-description": "Menyimpan Memo yang Anda buka di perangkat ini agar dapat dibaca tanpa koneksi. Menonaktifkan ini akan menghapus salinan tersebut.",
     "needs-https": "Memerlukan HTTPS",
+    "draft-incomplete": "Sebagian draf mungkin hilang. Simpan sebelum meninggalkan halaman ini.",
     "draft-changed": "Memo ini berubah sejak Anda memulai draf ini.",
     "keep-draft": "Pertahankan draf saya",
     "use-current": "Gunakan Memo saat ini"

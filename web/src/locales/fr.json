@@ -395,6 +395,7 @@
     "keep-on-device": "Lecture hors ligne",
     "keep-on-device-description": "Conserve sur cet appareil les Memos que vous ouvrez, pour que vous puissiez les lire sans connexion. Désactiver cette option supprime cette copie.",
     "needs-https": "Nécessite HTTPS",
+    "draft-incomplete": "Une partie du brouillon risque d'être perdue. Enregistrez-le avant de quitter cette page.",
     "draft-changed": "Ce Memo a changé depuis que vous avez commencé ce brouillon.",
     "keep-draft": "Garder mon brouillon",
     "use-current": "Utiliser le Memo actuel"

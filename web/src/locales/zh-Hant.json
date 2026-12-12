@@ -474,6 +474,7 @@
     "keep-on-device": "離線閱讀",
     "keep-on-device-description": "在此裝置上保留你開啟過的 Memo，以便在沒有網路連線時閱讀。關閉後會刪除該副本。",
     "needs-https": "需要 HTTPS",
+    "draft-incomplete": "草稿可能無法完整復原，請在離開此頁面前儲存。",
     "draft-changed": "自你開始編輯這份草稿以來，這則 Memo 已有變更。",
     "keep-draft": "保留我的草稿",
     "use-current": "使用目前的 Memo"

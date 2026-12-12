@@ -73,6 +73,23 @@ async function serverMemos(text: string, target: Page = page): Promise<ServerMem
   }, text);
 }
 
+/** Compare file IDs across the handoff from a draft to a queued memo. */
+async function localFiles() {
+  return page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((done, fail) => {
+      const request = indexedDB.open("memos-offline");
+      request.onsuccess = () => done(request.result);
+      request.onerror = () => fail(request.error);
+    });
+    const keys = await new Promise<IDBValidKey[]>((done) => {
+      const request = database.transaction("outbox-files").objectStore("outbox-files").getAllKeys();
+      request.onsuccess = () => done(request.result);
+    });
+    database.close();
+    return keys;
+  });
+}
+
 /** How many memos of each state wait in the outbox, read from the browser's database. */
 async function outbox(target: Page = page): Promise<{ queued: number; rejected: number }> {
   return target.evaluate(async () => {
@@ -490,25 +507,27 @@ test("turning the device switch off deletes the kept copy and keeps unsent memos
   await expect.poll(async () => (await kept()).images).toBe(true);
 });
 
-test("does not duplicate a memo when the reply to its creation is lost", async () => {
-  let dropped = false;
-  await context.route(/MemoService\/CreateMemo/, async (route) => {
-    if (dropped) return route.continue();
-    dropped = true;
-    // The server creates the memo; only its answer never reaches the app.
-    await route.fetch();
-    await route.abort("connectionreset");
-  });
+/** Let one create commit and drop only its response. The next attempt reaches the real server. */
+async function dropNextCreateReply() {
+  let status: number | undefined;
+  await context.route(
+    /MemoService\/CreateMemo/,
+    async (route) => {
+      status = (await route.fetch()).status();
+      await route.abort("connectionreset");
+    },
+    { times: 1 },
+  );
+  return () => status;
+}
 
+test("does not duplicate a memo when the reply to its creation is lost", async () => {
+  const droppedStatus = await dropNextCreateReply();
   await writeMemo("Reply was lost");
   await expect(card("Reply was lost")).toBeVisible();
-  // The first attempt reached the server and got no answer, so the memo is still queued.
-  await expect.poll(() => dropped).toBe(true);
+  await expect.poll(droppedStatus).toBe(200);
   await expectAllSent();
   await expect(card("Reply was lost").locator(WAITING)).toHaveCount(0);
-  await context.unrouteAll({ behavior: "ignoreErrors" });
-
-  expect(dropped).toBe(true);
   expect(await serverMemos("Reply was lost")).toHaveLength(1);
 });
 
@@ -905,7 +924,7 @@ test("serves a static file on direct navigation while offline", async () => {
   }
 });
 
-test("keeps an image placed in the text with no network, through a reload, and sends it with the memo", async () => {
+test("keeps an offline inline image through reload and a lost create reply", async () => {
   const picture = await png(120, 60, "#9f6f2f");
   await page.goto("/");
   await stopServer();
@@ -920,6 +939,13 @@ test("keeps an image placed in the text with no network, through a reload, and s
 
   // The upload gets no answer; the image is placed all the same, from its local bytes.
   await expect.poll(() => composer().locator("img").first().evaluate(naturalWidth)).toBeGreaterThan(0);
+  // Reload before saving: the editor must recover the file behind the Markdown reference.
+  await expect.poll(localFiles).toHaveLength(1);
+  const ids = await localFiles();
+  await page.reload();
+  await expect(composer()).toContainText("Image in the text");
+  await expect.poll(() => composer().locator("img").first().evaluate(naturalWidth)).toBeGreaterThan(0);
+  expect(await outbox()).toEqual({ queued: 0, rejected: 0 });
   await page.getByRole("button", { name: "Save", exact: true }).first().click();
   await expect(card("Image in the text").locator(WAITING)).toBeVisible();
   await expect.poll(() => card("Image in the text").locator("img").first().evaluate(naturalWidth)).toBeGreaterThan(0);
@@ -930,8 +956,13 @@ test("keeps an image placed in the text with no network, through a reload, and s
   await expect.poll(() => card("Image in the text").locator("img").first().evaluate(naturalWidth)).toBeGreaterThan(0);
   expect(await outbox()).toEqual({ queued: 1, rejected: 0 });
 
-  await startServer();
+  await expect(composer()).not.toContainText("Image in the text");
+  expect(await localFiles()).toEqual(ids);
+  const droppedStatus = await dropNextCreateReply();
+  await context.unroute(SERVER_REQUESTS);
+  await expect.poll(droppedStatus).toBe(200);
   await expectAllSent();
+  await expect.poll(localFiles).toHaveLength(0);
   const sent = await serverMemos("Image in the text");
   // Exactly one memo with one attachment, and the text refers to that attachment.
   expect(sent).toHaveLength(1);
@@ -1135,12 +1166,22 @@ test("stays signed in when the server answers startup with an error of its own",
 });
 
 test("leaves nothing of the account behind after signing out", async () => {
+  await composer().click();
+  await page
+    .locator("input[type='file']")
+    .first()
+    .setInputFiles({ name: "private.txt", mimeType: "text/plain", buffer: Buffer.from("private") });
+  await expect.poll(localFiles).toHaveLength(1);
   await accountRow().click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toBeVisible();
   // Signing out ends with a fresh load of the sign-in page. The form shows before that load,
   // so waiting for the form alone would look at a page that is about to go away.
-  await Promise.all([page.waitForEvent("load"), page.getByRole("button", { name: "Sign out" }).click()]);
+  await Promise.all([page.waitForEvent("load"), dialog.getByRole("button", { name: "Sign out" }).click()]);
   await expect(page.getByRole("textbox", { name: "Username" })).toBeVisible();
 
+  expect(await localFiles()).toEqual([]);
   // The account's copy is gone. The app itself, which holds no user data, stays installed.
   expect(await kept()).toEqual({ views: 0, snapshots: 0, images: false });
   expect(await outbox()).toEqual({ queued: 0, rejected: 0 });

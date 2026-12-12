@@ -1,22 +1,54 @@
 import { fromJson, type JsonValue, toJson } from "@bufbuild/protobuf";
 import type { EditorMode } from "@usememos/editor";
-import type { Attachment } from "@/types/proto/api/attachment_service_pb";
-import { AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
+import { clearDrafts, draftFileId, draftKeys, isDraftKeyForUser, readDraft, type StoredFileBytes, writeDraft } from "@/lib/offline/drafts";
+import { showErrorToast } from "@/lib/toast";
+import { type Attachment, AttachmentSchema, MotionMediaSchema } from "@/types/proto/api/attachment_service_pb";
 
-import { type Location, LocationSchema, Visibility } from "@/types/proto/api/memo_service_pb";
+import { type Location, LocationSchema, type MemoRelation, MemoRelationSchema, Visibility } from "@/types/proto/api/memo_service_pb";
+import { translate } from "@/utils/i18n";
+import type { LocalFile } from "../types/attachment";
 import type { EditorSelection } from "../types/editorController";
+import { mediaMetadataService } from "./mediaMetadataService";
 
 export const CACHE_DEBOUNCE_DELAY = 500;
 
-const pendingSaves = new Map<string, number>();
+const pendingSaves = new Map<string, { timer: number; draft: EditorDraft }>();
 // A selection's shape depends on the editor mode it was taken in, so each one keeps its mode.
 const cursors = new Map<string, { selection: EditorSelection; mode: EditorMode }>();
 const STRUCTURED_CACHE_ENTRY_KIND = "memos.editor-cache";
-const STRUCTURED_CACHE_ENTRY_VERSION = 3;
+const STRUCTURED_CACHE_ENTRY_VERSION = 4;
+
+interface FileDescriptor {
+  id: string;
+  name: string;
+  lastModified: number;
+  origin?: LocalFile["origin"];
+  audioMeta?: LocalFile["audioMeta"];
+  motionMedia?: JsonValue;
+  extractMetadata: boolean;
+  replaces?: string;
+  attachmentId?: string;
+}
+
+const writes = new Map<string, Promise<void>>();
+const warned = new Set<string>();
+let signingOut = false;
+
+function warn(key: string) {
+  if (warned.has(key)) return;
+  warned.add(key);
+  showErrorToast(translate("offline.draft-incomplete"));
+}
 
 export interface EditorDraft {
   content: string;
   attachments: Attachment[];
+  localFiles?: LocalFile[];
+  attachmentOrder?: string[];
+  relations?: MemoRelation[];
+  createTime?: Date;
+  updateTime?: Date;
+  drawingNeedsMemoUpdate?: boolean;
   space?: string;
   visibility?: Visibility;
   /** Undefined for legacy drafts; null explicitly remembers a removed location. */
@@ -28,7 +60,32 @@ export interface EditorDraft {
   baseUpdateTime?: string;
 }
 
-function deserializeDraft(raw: string): EditorDraft {
+function restoreFiles(descriptors: FileDescriptor[], bytes: Map<string, StoredFileBytes>, createUrl: (file: File) => string) {
+  const previews = new Map<string, string>();
+  const localFiles: LocalFile[] = [];
+  for (const descriptor of descriptors) {
+    const stored = bytes.get(descriptor.id);
+    if (!stored) continue;
+    const { name, lastModified, origin, audioMeta, attachmentId, replaces, motionMedia } = descriptor;
+    const file = new File([stored.data], name, { type: stored.type, lastModified });
+    draftFileId(file, descriptor.id);
+    const previewUrl = createUrl(file);
+    previews.set(descriptor.id, previewUrl);
+    localFiles.push({
+      file,
+      previewUrl,
+      origin,
+      audioMeta,
+      attachmentId,
+      replaces,
+      motionMedia: motionMedia ? fromJson(MotionMediaSchema, motionMedia) : undefined,
+      mediaMetadata: descriptor.extractMetadata ? mediaMetadataService.extract(file) : undefined,
+    });
+  }
+  return { localFiles, previews };
+}
+
+function deserializeDraft(raw: string, bytes = new Map<string, StoredFileBytes>(), createUrl = URL.createObjectURL, key = ""): EditorDraft {
   try {
     const parsed = JSON.parse(raw) as {
       kind?: unknown;
@@ -39,13 +96,19 @@ function deserializeDraft(raw: string): EditorDraft {
       space?: unknown;
       visibility?: unknown;
       baseUpdateTime?: unknown;
+      files?: FileDescriptor[];
+      attachmentOrder?: string[];
+      relations?: JsonValue[];
+      createTime?: number;
+      updateTime?: number;
+      drawingNeedsMemoUpdate?: boolean;
     };
     if (parsed.kind === STRUCTURED_CACHE_ENTRY_KIND && parsed.version === 1 && typeof parsed.content === "string") {
       return { content: parsed.content, attachments: [] };
     }
     if (
       parsed.kind === STRUCTURED_CACHE_ENTRY_KIND &&
-      (parsed.version === 2 || parsed.version === STRUCTURED_CACHE_ENTRY_VERSION) &&
+      (parsed.version === 2 || parsed.version === 3 || parsed.version === STRUCTURED_CACHE_ENTRY_VERSION) &&
       typeof parsed.content === "string"
     ) {
       const attachments = Array.isArray(parsed.attachments)
@@ -58,7 +121,7 @@ function deserializeDraft(raw: string): EditorDraft {
           })
         : [];
       let location: Location | null | undefined;
-      if (parsed.version === STRUCTURED_CACHE_ENTRY_VERSION) {
+      if (parsed.version !== 2) {
         location = null;
         if (parsed.location) {
           try {
@@ -75,7 +138,24 @@ function deserializeDraft(raw: string): EditorDraft {
         ? (parsed.visibility as Visibility)
         : undefined;
       const baseUpdateTime = typeof parsed.baseUpdateTime === "string" ? parsed.baseUpdateTime : undefined;
+      const extra: Partial<EditorDraft> = {};
+      if (parsed.version === STRUCTURED_CACHE_ENTRY_VERSION) {
+        try {
+          if (typeof parsed.createTime === "number") extra.createTime = new Date(parsed.createTime);
+          if (typeof parsed.updateTime === "number") extra.updateTime = new Date(parsed.updateTime);
+          if (parsed.drawingNeedsMemoUpdate) extra.drawingNeedsMemoUpdate = true;
+          extra.relations = parsed.relations?.map((value) => fromJson(MemoRelationSchema, value, { ignoreUnknownFields: true }));
+          const descriptors = parsed.files ?? [];
+          const { localFiles, previews } = restoreFiles(descriptors, bytes, createUrl);
+          extra.localFiles = localFiles;
+          extra.attachmentOrder = parsed.attachmentOrder?.map((id) => previews.get(id) ?? id);
+          if (descriptors.length !== localFiles.length) warn(key);
+        } catch {
+          warn(key);
+        }
+      }
       return {
+        ...extra,
         content: parsed.content,
         attachments,
         ...(location !== undefined ? { location } : {}),
@@ -91,7 +171,27 @@ function deserializeDraft(raw: string): EditorDraft {
   return { content: raw, attachments: [] };
 }
 
-function serializeDraft({ content, attachments, location, space, visibility, baseUpdateTime }: EditorDraft): string {
+function serializeDraft(draft: EditorDraft, files: Map<string, File>): string {
+  const { content, attachments, location, space, visibility, baseUpdateTime } = draft;
+  const ids = new Map<string, string>();
+  const descriptors = draft.localFiles?.map(
+    ({ file, previewUrl, origin, audioMeta, motionMedia, mediaMetadata, replaces, attachmentId }) => {
+      const id = draftFileId(file, attachmentId);
+      ids.set(previewUrl, id);
+      files.set(id, file);
+      return {
+        id,
+        name: file.name,
+        lastModified: file.lastModified,
+        origin,
+        audioMeta,
+        replaces,
+        attachmentId,
+        motionMedia: motionMedia && toJson(MotionMediaSchema, motionMedia),
+        extractMetadata: Boolean(mediaMetadata),
+      } satisfies FileDescriptor;
+    },
+  );
   return JSON.stringify({
     kind: STRUCTURED_CACHE_ENTRY_KIND,
     version: STRUCTURED_CACHE_ENTRY_VERSION,
@@ -101,16 +201,71 @@ function serializeDraft({ content, attachments, location, space, visibility, bas
     visibility,
     content,
     attachments: attachments.map((attachment) => toJson(AttachmentSchema, attachment)),
+    files: descriptors,
+    attachmentOrder: draft.attachmentOrder?.map((key) => ids.get(key) ?? key),
+    relations: draft.relations?.map((relation) => toJson(MemoRelationSchema, relation)),
+    createTime: draft.createTime?.getTime(),
+    updateTime: draft.updateTime?.getTime(),
+    drawingNeedsMemoUpdate: draft.drawingNeedsMemoUpdate,
   });
 }
 
-function writeEntry(key: string, draft: EditorDraft): void {
-  // The draft of an edit is kept even when empty: clearing a memo's text is an edit too.
-  if (draft.baseUpdateTime !== undefined || draft.content.trim() || draft.attachments.length > 0 || draft.space) {
-    localStorage.setItem(key, serializeDraft(draft));
-  } else {
-    localStorage.removeItem(key);
+function cancelTimer(key: string) {
+  window.clearTimeout(pendingSaves.get(key)?.timer);
+  pendingSaves.delete(key);
+}
+
+function fallback(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
   }
+}
+
+// The page can disappear before IndexedDB commits. Leave a synchronous checkpoint of the
+// latest Markdown and file references until the corresponding transaction has finished.
+function writeEntry(key: string, draft?: EditorDraft): void {
+  if (signingOut) return;
+  const files = new Map<string, File>();
+  const keep =
+    draft &&
+    (draft.baseUpdateTime !== undefined ||
+      draft.content.trim() ||
+      draft.attachments.length ||
+      draft.localFiles?.length ||
+      draft.relations?.length ||
+      draft.space ||
+      draft.location ||
+      draft.createTime ||
+      draft.updateTime);
+  const raw = keep ? serializeDraft(draft, files) : undefined;
+  const available = typeof indexedDB !== "undefined";
+  // An empty checkpoint masks the old draft if the page closes during a discard.
+  const checkpoint = raw ?? (available ? "" : undefined);
+  try {
+    if (checkpoint !== undefined) localStorage.setItem(key, checkpoint);
+    else localStorage.removeItem(key);
+  } catch {
+    if (!available) warn(key);
+  }
+  if (!available) {
+    if (files.size) warn(key);
+    return;
+  }
+  // Reading the files is asynchronous. A later discard or save must always win.
+  const pending = (writes.get(key) ?? Promise.resolve())
+    .then(() => writeDraft(key, raw, files))
+    .then(() => {
+      if (writes.get(key) !== pending) return;
+      warned.delete(key);
+      if (fallback(key) === checkpoint) localStorage.removeItem(key);
+    })
+    .catch(() => warn(key))
+    .finally(() => {
+      if (writes.get(key) === pending) writes.delete(key);
+    });
+  writes.set(key, pending);
 }
 
 export const cacheService = {
@@ -120,42 +275,48 @@ export const cacheService = {
   },
 
   save: (key: string, draft: EditorDraft) => {
-    const pendingSave = pendingSaves.get(key);
-    if (pendingSave) {
-      window.clearTimeout(pendingSave);
-    }
+    cancelTimer(key);
+    const timer = window.setTimeout(() => cacheService.flush(key), CACHE_DEBOUNCE_DELAY);
+    pendingSaves.set(key, { timer, draft });
+  },
 
-    const timeoutId = window.setTimeout(() => {
-      pendingSaves.delete(key);
-
-      writeEntry(key, draft);
-    }, CACHE_DEBOUNCE_DELAY);
-
-    pendingSaves.set(key, timeoutId);
+  // Flush only an outstanding change. Rewriting an idle editor on pagehide can
+  // replace a newer draft from another tab or resurrect an already saved memo.
+  flush(key: string) {
+    const pending = pendingSaves.get(key);
+    if (pending) cacheService.saveNow(key, pending.draft);
   },
 
   saveNow: (key: string, draft: EditorDraft) => {
-    const pendingSave = pendingSaves.get(key);
-    if (pendingSave) {
-      window.clearTimeout(pendingSave);
-      pendingSaves.delete(key);
-    }
-
+    cancelTimer(key);
     writeEntry(key, draft);
   },
 
+  async restore(key: string, createUrl: (file: File) => string): Promise<EditorDraft | undefined> {
+    await writes.get(key);
+    const checkpoint = fallback(key);
+    try {
+      const stored = await readDraft(key);
+      const raw = checkpoint ?? stored.raw;
+      return raw ? deserializeDraft(raw, stored.files, createUrl, key) : undefined;
+    } catch {
+      warn(key);
+      return checkpoint ? deserializeDraft(checkpoint, undefined, createUrl, key) : undefined;
+    }
+  },
+
   load(key: string): string {
-    const raw = localStorage.getItem(key);
+    const raw = fallback(key);
     return raw ? deserializeDraft(raw).content : "";
   },
 
-  /** Whether anything is stored under `key`. */
+  /** Whether a synchronous checkpoint or a legacy draft exists. */
   has(key: string): boolean {
-    return localStorage.getItem(key) !== null;
+    return Boolean(fallback(key));
   },
 
   loadDraft(key: string): EditorDraft {
-    const raw = localStorage.getItem(key);
+    const raw = fallback(key);
     return raw ? deserializeDraft(raw) : { content: "", attachments: [] };
   },
 
@@ -170,19 +331,39 @@ export const cacheService = {
   },
 
   clear(key: string): void {
-    const pendingSave = pendingSaves.get(key);
-    if (pendingSave) {
-      window.clearTimeout(pendingSave);
-      pendingSaves.delete(key);
-    }
-
-    localStorage.removeItem(key);
+    cancelTimer(key);
+    writeEntry(key);
     cursors.delete(key);
   },
 
+  async countForSignOut(user: string) {
+    const keys = new Set([...pendingSaves.keys()].filter((key) => isDraftKeyForUser(key, user)));
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && isDraftKeyForUser(key, user) && fallback(key)) keys.add(key);
+      }
+    } catch {
+      // Storage may be unavailable even when IndexedDB works.
+    }
+    if (typeof indexedDB !== "undefined") {
+      for (const key of await draftKeys(user).catch(() => [])) {
+        if (fallback(key) !== "") keys.add(key);
+      }
+    }
+    return keys.size;
+  },
+
+  async discardOnSignOut(user: string) {
+    signingOut = true;
+    cacheService.clearAll();
+    await Promise.all(writes.values());
+    if (typeof indexedDB !== "undefined") await clearDrafts(user);
+  },
+
   clearAll(): void {
-    for (const timeoutId of pendingSaves.values()) {
-      window.clearTimeout(timeoutId);
+    for (const { timer } of pendingSaves.values()) {
+      window.clearTimeout(timer);
     }
     pendingSaves.clear();
     cursors.clear();

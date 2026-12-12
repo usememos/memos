@@ -395,6 +395,7 @@
     "keep-on-device": "Branje brez povezave",
     "keep-on-device-description": "Memo, ki jih odprete, ohrani v tej napravi, da jih lahko berete brez povezave. Z izklopom se ta kopija izbriše.",
     "needs-https": "Potrebuje HTTPS",
+    "draft-incomplete": "Del osnutka se lahko izgubi. Shranite ga, preden zapustite stran.",
     "draft-changed": "Ta Memo se je spremenil, odkar ste začeli ta osnutek.",
     "keep-draft": "Ohrani moj osnutek",
     "use-current": "Uporabi trenutni Memo"

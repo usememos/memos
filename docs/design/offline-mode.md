@@ -124,6 +124,7 @@ Demand: [#2690](https://github.com/usememos/memos/issues/2690) asks for memos sa
 | --- | --- | --- | --- |
 | App shell | Service worker and Cache Storage | The files that start the app | Yes |
 | Reading copy | IndexedDB and Cache Storage | The account, its settings, views opened before, images shown | Yes, to be useful |
+| Editor drafts | IndexedDB | Unfinished memos, comments and edits, including local files | No |
 | Outbox | IndexedDB | Unsent memos and comments with their file bytes | No |
 | Reachability | Memory | Whether the server is answering | No |
 
@@ -292,18 +293,29 @@ user's limits at save time when it knows them. Count and storage limits can only
 - If the session ends without a sign-out, the outbox is kept for that user and resumes when they sign in again. Another user
   signing in on the same browser does not see it. Items that have waited 30 days for their user are deleted.
 
-### Drafts of edits
+### Draft recovery
 
-Editing an existing memo still needs the server, but the text is no longer lost if the page reloads. An edit keeps a text draft
-under the `edit:` key the draft store already defines, with the memo's `update_time` at the moment the edit began.
+A draft belongs to the account and the editor it was started in. New memos use the composer scope and optional Space,
+comments use the parent memo, and edits use the saved memo's name. Opening the same editor restores the Markdown,
+destination, audience, location, references, custom times, uploaded attachments and local files in their original order.
+A draft with only a file is recoverable. Restoring a draft never queues it.
 
-When an edit is reopened and a draft exists, the editor restores it. If the memo's `update_time` no longer matches, the editor
-says the memo changed and lets the user keep the draft or take the current version. The draft is cleared on save and on
-discard.
+The editor saves to IndexedDB after a short pause in typing and immediately when the file list changes. It flushes pending
+changes when hidden or closed. A synchronous checkpoint in `localStorage` covers the last changes until the database commits.
+Old text drafts still open. If storage fails, the editor warns that recovery may be incomplete. A file is recoverable only
+after the browser has stored its bytes.
 
-This narrows one sentence of [Markup: first release](drawing-annotation-and-recovery.md). That document defers draft recovery
-for markup and rules out IndexedDB persistence for it. Both remain true for markup: an unfinished drawing is still not
-recovered. Text drafts and the outbox are separate from it.
+Local files use stable IDs. Preview URLs are rebuilt on each load. An inline image keeps the ID in its Markdown. If placement
+was interrupted before the editor inserted the Markdown, the file is restored as an attachment. Drafts and queued items share
+the file store. Saving hands the same bytes to the outbox. Removing a file, discarding a draft or syncing a memo only frees
+bytes that no draft or queued item still needs.
+
+An edit carries the memo's `update_time` at the start of editing. If it has changed, the user chooses between the draft and
+the current memo. Saving an edit of a server memo still requires the server. Saving, cancelling an edit or choosing the current
+memo clears its draft. Closing a new memo or comment keeps it.
+
+Completed voice recordings and drawings added to the editor are files. Recovery of a recording still in progress or an open
+[markup canvas](drawing-annotation-and-recovery.md) remains outside this design.
 
 ### Interface
 
@@ -343,18 +355,20 @@ Every new string is translated into all locales.
 
 ### Clearing local data
 
-| Event | App shell | Reading copy | Outbox |
-| --- | --- | --- | --- |
-| Sign-out | Kept | Deleted | Deleted after confirmation |
-| The server refuses the session | Kept | Deleted | Kept for that user |
-| A different user signs in | Kept | Deleted | The previous user's items stay hidden, and are deleted after 30 days |
-| The device switch is turned off | Kept | Deleted | Kept |
-| A new app version takes over | Replaced | Records with a compatible schema are kept | Kept |
+| Event | App shell | Reading copy | Outbox | Drafts |
+| --- | --- | --- | --- | --- |
+| Sign-out | Kept | Deleted | Deleted after confirmation | Deleted after confirmation |
+| The server refuses the session | Kept | Deleted | Kept for that user | Kept for that user |
+| A different user signs in | Kept | Deleted | The previous user's items stay hidden, and are deleted after 30 days | Hidden from the new user |
+| The device switch is turned off | Kept | Deleted | Kept | Kept |
+| A new app version takes over | Replaced | Records with a compatible schema are kept | Kept | Kept |
 
 ### Server changes
 
-One: the `no-cache` rule for `/sw.js`, with a test beside the existing cache-header tests. No migration, no proto change, no new
-endpoint, nothing in `acl_config.go`.
+The server serves `/sw.js` with `no-cache`. When a create with a client-supplied ID fails, the server checks whether
+the caller already owns a memo under that ID. If so, it returns `AlreadyExists` even when the first attempt bound the
+attachments or used the last quota slot. Successful creates need no extra lookup. The retry never updates the memo.
+The client fetches it and applies any outstanding edits separately. No migration, proto change or new endpoint is required.
 
 ## Verification
 
@@ -365,7 +379,7 @@ endpoint, nothing in `acl_config.go`.
 - Browser tests against a built instance (see [Needs a go-ahead](#needs-a-go-ahead)): start with the network off; write a memo offline and see exactly one memo
   after reconnecting; drop the reply to a successful create and see no duplicate on retry; a refused memo with a later one that
   still sends; the update prompt.
-- A server test for the `/sw.js` cache header.
+- Server tests for the `/sw.js` cache header and retries after binding an attachment or filling the memo quota.
 - Manual checks in Safari, iOS Safari and Firefox. Playwright supports service workers only in Chromium, so these run as the
   scripted walk in `web/tests/offline/cross-browser/`.
 
@@ -373,8 +387,8 @@ Commands: `cd web && pnpm lint && pnpm test && pnpm build`, the browser suite, a
 
 ## Implementation files
 
-New code lives in `web/src/lib/offline/`, with React hooks beside the existing ones in `web/src/hooks/`. Nothing under `server/`
-changes except the frontend cache rule.
+The browser logic lives in `web/src/lib/offline/`, with React hooks in `web/src/hooks/`. The server handles the
+worker's cache header and duplicate create requests.
 
 | Files | Change |
 | --- | --- |
@@ -403,6 +417,7 @@ changes except the frontend cache rule.
 | `web/src/hooks/useDevicePreferences.ts`, `web/src/components/Settings/OfflineSection.tsx` | The `Keep memos on this device` switch |
 | `web/src/locales/*.json` | Every new string, in all locales |
 | `server/frontend/frontend.go`, `server/frontend/frontend_test.go` | The `no-cache` rule for `/sw.js` |
+| `server/api/memo_service.go`, `server/api/test/memo_service_test.go` | Recognize a committed create when a retry fails validation |
 | `web/tests/*.test.ts(x)`, `web/tests/offline/` (new) | Unit tests, and a browser suite that runs against a built instance |
 | `AGENTS.md`, `web/src/components/MemoEditor/README.md`, `web/src/lib/offline/README.md` (new), `drawing-annotation-and-recovery.md` | Contributor guidance; an amendment to the markup design for text drafts of edits |
 
@@ -569,14 +584,14 @@ at the network edge and says so here; the app and its service worker are the rea
 | 1 | No server at startup: retry screen, token kept, back without a reload | Suite: "turning the device switch off…" (the retry screen shows only when nothing is kept to start from) |
 | 1 | A revoked session lands on sign-in | Suite: "lands on sign-in when the session was revoked…", with the session really gone on the server. `tests/auth-context-initialization.test.tsx` |
 | 1 | Online browser, stopped server: unreachable within one request | Suite: "treats a server that does not answer as unreachable…" |
-| 2 | A memo with a file, saved with no server, survives a reload and is created once with one attachment | Suite: "keeps an image placed in the text…"; "keeps a memo written with no network…" |
+| 2 | A memo with a file, saved with no server, survives a reload and is created once with one attachment | Suite: "keeps an offline inline image through reload and a lost create reply" |
 | 2 | A lost reply to `CreateMemo` ends with one memo | Suite: "does not duplicate a memo…" |
 | 2 | A refused memo is set aside with its reason, and the next one sends | Suite: "sets a refused memo aside…" (the refusal is supplied) |
 | 2 | A rate-limited create waits the stated delay | Suite: "waits out a rate limit…" (the refusal is supplied, in the form `server/api/ratelimit.go` sends it) |
 | 2 | Two tabs send each item once | Suite: "sends each memo once when two tabs are open…", counting the creations the server answered |
 | 2 | Online, a new memo behaves as before | Suite: "signs up…" |
 | 2 | Works on a plain-HTTP origin | Suite: "queues and sends on a plain-HTTP origin…", on a host name the browser does not treat as secure |
-| 3 | An edit survives a reload; saving or discarding clears it; a memo changed elsewhere offers the choice | Suite: "keeps an unfinished edit through a reload…". `tests/edit-draft.test.tsx` |
+| 3 | An edit survives a reload; saving or discarding clears it; a memo changed elsewhere offers the choice | Suite: "keeps an unfinished edit through a reload…" and "keeps an offline inline image…". `tests/edit-draft.test.tsx`, `tests/editor-draft-files.test.ts` |
 | 4 | With no network the built app starts as the user, with the timeline and a memo opened earlier | Suite: "starts with no network…" |
 | 4 | A view never opened shows the empty state | Suite: "says so when a view was never opened…" |
 | 4 | A new build is offered, applied only when accepted, and an open editor is left alone | Suite: "offers a reload when a new version is deployed…" |
@@ -644,8 +659,7 @@ plain-HTTP address):
 - A sent memo's files stop being shown from local bytes before the created memo is drawn, and the local URL is revoked a minute later. Views memoize the URLs they built, so revoking at once broke the picture.
 - Attachment images that failed to load while the server was away are loaded again when it returns. A browser never retries a failed image by itself.
 - An image placed in the text gets its ID only when its upload gets no answer, not at insertion. Online behaviour is then
-  unchanged. The file stays in the draft with that ID and uploads with the memo. A draft reloaded before it is saved loses the
-  file, as it loses every unsaved file, and the server then refuses the dangling reference with its reason.
+  unchanged. The draft keeps that ID and the file across reloads. The file uploads with the memo.
 - The view store restores a view when its query is first created and writes it when a fetch succeeds: at once, then at most
   every second, and when the page is hidden. A view the cache drops from memory stays stored.
 - A rate limit is recognised by the `ErrorInfo` reason `RATE_LIMITED` and its `retry_after_seconds`, which is what the server
@@ -660,8 +674,9 @@ plain-HTTP address):
   token refresh signs the user out only when it is answered `Unauthenticated`.
 - A record is settled only by the answer to the request that carried its current text. A memo edited while its create was in
   flight, or after a lost reply, sends only locally edited fields in `UpdateMemo`. Older records with ambiguous differences
-  stay in the outbox for review. An explicit discard is kept until the server copy can be removed. A permanent refusal
-  leaves that copy visible. A missing local record alone never triggers a server delete.
+  stay in the outbox for review. Discarding a queued create undoes it if it reached the server. Discarding a rejected
+  change removes only the local record, since the rejected change may be an edit of a committed memo.
+  A missing local record alone never triggers a server delete.
 - A rate-limit deadline follows the account on this browser across enqueues, reloads and tab changes.
 - A confirmed deletion removes the memo and its relation snippets from the account's stored views, including unmounted views.
 - A tab that did not send a memo refetches its memo lists when another tab's send removes the record, and drains the outbox

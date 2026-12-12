@@ -395,6 +395,7 @@
     "keep-on-device": "Czytanie offline",
     "keep-on-device-description": "Przechowuje na tym urządzeniu otwierane Memo, aby można je było czytać bez połączenia. Wyłączenie usuwa tę kopię.",
     "needs-https": "Wymaga HTTPS",
+    "draft-incomplete": "Część szkicu może zostać utracona. Zapisz go przed opuszczeniem strony.",
     "draft-changed": "To Memo zmieniła się od rozpoczęcia tego szkicu.",
     "keep-draft": "Zachowaj mój szkic",
     "use-current": "Użyj bieżącej Memo"

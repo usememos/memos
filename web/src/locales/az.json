@@ -497,6 +497,7 @@
     "keep-on-device": "Oflayn oxu",
     "keep-on-device-description": "Açdığınız Memo bu cihazda saxlayır ki, bağlantı olmadan oxuya biləsiniz. Bunu söndürdükdə həmin nüsxə silinir.",
     "needs-https": "HTTPS tələb edir",
+    "draft-incomplete": "Qaralama tam bərpa olunmaya bilər. Səhifədən çıxmazdan əvvəl onu saxlayın.",
     "draft-changed": "Bu qaralamaya başladığınızdan bəri bu Memo dəyişib.",
     "keep-draft": "Qaralamamı saxla",
     "use-current": "Cari Memo istifadə et"

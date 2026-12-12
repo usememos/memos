@@ -433,6 +433,7 @@
     "keep-on-device": "Offline-lukeminen",
     "keep-on-device-description": "Säilyttää avaamasi Memot tällä laitteella, jotta voit lukea niitä ilman yhteyttä. Jos poistat tämän käytöstä, kopio poistetaan.",
     "needs-https": "Vaatii HTTPS-yhteyden",
+    "draft-incomplete": "Osa luonnoksesta voi kadota. Tallenna se ennen kuin poistut sivulta.",
     "draft-changed": "Tämä Memo on muuttunut sen jälkeen, kun aloitit tämän luonnoksen.",
     "keep-draft": "Säilytä luonnokseni",
     "use-current": "Käytä nykyistä Memo"

@@ -395,6 +395,7 @@
     "keep-on-device": "Offline-Lesen",
     "keep-on-device-description": "Speichert eine Kopie der geöffneten Memos auf diesem Gerät, damit Sie sie offline lesen können. Beim Deaktivieren wird diese Kopie gelöscht.",
     "needs-https": "Benötigt HTTPS",
+    "draft-incomplete": "Der Entwurf lässt sich möglicherweise nicht vollständig wiederherstellen. Speichere ihn, bevor du die Seite verlässt.",
     "draft-changed": "Dieses Memo hat sich geändert, seit Sie mit dem Entwurf begonnen haben.",
     "keep-draft": "Meinen Entwurf behalten",
     "use-current": "Aktuelles Memo verwenden"

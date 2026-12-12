@@ -395,6 +395,7 @@
     "keep-on-device": "Offlineläsning",
     "keep-on-device-description": "Behåller de Memo du öppnar på den här enheten, så att du kan läsa dem utan anslutning. Kopian raderas om du stänger av detta.",
     "needs-https": "Kräver HTTPS",
+    "draft-incomplete": "Delar av utkastet kan gå förlorade. Spara det innan du lämnar sidan.",
     "draft-changed": "Det här Memo har ändrats sedan du påbörjade det här utkastet.",
     "keep-draft": "Behåll mitt utkast",
     "use-current": "Använd det aktuella Memo"

@@ -395,6 +395,7 @@
     "keep-on-device": "オフライン閲覧",
     "keep-on-device-description": "開いたMemoをこのデバイスに保持し、接続がなくても読めるようにします。オフにすると、そのコピーは削除されます。",
     "needs-https": "HTTPS が必要です",
+    "draft-incomplete": "下書きの一部が失われる可能性があります。このページを離れる前に保存してください。",
     "draft-changed": "この下書きを始めた後に、このMemoが変更されました。",
     "keep-draft": "下書きを保持",
     "use-current": "現在のMemoを使用"

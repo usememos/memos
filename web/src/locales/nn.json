@@ -470,6 +470,7 @@
     "keep-on-device": "Fråkopla lesing",
     "keep-on-device-description": "Tek vare på Memo du opnar på denne eininga, slik at du kan lese dei utan tilkopling. Kopien vert sletta om du slår dette av.",
     "needs-https": "Krev HTTPS",
+    "draft-incomplete": "Delar av utkastet kan gå tapt. Lagre det før du forlèt sida.",
     "draft-changed": "Dette Memo er endra sidan du starta dette utkastet.",
     "keep-draft": "Behald utkastet mitt",
     "use-current": "Bruk det gjeldande Memo"

@@ -1296,6 +1296,7 @@
     "keep-on-device": "Đọc ngoại tuyến",
     "keep-on-device-description": "Giữ các Memo bạn mở trên thiết bị này để bạn có thể đọc khi không có kết nối. Tắt tùy chọn này sẽ xóa bản sao đó.",
     "needs-https": "Cần HTTPS",
+    "draft-incomplete": "Một phần bản nháp có thể bị mất. Hãy lưu trước khi rời khỏi trang này.",
     "draft-changed": "Memo này đã thay đổi kể từ khi bạn bắt đầu bản nháp này.",
     "keep-draft": "Giữ bản nháp của tôi",
     "use-current": "Dùng Memo hiện tại"

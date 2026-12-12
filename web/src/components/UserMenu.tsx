@@ -15,6 +15,7 @@ import { Link, matchPath, useLocation } from "react-router-dom";
 import { ScopePanelRowIcon } from "@/components/AppSidebar/SidebarRow";
 import { SCOPE_PANEL_ICON_CLASSES, SCOPE_PANEL_ROW_CLASSES, SCOPE_PANEL_STACK_CLASSES } from "@/components/AppSidebar/sidebar-layout";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { cacheService } from "@/components/MemoEditor/edit/services/cacheService";
 import { useAppSidebar } from "@/contexts/AppSidebarContext";
 import { useAuth } from "@/contexts/AuthContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
@@ -171,20 +172,28 @@ const UserMenu = ({ onClose }: { onClose: () => void }) => {
     setMobileOpen(false);
   };
 
-  // Memos still in the outbox exist nowhere else. Signing out discards them, so it asks first.
-  const unsentCount = useOutboxItems().length;
+  // Drafts and queued items can be the only copies. Ask before discarding either.
+  const [draftCount, setDraftCount] = useState(0);
+  const unsentCount = useOutboxItems().length + draftCount;
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
 
   // What is unsent is only known once the outbox has been read, which a quick click can beat.
   const askOrSignOut = async () => {
     await loadOutbox();
-    if (getOutboxItems().length > 0) setConfirmingSignOut(true);
+    const drafts = currentUser ? await cacheService.countForSignOut(currentUser.name) : 0;
+    setDraftCount(drafts);
+    if (drafts + getOutboxItems().length > 0) setConfirmingSignOut(true);
     else await handleSignOut();
   };
 
   const handleSignOut = async () => {
     await loadOutbox();
     if (currentUser) await discardOutboxForUser(currentUser.name);
+    try {
+      if (currentUser) await cacheService.discardOnSignOut(currentUser.name);
+    } catch (error) {
+      console.error("Could not clear local drafts", error);
+    }
     await logout();
     try {
       const keysToPreserve = ["memos-theme", "memos-locale", "memos-view-setting", "tag-view-as-tree"];

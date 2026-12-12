@@ -51,6 +51,9 @@ describe("useAutoSave (store-subscribed)", () => {
     expect(saveSpy).toHaveBeenCalledWith(key, {
       content: "hello world",
       attachments: [],
+      relations: [],
+      localFiles: [],
+      attachmentOrder: [],
       location: null,
       space: undefined,
       visibility: Visibility.PRIVATE,
@@ -70,6 +73,9 @@ describe("useAutoSave (store-subscribed)", () => {
     expect(saveSpy).toHaveBeenLastCalledWith(cacheService.key("users/steven", "settings"), {
       content: "",
       attachments: [],
+      relations: [],
+      localFiles: [],
+      attachmentOrder: [],
       location: null,
       space: "spaces/work",
       visibility: Visibility.SPACE,
@@ -80,6 +86,9 @@ describe("useAutoSave (store-subscribed)", () => {
     expect(saveSpy).toHaveBeenLastCalledWith(cacheService.key("users/steven", "settings"), {
       content: "",
       attachments: [],
+      relations: [],
+      localFiles: [],
+      attachmentOrder: [],
       location: null,
       space: undefined,
       visibility: Visibility.PRIVATE,
@@ -107,6 +116,9 @@ describe("useAutoSave (store-subscribed)", () => {
     expect(saveSpy).toHaveBeenCalledWith(key, {
       content: "",
       attachments: [image],
+      relations: [],
+      localFiles: [],
+      attachmentOrder: [],
       location: null,
       space: undefined,
       visibility: Visibility.PRIVATE,
@@ -143,6 +155,9 @@ describe("useAutoSave (store-subscribed)", () => {
     expect(saveSpy).toHaveBeenCalledWith(key, {
       content: "",
       attachments: [updated],
+      relations: [],
+      localFiles: [],
+      attachmentOrder: [],
       location: null,
       space: undefined,
       visibility: Visibility.PRIVATE,

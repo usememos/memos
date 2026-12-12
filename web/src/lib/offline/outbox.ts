@@ -5,6 +5,7 @@ import { type UploadAttachmentSpec, UploadAttachmentSpecSchema } from "@/types/p
 import { State } from "@/types/proto/api/common_pb";
 import { type CreateMemoRequest, CreateMemoRequestSchema, type Memo, MemoSchema } from "@/types/proto/api/memo_service_pb";
 import { OUTBOX_FILES_STORE, OUTBOX_STORE, patchInStore, withStore, withTransaction } from "./db";
+import { LOCAL_WRITE_STORES, prepareFile, removeUnusedFiles, requireFiles, type StoredFileBytes } from "./drafts";
 import { newResourceId } from "./ids";
 import { releaseAllPendingFiles, releasePendingFile, setPendingFile } from "./pending-files";
 
@@ -44,14 +45,6 @@ export interface QueuedFile {
   id: string;
   spec: UploadAttachmentSpec;
   blob: Blob;
-}
-
-/** A stored file's bytes. An ArrayBuffer, because not every browser stores a Blob reliably. */
-interface StoredFileBytes {
-  id: string;
-  data: ArrayBuffer;
-  type: string;
-  storedAt: number;
 }
 
 // Bytes are written just before the record that points at them, possibly by another tab,
@@ -184,7 +177,7 @@ async function reloadOutbox(elsewhere = false) {
   rebuildSnapshot();
   void showCurrentUserFiles();
   if (!available) return;
-  void removeOrphanedFiles(records);
+  void removeOrphanedFiles();
   // Here, once the records are read: when the user is set the outbox has usually not loaded yet.
   if (currentUser) void purgeOtherUsers().catch(() => undefined);
   if (elsewhere) {
@@ -193,34 +186,16 @@ async function reloadOutbox(elsewhere = false) {
   }
 }
 
-/**
- * Deletes stored bytes that none of `current` points at, left by a crash between two writes.
- * Only the keys are listed; a file's bytes are read only when nothing refers to it.
- */
-async function removeOrphanedFiles(current: OutboxRecord[]) {
+/** A crash before an outbox write can leave files behind. Never sweep a draft's files. */
+async function removeOrphanedFiles() {
   try {
-    const stored = (await withStore<IDBValidKey[]>(OUTBOX_FILES_STORE, "readonly", (store) => store.getAllKeys())) ?? [];
-    const referenced = new Set<IDBValidKey>(current.flatMap((record) => (record.files ?? []).map((file) => file.id)));
-    const cutoff = Date.now() - ORPHAN_AGE_MS;
-    for (const id of stored) {
-      if (referenced.has(id)) continue;
-      const file = await withStore<StoredFileBytes | undefined>(OUTBOX_FILES_STORE, "readonly", (store) => store.get(id));
-      if (file && file.storedAt < cutoff) await withStore(OUTBOX_FILES_STORE, "readwrite", (store) => store.delete(id));
-    }
+    await withTransaction(LOCAL_WRITE_STORES, "readwrite", (transaction) => {
+      const keys = transaction.objectStore(OUTBOX_FILES_STORE).getAllKeys();
+      keys.onsuccess = () => removeUnusedFiles(transaction, keys.result as string[], Date.now() - ORPHAN_AGE_MS);
+    });
   } catch {
     // Cleaning up is best effort.
   }
-}
-
-/** A blob's bytes. FileReader covers the environments whose Blob has no arrayBuffer(). */
-function readBytes(blob: Blob): Promise<ArrayBuffer> {
-  if (typeof blob.arrayBuffer === "function") return blob.arrayBuffer();
-  return new Promise<ArrayBuffer>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as ArrayBuffer);
-    reader.onerror = () => reject(reader.error ?? new Error("Could not read the file"));
-    reader.readAsArrayBuffer(blob);
-  });
 }
 
 /** Reads the bytes of one stored file. Undefined when they are gone. */
@@ -266,18 +241,24 @@ function forgetFiles(record: OutboxRecord) {
   }
 }
 
-/** Takes a record that is now stored into memory, redraws, and tells the other tabs. */
-function adoptRecord(record: OutboxRecord) {
-  const index = records.findIndex((existing) => existing.id === record.id);
-  records = index < 0 ? [...records, record] : records.map((existing) => (existing.id === record.id ? record : existing));
-  records.sort((a, b) => a.order - b.order);
+/** Apply one database result locally. Reads from another tab must not broadcast it back. */
+function cacheRecord(id: string, stored: OutboxRecord | undefined) {
+  const previous = getOutboxRecord(id);
+  if (previous && (!stored || stored.discardedAt)) {
+    forgetFiles(previous);
+    memoCache.delete(id);
+  }
+  records = records.filter((record) => record.id !== id);
+  if (stored) {
+    records.push(stored);
+    records.sort((a, b) => a.order - b.order);
+  }
   rebuildSnapshot();
-  getChannel()?.postMessage("changed");
 }
 
-async function writeRecord(record: OutboxRecord) {
-  await withStore(OUTBOX_STORE, "readwrite", (store) => store.put(record));
-  adoptRecord(record);
+function publishRecord(record: OutboxRecord) {
+  cacheRecord(record.id, record);
+  getChannel()?.postMessage("changed");
 }
 
 /**
@@ -288,7 +269,7 @@ async function writeRecord(record: OutboxRecord) {
  */
 async function patchRecord(id: string, patch: (stored: OutboxRecord) => OutboxRecord | undefined): Promise<OutboxRecord | undefined> {
   const next = await patchInStore<OutboxRecord>(OUTBOX_STORE, id, patch);
-  if (next) adoptRecord(next);
+  if (next) publishRecord(next);
   return next;
 }
 
@@ -400,9 +381,16 @@ export async function enqueueMemo(request: CreateMemoRequest, user: string, file
     attempts: 0,
   };
   if (memo.parent) record.parent = memo.parent;
-  if (files.length > 0) record.files = await storeFiles(files, now);
+  if (files.length > 0) record.files = await storeFiles(files);
   try {
-    await writeRecord(record);
+    await withTransaction([OUTBOX_STORE, OUTBOX_FILES_STORE], "readwrite", (transaction) => {
+      requireFiles(
+        transaction,
+        files.map((file) => file.id),
+      );
+      transaction.objectStore(OUTBOX_STORE).put(record);
+    });
+    publishRecord(record);
   } catch (error) {
     // No memo owns the files: stop showing them. Their bytes are removed as left behind.
     forgetFiles(record);
@@ -417,11 +405,11 @@ export async function enqueueMemo(request: CreateMemoRequest, user: string, file
  * in before the record that points at them. A crash in between leaves bytes nothing refers
  * to, which a later load removes.
  */
-async function storeFiles(files: QueuedFile[], now: number): Promise<OutboxFile[]> {
+async function storeFiles(files: QueuedFile[]): Promise<OutboxFile[]> {
   try {
     for (const file of files) {
-      const stored: StoredFileBytes = { id: file.id, data: await readBytes(file.blob), type: file.blob.type, storedAt: now };
-      await withStore(OUTBOX_FILES_STORE, "readwrite", (store) => store.put(stored));
+      const stored = await prepareFile(file.id, file.blob);
+      if (stored) await withStore(OUTBOX_FILES_STORE, "readwrite", (store) => store.put(stored));
       // Shown before the record is written, so the card that record brings never draws without them.
       setPendingFile(attachmentNameOf(file.id), file.blob);
       shownFiles.add(file.id);
@@ -486,7 +474,7 @@ export async function updateQueuedMemo(
 ): Promise<Memo | undefined> {
   const cached = getOutboxRecord(id);
   if (!cached) return undefined;
-  const added = await storeFiles(files, Date.now());
+  const added = await storeFiles(files);
 
   /** The record after the edit, and the files the edit drops. Worked out from the record as stored. */
   const edit = (stored: OutboxRecord) => {
@@ -523,15 +511,22 @@ export async function updateQueuedMemo(
     // changed since this tab last read it: only the fields named in `paths` are this edit's.
     // The new record and the removal of the bytes it no longer lists commit together. Until
     // then the stored memo is the old one, and its files are all still there to send.
-    result = await withTransaction<ReturnType<typeof edit>>([OUTBOX_STORE, OUTBOX_FILES_STORE], "readwrite", (transaction, done) => {
+    result = await withTransaction<ReturnType<typeof edit>>(LOCAL_WRITE_STORES, "readwrite", (transaction, done) => {
       const store = transaction.objectStore(OUTBOX_STORE);
       const read = store.get(id);
       read.onsuccess = () => {
         // Sent or discarded elsewhere meanwhile: there is nothing to edit, and it is not made again.
         if (read.result === undefined || (read.result as OutboxRecord).discardedAt) return;
         const edited = edit(read.result as OutboxRecord);
+        requireFiles(
+          transaction,
+          added.map((file) => file.id),
+        );
         store.put(edited.next);
-        for (const file of edited.dropped) transaction.objectStore(OUTBOX_FILES_STORE).delete(file.id);
+        removeUnusedFiles(
+          transaction,
+          edited.dropped.map((file) => file.id),
+        );
         done(edited);
       };
     });
@@ -544,7 +539,7 @@ export async function updateQueuedMemo(
     return undefined;
   }
   forgetFiles({ ...cached, files: result.dropped });
-  adoptRecord(result.next);
+  publishRecord(result.next);
   return buildPendingMemo(result.next);
 }
 
@@ -715,7 +710,7 @@ export async function removeOutboxRecord(id: string, sent?: Uint8Array, discard 
   const record = getOutboxRecord(id);
   // The record and its bytes go in one transaction, so a failure leaves the memo stored and
   // queued here as well, and never half removed.
-  const kept = await withTransaction<OutboxRecord>([OUTBOX_STORE, OUTBOX_FILES_STORE], "readwrite", (transaction, done) => {
+  const kept = await withTransaction<OutboxRecord>(LOCAL_WRITE_STORES, "readwrite", (transaction, done) => {
     const store = transaction.objectStore(OUTBOX_STORE);
     const read = store.get(id);
     read.onsuccess = () => {
@@ -724,7 +719,8 @@ export async function removeOutboxRecord(id: string, sent?: Uint8Array, discard 
         done(stored);
         return;
       }
-      if (discard && stored && (stored.createStarted || !stored.editedPaths)) {
+      // A rejected change can be an edit of a committed memo. Discard only the local change.
+      if (discard && stored && stored.state !== "rejected" && (stored.createStarted || !stored.editedPaths)) {
         // Keep only the ID and author needed to undo a create whose reply was lost.
         const marker: OutboxRecord = {
           ...stored,
@@ -741,21 +737,12 @@ export async function removeOutboxRecord(id: string, sent?: Uint8Array, discard 
         store.delete(id);
       }
       const fileIds = new Set([...(stored?.files ?? []), ...(record?.files ?? [])].map((file) => file.id));
-      for (const fileId of fileIds) transaction.objectStore(OUTBOX_FILES_STORE).delete(fileId);
+      removeUnusedFiles(transaction, [...fileIds]);
     };
   });
-  if (kept) {
-    // This tab may not have heard of the edit yet, when another tab made it.
-    if (record && kept.discardedAt) forgetFiles(record);
-    adoptRecord(kept);
-    return false;
-  }
-  if (record) forgetFiles(record);
-  records = records.filter((existing) => existing.id !== id);
-  memoCache.delete(id);
-  rebuildSnapshot();
+  cacheRecord(id, kept);
   getChannel()?.postMessage("changed");
-  return true;
+  return !kept;
 }
 
 /**
@@ -766,21 +753,8 @@ export async function removeOutboxRecord(id: string, sent?: Uint8Array, discard 
 export async function syncOutboxRecord(id: string): Promise<OutboxRecord | undefined> {
   const stored = await withStore<OutboxRecord | undefined>(OUTBOX_STORE, "readonly", (store) => store.get(id));
   const cached = getOutboxRecord(id);
-  if (!stored) {
-    if (cached) {
-      forgetFiles(cached);
-      records = records.filter((existing) => existing.id !== id);
-      memoCache.delete(id);
-      rebuildSnapshot();
-    }
-    return undefined;
-  }
-  if (!cached || !sameRequest(cached.request, stored.request) || cached.state !== stored.state) {
-    const index = records.findIndex((existing) => existing.id === id);
-    records = index < 0 ? [...records, stored] : records.map((existing) => (existing.id === id ? stored : existing));
-    records.sort((a, b) => a.order - b.order);
-    rebuildSnapshot();
-  }
+  if (stored && cached && sameRequest(cached.request, stored.request) && cached.state === stored.state) return stored;
+  if (stored || cached) cacheRecord(id, stored);
   return stored;
 }
 

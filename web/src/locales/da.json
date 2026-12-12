@@ -433,6 +433,7 @@
     "keep-on-device": "Offlinelæsning",
     "keep-on-device-description": "Beholder de Memos, du åbner, på denne enhed, så du kan læse dem uden forbindelse. Kopien slettes, hvis du slår dette fra.",
     "needs-https": "Kræver HTTPS",
+    "draft-incomplete": "Kladdeindholdet kan muligvis ikke gendannes fuldt ud. Gem kladden, før du forlader siden.",
     "draft-changed": "Dette Memo er ændret, siden du startede denne kladde.",
     "keep-draft": "Behold min kladde",
     "use-current": "Brug det aktuelle Memo"

@@ -433,6 +433,7 @@
     "keep-on-device": "Skaitymas neprisijungus",
     "keep-on-device-description": "Laiko jūsų atidarytus Memo šiame įrenginyje, kad galėtumėte juos skaityti be ryšio. Išjungus ši kopija ištrinama.",
     "needs-https": "Reikia HTTPS",
+    "draft-incomplete": "Dalis juodraščio gali būti prarasta. Prieš išeidami iš puslapio jį išsaugokite.",
     "draft-changed": "Šis Memo pasikeitė nuo tada, kai pradėjote šį juodraštį.",
     "keep-draft": "Palikti mano juodraštį",
     "use-current": "Naudoti dabartinį Memo"

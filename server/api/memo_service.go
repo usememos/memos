@@ -35,26 +35,44 @@ func (s *APIService) CreateMemo(ctx context.Context, request *apipb.CreateMemoRe
 	if request.Memo == nil {
 		return nil, status.Errorf(codes.InvalidArgument, "memo is required")
 	}
+	memoUID, err := ValidateAndGenerateUID(request.MemoId)
+	if err != nil {
+		return nil, err
+	}
+	if request.Memo.GetParent() == buildMemoName(memoUID) {
+		return nil, status.Error(codes.InvalidArgument, "a memo cannot comment on itself")
+	}
 
+	memo, err := s.createMemoWithUID(ctx, user, request.Memo, memoUID)
+	if err == nil || request.MemoId == "" || status.Code(err) == codes.AlreadyExists {
+		return memo, err
+	}
+	// A committed create can make its own retry fail validation (bound files,
+	// exhausted quota, or a parent since archived). Check only failed creates
+	// with a client ID, and only for a memo belonging to this caller.
+	existing, lookupErr := s.Store.GetMemo(ctx, &store.FindMemo{UID: &memoUID, CreatorID: &user.ID, ExcludeContent: true})
+	if lookupErr != nil {
+		return nil, status.Errorf(codes.Internal, "failed to check memo creation: %v", lookupErr)
+	}
+	if existing != nil {
+		return nil, status.Errorf(codes.AlreadyExists, "memo with ID %q already exists", memoUID)
+	}
+	return nil, err
+}
+
+func (s *APIService) createMemoWithUID(ctx context.Context, user *store.User, input *apipb.Memo, memoUID string) (*apipb.Memo, error) {
 	// A memo that names a parent is a comment on it. The parent is resolved and
 	// authorized before anything is written.
 	var parentMemo *store.Memo
-	if parentName := request.Memo.GetParent(); parentName != "" {
+	if parentName := input.GetParent(); parentName != "" {
+		var err error
 		parentMemo, err = s.resolveMemoCommentParent(ctx, parentName)
 		if err != nil {
 			return nil, err
 		}
 	}
 
-	memoUID, err := ValidateAndGenerateUID(request.MemoId)
-	if err != nil {
-		return nil, err
-	}
-	if parentMemo != nil && memoUID == parentMemo.UID {
-		return nil, status.Error(codes.InvalidArgument, "a memo cannot comment on itself")
-	}
-
-	prepared, err := s.prepareMemoCreate(ctx, user, request.Memo, memoUID)
+	prepared, err := s.prepareMemoCreate(ctx, user, input, memoUID)
 	if err != nil {
 		return nil, err
 	}

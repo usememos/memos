@@ -1,4 +1,4 @@
-import { type ReactNode, Suspense, useState } from "react";
+import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCanManageMemo } from "@/hooks/useCanManageMemo";
 import useCurrentUser from "@/hooks/useCurrentUser";
@@ -9,6 +9,7 @@ import type { Location, Memo } from "@/types/proto/api/memo_service_pb";
 import { lazyWithReload } from "@/utils/lazy";
 import { convertVisibilityFromString } from "@/utils/memo";
 import { draftKeyFor, type MemoEditIdentity, migrateLegacyDraft } from "./edit/draftKey";
+import { useBlobUrls } from "./edit/hooks/useBlobUrls";
 import { canChooseSpaceFor, defaultVisibilityFor, initialEditorState } from "./edit/initialState";
 import { cacheService } from "./edit/services/cacheService";
 import { EditorProvider } from "./edit/state";
@@ -224,10 +225,16 @@ const EditingSession = (props: EditingSessionProps) => {
   const [generation, setGeneration] = useState(0);
   const draftKey = cacheService.key(currentUser?.name ?? "", draftKeyFor(props.identity));
   const useCurrentMemo = () => {
-    cacheService.clear(draftKey);
     setGeneration((value) => value + 1);
   };
-  return <EditingSessionBody key={generation} {...props} draftKey={draftKey} onUseCurrentMemo={props.memo ? useCurrentMemo : undefined} />;
+  return (
+    <EditingSessionBody
+      key={`${draftKey}:${generation}`}
+      {...props}
+      draftKey={draftKey}
+      onUseCurrentMemo={props.memo ? useCurrentMemo : undefined}
+    />
+  );
 };
 
 /** The draft store is created once per mount, so a new identity or a restart is a new key. */
@@ -251,19 +258,34 @@ const EditingSessionBody = ({
     space: defaultSpace,
     parent: parentMemo,
   });
-  const [initialState] = useState(() => {
+  const { createBlobUrl } = useBlobUrls();
+  const [options] = useState(() => {
     migrateLegacyDraft(username, identity);
-    return initialEditorState({
+    return {
       memo,
       draftKey,
-      // A hosted editor starts in focus mode and stays there.
       initialFocusMode: Boolean(editing.onFocusModeExit),
       defaultVisibility,
       defaultCreateTime,
       defaultLocation,
       canChooseSpace: canChooseSpaceFor({ memo, currentUser, parentMemoName, defaultSpace }),
-    });
+    };
   });
+  const [initialState, setInitialState] = useState(() => (typeof indexedDB === "undefined" ? initialEditorState(options) : undefined));
+  useEffect(() => {
+    if (typeof indexedDB === "undefined") return;
+    let active = true;
+    // Start the editor only once the files are ready. A late restore must never replace new typing.
+    void cacheService
+      .restore(draftKey, (file) => (active ? createBlobUrl(file) : ""))
+      .then((draft) => {
+        if (active) setInitialState(initialEditorState({ ...options, draft }));
+      });
+    return () => {
+      active = false;
+    };
+  }, [createBlobUrl, draftKey, options]);
+  if (!initialState) return null;
   const EditSession = loadedEditSession ?? LazyEditSession;
   return (
     <EditorProvider initialEditorState={initialState}>

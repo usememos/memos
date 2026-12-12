@@ -395,6 +395,7 @@
     "keep-on-device": "Offline reading",
     "keep-on-device-description": "Keeps the memos you open on this device, so you can read them with no connection. Turning this off deletes that copy.",
     "needs-https": "Needs HTTPS",
+    "draft-incomplete": "Part of this draft may be lost. Save it before leaving this page.",
     "draft-changed": "This memo changed since you started this draft.",
     "keep-draft": "Keep my draft",
     "use-current": "Use the current memo"

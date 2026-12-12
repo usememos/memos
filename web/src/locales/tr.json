@@ -426,6 +426,7 @@
     "keep-on-device": "Çevrimdışı okuma",
     "keep-on-device-description": "Açtığınız Memo’lar bu cihazda saklar; böylece bağlantı olmadan okuyabilirsiniz. Bunu kapatmak o kopyayı siler.",
     "needs-https": "HTTPS gerektirir",
+    "draft-incomplete": "Taslağın bir kısmı kaybolabilir. Sayfadan ayrılmadan önce kaydedin.",
     "draft-changed": "Bu taslağa başladığınızdan beri bu Memo değişti.",
     "keep-draft": "Taslağımı sakla",
     "use-current": "Güncel Memo kullan"

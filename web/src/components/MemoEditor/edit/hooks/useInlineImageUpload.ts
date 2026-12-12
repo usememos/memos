@@ -1,7 +1,7 @@
 import { uniqBy } from "lodash-es";
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
-import { newResourceId } from "@/lib/offline/ids";
+import { draftFileId } from "@/lib/offline/drafts";
 import { isTransportFailure } from "@/lib/offline/reachability";
 import { showErrorToast } from "@/lib/toast";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
@@ -90,9 +90,8 @@ export const useInlineImageUpload = (editorRef: RefObject<EditorController | nul
   const syncJobState = useCallback(() => {
     const jobs = Array.from(jobsRef.current.values());
     const state = getState();
-    if (state.ui.pendingInlineImageInsertions !== jobs.length) {
-      dispatch(actions.setPendingInlineImageInsertions(jobs.length));
-    }
+    const pending = jobs.flatMap((job) => job.entries.filter((entry) => !entry.attachment).map((entry) => entry.localFile));
+    dispatch(actions.setPendingInlineImageInsertions(jobs.length, pending));
     const isUploading = jobs.some((job) => job.active);
     if (state.ui.isLoading.uploading !== isUploading) {
       dispatch(actions.setLoading("uploading", isUploading));
@@ -126,7 +125,7 @@ export const useInlineImageUpload = (editorRef: RefObject<EditorController | nul
    */
   const deferUpload = useCallback(
     (localFile: LocalFile): Attachment => {
-      const deferred: LocalFile = localFile.attachmentId ? localFile : { ...localFile, attachmentId: newResourceId() };
+      const deferred: LocalFile = localFile.attachmentId ? localFile : { ...localFile, attachmentId: draftFileId(localFile.file) };
       const { localFiles } = getState();
       if (localFiles.some((candidate) => candidate.previewUrl === deferred.previewUrl)) {
         dispatch(
@@ -200,6 +199,7 @@ export const useInlineImageUpload = (editorRef: RefObject<EditorController | nul
           entry.attachment = await uploadService.uploadFile(entry.localFile);
           if (disposedRef.current) return;
           appendAttachment(entry.attachment, entry.localFile.previewUrl);
+          syncJobState();
           editorRef.current?.updateUploadAnchor(descriptorFor(job, "uploading"));
         } catch (error) {
           lastError = error;

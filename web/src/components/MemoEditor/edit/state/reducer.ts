@@ -92,7 +92,8 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         ...state,
         ui: {
           ...state.ui,
-          pendingInlineImageInsertions: action.payload,
+          pendingInlineImageInsertions: action.payload.count,
+          pendingInlineFiles: action.payload.files,
         },
       };
 

@@ -433,6 +433,7 @@
     "keep-on-device": "Lasīšana bezsaistē",
     "keep-on-device-description": "Glabā jūsu atvērtās Memo šajā ierīcē, lai tās varētu lasīt bez savienojuma. Izslēdzot šī kopija tiek dzēsta.",
     "needs-https": "Nepieciešams HTTPS",
+    "draft-incomplete": "Daļa melnraksta var tikt zaudēta. Pirms lapas aizvēršanas saglabājiet to.",
     "draft-changed": "Šī Memo ir mainījusies, kopš sākāt šo melnrakstu.",
     "keep-draft": "Paturēt manu melnrakstu",
     "use-current": "Izmantot pašreizējo Memo"

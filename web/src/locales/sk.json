@@ -433,6 +433,7 @@
     "keep-on-device": "Čítanie offline",
     "keep-on-device-description": "Uchováva na tomto zariadení Memo, ktoré otvoríte, aby ste ich mohli čítať bez pripojenia. Vypnutím sa táto kópia vymaže.",
     "needs-https": "Vyžaduje HTTPS",
+    "draft-incomplete": "Časť konceptu sa môže stratiť. Pred odchodom zo stránky ho uložte.",
     "draft-changed": "Toto Memo sa od začatia tohto konceptu zmenila.",
     "keep-draft": "Ponechať môj koncept",
     "use-current": "Použiť aktuálnu Memo"

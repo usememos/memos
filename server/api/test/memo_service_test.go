@@ -296,6 +296,60 @@ func TestCreateMemoAcceptsUUID(t *testing.T) {
 	require.Equal(t, "memos/"+memoID, memo.Name)
 }
 
+func TestCreateMemoRetryAfterCommit(t *testing.T) {
+	ctx := context.Background()
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+	admin, err := ts.CreateHostUser(ctx, "retry-admin")
+	require.NoError(t, err)
+	user, err := ts.CreateRegularUser(ctx, "retry-user")
+	require.NoError(t, err)
+	userCtx := ts.CreateUserContext(ctx, user.ID)
+	adminCtx := ts.CreateUserContext(ctx, admin.ID)
+	file, err := ts.Service.CreateAttachment(userCtx, &apipb.CreateAttachmentRequest{
+		Attachment: &apipb.Attachment{Filename: "notes.txt", Type: "text/plain", Content: []byte("notes")},
+	})
+	require.NoError(t, err)
+	request := &apipb.CreateMemoRequest{
+		MemoId: "offline-retry",
+		Memo: &apipb.Memo{
+			Content: "original", Visibility: apipb.Visibility_PRIVATE,
+			Attachments: []*apipb.Attachment{{Name: file.Name}},
+		},
+	}
+	memo, err := ts.Service.CreateMemo(userCtx, request)
+	require.NoError(t, err)
+	// The first create bound the attachment. A replay still identifies the committed memo.
+	_, err = ts.Service.CreateMemo(userCtx, request)
+	require.Equal(t, codes.AlreadyExists, status.Code(err))
+	// A different caller cannot use a refused attachment to look up this ID.
+	_, err = ts.Service.CreateMemo(adminCtx, &apipb.CreateMemoRequest{
+		MemoId: request.MemoId,
+		Memo: &apipb.Memo{
+			Content: "invalid", Visibility: apipb.Visibility_PRIVATE,
+			Attachments: []*apipb.Attachment{{Name: "attachments/missing"}},
+		},
+	})
+	require.Equal(t, codes.NotFound, status.Code(err))
+
+	setUsageLimits(adminCtx, t, ts, &usageLimitEntry{AllUsers: true, MemoCount: new(int64(2))})
+	comment := &apipb.CreateMemoRequest{
+		MemoId: "last-comment",
+		Memo:   &apipb.Memo{Parent: &memo.Name, Content: "last slot", Visibility: apipb.Visibility_PRIVATE},
+	}
+	created, err := ts.Service.CreateMemo(userCtx, comment)
+	require.NoError(t, err)
+	comment.Memo.Content = "edited before retry"
+	_, err = ts.Service.CreateMemo(userCtx, comment)
+	require.Equal(t, codes.AlreadyExists, status.Code(err))
+	stored, err := ts.Service.GetMemo(userCtx, &apipb.GetMemoRequest{Name: created.Name})
+	require.NoError(t, err)
+	require.Equal(t, "last slot", stored.Content)
+	comment.MemoId = "over-limit"
+	_, err = ts.Service.CreateMemo(userCtx, comment)
+	require.Equal(t, codes.ResourceExhausted, status.Code(err))
+}
+
 func TestCreateAndUpdateMemoRebuildsTagPayload(t *testing.T) {
 	ctx := context.Background()
 	ts := NewTestService(t)

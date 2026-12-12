@@ -433,6 +433,7 @@
     "keep-on-device": "Võrguühenduseta lugemine",
     "keep-on-device-description": "Hoiab avatud Memo selles seadmes, et saaksid neid lugeda ilma ühenduseta. Väljalülitamisel see koopia kustutatakse.",
     "needs-https": "Vajab HTTPS-i",
+    "draft-incomplete": "Osa mustandist võib kaduma minna. Salvesta see enne lehelt lahkumist.",
     "draft-changed": "Seda Memo on pärast mustandi alustamist muudetud.",
     "keep-draft": "Säilita minu mustand",
     "use-current": "Kasuta praegust Memo"

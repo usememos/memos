@@ -395,6 +395,7 @@
     "keep-on-device": "Leitura offline",
     "keep-on-device-description": "Mantém neste dispositivo os Memos que abre, para que os possa ler sem ligação. Desativar esta opção elimina essa cópia.",
     "needs-https": "Requer HTTPS",
+    "draft-incomplete": "Pode perder parte do rascunho. Guarde-o antes de sair desta página.",
     "draft-changed": "Este Memo foi alterado desde que começou este rascunho.",
     "keep-draft": "Manter o meu rascunho",
     "use-current": "Usar o Memo atual"

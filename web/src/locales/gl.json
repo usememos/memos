@@ -395,6 +395,7 @@
     "keep-on-device": "Lectura sen conexión",
     "keep-on-device-description": "Conserva neste dispositivo os Memos que abres para que os poidas ler sen conexión. Ao desactivalo elimínase esa copia.",
     "needs-https": "Precisa HTTPS",
+    "draft-incomplete": "Pode perderse parte do borrador. Gárdao antes de saír da páxina.",
     "draft-changed": "Este Memo cambiou desde que comezaches este borrador.",
     "keep-draft": "Conservar o meu borrador",
     "use-current": "Usar o Memo actual"

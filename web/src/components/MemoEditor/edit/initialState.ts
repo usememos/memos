@@ -2,7 +2,7 @@ import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { type Location, type Memo, Visibility } from "@/types/proto/api/memo_service_pb";
 import type { User } from "@/types/proto/api/user_service_pb";
 import { isCreatorOrInstanceAdmin } from "@/utils/user";
-import { cacheService } from "./services/cacheService";
+import { cacheService, type EditorDraft } from "./services/cacheService";
 import { memoService } from "./services/memoService";
 import { createInitialState, type EditorState } from "./state/types";
 
@@ -47,10 +47,11 @@ export const defaultVisibilityFor = ({
 };
 
 export interface InitialEditorStateOptions {
-  /** The memo being edited; its draft is never restored from the cache. */
+  /** The memo being edited. */
   memo?: Memo;
   /** The persisted draft's key, for a new memo or comment. */
   draftKey: string;
+  draft?: EditorDraft;
   initialFocusMode?: boolean;
   defaultVisibility?: Visibility;
   defaultCreateTime?: Date;
@@ -72,6 +73,7 @@ export const memoUpdateTimeKey = (memo: Pick<Memo, "updateTime">): string =>
 export function initialEditorState({
   memo,
   draftKey,
+  draft = cacheService.loadDraft(draftKey),
   initialFocusMode = false,
   defaultVisibility,
   defaultCreateTime,
@@ -79,23 +81,33 @@ export function initialEditorState({
   canChooseSpace = false,
 }: InitialEditorStateOptions): EditorState {
   const base = createInitialState(initialFocusMode);
+  const restored = {
+    localFiles: draft.localFiles ?? [],
+    attachmentOrder: draft.attachmentOrder ?? [],
+    drawingNeedsMemoUpdate: draft.drawingNeedsMemoUpdate,
+  };
   if (memo) {
     const fromMemo = memoService.fromMemo(memo);
     // An edit that was not finished, because the page reloaded or the server went away, left
     // its draft behind. It is restored over the memo; a draft with no base time is not one
     // of these and is dropped.
-    const draft = cacheService.has(draftKey) ? cacheService.loadDraft(draftKey) : undefined;
-    if (draft?.baseUpdateTime === undefined) {
-      cacheService.clear(draftKey);
+    if (draft.baseUpdateTime === undefined) {
+      if (cacheService.has(draftKey)) cacheService.clear(draftKey);
       return { ...base, ...fromMemo };
     }
     return {
       ...base,
       ...fromMemo,
+      ...restored,
+      timestamps: {
+        createTime: draft.createTime ?? fromMemo.timestamps.createTime,
+        updateTime: draft.updateTime ?? fromMemo.timestamps.updateTime,
+      },
       content: draft.content,
       metadata: {
         ...fromMemo.metadata,
         attachments: draft.attachments,
+        relations: draft.relations ?? fromMemo.metadata.relations,
         location: draft.location === null ? undefined : (draft.location ?? fromMemo.metadata.location),
         visibility: draft.visibility ?? fromMemo.metadata.visibility,
         space: draft.space,
@@ -103,18 +115,19 @@ export function initialEditorState({
       restoredEditDraft: { memoChanged: draft.baseUpdateTime !== memoUpdateTimeKey(memo), baseUpdateTime: draft.baseUpdateTime },
     };
   }
-  const draft = cacheService.loadDraft(draftKey);
   const visibility = draft.visibility ?? defaultVisibility ?? base.metadata.visibility;
   return {
     ...base,
+    ...restored,
     content: draft.content,
     metadata: {
       ...base.metadata,
+      relations: draft.relations ?? base.metadata.relations,
       attachments: draft.attachments.length > 0 ? draft.attachments : base.metadata.attachments,
       location: draft.location === null ? undefined : (draft.location ?? defaultLocation),
       visibility,
       space: canChooseSpace ? draft.space : undefined,
     },
-    timestamps: defaultCreateTime ? { createTime: defaultCreateTime, updateTime: defaultCreateTime } : base.timestamps,
+    timestamps: { createTime: draft.createTime ?? defaultCreateTime, updateTime: draft.updateTime ?? defaultCreateTime },
   };
 }

@@ -395,6 +395,7 @@
     "keep-on-device": "Lettura offline",
     "keep-on-device-description": "Conserva su questo dispositivo i Memo che apri, così puoi leggerli senza connessione. Disattivando questa opzione, la copia viene eliminata.",
     "needs-https": "Richiede HTTPS",
+    "draft-incomplete": "Parte della bozza potrebbe andare persa. Salvala prima di lasciare la pagina.",
     "draft-changed": "Questo Memo è cambiato da quando hai iniziato questa bozza.",
     "keep-draft": "Mantieni la mia bozza",
     "use-current": "Usa il Memo attuale"

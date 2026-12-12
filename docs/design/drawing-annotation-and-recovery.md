@@ -123,3 +123,9 @@ storage failures and cleanup. Do not reintroduce that UI as part of this first r
 An edit of a saved memo now keeps its text as a draft, stamped with the memo's `update_time`, and restores it when the memo is
 edited again; see [Offline mode](offline-mode.md). The body above said an edit persists no draft. Markup recovery stays
 deferred: the draft holds text only, and an unsaved drawing or file is still lost with the page.
+
+### 2026-12-12, Unreleased
+
+After a drawing is added to a memo, the editor now keeps its PNG in the [memo draft](offline-mode.md#draft-recovery).
+An edited drawing retains the identity of the attachment it replaces. Work still open in the drawing sheet remains outside
+memo draft recovery.

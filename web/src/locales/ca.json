@@ -395,6 +395,7 @@
     "keep-on-device": "Lectura sense connexió",
     "keep-on-device-description": "Conserva en aquest dispositiu els Memos que obriu perquè les pugueu llegir sense connexió. Si ho desactiveu, se suprimeix aquesta còpia.",
     "needs-https": "Cal HTTPS",
+    "draft-incomplete": "És possible que no es recuperi tot l'esborrany. Desa'l abans de sortir de la pàgina.",
     "draft-changed": "Aquest Memo ha canviat des que vau començar aquest esborrany.",
     "keep-draft": "Conserva el meu esborrany",
     "use-current": "Usa el Memo actual"

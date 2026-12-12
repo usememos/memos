@@ -395,6 +395,7 @@
     "keep-on-device": "Čitanje izvan mreže",
     "keep-on-device-description": "Zadržava na ovom uređaju Memo koje otvorite kako biste ih mogli čitati bez veze. Isključivanjem se ta kopija briše.",
     "needs-https": "Potreban je HTTPS",
+    "draft-incomplete": "Dio skice mogao bi se izgubiti. Spremite je prije napuštanja stranice.",
     "draft-changed": "Ova se Memo promijenila otkad ste započeli ovu skicu.",
     "keep-draft": "Zadrži moju skicu",
     "use-current": "Upotrijebi trenutačnu Memo"
