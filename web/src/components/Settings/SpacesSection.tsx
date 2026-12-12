@@ -217,7 +217,7 @@ const SpacesSection = () => {
                         <Button
                           variant="ghost"
                           size="sm"
-                          aria-label={uid ? `${t("setting.spaces.decline")} ${title} (${uid})` : undefined}
+                          aria-label={uid ? t("setting.spaces.decline-invitation", { name: title, id: uid }) : undefined}
                           disabled={acceptInvitation.isPending || declineInvitation.isPending}
                           onClick={() => void handleDeclineInvitation(invitation)}
                         >
@@ -226,7 +226,7 @@ const SpacesSection = () => {
                         <Button
                           variant="neutral"
                           size="sm"
-                          aria-label={uid ? `${t("setting.spaces.accept")} ${title} (${uid})` : undefined}
+                          aria-label={uid ? t("setting.spaces.accept-invitation", { name: title, id: uid }) : undefined}
                           disabled={acceptInvitation.isPending || declineInvitation.isPending}
                           onClick={() => void handleAcceptInvitation(invitation)}
                         >
