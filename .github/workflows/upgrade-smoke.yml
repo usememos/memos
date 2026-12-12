@@ -35,6 +35,9 @@ on:
       - ".github/actions/**"
       - ".github/workflows/release.yml"
       - ".github/workflows/upgrade-smoke.yml"
+permissions:
+  contents: read
+
 
 concurrency:
   # Keep this distinct from a caller's concurrency group when the workflow is
@@ -65,7 +68,9 @@ jobs:
             mysql-variant: ""
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
 
       - name: Setup Go
         uses: ./.github/actions/setup-go
@@ -87,8 +92,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          persist-credentials: false
           # release_smoke_test.sh resolves the previous stable release from Git
           # tags, so it needs full history and tags.
           fetch-depth: 0
@@ -104,7 +110,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
 
       - name: Run entrypoint tests
         run: ./scripts/entrypoint_test.sh
