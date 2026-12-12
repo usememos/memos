@@ -671,6 +671,8 @@
       "device-title": "Ez az eszköz",
       "double-click-edit": "Dupla kattintás a szerkesztéshez",
       "double-click-edit-description": "Nyisd meg a saját Memo a szerkesztőben dupla kattintással.",
+      "auto-save": "Jegyzetek automatikus mentése",
+      "auto-save-description": "A jegyzeted automatikus mentése rövid szünet után, írás közben.",
       "label": "Preferenciák",
       "language-description": "Azonnal frissíti a felület nyelvét, és elmenti a fiókjába.",
       "link-preview-description": "Előnézeti kártya megjelenítése a csupasz hivatkozások alatt mindenhol, ahol Memo jelennek meg.",

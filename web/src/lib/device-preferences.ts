@@ -9,6 +9,8 @@ export interface DevicePreferences {
   linkPreview: boolean;
   /** Double-clicking an editable memo opens it in the editor. */
   doubleClickEdit: boolean;
+  /** Save a memo to the server shortly after the last edit, without pressing Save. */
+  autoSaveMemo: boolean;
   /** Collapse longer memos in every memo list. A grid layout collapses them regardless. */
   compactMode: boolean;
   /** Let memos use the whole width of the window, in every memo list and on a memo's own page. */
@@ -27,6 +29,7 @@ export const DEVICE_PREFERENCES_KEY = "memos-device-preferences";
 export const DEFAULT_DEVICE_PREFERENCES: DevicePreferences = {
   linkPreview: true,
   doubleClickEdit: false,
+  autoSaveMemo: false,
   compactMode: false,
   fullWidth: false,
   includeComments: false,
@@ -42,6 +45,7 @@ const parse = (raw: string | null): DevicePreferences => {
     return {
       linkPreview: readBoolean(data.linkPreview, DEFAULT_DEVICE_PREFERENCES.linkPreview),
       doubleClickEdit: readBoolean(data.doubleClickEdit, DEFAULT_DEVICE_PREFERENCES.doubleClickEdit),
+      autoSaveMemo: readBoolean(data.autoSaveMemo, DEFAULT_DEVICE_PREFERENCES.autoSaveMemo),
       compactMode: readBoolean(data.compactMode, DEFAULT_DEVICE_PREFERENCES.compactMode),
       fullWidth: readBoolean(data.fullWidth, DEFAULT_DEVICE_PREFERENCES.fullWidth),
       includeComments: readBoolean(data.includeComments, DEFAULT_DEVICE_PREFERENCES.includeComments),

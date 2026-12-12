@@ -1053,6 +1053,8 @@
       "device-title": "This device",
       "double-click-edit": "Double-click to edit",
       "double-click-edit-description": "Open your own memos in the editor by double-clicking them.",
+      "auto-save": "Auto-save memos",
+      "auto-save-description": "Save your memo automatically after a short pause while you write.",
       "label": "Preferences",
       "language-description": "Updates the interface language immediately and saves it to your account.",
       "link-preview-description": "Show a preview card under bare links wherever memos are displayed.",

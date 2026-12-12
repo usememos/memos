@@ -552,6 +552,8 @@
       "device-title": "Perangkat ini",
       "double-click-edit": "Klik dua kali untuk mengedit",
       "double-click-edit-description": "Buka Memo Anda sendiri di editor dengan mengekliknya dua kali.",
+      "auto-save": "Simpan memo otomatis",
+      "auto-save-description": "Simpan memo Anda otomatis setelah jeda singkat saat menulis.",
       "label": "Preferensi",
       "language-description": "Memperbarui bahasa antarmuka secara instan dan menyimpannya ke akun Anda.",
       "link-preview-description": "Tampilkan kartu pratinjau di bawah tautan polos di mana pun Memo ditampilkan.",

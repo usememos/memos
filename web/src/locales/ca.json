@@ -672,6 +672,8 @@
       "device-title": "Aquest dispositiu",
       "double-click-edit": "Doble clic per editar",
       "double-click-edit-description": "Obriu les vostres Memos a l'editor fent-hi doble clic.",
+      "auto-save": "Desa els memos automàticament",
+      "auto-save-description": "Desa el memo automàticament després d'una pausa breu mentre escrius.",
       "label": "Preferències",
       "language-description": "Actualitza l'idioma de la interfície immediatament i el desa al vostre compte.",
       "link-preview-description": "Mostra una targeta de previsualització sota els enllaços nus allà on es mostrin Memos.",

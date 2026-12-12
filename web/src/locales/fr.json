@@ -672,6 +672,8 @@
       "device-title": "Cet appareil",
       "double-click-edit": "Double-clic pour modifier",
       "double-click-edit-description": "Ouvrez vos propres Memos dans l’éditeur en double-cliquant dessus.",
+      "auto-save": "Enregistrement automatique des mémos",
+      "auto-save-description": "Enregistrez votre mémo automatiquement après une courte pause pendant la saisie.",
       "label": "Préférences",
       "language-description": "Met à jour immédiatement la langue de l'interface et l'enregistre sur votre compte.",
       "link-preview-description": "Afficher une carte d’aperçu sous les liens bruts partout où des Memos sont affichés.",

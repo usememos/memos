@@ -671,6 +671,8 @@
       "device-title": "このデバイス",
       "double-click-edit": "ダブルクリックで編集",
       "double-click-edit-description": "自分のMemoをダブルクリックしてエディターで開きます。",
+      "auto-save": "メモを自動保存",
+      "auto-save-description": "入力中に少し待つと、メモを自動的に保存します。",
       "label": "設定",
       "language-description": "インターフェイス言語をすぐに更新し、アカウントに保存します。",
       "link-preview-description": "Memoが表示されるすべての場所で、単独のリンクの下にプレビューカードを表示します。",

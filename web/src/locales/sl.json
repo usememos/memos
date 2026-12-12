@@ -673,6 +673,8 @@
       "device-title": "Ta naprava",
       "double-click-edit": "Dvojni klik za urejanje",
       "double-click-edit-description": "Odprite svoje Memo v urejevalniku z dvojnim klikom.",
+      "auto-save": "Samodejno shranjevanje opomb",
+      "auto-save-description": "Opombo shranite samodejno po kratki prekinitvi med pisanjem.",
       "label": "Nastavitve",
       "language-description": "Takoj posodobi jezik vmesnika in ga shrani v vaš račun.",
       "link-preview-description": "Prikaži kartico predogleda pod golimi povezavami povsod, kjer so prikazani Memo.",

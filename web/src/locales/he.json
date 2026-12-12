@@ -870,6 +870,8 @@
       "device-title": "מכשיר זה",
       "double-click-edit": "לחיצה כפולה לעריכה",
       "double-click-edit-description": "פתיחת ה־Memo שלך בעורך בלחיצה כפולה עליהם.",
+      "auto-save": "שמירה אוטומטית של ממואים",
+      "auto-save-description": "שמור את הממוא שלך אוטומטית לאחר הפסקה קצרה בזמן הכתיבה.",
       "label": "העדפות",
       "language-description": "מעדכן את שפת הממשק באופן מיידי ושומר אותה בחשבון שלכם.",
       "link-preview-description": "הצגת כרטיס תצוגה מקדימה מתחת לקישורים חשופים בכל מקום שבו מוצגים Memo.",

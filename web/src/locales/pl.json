@@ -673,6 +673,8 @@
       "device-title": "To urządzenie",
       "double-click-edit": "Dwukrotne kliknięcie, aby edytować",
       "double-click-edit-description": "Otwieraj własne Memo w edytorze, klikając je dwukrotnie.",
+      "auto-save": "Automatyczne zapisywanie notatek",
+      "auto-save-description": "Zapisuj notatkę automatycznie po krótkiej pauzie w trakcie pisania.",
       "label": "Preferencje",
       "language-description": "Natychmiast aktualizuje język interfejsu i zapisuje go na Twoim koncie.",
       "link-preview-description": "Pokazuj kartę podglądu pod samymi linkami wszędzie tam, gdzie wyświetlane są Memo.",
