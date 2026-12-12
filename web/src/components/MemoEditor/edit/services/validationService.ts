@@ -13,11 +13,14 @@ export interface ValidationResult {
 // visible characters ("&#124;" for "|") still count as content.
 const ENTITY_PATTERN = /&(?:#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,31});/g;
 
-const NAMED_WHITESPACE = new Set(["nbsp", "ensp", "emsp", "thinsp"]);
+// Named character references are case-sensitive: "&NBSP;" is not "&nbsp;", so
+// an invalid casing stays literal visible text. The set holds the exact valid
+// names, including mixed-case aliases for the same codepoints.
+const NAMED_WHITESPACE = new Set(["nbsp", "NonBreakingSpace", "ensp", "emsp", "thinsp", "ThinSpace"]);
 
 const decodeEntity = (entity: string): string | undefined => {
   const inner = entity.slice(1, -1);
-  if (NAMED_WHITESPACE.has(inner.toLowerCase())) return " ";
+  if (NAMED_WHITESPACE.has(inner)) return " ";
   if (!inner.startsWith("#")) return undefined;
   const codePoint = inner[1] === "x" || inner[1] === "X" ? Number.parseInt(inner.slice(2), 16) : Number.parseInt(inner.slice(1), 10);
   return codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : undefined;

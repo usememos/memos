@@ -18,17 +18,27 @@ describe("editor content validation", () => {
 
   // @usememos/editor serializes leading/trailing whitespace as numeric entities, so a
   // whitespace-only memo reaches canSave as e.g. "&#32; &#32;\n" instead of spaces.
-  test.each(["&#32;\n", "&#32;&#32;\n", "&#32; &#32;\n", "&#32;  &#32;\n", "&#9;\n", "&#32;\t&#32;\n", "&#x20;", "&nbsp;"])(
-    "blocks saving entity-escaped whitespace content %j",
-    (content) => {
-      expect(validationService.canSave(stateWithContent(content))).toEqual({
-        valid: false,
-        reason: "editor.validation.content-required",
-      });
-    },
-  );
+  test.each([
+    "&#32;\n",
+    "&#32;&#32;\n",
+    "&#32; &#32;\n",
+    "&#32;  &#32;\n",
+    "&#9;\n",
+    "&#32;\t&#32;\n",
+    "&#x20;",
+    "&nbsp;",
+    "&NonBreakingSpace;",
+    "&ThinSpace;",
+  ])("blocks saving entity-escaped whitespace content %j", (content) => {
+    expect(validationService.canSave(stateWithContent(content))).toEqual({
+      valid: false,
+      reason: "editor.validation.content-required",
+    });
+  });
 
-  test.each(["memo", "&#32; hello", "a &#32; b", "&#124;", "&#33;&#33;", "&amp;", "&#9999999;", "&notarealentity;"])(
+  // "&NBSP;" is not a valid named reference (they are case-sensitive), so it
+  // stays literal text and counts as visible content.
+  test.each(["memo", "&#32; hello", "a &#32; b", "&#124;", "&#33;&#33;", "&amp;", "&#9999999;", "&notarealentity;", "&NBSP;"])(
     "allows saving visible content %j",
     (content) => {
       expect(validationService.canSave(stateWithContent(content))).toEqual({ valid: true });
