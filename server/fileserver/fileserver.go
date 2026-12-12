@@ -228,7 +228,10 @@ func (s *FileServerService) serveUserAvatar(w http.ResponseWriter, r *http.Reque
 		}
 	}
 
-	identifier := r.PathValue("identifier")
+	identifier, err := identifierPathValue(r)
+	if err != nil {
+		return err
+	}
 
 	user, err := s.Store.GetUser(ctx, &store.FindUser{Username: &identifier})
 	if err != nil {
@@ -812,6 +815,21 @@ func (s *FileServerService) getCurrentUser(ctx context.Context, r *http.Request)
 // =============================================================================
 // Helper Functions
 // =============================================================================
+
+// identifierPathValue returns the decoded {identifier}. RoutingRequest leaves
+// it escaped when it matched RawPath; a canonical path was already decoded by
+// ServeMux, so decoding that again would corrupt a literal-percent username.
+func identifierPathValue(r *http.Request) (string, error) {
+	identifier := r.PathValue("identifier")
+	if r.URL.RawPath == "" {
+		return identifier, nil
+	}
+	identifier, err := url.PathUnescape(identifier)
+	if err != nil {
+		return "", &httphandler.Error{Code: http.StatusBadRequest, Message: "invalid identifier"}
+	}
+	return identifier, nil
+}
 
 // sanitizeContentType converts potentially dangerous MIME types to safe alternatives.
 func sanitizeContentType(mimeType string) string {

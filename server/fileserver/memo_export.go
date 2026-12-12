@@ -51,7 +51,10 @@ func (s *FileServerService) serveMemoExport(w http.ResponseWriter, r *http.Reque
 		return &httphandler.Error{Code: http.StatusForbidden, Message: "forbidden access"}
 	}
 
-	identifier := r.PathValue("identifier")
+	identifier, err := identifierPathValue(r)
+	if err != nil {
+		return err
+	}
 	user, err := s.Store.GetUser(ctx, &store.FindUser{Username: &identifier})
 	if err != nil {
 		return &httphandler.Error{Code: http.StatusInternalServerError, Message: "failed to get user", Cause: err}
