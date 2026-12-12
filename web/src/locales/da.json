@@ -1238,7 +1238,7 @@
       "accept": "Accepter",
       "accept-success": "Invitation accepteret. {{space}} er nu i dine områder.",
       "active-user": "Aktiv Memos-bruger",
-      "admin-role-description": "Kan redigere dette område og teksten i delte memoer, invitere brugere og administrere medlemmer.",
+      "admin-role-description": "Kan redigere dette område, invitere brugere og administrere medlemmer og delte Memos.",
       "already-invited": "Invitation afventer allerede",
       "already-member": "Allerede medlem",
       "cancel-invitation": "Annuller invitation",

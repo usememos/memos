@@ -1238,7 +1238,7 @@
       "accept": "Nõustu",
       "accept-success": "Kutse vastu võetud. {{space}} on nüüd teie ruumides.",
       "active-user": "Aktiivne kasutaja Memos",
-      "admin-role-description": "Saab muuta seda ruumi ja jagatud märkmete teksti, kutsuda kasutajaid ja hallata liikmeid.",
+      "admin-role-description": "Saab muuta seda ruumi, kutsuda kasutajaid ning hallata liikmeid ja siin jagatud Memosid.",
       "already-invited": "Kutse on juba ootel.",
       "already-member": "Juba liige.",
       "cancel-invitation": "Tühista kutse.",

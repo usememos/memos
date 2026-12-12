@@ -1238,7 +1238,7 @@
       "accept": "Hyväksy.",
       "accept-success": "Kutsu hyväksytty. {{space}} on nyt tiloissasi.",
       "active-user": "Aktiivinen käyttäjä Memos",
-      "admin-role-description": "Voi muokata tätä tilaa ja jaettujen muistiinpanojen tekstiä, kutsua käyttäjiä ja hallita jäseniä.",
+      "admin-role-description": "Voi muokata tätä tilaa, kutsua käyttäjiä sekä hallita jäseniä ja täällä jaettuja Memo-kohteita.",
       "already-invited": "Kutsu on jo vireillä",
       "already-member": "Jo jäsen",
       "cancel-invitation": "Peruuta kutsu",

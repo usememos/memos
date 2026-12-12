@@ -46,9 +46,8 @@ func (v Visibility) String() string {
 	return string(v)
 }
 
-// AllowsSpaceAdminContentEdit reports which memo states and audiences can
-// receive an edit authorized by the memo's Space.
-func AllowsSpaceAdminContentEdit(state RowStatus, visibility Visibility) bool {
+// AllowsSpaceAdminManagement reports whether the memo's Space can grant management rights.
+func AllowsSpaceAdminManagement(state RowStatus, visibility Visibility) bool {
 	return state == Normal && (visibility == SpaceAudience || visibility == Protected || visibility == Public)
 }
 
@@ -181,9 +180,9 @@ type MemoWritePolicy struct {
 	// CreatingShare rejects a share if the memo's current audience is
 	// SPACE. Share revocation deliberately leaves this false.
 	CreatingShare bool
-	// SpaceAdminEditSpaceID permits a content edit by an active administrator
+	// SpaceAdminSpaceID scopes management to an active administrator
 	// of the Space where the memo was when the request was authorized.
-	SpaceAdminEditSpaceID *int32
+	SpaceAdminSpaceID *int32
 }
 
 // MemoActorState is the actor's user row state as read inside a mutation
@@ -208,7 +207,7 @@ type MemoWriteSnapshot struct {
 	// ActorIsAdmin is true when the policy actor is an active instance
 	// administrator. It bypasses authorship and membership checks only.
 	ActorIsAdmin bool
-	// ActorIsSpaceAdmin is checked for the exact Space in SpaceAdminEditSpaceID.
+	// ActorIsSpaceAdmin is checked for the exact Space in SpaceAdminSpaceID.
 	ActorIsSpaceAdmin  bool
 	CreatorID          int32
 	RowStatus          RowStatus
@@ -322,11 +321,6 @@ func (s *Store) UpdateMemo(ctx context.Context, update *UpdateMemo) error {
 	if err := validateMemoWritePolicy(update.Policy); err != nil {
 		return err
 	}
-	if update.Policy != nil && update.Policy.SpaceAdminEditSpaceID != nil {
-		// Delegated content updates use ApplyMemoMutation, which checks that
-		// the content and referenced attachments still match the prepared edit.
-		return ErrMemoPermissionDenied
-	}
 	return s.driver.UpdateMemo(ctx, update)
 }
 
@@ -349,8 +343,8 @@ func validateMemoWritePolicy(policy *MemoWritePolicy) error {
 	if policy.LifecycleOnly && policy.CreatingShare {
 		return errors.New("memo write policy has conflicting actions")
 	}
-	if policy.SpaceAdminEditSpaceID != nil && (*policy.SpaceAdminEditSpaceID <= 0 || policy.LifecycleOnly || policy.CreatingShare) {
-		return errors.New("invalid Space admin edit policy")
+	if policy.SpaceAdminSpaceID != nil && (*policy.SpaceAdminSpaceID <= 0 || policy.LifecycleOnly) {
+		return errors.New("invalid Space admin policy")
 	}
 	return nil
 }
@@ -364,17 +358,12 @@ func ValidateMemoWriteSnapshot(policy *MemoWritePolicy, update *UpdateMemo, snap
 	if policy == nil || snapshot == nil {
 		return errors.New("memo write policy snapshot is required")
 	}
-	if spaceID := policy.SpaceAdminEditSpaceID; spaceID != nil {
+	if spaceID := policy.SpaceAdminSpaceID; spaceID != nil {
 		if !snapshot.ActorIsSpaceAdmin || !sameMemoSpace(snapshot.SpaceID, spaceID) ||
-			!AllowsSpaceAdminContentEdit(snapshot.RowStatus, snapshot.Visibility) || !isSpaceAdminContentUpdate(update) {
+			!AllowsSpaceAdminManagement(snapshot.RowStatus, snapshot.Visibility) {
 			return ErrMemoPermissionDenied
 		}
-		return nil
-	}
-	// An instance administrator is the superuser for named memo operations and
-	// is not held to authorship or Space membership. Structural validity below
-	// still applies to every actor.
-	if !snapshot.ActorIsAdmin && snapshot.CreatorID != policy.ActorUserID {
+	} else if !snapshot.ActorIsAdmin && snapshot.CreatorID != policy.ActorUserID {
 		return ErrMemoPermissionDenied
 	}
 	if snapshot.RowStatus != Normal && snapshot.RowStatus != Archived {
@@ -442,12 +431,6 @@ func ValidateMemoWriteSnapshot(policy *MemoWritePolicy, update *UpdateMemo, snap
 		return ErrMemoShareConflict
 	}
 	return nil
-}
-
-func isSpaceAdminContentUpdate(update *UpdateMemo) bool {
-	return update != nil && update.Content != nil && update.DerivedPayload != nil && update.UpdatedTs != nil &&
-		update.UID == nil && update.CreatedTs == nil && update.RowStatus == nil && update.Pinned == nil &&
-		update.Visibility == nil && update.Payload == nil && update.SpaceID == nil && !update.ClearSpace
 }
 
 func isLifecycleOnlyMemoUpdate(update *UpdateMemo) bool {

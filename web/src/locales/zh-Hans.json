@@ -1193,7 +1193,7 @@
       "accept": "接受",
       "accept-success": "已接受邀请。{{space}} 已加入“您的空间”。",
       "active-user": "已启用的 Memos 用户",
-      "admin-role-description": "可以管理此空间、邀请用户和管理成员，也可以修改他人在此空间共享的备忘录正文。",
+      "admin-role-description": "可以编辑此空间、邀请用户、管理成员和在此空间共享的 Memo。",
       "already-invited": "已有待处理的邀请",
       "already-member": "已是成员",
       "cancel-invitation": "取消邀请",

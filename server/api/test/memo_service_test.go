@@ -861,7 +861,7 @@ func TestInstanceAdminMemoContentEdit(t *testing.T) {
 	require.Equal(t, memo.Name, inbox.Notifications[0].GetMemoMention().GetMemo())
 }
 
-func TestSpaceAdminsCanEditReadableMemoContent(t *testing.T) {
+func TestSpaceAdminsCanManageSharedMemos(t *testing.T) {
 	ctx := context.Background()
 	ts := NewTestService(t)
 	defer ts.Cleanup()
@@ -965,17 +965,81 @@ func TestSpaceAdminsCanEditReadableMemoContent(t *testing.T) {
 		_, err := update(actorCtx, &apipb.Memo{Name: adminMemo.Name, Content: "must not commit"}, "content")
 		require.Equal(t, codes.PermissionDenied, status.Code(err))
 	}
-	for _, path := range []string{"space", "visibility", "state", "pinned", "create_time", "location", "attachments", "relations"} {
-		_, err := update(editorCtx, &apipb.Memo{Name: adminMemo.Name, Content: "must not commit"}, "content", path)
-		require.Equal(t, codes.PermissionDenied, status.Code(err), path)
+	updated, err := update(editorCtx, &apipb.Memo{
+		Name: adminMemo.Name, Content: "Revised #tag", Visibility: apipb.Visibility_PUBLIC, Pinned: true,
+		CreateTime: timestamppb.New(time.Unix(101, 0)), UpdateTime: timestamppb.New(time.Unix(102, 0)), Location: &apipb.Location{Placeholder: "Singapore"},
+	}, "content", "location", "pinned", "visibility", "create_time", "update_time")
+	require.NoError(t, err)
+	require.Equal(t, adminMemo.Creator, updated.Creator)
+	require.Equal(t, "Singapore", updated.Location.GetPlaceholder())
+	require.Equal(t, []string{"tag"}, updated.Tags)
+	require.True(t, updated.Pinned)
+	require.Equal(t, apipb.Visibility_PUBLIC, updated.Visibility)
+	require.Equal(t, int64(101), updated.CreateTime.Seconds)
+	require.Equal(t, int64(102), updated.UpdateTime.Seconds)
+
+	_, err = ts.Service.SetMemoRelations(editorCtx, &apipb.SetMemoRelationsRequest{Name: adminMemo.Name, Relations: []*apipb.MemoRelation{{
+		RelatedMemo: &apipb.MemoRelation_MemoRef{Name: memberMemo.Name}, Type: apipb.MemoRelation_REFERENCE,
+	}}})
+	require.NoError(t, err)
+	upload := func(actor context.Context, memo *string) *apipb.Attachment {
+		t.Helper()
+		file, err := ts.Service.CreateAttachment(actor, &apipb.CreateAttachmentRequest{
+			Attachment: &apipb.Attachment{Filename: "note.txt", Type: "text/plain", Content: []byte("text"), Size: 4, Memo: memo},
+		})
+		require.NoError(t, err)
+		return file
 	}
-	_, err = update(editorCtx, &apipb.Memo{Name: adminMemo.Name, Content: "must not commit", UpdateTime: timestamppb.Now()}, "content", "update_time")
-	require.Equal(t, codes.PermissionDenied, status.Code(err))
-	_, err = ts.Service.DeleteMemo(editorCtx, &apipb.DeleteMemoRequest{Name: adminMemo.Name})
-	require.Equal(t, codes.PermissionDenied, status.Code(err))
+	upload(peerCtx, &adminMemo.Name)
+	unbound := upload(peerCtx, nil)
+	_, err = ts.Service.SetMemoAttachments(editorCtx, &apipb.SetMemoAttachmentsRequest{Name: adminMemo.Name, Attachments: []*apipb.Attachment{unbound}})
+	require.Equal(t, codes.NotFound, status.Code(err))
+	own := upload(editorCtx, nil)
+	_, err = ts.Service.SetMemoAttachments(editorCtx, &apipb.SetMemoAttachmentsRequest{Name: adminMemo.Name, Attachments: []*apipb.Attachment{own}})
+	require.NoError(t, err)
+	upload(editorCtx, &adminMemo.Name)
 	stored, err := ts.Service.GetMemo(peerCtx, &apipb.GetMemoRequest{Name: adminMemo.Name})
 	require.NoError(t, err)
-	require.Equal(t, "Edited #edited\n\n- [x] Done", stored.Content)
+	require.Len(t, stored.Attachments, 2)
+	require.Len(t, stored.Relations, 1)
+
+	_, err = ts.Service.CreateMemoShare(editorCtx, &apipb.CreateMemoShareRequest{Parent: memberMemo.Name})
+	require.Equal(t, codes.FailedPrecondition, status.Code(err))
+	share, err := ts.Service.CreateMemoShare(editorCtx, &apipb.CreateMemoShareRequest{Parent: adminMemo.Name})
+	require.NoError(t, err)
+	shares, err := ts.Service.ListMemoShares(editorCtx, &apipb.ListMemoSharesRequest{Parent: adminMemo.Name})
+	require.NoError(t, err)
+	require.Len(t, shares.MemoShares, 1)
+	_, err = ts.Service.DeleteMemoShare(editorCtx, &apipb.DeleteMemoShareRequest{Name: share.Name})
+	require.NoError(t, err)
+
+	// The share remains a separate credential when the editor's role stops granting access.
+	share, err = ts.Service.CreateMemoShare(editorCtx, &apipb.CreateMemoShareRequest{Parent: adminMemo.Name})
+	require.NoError(t, err)
+	for path, patch := range map[string]*apipb.Memo{
+		"state":      {Name: publicMemo.Name, State: apipb.State_ARCHIVED},
+		"visibility": {Name: adminMemo.Name, Visibility: apipb.Visibility_PRIVATE},
+	} {
+		result, err := update(editorCtx, patch, path)
+		require.NoError(t, err)
+		require.Equal(t, patch.Name, result.Name)
+		require.Empty(t, result.Content)
+		_, err = ts.Service.DeleteMemo(editorCtx, &apipb.DeleteMemoRequest{Name: patch.Name})
+		require.Equal(t, codes.PermissionDenied, status.Code(err))
+	}
+	_, err = ts.Service.ListMemoShares(editorCtx, &apipb.ListMemoSharesRequest{Parent: adminMemo.Name})
+	require.Equal(t, codes.PermissionDenied, status.Code(err))
+	token := strings.TrimPrefix(share.Name, adminMemo.Name+"/shares/")
+	shared, err := ts.Service.GetSharedMemo(ctx, &apipb.GetSharedMemoRequest{ShareToken: token})
+	require.NoError(t, err)
+	require.Equal(t, adminMemo.Name, shared.Name)
+	_, err = ts.Service.DeleteMemoShare(peerCtx, &apipb.DeleteMemoShareRequest{Name: share.Name})
+	require.NoError(t, err)
+
+	_, err = ts.Service.DeleteMemo(editorCtx, &apipb.DeleteMemoRequest{Name: memberMemo.Name})
+	require.NoError(t, err)
+	_, err = ts.Service.GetMemo(peerCtx, &apipb.GetMemoRequest{Name: comment.Name})
+	require.Equal(t, codes.NotFound, status.Code(err))
 }
 
 func TestUpdateMemoPlacementAndAudienceContract(t *testing.T) {
@@ -1028,10 +1092,12 @@ func TestUpdateMemoPlacementAndAudienceContract(t *testing.T) {
 		Memo:       &apipb.Memo{Name: protectedMemo.Name},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"space"}},
 	})
-	require.Equal(t, codes.PermissionDenied, status.Code(err), "Space administrators cannot change another author's memo placement")
+	require.NoError(t, err)
 	protectedMemo, err = ts.Service.GetMemo(authorCtx, &apipb.GetMemoRequest{Name: protectedMemo.Name})
 	require.NoError(t, err)
-	require.Equal(t, source.Name, protectedMemo.GetSpace())
+	require.Empty(t, protectedMemo.GetSpace())
+	_, err = ts.Service.DeleteMemo(sourceAdminCtx, &apipb.DeleteMemoRequest{Name: protectedMemo.Name})
+	require.Equal(t, codes.PermissionDenied, status.Code(err))
 
 	unassigned, err := ts.Service.CreateMemo(authorCtx, &apipb.CreateMemoRequest{Memo: &apipb.Memo{
 		Content: "unassigned", Visibility: apipb.Visibility_PRIVATE,

@@ -1241,7 +1241,7 @@
       "accept": "Pieņemt",
       "accept-success": "Ielūgums pieņemts. {{space}} tagad ir jūsu telpās.",
       "active-user": "Aktīvs lietotājs Memos",
-      "admin-role-description": "Var rediģēt šo telpu un kopīgoto piezīmju tekstu, uzaicināt lietotājus un pārvaldīt dalībniekus.",
+      "admin-role-description": "Var rediģēt šo telpu, uzaicināt lietotājus un pārvaldīt dalībniekus un šeit kopīgotos Memo.",
       "already-invited": "Uzaicinājums jau gaida apstiprinājumu.",
       "already-member": "Jau ir dalībnieks.",
       "cancel-invitation": "Atcelt uzaicinājumu.",

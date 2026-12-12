@@ -1206,7 +1206,7 @@
       "accept": "Přijmout",
       "accept-success": "Pozvánka přijata. {{space}} je nyní ve Vašich prostorech.",
       "active-user": "Aktivní uživatel Memos",
-      "admin-role-description": "Může upravovat tento prostor a text sdílených poznámek, zvát uživatele a spravovat členy.",
+      "admin-role-description": "Může upravovat tento prostor, zvát uživatele a spravovat členy i zde sdílené Memos.",
       "already-invited": "Pozvánka již čeká na vyřízení",
       "already-member": "Již člen",
       "cancel-invitation": "Zrušit pozvánku",

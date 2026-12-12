@@ -1114,7 +1114,7 @@
       "accept": "Godta",
       "accept-success": "Invitasjonen er godteken. {{space}} er no i Romma dine.",
       "active-user": "Aktiv Memos-brukar",
-      "admin-role-description": "Kan redigere dette rommet og teksten i delte notat, invitere brukarar og administrere medlemer.",
+      "admin-role-description": "Kan redigere dette rommet, invitere brukarar og administrere medlemer og Memos som er delte her.",
       "already-invited": "Ein invitasjon ventar alt på svar",
       "already-member": "Alt medlem",
       "cancel-invitation": "Trekk attende invitasjonen",

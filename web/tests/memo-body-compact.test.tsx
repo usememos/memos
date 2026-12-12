@@ -61,7 +61,7 @@ vi.mock("@/components/MemoView/MemoViewContext", () => ({
     parentPage: "",
     showBlurredContent: mockState.showBlurredContent,
     blurred: mockState.blurred,
-    editAccess: "none",
+    readonly: true,
     pending: undefined,
     openEditor: vi.fn(),
     openPreview: vi.fn(),

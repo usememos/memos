@@ -101,15 +101,13 @@ type MemoServiceClient interface {
 	// Set memo.parent to create a comment on that memo, which must be readable by
 	// the caller and not archived. Requires authentication.
 	CreateMemo(context.Context, *connect.Request[api.CreateMemoRequest]) (*connect.Response[api.Memo], error)
-	// UpdateMemo updates the fields listed in update_mask. The creator and
-	// instance administrators can manage the memo. An active administrator of
-	// the memo's Space may also update content on NORMAL memos with SPACE,
-	// PROTECTED or PUBLIC visibility. For these content-only edits, the server
-	// sets update_time. The mask may include update_time without a value.
+	// UpdateMemo updates the fields listed in update_mask. Requires memo
+	// management permission. When a Space admin archives another user's memo
+	// or makes it private, the response contains only the memo name.
 	UpdateMemo(context.Context, *connect.Request[api.UpdateMemoRequest]) (*connect.Response[api.Memo], error)
 	// DeleteMemo deletes the named memo and its comment subtree, including nested
 	// replies and their owned resources. It removes incident relations for all
-	// deleted memos. Requires the memo creator or an instance administrator.
+	// deleted memos. Requires memo management permission.
 	DeleteMemo(context.Context, *connect.Request[api.DeleteMemoRequest]) (*connect.Response[emptypb.Empty], error)
 	// SemanticSearchMemos lists the memos closest in meaning to a phrase or a
 	// natural-language description, closest first, among the memos the caller can
@@ -121,15 +119,13 @@ type MemoServiceClient interface {
 	ListMemoAttachments(context.Context, *connect.Request[api.ListMemoAttachmentsRequest]) (*connect.Response[api.ListMemoAttachmentsResponse], error)
 	// SetMemoAttachments replaces the full set of attachments on a memo with the
 	// provided list (not an append). Pass the complete desired set; an empty list
-	// clears all attachments. Idempotent. Requires the memo creator or an
-	// instance administrator.
+	// clears all attachments. Idempotent. Requires memo management permission.
 	SetMemoAttachments(context.Context, *connect.Request[api.SetMemoAttachmentsRequest]) (*connect.Response[emptypb.Empty], error)
 	// ListMemoRelations lists the relations of a memo in both directions.
 	// Requires read access to the memo.
 	ListMemoRelations(context.Context, *connect.Request[api.ListMemoRelationsRequest]) (*connect.Response[api.ListMemoRelationsResponse], error)
 	// SetMemoRelations replaces the full set of relations on a memo with the
-	// provided list. An empty list clears them. Requires the memo creator or an
-	// instance administrator.
+	// provided list. An empty list clears them. Requires memo management permission.
 	SetMemoRelations(context.Context, *connect.Request[api.SetMemoRelationsRequest]) (*connect.Response[emptypb.Empty], error)
 	// ListMemoReactions lists the reactions on a memo. Requires read access to
 	// the memo.
@@ -140,15 +136,12 @@ type MemoServiceClient interface {
 	// UpsertMemoReaction adds or updates the authenticated user's reaction on a
 	// memo. Requires read access to the memo.
 	UpsertMemoReaction(context.Context, *connect.Request[api.UpsertMemoReactionRequest]) (*connect.Response[api.Reaction], error)
-	// ListMemoShares lists all share links for a memo. Requires the memo creator
-	// or an instance administrator.
+	// ListMemoShares lists all share links for a memo. Requires memo management permission.
 	ListMemoShares(context.Context, *connect.Request[api.ListMemoSharesRequest]) (*connect.Response[api.ListMemoSharesResponse], error)
-	// CreateMemoShare creates a share link for a memo. Requires the memo creator
-	// or an instance administrator. Only active memos without SPACE visibility
-	// can be shared.
+	// CreateMemoShare creates a share link for a memo. Requires memo management
+	// permission. Only active memos without SPACE visibility can be shared.
 	CreateMemoShare(context.Context, *connect.Request[api.CreateMemoShareRequest]) (*connect.Response[api.MemoShare], error)
-	// DeleteMemoShare revokes a share link. Requires the memo creator or an
-	// instance administrator.
+	// DeleteMemoShare revokes a share link. Requires memo management permission.
 	DeleteMemoShare(context.Context, *connect.Request[api.DeleteMemoShareRequest]) (*connect.Response[emptypb.Empty], error)
 	// GetSharedMemo resolves a share token to its memo. No authentication is
 	// required. Returns NOT_FOUND if the token is invalid or expired.
@@ -418,15 +411,13 @@ type MemoServiceHandler interface {
 	// Set memo.parent to create a comment on that memo, which must be readable by
 	// the caller and not archived. Requires authentication.
 	CreateMemo(context.Context, *connect.Request[api.CreateMemoRequest]) (*connect.Response[api.Memo], error)
-	// UpdateMemo updates the fields listed in update_mask. The creator and
-	// instance administrators can manage the memo. An active administrator of
-	// the memo's Space may also update content on NORMAL memos with SPACE,
-	// PROTECTED or PUBLIC visibility. For these content-only edits, the server
-	// sets update_time. The mask may include update_time without a value.
+	// UpdateMemo updates the fields listed in update_mask. Requires memo
+	// management permission. When a Space admin archives another user's memo
+	// or makes it private, the response contains only the memo name.
 	UpdateMemo(context.Context, *connect.Request[api.UpdateMemoRequest]) (*connect.Response[api.Memo], error)
 	// DeleteMemo deletes the named memo and its comment subtree, including nested
 	// replies and their owned resources. It removes incident relations for all
-	// deleted memos. Requires the memo creator or an instance administrator.
+	// deleted memos. Requires memo management permission.
 	DeleteMemo(context.Context, *connect.Request[api.DeleteMemoRequest]) (*connect.Response[emptypb.Empty], error)
 	// SemanticSearchMemos lists the memos closest in meaning to a phrase or a
 	// natural-language description, closest first, among the memos the caller can
@@ -438,15 +429,13 @@ type MemoServiceHandler interface {
 	ListMemoAttachments(context.Context, *connect.Request[api.ListMemoAttachmentsRequest]) (*connect.Response[api.ListMemoAttachmentsResponse], error)
 	// SetMemoAttachments replaces the full set of attachments on a memo with the
 	// provided list (not an append). Pass the complete desired set; an empty list
-	// clears all attachments. Idempotent. Requires the memo creator or an
-	// instance administrator.
+	// clears all attachments. Idempotent. Requires memo management permission.
 	SetMemoAttachments(context.Context, *connect.Request[api.SetMemoAttachmentsRequest]) (*connect.Response[emptypb.Empty], error)
 	// ListMemoRelations lists the relations of a memo in both directions.
 	// Requires read access to the memo.
 	ListMemoRelations(context.Context, *connect.Request[api.ListMemoRelationsRequest]) (*connect.Response[api.ListMemoRelationsResponse], error)
 	// SetMemoRelations replaces the full set of relations on a memo with the
-	// provided list. An empty list clears them. Requires the memo creator or an
-	// instance administrator.
+	// provided list. An empty list clears them. Requires memo management permission.
 	SetMemoRelations(context.Context, *connect.Request[api.SetMemoRelationsRequest]) (*connect.Response[emptypb.Empty], error)
 	// ListMemoReactions lists the reactions on a memo. Requires read access to
 	// the memo.
@@ -457,15 +446,12 @@ type MemoServiceHandler interface {
 	// UpsertMemoReaction adds or updates the authenticated user's reaction on a
 	// memo. Requires read access to the memo.
 	UpsertMemoReaction(context.Context, *connect.Request[api.UpsertMemoReactionRequest]) (*connect.Response[api.Reaction], error)
-	// ListMemoShares lists all share links for a memo. Requires the memo creator
-	// or an instance administrator.
+	// ListMemoShares lists all share links for a memo. Requires memo management permission.
 	ListMemoShares(context.Context, *connect.Request[api.ListMemoSharesRequest]) (*connect.Response[api.ListMemoSharesResponse], error)
-	// CreateMemoShare creates a share link for a memo. Requires the memo creator
-	// or an instance administrator. Only active memos without SPACE visibility
-	// can be shared.
+	// CreateMemoShare creates a share link for a memo. Requires memo management
+	// permission. Only active memos without SPACE visibility can be shared.
 	CreateMemoShare(context.Context, *connect.Request[api.CreateMemoShareRequest]) (*connect.Response[api.MemoShare], error)
-	// DeleteMemoShare revokes a share link. Requires the memo creator or an
-	// instance administrator.
+	// DeleteMemoShare revokes a share link. Requires memo management permission.
 	DeleteMemoShare(context.Context, *connect.Request[api.DeleteMemoShareRequest]) (*connect.Response[emptypb.Empty], error)
 	// GetSharedMemo resolves a share token to its memo. No authentication is
 	// required. Returns NOT_FOUND if the token is invalid or expired.

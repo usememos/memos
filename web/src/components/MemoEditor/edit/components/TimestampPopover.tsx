@@ -68,19 +68,13 @@ function nowLabel(): string {
 }
 
 /** The memo's time as a control; a memo being written that has no time yet reads "Now". */
-export const TimestampPopover: FC<{ readOnly?: boolean }> = ({ readOnly }) => {
+export const TimestampPopover: FC = () => {
   const t = useTranslate();
   const { actions, dispatch } = useEditorContext();
   const createTime = useEditorSelector((s) => s.timestamps.createTime);
   const updateTime = useEditorSelector((s) => s.timestamps.updateTime);
 
-  if (readOnly || !createTime) {
-    return (
-      <span className="shrink-0 whitespace-nowrap mu-caption text-mu-text-secondary select-none">
-        {createTime ? formatDate(createTime) : nowLabel()}
-      </span>
-    );
-  }
+  if (!createTime) return <span className="shrink-0 whitespace-nowrap mu-caption text-mu-text-secondary select-none">{nowLabel()}</span>;
 
   return (
     <Popover.Root>

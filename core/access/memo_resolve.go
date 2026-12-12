@@ -14,10 +14,10 @@ type MemoReadStore interface {
 	GetSpaceMember(ctx context.Context, find *store.FindSpaceMember) (*store.SpaceMember, error)
 }
 
-// CanEditSpaceMemoContent checks the actor's admin membership in the memo's
-// assigned Space and the memo's eligibility for a delegated content edit.
-func CanEditSpaceMemoContent(ctx context.Context, s MemoReadStore, memo *store.Memo, actor *store.User) (bool, error) {
-	if !IsActiveUser(actor) || memo == nil || memo.SpaceID == nil || !store.AllowsSpaceAdminContentEdit(memo.RowStatus, memo.Visibility) {
+// CanManageSpaceMemo checks the actor's admin membership in the memo's
+// assigned Space and the memo's eligibility for delegated management.
+func CanManageSpaceMemo(ctx context.Context, s MemoReadStore, memo *store.Memo, actor *store.User) (bool, error) {
+	if !IsActiveUser(actor) || memo == nil || memo.SpaceID == nil || !store.AllowsSpaceAdminManagement(memo.RowStatus, memo.Visibility) {
 		return false, nil
 	}
 	member, err := s.GetSpaceMember(ctx, &store.FindSpaceMember{SpaceID: memo.SpaceID, UserID: &actor.ID})

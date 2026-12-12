@@ -147,14 +147,15 @@ func (s *APIService) prepareAttachment(ctx context.Context, request *apipb.Creat
 		if memo == nil {
 			return nil, status.Errorf(codes.NotFound, "memo not found: %s", *request.Attachment.Memo)
 		}
-		if !access.CanManageMemo(user, memo) {
-			return nil, status.Errorf(codes.PermissionDenied, "permission denied")
+		policy, err := s.authorizeMemoManagement(ctx, memo, user)
+		if err != nil {
+			return nil, err
 		}
 		if err := s.requireAssignedMemoWritable(ctx, memo, user); err != nil {
 			return nil, err
 		}
 		create.MemoID = &memo.ID
-		create.Policy = memoWritePolicy(user.ID, false)
+		create.Policy = policy
 	}
 
 	return create, nil
@@ -400,7 +401,7 @@ func (s *APIService) UpdateAttachment(ctx context.Context, request *apipb.Update
 	update := &store.UpdateAttachment{
 		ID:        attachment.ID,
 		UpdatedTs: editedUpdatedTs(attachment),
-		Policy:    memoWritePolicy(user.ID, false),
+		Policy:    &store.MemoWritePolicy{ActorUserID: user.ID},
 	}
 	for _, field := range request.UpdateMask.Paths {
 		if field == "filename" {
@@ -521,7 +522,7 @@ func (s *APIService) BatchDeleteAttachments(ctx context.Context, request *apipb.
 }
 
 func (s *APIService) validateAttachmentDeletionPreflight(ctx context.Context, user *store.User, attachments []*store.Attachment) (map[int32]string, error) {
-	deletingUIDs, err := s.validateAttachmentMotionGroupDeletion(ctx, user, attachments)
+	deletingUIDs, err := s.validateAttachmentMotionGroupDeletion(ctx, attachments)
 	if err != nil {
 		return nil, err
 	}
@@ -543,7 +544,7 @@ func (s *APIService) validateAttachmentDeletionPreflight(ctx context.Context, us
 			}
 			memos[memo.ID] = memo
 		}
-		if !access.CanManageMemo(user, memo) {
+		if !access.IsMemoCreatorOrInstanceAdmin(user, memo) {
 			return nil, status.Error(codes.PermissionDenied, "permission denied")
 		}
 	}
@@ -564,22 +565,13 @@ func (s *APIService) validateAttachmentDeletionPreflight(ctx context.Context, us
 	return expectedMemoContents, nil
 }
 
-func (s *APIService) validateAttachmentMotionGroupDeletion(
-	ctx context.Context,
-	user *store.User,
-	attachments []*store.Attachment,
-) (map[string]struct{}, error) {
-	if user == nil || len(attachments) == 0 {
-		return nil, status.Error(codes.InvalidArgument, "attachments are required")
-	}
+// Callers authorize removal of each attachment before checking group integrity.
+func (s *APIService) validateAttachmentMotionGroupDeletion(ctx context.Context, attachments []*store.Attachment) (map[string]struct{}, error) {
 	deletingUIDs := make(map[string]struct{}, len(attachments))
 	motionGroupsByCreator := make(map[int32]map[string]struct{})
 	for _, attachment := range attachments {
 		if attachment == nil || attachment.ID <= 0 || attachment.UID == "" {
 			return nil, status.Error(codes.InvalidArgument, "invalid attachment")
-		}
-		if !access.CanManageAttachment(user, attachment) {
-			return nil, status.Error(codes.PermissionDenied, "permission denied")
 		}
 		deletingUIDs[attachment.UID] = struct{}{}
 		if motion := getAttachmentMotionMedia(attachment); motion != nil && motion.GroupId != "" {

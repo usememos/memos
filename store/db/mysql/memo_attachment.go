@@ -91,7 +91,7 @@ func (d *DB) ApplyMemoMutation(ctx context.Context, mutation *store.MemoMutation
 		return errors.Wrap(store.ErrMemoMutationConflict, "removed attachment no longer exists")
 	}
 	for _, attachment := range removedAttachments {
-		if !store.MemoAttachmentRemovalAllowed(attachment, mutation.MemoID, actorUserID, actorIsAdmin) {
+		if !store.MemoAttachmentRemovalAllowed(attachment, mutation.MemoID, mutation.MemoCreatorID, actorUserID, actorIsAdmin) {
 			return errors.Wrap(store.ErrMemoMutationConflict, "attachment is no longer removable from the memo")
 		}
 	}

@@ -97,7 +97,7 @@ const MemoHeader: React.FC<MemoHeaderProps> = ({ cardRef, timeDisplay = "relativ
 /** The trailing actions of a memo the server has: react, see its audience, and the action menu. */
 const SavedActions = ({ cardRef, showVisibility }: Pick<MemoHeaderProps, "cardRef" | "showVisibility">) => {
   const t = useTranslate();
-  const { memo, currentUser, isArchived, parentPage, editAccess, openEditor } = useMemoViewContext();
+  const { memo, currentUser, isArchived, parentPage, readonly, openEditor } = useMemoViewContext();
   const visibilityOption = getVisibilityOption(memo.visibility);
   const unreachable = useReachability() === "unreachable";
 
@@ -132,7 +132,7 @@ const SavedActions = ({ cardRef, showVisibility }: Pick<MemoHeaderProps, "cardRe
         </Popover.Root>
       )}
 
-      <MemoActionMenu cardRef={cardRef} memo={memo} parentPage={parentPage} editAccess={editAccess} onEdit={openEditor} />
+      <MemoActionMenu cardRef={cardRef} memo={memo} parentPage={parentPage} readonly={readonly} onEdit={openEditor} />
     </div>
   );
 };

@@ -70,21 +70,4 @@ describe("editing a memo's Space", () => {
     expect(savedMask()).not.toContain("space");
     expect(result.moved).toBe(false);
   });
-
-  it("saves only content and its automatic timestamp when editing as a Space admin", async () => {
-    const memo = stored({ space: "spaces/work", visibility: Visibility.SPACE });
-    clients.getMemo.mockResolvedValue(memo);
-    const state = {
-      ...editedFrom(memo, { space: "spaces/reading", visibility: Visibility.PUBLIC }),
-      content: "Edited in the Space",
-      timestamps: { createTime: new Date(1000), updateTime: new Date(2000) },
-    };
-
-    const result = await memoService.save(state, { memoName: memo.name, contentOnly: true }, ops);
-
-    expect(savedMask()).toEqual(["content", "update_time"]);
-    expect(savedMemo().content).toBe(state.content);
-    expect(savedMemo().updateTime).toBeUndefined();
-    expect(result).toMatchObject({ hasChanges: true });
-  });
 });

@@ -1200,7 +1200,7 @@
       "accept": "Elfogadva",
       "accept-success": "Meghívó elfogadva. {{space}} mostantól a Saját terek között található.",
       "active-user": "Aktív Memos felhasználó",
-      "admin-role-description": "Szerkesztheti ezt a teret és a megosztott jegyzetek szövegét, meghívhat felhasználókat és kezelheti a tagokat.",
+      "admin-role-description": "Szerkesztheti ezt a teret, meghívhat felhasználókat, és kezelheti a tagokat és az itt megosztott Memo bejegyzéseket.",
       "already-invited": "Meghívó már függőben van.",
       "already-member": "Már tag.",
       "cancel-invitation": "Meghívó visszavonása.",

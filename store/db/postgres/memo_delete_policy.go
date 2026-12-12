@@ -32,10 +32,16 @@ func (d *DB) DeleteMemoWithPolicy(ctx context.Context, delete *store.DeleteMemoW
 	} else if err != nil {
 		return nil, errors.Wrap(err, "failed to read memo")
 	}
-	if creatorID != delete.ActorUserID && !actor.Admin {
-		return nil, store.ErrMemoPermissionDenied
-	}
+
 	memoSpaceID := store.NullInt32Pointer(memoSpace)
+	if creatorID != delete.ActorUserID && !actor.Admin {
+		if !delete.AllowsSpaceAdmin(memoSpaceID, rowStatus, visibility) {
+			return nil, store.ErrMemoPermissionDenied
+		}
+		if err := authorizePostgresSpaceAdmin(ctx, tx, *memoSpaceID, delete.ActorUserID); err != nil {
+			return nil, err
+		}
+	}
 	spaceExists, actorMember := false, false
 	if memoSpaceID != nil {
 		spaceExists, actorMember, err = readPostgresMemoSpaceState(ctx, tx, *memoSpaceID, delete.ActorUserID)

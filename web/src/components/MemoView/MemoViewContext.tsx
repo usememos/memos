@@ -2,7 +2,6 @@ import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { createContext, useContext } from "react";
 import { useLocation } from "react-router-dom";
 import { useView } from "@/contexts/ViewContext";
-import type { MemoEditAccess } from "@/hooks/useMemoEditAccess";
 import type { OutboxItem } from "@/lib/offline/outbox";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
 import type { User } from "@/types/proto/api/user_service_pb";
@@ -17,7 +16,7 @@ export interface MemoViewContextValue {
   parentPage: string;
   cardWidth: number;
   isArchived: boolean;
-  editAccess: MemoEditAccess;
+  readonly: boolean;
   /**
    * Set while the memo is still in the outbox: it was written here and the server does not
    * have it yet. Such a memo can only be discarded or, once refused, retried.

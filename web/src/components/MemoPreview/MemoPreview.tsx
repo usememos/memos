@@ -32,7 +32,7 @@ const STUB_CONTEXT: MemoViewContextValue = {
   parentPage: "/",
   cardWidth: 0,
   isArchived: false,
-  editAccess: "none",
+  readonly: true,
   pending: undefined,
   showBlurredContent: false,
   blurred: false,

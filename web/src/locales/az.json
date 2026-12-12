@@ -914,7 +914,7 @@
       "accept": "Qəbul et",
       "accept-success": "Dəvət qəbul edildi. {{space}} artıq «Sizin sahələriniz» bölməsindədir.",
       "active-user": "Aktiv Memos istifadəçisi",
-      "admin-role-description": "Bu sahəni və buradakı paylaşılan qeydlərin mətnini redaktə edə, istifadəçiləri dəvət edə və üzvləri idarə edə bilər.",
+      "admin-role-description": "Bu sahəni redaktə edə, istifadəçiləri dəvət edə, üzvləri və burada paylaşılan Memo qeydlərini idarə edə bilər.",
       "already-invited": "Dəvət artıq gözləmədədir",
       "already-member": "Artıq üzvdür",
       "cancel-invitation": "Dəvəti ləğv et",

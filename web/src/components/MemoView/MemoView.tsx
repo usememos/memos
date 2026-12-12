@@ -3,13 +3,14 @@ import { useLocation } from "react-router-dom";
 import { useColumnGridUntrapped } from "@/components/ColumnGrid/ColumnGridContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useResolvedUser } from "@/contexts/MentionResolutionContext";
+import { useCanManageMemo } from "@/hooks/useCanManageMemo";
 import useCurrentUser from "@/hooks/useCurrentUser";
-import { useMemoEditAccess } from "@/hooks/useMemoEditAccess";
 import { usePendingMemo } from "@/hooks/useOutbox";
 import { isMemoBlurred } from "@/lib/tag";
 import { cn } from "@/lib/utils";
 import { State } from "@/types/proto/api/common_pb";
 import { lazyWithReload } from "@/utils/lazy";
+import { isCreatorOrInstanceAdmin } from "@/utils/user";
 import { MemoBody, MemoCommentListView, MemoHeader, MemoParentStripView, SyncFailureNotice } from "./components";
 import MemoPinnedMark from "./components/MemoPinnedMark";
 import { MEMO_CARD_BASE_CLASSES } from "./constants";
@@ -43,8 +44,8 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
   const isArchived = memoData.state === State.ARCHIVED;
   // The outbox offers a local edit by its own action while the memo is waiting.
   const pending = usePendingMemo(memoData.name);
-  const editAccess = useMemoEditAccess(pending ? undefined : memoData, currentUser);
-  const canOpenEditor = editAccess !== "none" || Boolean(pending);
+  const readonly = !useCanManageMemo(pending ? undefined : memoData, currentUser);
+  const canOpenEditor = !readonly || Boolean(pending);
   const isEditing = editorOpen && canOpenEditor;
   const location = useLocation();
   const parentPage = resolveMemoParentPage({
@@ -160,7 +161,7 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
       parentPage,
       cardWidth,
       isArchived,
-      editAccess,
+      readonly,
       pending,
       showBlurredContent,
       blurred,
@@ -178,7 +179,7 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
       parentPage,
       cardWidth,
       isArchived,
-      editAccess,
+      readonly,
       pending,
       showBlurredContent,
       blurred,
@@ -202,7 +203,7 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
         className,
       )}
       ref={cardRef}
-      tabIndex={editAccess === "none" ? -1 : 0}
+      tabIndex={readonly ? -1 : 0}
     >
       {/* The pinned mark steps aside while the memo is edited in place. */}
       {showPinned && memoData.pinned && !isEditing && <MemoPinnedMark />}
@@ -225,7 +226,7 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
             onOpenChange={setPreviewOpen}
             items={previewState.items}
             initialIndex={previewState.index}
-            drawingContext={{ memo: memoData, canEdit: editAccess === "full" }}
+            drawingContext={{ memo: memoData, canEdit: !readonly && isCreatorOrInstanceAdmin(memoData, currentUser) }}
           />
         </Suspense>
       )}

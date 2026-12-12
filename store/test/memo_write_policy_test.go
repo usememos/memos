@@ -34,7 +34,7 @@ func TestSpaceAdminMemoEditRevalidatesPlacementAudienceAndRole(t *testing.T) {
 	update := &store.UpdateMemo{
 		ID: memo.ID, Content: new("edited"), UpdatedTs: new(time.Now().Unix()),
 		DerivedPayload: &storepb.MemoPayload{Tags: []string{"edited"}},
-		Policy:         &store.MemoWritePolicy{ActorUserID: editor.ID, SpaceAdminEditSpaceID: &space.ID},
+		Policy:         &store.MemoWritePolicy{ActorUserID: editor.ID, SpaceAdminSpaceID: &space.ID},
 	}
 	mutation := &store.MemoMutation{
 		MemoID: memo.ID, MemoCreatorID: author.ID, ExpectedMemoContent: memo.Content, MemoUpdate: update,
@@ -46,11 +46,14 @@ func TestSpaceAdminMemoEditRevalidatesPlacementAudienceAndRole(t *testing.T) {
 	require.ErrorIs(t, ts.ApplyMemoMutation(ctx, mutation), store.ErrMemoPermissionDenied, "the current audience is private")
 	require.NoError(t, ts.UpdateMemo(ctx, &store.UpdateMemo{ID: memo.ID, Visibility: new(store.SpaceAudience)}))
 
+	deleteRequest := &store.DeleteMemoWithPolicy{MemoID: memo.ID, ActorUserID: editor.ID, SpaceAdminSpaceID: &space.ID}
 	_, err = ts.UpdateSpaceMember(ctx, &store.UpdateSpaceMember{
 		SpaceID: space.ID, UserID: editor.ID, Role: new(store.SpaceMemberRoleUser),
 	}, author.ID)
 	require.NoError(t, err)
 	require.ErrorIs(t, ts.ApplyMemoMutation(ctx, mutation), store.ErrSpacePermissionDenied, "the editor is no longer a Space admin")
+	_, err = ts.DeleteMemoWithPolicy(ctx, deleteRequest)
+	require.ErrorIs(t, err, store.ErrSpacePermissionDenied)
 	_, err = ts.UpdateSpaceMember(ctx, &store.UpdateSpaceMember{
 		SpaceID: space.ID, UserID: editor.ID, Role: new(store.SpaceMemberRoleAdmin),
 	}, author.ID)

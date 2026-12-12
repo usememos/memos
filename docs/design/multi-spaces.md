@@ -274,13 +274,19 @@ and the account are now two things in two places:
   theme and language, About, Sign out). The row shows an Inbox mark with the unread count only while something is unread, so an
   invitation to a Space is visible without opening a menu. Guests get a sign-in row whose menu holds the preferences and About.
 
-### 2026-11-30 (Unreleased) — Space admins can edit shared memo content
+### 2026-12-12 (Unreleased) — Space admins can manage shared memos
 
-An active Space admin can edit text and checklist items on normal memos in that Space with a `SPACE`, `PROTECTED`,
-or `PUBLIC` audience, including memos by other admins or former members. Comments follow their own placement and audience.
-`UpdateMemo` accepts `content`, stamps the update time, and checks membership, placement, audience, and the requested
-fields inside the write transaction. Existing permissions govern authorship, audience, placement, attachments, references,
-shares, and lifecycle.
+An active Space admin has the same memo operations as the author on normal memos in that Space with a
+`SPACE`, `PROTECTED`, or `PUBLIC` audience. This includes other admins' and former members' memos. Comments
+follow their own placement and audience. Deleting a memo also deletes its comment subtree.
+
+Writes check the admin's role, the original Space, and the current audience and state inside the transaction.
+Moves require access to the destination. Archiving, making a memo private, or moving it out of the Space ends
+the original Space's authority. An archive or private transition returns only the memo name to the Space admin.
+
+Space admins can add their own uploads and remove their own or the author's attachments from the memo. File ownership is unchanged.
+Existing share rules apply. A `SPACE` memo cannot have a share link. Moving a memo or making it private does
+not revoke existing links.
 
 An instance administrator keeps full memo management rights, even when also a Space admin. Neither role takes
 authorship by editing another user's memo. For both roles a content edit stamps the update time by default.

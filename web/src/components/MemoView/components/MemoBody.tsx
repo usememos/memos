@@ -9,6 +9,7 @@ import { isReferenceRelation } from "@/components/MemoMetadata/Relation/relation
 import { cn } from "@/lib/utils";
 import { useTranslate } from "@/utils/i18n";
 import { filterInlineManagedAttachments } from "@/utils/managed-attachment";
+import { isCreatorOrInstanceAdmin } from "@/utils/user";
 import { MemoReactionListView } from "../../MemoReactionListView";
 import { useMemoHandlers } from "../hooks";
 import { useMemoViewContext } from "../MemoViewContext";
@@ -30,10 +31,11 @@ const MemoBody: React.FC<MemoBodyProps> = ({ compact, showCreator }) => {
   const {
     memo,
     creator,
+    currentUser,
     parentPage,
     showBlurredContent,
     blurred,
-    editAccess,
+    readonly,
     isEditing,
     openEditor,
     closeEditor,
@@ -43,7 +45,7 @@ const MemoBody: React.FC<MemoBodyProps> = ({ compact, showCreator }) => {
   } = useMemoViewContext();
 
   const { handleMemoContentClick, handleMemoContentDoubleClick } = useMemoHandlers({
-    readonly: editAccess === "none",
+    readonly,
     openEditor,
     openPreview,
   });
@@ -100,7 +102,11 @@ const MemoBody: React.FC<MemoBodyProps> = ({ compact, showCreator }) => {
                 onDoubleClick={handleMemoContentDoubleClick}
               />
             )}
-            <AttachmentGallery visual={visual} onImagePreview={openPreview} drawings={{ memo, canEdit: editAccess === "full" }} />
+            <AttachmentGallery
+              visual={visual}
+              onImagePreview={openPreview}
+              drawings={{ memo, canEdit: !readonly && isCreatorOrInstanceAdmin(memo, currentUser) }}
+            />
             <MemoMetadataRows
               audio={audio}
               docs={docs}

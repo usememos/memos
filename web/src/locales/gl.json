@@ -1200,7 +1200,7 @@
       "accept": "Aceptar",
       "accept-success": "Invitación aceptada. {{space}} está agora en Os teus espazos.",
       "active-user": "Usuario activo de Memos",
-      "admin-role-description": "Pode editar este espazo e o texto dos memos compartidos, invitar usuarios e xestionar membros.",
+      "admin-role-description": "Pode editar este espazo, convidar usuarios e xestionar os membros e os Memos compartidos aquí.",
       "already-invited": "Invitación xa pendente",
       "already-member": "Xa es membro",
       "cancel-invitation": "Cancelar invitación",

@@ -1241,7 +1241,7 @@
       "accept": "Acceptat",
       "accept-success": "Invitația acceptată. {{space}} este acum în Spațiile dvs.",
       "active-user": "Utilizator Memos activ",
-      "admin-role-description": "Poate edita acest spațiu și textul notițelor partajate, invita utilizatori și gestiona membri.",
+      "admin-role-description": "Poate edita acest spațiu, invita utilizatori și gestiona membrii și Memos partajate aici.",
       "already-invited": "Invitația este deja în așteptare",
       "already-member": "Deja membru",
       "cancel-invitation": "Anulați invitația",

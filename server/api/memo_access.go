@@ -160,22 +160,20 @@ func sameOptionalInt32(left, right *int32) bool {
 	return *left == *right
 }
 
-func memoWritePolicy(actorUserID int32, lifecycleOnly bool) *store.MemoWritePolicy {
-	return &store.MemoWritePolicy{
-		ActorUserID:   actorUserID,
-		LifecycleOnly: lifecycleOnly,
+func (s *APIService) authorizeMemoManagement(ctx context.Context, memo *store.Memo, user *store.User) (*store.MemoWritePolicy, error) {
+	policy := &store.MemoWritePolicy{ActorUserID: user.ID}
+	if access.IsMemoCreatorOrInstanceAdmin(user, memo) {
+		return policy, nil
 	}
-}
-
-func (s *APIService) requireSpaceAdminMemoContentEdit(ctx context.Context, memo *store.Memo, user *store.User) error {
-	allowed, err := access.CanEditSpaceMemoContent(ctx, s.Store, memo, user)
+	allowed, err := access.CanManageSpaceMemo(ctx, s.Store, memo, user)
 	if err != nil {
-		return status.Error(codes.Internal, "failed to resolve memo edit permissions")
+		return nil, status.Error(codes.Internal, "failed to resolve memo permissions")
 	}
 	if !allowed {
-		return status.Error(codes.PermissionDenied, "permission denied")
+		return nil, status.Error(codes.PermissionDenied, "permission denied")
 	}
-	return nil
+	policy.SpaceAdminSpaceID = memo.SpaceID
+	return policy, nil
 }
 
 func mapMemoWriteError(err error, operation string) error {
