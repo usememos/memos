@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import SpaceSwitcher from "@/components/AppSidebar/SpaceSwitcher";
@@ -16,6 +16,11 @@ const state = vi.hoisted(() => ({
   selectedSpaceName: undefined as string | undefined,
   selectSpace: vi.fn(),
   setMobileOpen: vi.fn(),
+  showErrorToast: vi.fn(),
+}));
+
+vi.mock("@/lib/toast", () => ({
+  showErrorToast: (...args: unknown[]) => state.showErrorToast(...args),
 }));
 
 vi.mock("@/contexts/InstanceContext", () => ({ useInstance: () => ({ generalSetting: {} }) }));
@@ -80,6 +85,7 @@ const openSwitcher = () => fireEvent.click(screen.getByRole("button", { name: /s
 
 describe("SpaceSwitcher", () => {
   beforeEach(() => {
+    window.localStorage.clear();
     state.currentUser = { name: "users/steven", username: "steven", displayName: "Steven", avatarUrl: "" };
     state.spaces = [
       { name: "spaces/product", title: "Product", description: "" },
@@ -89,6 +95,7 @@ describe("SpaceSwitcher", () => {
     state.selectedSpaceName = undefined;
     state.selectSpace.mockClear();
     state.setMobileOpen.mockClear();
+    state.showErrorToast.mockClear();
   });
 
   it("names Home in the title and lists Home, Explore and every Space as one list of places", () => {
@@ -310,5 +317,275 @@ describe("SpaceSwitcher", () => {
       expect(positioner.style.position).toBe("fixed");
     });
     expect(popup.querySelector("[class*=overflow-y-auto]")).toBeNull();
+  });
+
+  it("renders spaces in saved order while keeping Home and Explore fixed", () => {
+    state.spaces = [
+      { name: "spaces/product", title: "Product", description: "" },
+      { name: "spaces/research", title: "Research", description: "" },
+      { name: "spaces/ops", title: "Ops", description: "" },
+    ];
+    window.localStorage.setItem("memos-space-order:users/steven", JSON.stringify(["spaces/ops", "spaces/product"]));
+    renderAt();
+    openSwitcher();
+    const places = within(screen.getByRole("navigation", { name: "space.switch" }));
+    expect(places.getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "common.home",
+      "common.explore",
+      "Ops",
+      "Product",
+      "Research",
+    ]);
+  });
+
+  it("reorders spaces via grip keyboard arrows and Alt+Arrow on space links without breaking link navigation", () => {
+    renderAt();
+    openSwitcher();
+    const places = within(screen.getByRole("navigation", { name: "space.switch" }));
+    const grips = places.getAllByRole("button", { name: "editor.attachments.reorder" });
+    expect(grips).toHaveLength(2);
+
+    // ArrowDown on the first grip moves Product below Research and preserves focus on Product's grip.
+    grips[0].focus();
+    fireEvent.keyDown(grips[0], { key: "ArrowDown" });
+    expect(places.getAllByRole("link").map((link) => link.textContent)).toEqual(["common.home", "common.explore", "Research", "Product"]);
+    expect(grips[0]).toHaveFocus();
+    expect(screen.getByText("editor.attachments.reorder (2/2)")).toHaveAttribute("aria-live", "polite");
+    expect(JSON.parse(window.localStorage.getItem("memos-space-order:users/steven") ?? "[]")).toEqual([
+      "spaces/research",
+      "spaces/product",
+    ]);
+
+    // Normal ArrowDown on links still walks the focus chain rather than reordering.
+    const linksAfterGrip = places.getAllByRole("link");
+    linksAfterGrip[2].focus();
+    fireEvent.keyDown(linksAfterGrip[2], { key: "ArrowDown" });
+    expect(linksAfterGrip[3]).toHaveFocus();
+    expect(places.getAllByRole("link").map((link) => link.textContent)).toEqual(["common.home", "common.explore", "Research", "Product"]);
+
+    // Alt+ArrowUp on the last Space link moves Product back above Research and keeps focus on the link.
+    fireEvent.keyDown(linksAfterGrip[3], { key: "ArrowUp", altKey: true });
+    expect(places.getAllByRole("link").map((link) => link.textContent)).toEqual(["common.home", "common.explore", "Product", "Research"]);
+    expect(places.getByRole("link", { name: "Product" })).toHaveFocus();
+    expect(screen.getByText("editor.attachments.reorder (1/2)")).toHaveAttribute("aria-live", "polite");
+    expect(JSON.parse(window.localStorage.getItem("memos-space-order:users/steven") ?? "[]")).toEqual([
+      "spaces/product",
+      "spaces/research",
+    ]);
+  });
+
+  it("shows error toast, omits announcement, and clears pending focus when persistence fails on keyboard move", () => {
+    const originalSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => {
+      throw new Error("QuotaExceededError");
+    };
+    try {
+      renderAt();
+      openSwitcher();
+      const places = within(screen.getByRole("navigation", { name: "space.switch" }));
+      const grips = places.getAllByRole("button", { name: "editor.attachments.reorder" });
+      grips[0].focus();
+      fireEvent.keyDown(grips[0], { key: "ArrowDown" });
+      expect(state.showErrorToast).toHaveBeenCalledWith("error.title");
+      expect(places.getAllByRole("link").map((link) => link.textContent)).toEqual(["common.home", "common.explore", "Product", "Research"]);
+      expect(screen.queryByText(/editor\.attachments\.reorder \(/)).not.toBeInTheDocument();
+    } finally {
+      Storage.prototype.setItem = originalSetItem;
+    }
+  });
+
+  it("reorders spaces via pointer drag on the reorder grip handle without interfering with link drag or zero-move taps", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    try {
+      const router = renderAt();
+      openSwitcher();
+      const placesEl = screen.getByRole("navigation", { name: "space.switch" });
+      const rows = [...placesEl.querySelectorAll<HTMLElement>("[data-reorder-position]")];
+      const container = rows[0].parentElement as HTMLElement;
+      vi.spyOn(container, "getBoundingClientRect").mockReturnValue({
+        left: 0,
+        top: 0,
+        right: 200,
+        bottom: 60,
+        width: 200,
+        height: 60,
+      } as DOMRect);
+      vi.spyOn(rows[0], "getBoundingClientRect").mockReturnValue({
+        left: 0,
+        top: 0,
+        right: 200,
+        bottom: 28,
+        width: 200,
+        height: 28,
+      } as DOMRect);
+      vi.spyOn(rows[1], "getBoundingClientRect").mockReturnValue({
+        left: 0,
+        top: 30,
+        right: 200,
+        bottom: 58,
+        width: 200,
+        height: 28,
+      } as DOMRect);
+
+      // Pointer drag/click starting on the Space link body does not reorder and navigates immediately.
+      const researchLink = within(placesEl).getByRole("link", { name: "Research" });
+      fireEvent.pointerDown(researchLink, { pointerId: 3, button: 0, clientX: 60, clientY: 44, pointerType: "mouse" });
+      fireEvent.pointerMove(window, { pointerId: 3, clientX: 60, clientY: 14, pointerType: "mouse" });
+      fireEvent.pointerUp(window, { pointerId: 3, clientX: 60, clientY: 14, pointerType: "mouse" });
+      fireEvent.click(researchLink);
+      await waitFor(() => expect(router.state.location.pathname).toBe("/spaces/research"));
+
+      // Reopen switcher to test grip interactions on the same ordered list.
+      openSwitcher();
+      const reopenedPlaces = screen.getByRole("navigation", { name: "space.switch" });
+      const reopenedRows = [...reopenedPlaces.querySelectorAll<HTMLElement>("[data-reorder-position]")];
+      const reopenedContainer = reopenedRows[0].parentElement as HTMLElement;
+      vi.spyOn(reopenedContainer, "getBoundingClientRect").mockReturnValue({
+        left: 0,
+        top: 0,
+        right: 200,
+        bottom: 60,
+        width: 200,
+        height: 60,
+      } as DOMRect);
+      vi.spyOn(reopenedRows[0], "getBoundingClientRect").mockReturnValue({
+        left: 0,
+        top: 0,
+        right: 200,
+        bottom: 28,
+        width: 200,
+        height: 28,
+      } as DOMRect);
+      vi.spyOn(reopenedRows[1], "getBoundingClientRect").mockReturnValue({
+        left: 0,
+        top: 30,
+        right: 200,
+        bottom: 58,
+        width: 200,
+        height: 28,
+      } as DOMRect);
+
+      // Zero-distance press & release on the grip leaves order untouched.
+      const grips = within(reopenedPlaces).getAllByRole("button", { name: "editor.attachments.reorder" });
+      fireEvent.pointerDown(grips[0], { pointerId: 1, button: 0, clientX: 180, clientY: 14, pointerType: "mouse" });
+      fireEvent.pointerUp(window, { pointerId: 1, clientX: 180, clientY: 14, pointerType: "mouse" });
+      expect(
+        within(reopenedPlaces)
+          .getAllByRole("link")
+          .map((link) => link.textContent),
+      ).toEqual(["common.home", "common.explore", "Product", "Research"]);
+
+      fireEvent.pointerDown(grips[0], { pointerId: 2, button: 0, clientX: 180, clientY: 14, pointerType: "mouse" });
+      fireEvent.pointerMove(window, { pointerId: 2, clientX: 180, clientY: 44, pointerType: "mouse" });
+      // Drag ghost uses physical left-0 so viewport translate coordinates align in both LTR and RTL.
+      const ghost = document.body.querySelector(".fixed.left-0.top-0");
+      expect(ghost).not.toBeNull();
+      expect(ghost).toHaveTextContent("Product");
+      // Secondary press while dragging + subsequent move re-render still tracks and renders the original Space.
+      fireEvent.pointerDown(grips[1], { pointerId: 3, button: 0, clientX: 180, clientY: 44, pointerType: "mouse" });
+      fireEvent.pointerMove(window, { pointerId: 2, clientX: 180, clientY: 20, pointerType: "mouse" });
+      expect(document.body.querySelector(".fixed.left-0.top-0")).toHaveTextContent("Product");
+      expect(ghost).toHaveStyle({ translate: "0px 6px" });
+      fireEvent.pointerMove(window, { pointerId: 2, clientX: 180, clientY: 44, pointerType: "mouse" });
+      fireEvent.pointerUp(window, { pointerId: 2, clientX: 180, clientY: 44, pointerType: "mouse" });
+
+      expect(
+        within(reopenedPlaces)
+          .getAllByRole("link")
+          .map((link) => link.textContent),
+      ).toEqual(["common.home", "common.explore", "Research", "Product"]);
+      expect(screen.getByText("editor.attachments.reorder (2/2)")).toHaveAttribute("aria-live", "polite");
+      expect(JSON.parse(window.localStorage.getItem("memos-space-order:users/steven") ?? "[]")).toEqual([
+        "spaces/research",
+        "spaces/product",
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("keeps non-member viewed space unmovable even when member spaces are reorderable", () => {
+    state.selectedSpaceName = "spaces/guestbook";
+    state.selectedSpace = { name: "spaces/guestbook", title: "Guestbook", description: "" };
+    renderAt("/spaces/guestbook");
+    openSwitcher();
+    const places = within(screen.getByRole("navigation", { name: "space.switch" }));
+    expect(places.getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "common.home",
+      "common.explore",
+      "Product",
+      "Research",
+      "Guestbook",
+    ]);
+    // Only the 2 member spaces get reorder grips; Guestbook does not.
+    expect(places.getAllByRole("button", { name: "editor.attachments.reorder" })).toHaveLength(2);
+    expect(places.getByRole("link", { name: "Guestbook" }).parentElement).toHaveAttribute("aria-label", "space.switch");
+  });
+
+  it("omits reorder handles for a guest user", () => {
+    state.currentUser = undefined;
+    renderAt("/explore");
+    openSwitcher();
+    expect(screen.queryByRole("button", { name: /editor\.attachments\.reorder/ })).not.toBeInTheDocument();
+  });
+
+  it("omits reorder handles when signed-in user has only one space", () => {
+    state.spaces = [{ name: "spaces/product", title: "Product", description: "" }];
+    renderAt("/");
+    openSwitcher();
+    expect(screen.queryByRole("button", { name: /editor\.attachments\.reorder/ })).not.toBeInTheDocument();
+  });
+
+  it("aborts drag commit cleanly without moving another Space if member list changes mid-drag", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    try {
+      const router = renderAt("/");
+      openSwitcher();
+      const placesEl = screen.getByRole("navigation", { name: "space.switch" });
+      const rows = [...placesEl.querySelectorAll<HTMLElement>("[data-reorder-position]")];
+      const container = rows[0].parentElement as HTMLElement;
+      vi.spyOn(container, "getBoundingClientRect").mockReturnValue({
+        left: 0,
+        top: 0,
+        right: 200,
+        bottom: 60,
+        width: 200,
+        height: 60,
+      } as DOMRect);
+      vi.spyOn(rows[0], "getBoundingClientRect").mockReturnValue({
+        left: 0,
+        top: 0,
+        right: 200,
+        bottom: 28,
+        width: 200,
+        height: 28,
+      } as DOMRect);
+      vi.spyOn(rows[1], "getBoundingClientRect").mockReturnValue({
+        left: 0,
+        top: 30,
+        right: 200,
+        bottom: 58,
+        width: 200,
+        height: 28,
+      } as DOMRect);
+
+      const grips = within(placesEl).getAllByRole("button", { name: "editor.attachments.reorder" });
+      fireEvent.pointerDown(grips[0], { pointerId: 1, button: 0, clientX: 180, clientY: 14, pointerType: "mouse" });
+      fireEvent.pointerMove(window, { pointerId: 1, clientX: 180, clientY: 44, pointerType: "mouse" });
+
+      // Simulate member spaces updating mid-drag (e.g. background query removes Product and adds Ops).
+      state.spaces = [
+        { name: "spaces/research", title: "Research", description: "" },
+        { name: "spaces/ops", title: "Ops", description: "" },
+      ];
+      await act(async () => {
+        await router.navigate("/?refresh=1");
+      });
+
+      fireEvent.pointerUp(window, { pointerId: 1, clientX: 180, clientY: 44, pointerType: "mouse" });
+      expect(window.localStorage.getItem("memos-space-order:users/steven")).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

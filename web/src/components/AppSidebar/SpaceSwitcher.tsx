@@ -1,9 +1,11 @@
 import { Button, menuClasses, Popover, Spinner, Tooltip } from "@usememos/ui";
-import { ChevronsUpDownIcon, CompassIcon, HouseIcon, type LucideIcon, PlusIcon } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
+import { ChevronsUpDownIcon, CompassIcon, GripVerticalIcon, HouseIcon, type LucideIcon, PlusIcon } from "lucide-react";
+import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router-dom";
 import CreateSpaceDialog from "@/components/CreateSpaceDialog";
 import IdentityLabel from "@/components/IdentityLabel";
+import { previewOrder, useDragReorder } from "@/components/MemoMetadata/Attachment/useDragReorder";
 import MemosLogo from "@/components/MemosLogo";
 import SpaceIcon from "@/components/SpaceIcon";
 import UserAvatar from "@/components/UserAvatar";
@@ -11,6 +13,8 @@ import { useSpaceContext } from "@/contexts/SpaceContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { useUser } from "@/hooks/useUserQueries";
 import { extractSpaceUidFromName } from "@/lib/space-display";
+import { applySpaceOrder, moveSpaceInOrder, useSpaceOrder } from "@/lib/space-order";
+import { showErrorToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { getPlaceSwitchPath, getSpaceSwitchPath, resolveCollectionRoute } from "@/router/routes";
 import type { Space_Icon } from "@/types/proto/api/space_service_pb";
@@ -32,6 +36,9 @@ const PlaceRow = ({
   label,
   detail,
   title,
+  className,
+  spaceKey,
+  onKeyDown,
   onNavigate,
 }: {
   to: string;
@@ -42,9 +49,21 @@ const PlaceRow = ({
   detail?: string;
   /** Only for a name the row may cut off; a fixed label needs no tooltip repeating it. */
   title?: string;
+  className?: string;
+  spaceKey?: string;
+  onKeyDown?: (event: KeyboardEvent<HTMLAnchorElement>) => void;
   onNavigate: () => void;
 }) => (
-  <Link to={to} title={title} aria-current={current ? "page" : undefined} className={SCOPE_PANEL_ROW_CLASSES} onClick={onNavigate}>
+  <Link
+    to={to}
+    title={title}
+    draggable={false}
+    data-space-link={spaceKey}
+    aria-current={current ? "page" : undefined}
+    className={cn(SCOPE_PANEL_ROW_CLASSES, className)}
+    onKeyDown={onKeyDown}
+    onClick={onNavigate}
+  >
     {mark}
     <span className="min-w-0 flex-1 truncate">{label}</span>
     {detail && <span className="shrink-0 text-mu-text-secondary">{detail}</span>}
@@ -53,7 +72,10 @@ const PlaceRow = ({
 
 /** Up and Down walk the places, Home and End jump to the ends; Tab still leaves the list in order. */
 const handlePlacesKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  if ((event.target as HTMLElement).closest("[data-reorder-handle]")) return;
   const rows = [...event.currentTarget.querySelectorAll<HTMLElement>("a[href]")];
+  if (rows.length === 0) return;
   const index = rows.indexOf(document.activeElement as HTMLElement);
   const next = {
     ArrowDown: rows[(index + 1) % rows.length],
@@ -120,21 +142,98 @@ function SpaceSwitcher({ className, size = "md" }: { className?: string; size?: 
   const showBrand = !placeLabel && !creatorUsername && !selectedSpaceName;
   const triggerLabel = showBrand ? t("common.memos") : (placeLabel ?? contextLabel);
   const close = () => setOpen(false);
-  // A Space the user is viewing without being a member of still has its row.
-  const spaceRows = [
-    ...spaces.map((space) => ({
-      name: space.name,
-      icon: space.icon,
-      label: space.title,
-      detail: duplicateSpaceTitles.has(space.title) ? extractSpaceUidFromName(space.name) : undefined,
-    })),
-    ...(selectedSpaceName && !spaces.some((space) => space.name === selectedSpaceName)
-      ? [{ name: selectedSpaceName, icon: selectedSpace?.icon, label: spaceLabel, detail: undefined }]
-      : []),
-  ];
+  const [announcement, setAnnouncement] = useState("");
+  const [savedOrder, setSavedOrder] = useSpaceOrder(currentUser?.name);
+  const memberSpaceRows = useMemo(
+    () =>
+      applySpaceOrder(spaces, savedOrder).map((space) => ({
+        name: space.name,
+        icon: space.icon,
+        label: space.title,
+        detail: duplicateSpaceTitles.has(space.title) ? extractSpaceUidFromName(space.name) : undefined,
+      })),
+    [spaces, savedOrder, duplicateSpaceTitles],
+  );
+  // A Space the user is viewing without being a member of still has its row (fixed, not reorderable).
+  const externalSpaceRow =
+    selectedSpaceName && !spaces.some((space) => space.name === selectedSpaceName)
+      ? { name: selectedSpaceName, icon: selectedSpace?.icon, label: spaceLabel, detail: undefined }
+      : undefined;
+  const canReorder = Boolean(currentUser) && memberSpaceRows.length > 1;
   const spacesUnavailable = isSpacesError && spaces.length === 0;
   // A heading with no row under it and no action beside it names nothing.
-  const showSpaces = Boolean(currentUser) && (spaceRows.length > 0 || !isOtherCreator || isLoadingSpaces || spacesUnavailable);
+  const showSpaces =
+    Boolean(currentUser) &&
+    (memberSpaceRows.length > 0 || Boolean(externalSpaceRow) || !isOtherCreator || isLoadingSpaces || spacesUnavailable);
+
+  const gripRefs = useRef(new Map<string, HTMLElement>());
+  const pendingFocusRef = useRef<{ name: string; target: "grip" | "link" } | null>(null);
+  const dragOriginRef = useRef<{ name: string; names: readonly string[] } | null>(null);
+  const memberSpaceNames = useMemo(() => memberSpaceRows.map((space) => space.name), [memberSpaceRows]);
+
+  const commitSpaceMove = useCallback(
+    (from: number, to: number): boolean => {
+      if (!setSavedOrder(moveSpaceInOrder(memberSpaceNames, from, to))) {
+        showErrorToast(t("error.title"));
+        return false;
+      }
+      const movedLabel = memberSpaceRows[from]?.label ?? "";
+      setAnnouncement(`${t("editor.attachments.reorder", { name: movedLabel })} (${to + 1}/${memberSpaceNames.length})`);
+      return true;
+    },
+    [memberSpaceNames, memberSpaceRows, setSavedOrder, t],
+  );
+
+  const handleDragMoveSpace = useCallback(
+    (from: number, to: number) => {
+      const origin = dragOriginRef.current;
+      // Abort without committing if the Spaces list changed while dragging so indices never drift onto another Space.
+      if (origin && (origin.names.length !== memberSpaceNames.length || origin.names.some((name, idx) => name !== memberSpaceNames[idx]))) {
+        return;
+      }
+      commitSpaceMove(from, to);
+    },
+    [commitSpaceMove, memberSpaceNames],
+  );
+
+  const drag = useDragReorder(memberSpaceRows.length, handleDragMoveSpace);
+  const shownMemberSpaces = previewOrder(memberSpaceRows, drag.dragging, drag.over);
+  const draggedSpace =
+    drag.dragging !== null
+      ? dragOriginRef.current
+        ? memberSpaceRows.find((space) => space.name === dragOriginRef.current?.name)
+        : memberSpaceRows[drag.dragging]
+      : undefined;
+
+  useEffect(() => {
+    if (drag.dragging === null) {
+      dragOriginRef.current = null;
+    }
+  }, [drag.dragging]);
+
+  useLayoutEffect(() => {
+    const target = pendingFocusRef.current;
+    if (!target) return;
+    pendingFocusRef.current = null;
+    if (target.target === "grip") {
+      gripRefs.current.get(target.name)?.focus();
+      return;
+    }
+    const link = drag.containerRef.current?.querySelector<HTMLElement>(`[data-space-link="${CSS.escape(target.name)}"]`);
+    link?.focus();
+  }, [drag.containerRef, memberSpaceNames]);
+
+  const handleSpaceMoveKeyDown = (index: number, spaceName: string, target: "grip" | "link") => (event: KeyboardEvent<HTMLElement>) => {
+    if (target === "link" && !event.altKey) return;
+    if (target === "grip" && (event.altKey || event.ctrlKey || event.metaKey)) return;
+    const step = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
+    if (step === 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const nextIndex = index + step;
+    if (nextIndex < 0 || nextIndex >= memberSpaceNames.length) return;
+    pendingFocusRef.current = commitSpaceMove(index, nextIndex) ? { name: spaceName, target } : null;
+  };
 
   const handleOpenChange = (next: boolean) => {
     setOpen(next);
@@ -256,23 +355,115 @@ function SpaceSwitcher({ className, size = "md" }: { className?: string; size?: 
                     </Tooltip.Root>
                   )}
                 </div>
-                {spaceRows.map((space) => (
+                {memberSpaceRows.length > 0 && (
+                  <div ref={drag.containerRef} className={SCOPE_PANEL_STACK_CLASSES} onClickCapture={drag.clickCapture}>
+                    {shownMemberSpaces.map((space, position) => {
+                      const index = memberSpaceRows.findIndex((item) => item.name === space.name);
+                      const placeholder = drag.dragging === index;
+                      return (
+                        <div
+                          key={space.name}
+                          data-reorder-position={position}
+                          data-reorder-key={space.name}
+                          data-reorder-placeholder={placeholder || undefined}
+                          onPointerDown={
+                            canReorder
+                              ? (event) => {
+                                  if (drag.dragging !== null) return;
+                                  if (!(event.target as HTMLElement).closest("[data-reorder-handle]")) return;
+                                  dragOriginRef.current = { name: space.name, names: memberSpaceNames };
+                                  drag.pointerDown(index)(event);
+                                }
+                              : undefined
+                          }
+                          className={cn("group/space relative flex items-center rounded-(--mu-row-radius)", placeholder && "opacity-0")}
+                        >
+                          <PlaceRow
+                            to={getSpaceSwitchPath(location, space.name)}
+                            // On another person's memos no place is marked: the title already says whose they are.
+                            current={space.name === selectedSpaceName && !isOtherCreator}
+                            mark={
+                              <span className={SIDEBAR_LEADING_SLOT_CLASSES} aria-hidden="true">
+                                <SpaceIcon icon={space.icon} className="text-mu-text-secondary" />
+                              </span>
+                            }
+                            label={space.label}
+                            detail={space.detail}
+                            title={space.detail ? `${space.label} (${space.detail})` : space.label}
+                            className={canReorder ? "min-w-0 flex-1 pe-7" : undefined}
+                            spaceKey={space.name}
+                            onKeyDown={canReorder ? handleSpaceMoveKeyDown(index, space.name, "link") : undefined}
+                            onNavigate={close}
+                          />
+                          {canReorder && (
+                            <Button
+                              ref={(node) => {
+                                if (node) {
+                                  gripRefs.current.set(space.name, node);
+                                } else {
+                                  gripRefs.current.delete(space.name);
+                                }
+                              }}
+                              variant="ghost"
+                              size="xs"
+                              data-reorder-handle=""
+                              aria-label={t("editor.attachments.reorder", { name: space.label })}
+                              title={t("editor.attachments.reorder-hint")}
+                              onKeyDown={handleSpaceMoveKeyDown(index, space.name, "grip")}
+                              className="absolute end-1 cursor-grab touch-none text-mu-text-secondary transition-opacity md:opacity-0 md:group-hover/space:opacity-100 md:focus-visible:opacity-100"
+                              icon={<GripVerticalIcon />}
+                            />
+                          )}
+                        </div>
+                      );
+                    })}
+                    {canReorder && (
+                      <span className="sr-only" aria-live="polite">
+                        {announcement}
+                      </span>
+                    )}
+                    {draggedSpace &&
+                      drag.grab &&
+                      typeof document !== "undefined" &&
+                      createPortal(
+                        <div
+                          ref={drag.ghostRef}
+                          aria-hidden="true"
+                          className={cn(
+                            SCOPE_PANEL_ROW_CLASSES,
+                            "pointer-events-none fixed left-0 top-0 z-(--mu-layer-popup) bg-mu-surface shadow-sm [scale:1.03]",
+                          )}
+                          style={{
+                            width: drag.grab.width,
+                            height: drag.grab.height,
+                            translate: `${drag.grab.left}px ${drag.grab.top}px`,
+                          }}
+                        >
+                          <span className={SIDEBAR_LEADING_SLOT_CLASSES} aria-hidden="true">
+                            <SpaceIcon icon={draggedSpace.icon} className="text-mu-text-secondary" />
+                          </span>
+                          <span className="min-w-0 flex-1 truncate">{draggedSpace.label}</span>
+                          {draggedSpace.detail && <span className="shrink-0 text-mu-text-secondary">{draggedSpace.detail}</span>}
+                        </div>,
+                        document.body,
+                      )}
+                  </div>
+                )}
+                {externalSpaceRow && (
                   <PlaceRow
-                    key={space.name}
-                    to={getSpaceSwitchPath(location, space.name)}
-                    // On another person's memos no place is marked: the title already says whose they are.
-                    current={space.name === selectedSpaceName && !isOtherCreator}
+                    key={externalSpaceRow.name}
+                    to={getSpaceSwitchPath(location, externalSpaceRow.name)}
+                    current={externalSpaceRow.name === selectedSpaceName && !isOtherCreator}
                     mark={
                       <span className={SIDEBAR_LEADING_SLOT_CLASSES} aria-hidden="true">
-                        <SpaceIcon icon={space.icon} className="text-mu-text-secondary" />
+                        <SpaceIcon icon={externalSpaceRow.icon} className="text-mu-text-secondary" />
                       </span>
                     }
-                    label={space.label}
-                    detail={space.detail}
-                    title={space.detail ? `${space.label} (${space.detail})` : space.label}
+                    label={externalSpaceRow.label}
+                    title={externalSpaceRow.label}
                     onNavigate={close}
                   />
-                ))}
+                )}
                 {/* Status rows keep a row's slot and reserved border, so their text starts on the labels' line. */}
                 {isLoadingSpaces && (
                   <div className={cn(menuClasses().item, "border border-transparent")} data-disabled="">
