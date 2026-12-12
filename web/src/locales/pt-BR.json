@@ -1106,7 +1106,7 @@
       "accept": "Aceitar",
       "accept-success": "Convite aceito. {{space}} agora está em Seus espaços.",
       "active-user": "Usuário ativo Memos",
-      "admin-role-description": "Pode editar este espaço, convidar usuários e gerenciar membros.",
+      "admin-role-description": "Pode editar este espaço e o texto dos memos compartilhados, convidar usuários e gerenciar membros.",
       "already-invited": "Convite já pendente",
       "already-member": "Já é membro",
       "cancel-invitation": "Cancelar convite",

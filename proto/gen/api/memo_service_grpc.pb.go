@@ -59,8 +59,11 @@ type MemoServiceClient interface {
 	// Set memo.parent to create a comment on that memo, which must be readable by
 	// the caller and not archived. Requires authentication.
 	CreateMemo(ctx context.Context, in *CreateMemoRequest, opts ...grpc.CallOption) (*Memo, error)
-	// UpdateMemo updates the memo fields listed in update_mask. Requires the memo
-	// creator or an instance administrator.
+	// UpdateMemo updates the fields listed in update_mask. The creator and
+	// instance administrators can manage the memo. An active administrator of
+	// the memo's Space may also update content on NORMAL memos with SPACE,
+	// PROTECTED or PUBLIC visibility. For these content-only edits, the server
+	// sets update_time. The mask may include update_time without a value.
 	UpdateMemo(ctx context.Context, in *UpdateMemoRequest, opts ...grpc.CallOption) (*Memo, error)
 	// DeleteMemo deletes the named memo and its comment subtree, including nested
 	// replies and their owned resources. It removes incident relations for all
@@ -330,8 +333,11 @@ type MemoServiceServer interface {
 	// Set memo.parent to create a comment on that memo, which must be readable by
 	// the caller and not archived. Requires authentication.
 	CreateMemo(context.Context, *CreateMemoRequest) (*Memo, error)
-	// UpdateMemo updates the memo fields listed in update_mask. Requires the memo
-	// creator or an instance administrator.
+	// UpdateMemo updates the fields listed in update_mask. The creator and
+	// instance administrators can manage the memo. An active administrator of
+	// the memo's Space may also update content on NORMAL memos with SPACE,
+	// PROTECTED or PUBLIC visibility. For these content-only edits, the server
+	// sets update_time. The mask may include update_time without a value.
 	UpdateMemo(context.Context, *UpdateMemoRequest) (*Memo, error)
 	// DeleteMemo deletes the named memo and its comment subtree, including nested
 	// replies and their owned resources. It removes incident relations for all

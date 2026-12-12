@@ -1200,7 +1200,7 @@
       "accept": "承認",
       "accept-success": "招待を承認しました。{{space}}があなたのスペースに追加されました。",
       "active-user": "アクティブなユーザー Memos",
-      "admin-role-description": "このスペースの編集、ユーザーの招待、メンバーの管理が可能です。",
+      "admin-role-description": "このスペースと共有メモの本文の編集、ユーザーの招待、メンバーの管理が可能です。",
       "already-invited": "招待は既に保留中です",
       "already-member": "既にメンバーです",
       "cancel-invitation": "招待をキャンセル",

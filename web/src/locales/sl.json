@@ -1206,7 +1206,7 @@
       "accept": "Sprejmi",
       "accept-success": "Povabilo sprejeto. {{space}} je zdaj v Vaših prostorih.",
       "active-user": "Aktiven uporabnik Memos",
-      "admin-role-description": "Lahko ureja ta prostor, povabi uporabnike in upravlja člane.",
+      "admin-role-description": "Lahko ureja ta prostor in besedilo beležk v skupni rabi, povabi uporabnike in upravlja člane.",
       "already-invited": "Povabilo je že v teku",
       "already-member": "Že član",
       "cancel-invitation": "Prekliči povabilo",

@@ -1200,7 +1200,7 @@
       "accept": "Annehmen",
       "accept-success": "Einladung angenommen. {{space}} ist jetzt in Ihren Bereichen.",
       "active-user": "Aktiver Benutzer Memos",
-      "admin-role-description": "Kann diesen Bereich bearbeiten, Benutzer einladen und Mitglieder verwalten.",
+      "admin-role-description": "Kann diesen Bereich und den Text geteilter Notizen bearbeiten, Benutzer einladen und Mitglieder verwalten.",
       "already-invited": "Einladung bereits ausstehend",
       "already-member": "Bereits Mitglied",
       "cancel-invitation": "Einladung stornieren",

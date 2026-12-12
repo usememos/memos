@@ -1370,8 +1370,11 @@ export const MemoService: GenService<{
     output: typeof MemoSchema;
   },
   /**
-   * UpdateMemo updates the memo fields listed in update_mask. Requires the memo
-   * creator or an instance administrator.
+   * UpdateMemo updates the fields listed in update_mask. The creator and
+   * instance administrators can manage the memo. An active administrator of
+   * the memo's Space may also update content on NORMAL memos with SPACE,
+   * PROTECTED or PUBLIC visibility. For these content-only edits, the server
+   * sets update_time. The mask may include update_time without a value.
    *
    * @generated from rpc memos.api.MemoService.UpdateMemo
    */

@@ -7,7 +7,7 @@
 Both modes show the memo through the same binding of [`@usememos/editor`](https://github.com/usememos/editor), a block editor whose storage format is standard Markdown, so a memo looks the same while editing and after saving. Blocks the user did not edit are saved byte for byte; edited blocks are written in a normalized style.
 
 ```tsx
-<MemoEditor name="memos/abc" />                                     // view; the owner can tick tasks
+<MemoEditor name="memos/abc" />                                     // view; anyone with content edit permission can tick tasks
 <MemoEditor mode="edit" name="memos/abc" onConfirm onCancel />      // edit in place
 <MemoEditor draft={{ parent: "memos/abc" }} onConfirm onCancel />   // new comment
 <MemoEditor draft={{ scope: "home", space, createTime }} />         // new memo
@@ -34,6 +34,7 @@ Code blocks use lazy-loaded `@pierre/highlights` tokens as editor decorations, w
 ## Data
 
 - **Reads are by name.** `useMemoByName` (`hooks/useMemoQueries.ts`) returns the freshest copy of the memo any query holds (a list, a comment page, the calendar month, a detail, a shared memo) and fetches the detail only when nothing holds it. A card in a list therefore costs no request beyond the list's, follows the list's refetches, and never refetches on its own.
+- **Space admins editing another author’s memo** can change only the text and checklist items. Save sends only `content` and a request to stamp `update_time`. Authors and instance admins keep the full editor.
 - **Writes are mutations.** A ticked task, a save and a new memo go through `useUpdateMemo` and `useCreateMemo`, which patch and refresh every query holding the memo, so the saved text shows wherever the memo is on the page as soon as the server answers. A new memo or comment is written to the outbox first (`web/src/lib/offline`) and shows at once, marked as not sent until the server confirms it. It takes its new files along, and an image placed in the text while the server gave no answer stays in the draft under the ID the text refers to. An edit of a memo still in the outbox rewrites it there; an edit of a saved memo goes straight to the server.
 - **The draft is UI state keyed by identity.** `edit/draftKey.ts` derives the key from what is edited: `edit:<name>`, `comment:<parent>`, `new:<scope>[:<space>]`. `initialEditorState` computes the store's first state once, from the memo or the persisted draft over the host's defaults; `useAutoSave` persists it while the session is open. An edit of an existing memo persists its text too, stamped with the memo's `update_time`; when the memo was saved again since, the session says so and offers the draft or the current memo. A new identity is a new session (`key`).
 

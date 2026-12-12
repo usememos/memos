@@ -1206,7 +1206,7 @@
       "accept": "Akceptuj",
       "accept-success": "Zaproszenie przyjęte. {{space}} jest teraz w Twoich przestrzeniach.",
       "active-user": "Aktywny Memos użytkownik",
-      "admin-role-description": "Może edytować tę przestrzeń, zapraszać użytkowników i zarządzać członkami.",
+      "admin-role-description": "Może edytować tę przestrzeń i treść udostępnionych notatek, zapraszać użytkowników i zarządzać członkami.",
       "already-invited": "Zaproszenie jest już w toku",
       "already-member": "Jesteś już członkiem",
       "cancel-invitation": "Anuluj zaproszenie",

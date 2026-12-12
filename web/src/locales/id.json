@@ -1104,7 +1104,7 @@
       "accept": "Terima",
       "accept-success": "Undangan diterima. {{space}} sekarang ada di Ruang Anda.",
       "active-user": "Pengguna Memos aktif",
-      "admin-role-description": "Dapat mengedit ruang ini, mengundang pengguna, dan mengelola anggota.",
+      "admin-role-description": "Dapat mengedit ruang ini dan teks memo yang dibagikan, mengundang pengguna, dan mengelola anggota.",
       "already-invited": "Undangan sudah tertunda",
       "already-member": "Sudah menjadi anggota",
       "cancel-invitation": "Batalkan undangan",

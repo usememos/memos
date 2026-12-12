@@ -1076,7 +1076,7 @@
       "accept": "接受",
       "accept-success": "你已接受邀請並加入 {{space}}。",
       "active-user": "有效的 Memos 使用者",
-      "admin-role-description": "可以編輯此空間、邀請使用者及管理成員。",
+      "admin-role-description": "可以管理此空間、邀請使用者和管理成員，也可以修改他人在此空間分享的備忘錄內文。",
       "already-invited": "已有待處理的邀請",
       "already-member": "已是成員",
       "cancel-invitation": "取消邀請",

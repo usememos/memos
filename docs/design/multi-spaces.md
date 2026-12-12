@@ -281,5 +281,9 @@ or `PUBLIC` audience, including memos by other admins or former members. Comment
 `UpdateMemo` accepts `content`, stamps the update time, and checks membership, placement, audience, and the requested
 fields inside the write transaction. Existing permissions govern authorship, audience, placement, attachments, references,
 shares, and lifecycle.
-After the edit commits, new mentions identify the editor and webhooks use the author's read permissions. The editor's
-response is authorized and built after those effects are dispatched.
+
+An instance administrator keeps full memo management rights, even when also a Space admin. Neither role takes
+authorship by editing another user's memo. For both roles a content edit stamps the update time by default.
+New mentions identify the editor. Update webhooks use the author's current read permissions, including for
+references, and are skipped if the author can no longer read the memo. The editor's response is authorized
+and built after those effects are dispatched.
