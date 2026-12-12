@@ -289,7 +289,10 @@ Existing share rules apply. A `SPACE` memo cannot have a share link. Moving a me
 not revoke existing links.
 
 An instance administrator keeps full memo management rights, even when also a Space admin. Neither role takes
-authorship by editing another user's memo. For both roles a content edit stamps the update time by default.
-New mentions identify the editor. Update webhooks use the author's current read permissions, including for
+authorship by editing another user's memo. For all callers, `UpdateMemo` preserves `update_time` unless the
+update mask includes it. When the mask includes `update_time`, the server uses the supplied timestamp or
+the current time if the caller omits the value.
+
+New mentions identify the editor. Update and deletion webhooks use the author's current read permissions, including for
 references, and are skipped if the author can no longer read the memo. The editor's response is authorized
 and built after those effects are dispatched.

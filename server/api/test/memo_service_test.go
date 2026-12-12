@@ -852,7 +852,7 @@ func TestInstanceAdminMemoContentEdit(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, memo.Creator, updated.Creator)
 	require.Equal(t, memo.CreateTime.AsTime(), updated.CreateTime.AsTime())
-	require.Greater(t, updated.UpdateTime.Seconds, memo.UpdateTime.Seconds)
+	require.Equal(t, memo.UpdateTime.AsTime(), updated.UpdateTime.AsTime(), "content alone preserves update_time")
 
 	inbox, err := ts.Service.ListUserNotifications(ownerCtx, &apipb.ListUserNotificationsRequest{Parent: memo.Creator})
 	require.NoError(t, err)
@@ -929,7 +929,11 @@ func TestSpaceAdminsCanManageSharedMemos(t *testing.T) {
 		require.Equal(t, original.Location.Placeholder, updated.Location.GetPlaceholder())
 		require.Equal(t, []string{"edited"}, updated.Tags)
 		require.True(t, updated.GetProperty().GetHasTaskList())
-		require.Greater(t, updated.UpdateTime.Seconds, original.UpdateTime.Seconds)
+		if slices.Contains(paths, "update_time") {
+			require.Greater(t, updated.UpdateTime.Seconds, original.UpdateTime.Seconds)
+		} else {
+			require.Equal(t, original.UpdateTime.AsTime(), updated.UpdateTime.AsTime(), "content alone preserves update_time")
+		}
 	}
 
 	inbox, err := ts.Service.ListUserNotifications(memberCtx, &apipb.ListUserNotificationsRequest{Parent: memberMemo.Creator})

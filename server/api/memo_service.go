@@ -464,9 +464,6 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 			return nil, status.Errorf(codes.InvalidArgument, "invalid update path: %s", path)
 		}
 	}
-	if contentUpdated && user.ID != memo.CreatorID && update.UpdatedTs == nil {
-		update.UpdatedTs = new(time.Now().Unix())
-	}
 
 	var preparedAttachments *preparedMemoAttachments
 	if updatePaths["attachments"] {

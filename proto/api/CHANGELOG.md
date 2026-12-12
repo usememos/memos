@@ -29,6 +29,12 @@ instead, and update `core/configuration/testdata/compat/` in the same change. Af
 
 ### Breaking
 
+- Existing Space `ADMIN` members can now manage other users' `NORMAL` memos and comments in their Space with
+  `SPACE`, `PROTECTED`, or `PUBLIC` visibility. This includes changing visibility, moving, archiving, and deleting
+  memos and managing share links where allowed. Review Space roles before upgrading. When a Space admin archives
+  another user's memo or makes it private, `MemoService.UpdateMemo` returns only the memo name.
+- When an administrator edits another user's memo, new mentions identify the editor as the sender. Update and
+  deletion webhooks use the author's read permissions and are skipped if the author cannot read the memo.
 - `AuthService.SignIn` with `sso_credentials` and `UserService.CreateLinkedIdentity` reject a `redirect_uri` that is not
   `/auth/callback` on the configured instance URL. Instances without an instance URL accept any redirect URI, as before.
 - When changing an AI provider's type or endpoint through `UpdateInstanceSetting`, supply its API key again.
