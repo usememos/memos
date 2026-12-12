@@ -1,4 +1,4 @@
-import { Badge, Button, Dialog, Input, Textarea, Toggle, ToggleGroup, Tooltip } from "@usememos/ui";
+import { Badge, Button, Checkbox, Dialog, Input, Textarea, Toggle, ToggleGroup, Tooltip } from "@usememos/ui";
 import { CornerDownLeftIcon, SearchIcon } from "lucide-react";
 import { type ChangeEvent, type FormEvent, type KeyboardEvent, useEffect, useId, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -10,7 +10,7 @@ import useCurrentUser from "@/hooks/useCurrentUser";
 import { useMemoViews } from "@/hooks/useUserQueries";
 import { getMemoViewId, isMemoCollectionRoute } from "@/lib/memo-views";
 import { extractSpaceUidFromName, formatSpaceUidForDisplay } from "@/lib/space-display";
-import { getCollectionCreator, resolveCollectionRoute, withCollectionCreator } from "@/router/routes";
+import { getCollectionCreator, ROUTES, resolveCollectionRoute, withCollectionCreator } from "@/router/routes";
 import { useTranslate } from "@/utils/i18n";
 import { getRouteActionPolicy, getSidebarRouteKind } from "./routes";
 
@@ -57,6 +57,11 @@ export interface QuickFindSubmission {
   destination?: string;
 }
 
+const isUnscopedExplore = (pathname: string, search: string): boolean => {
+  const route = resolveCollectionRoute(pathname);
+  return route.pathname === ROUTES.EXPLORE && !route.spaceName && !getCollectionCreator(search);
+};
+
 export const resolveQuickFindSubmission = (
   pathname: string,
   query: string,
@@ -64,7 +69,15 @@ export const resolveQuickFindSubmission = (
   mode: QuickFindMode,
   search = "",
   kind: QuickFindSearch = "words",
+  searchAll = false,
 ): QuickFindSubmission => {
+  if (searchAll && !isUnscopedExplore(pathname, search)) {
+    const filters = buildQuickFindFilters(query, currentFilters, false, mode, kind);
+    return {
+      filters,
+      destination: `${ROUTES.EXPLORE}${getFilterSearch(filters)}`,
+    };
+  }
   const routePolicy = getRouteActionPolicy(pathname, search);
   const filters = buildQuickFindFilters(query, currentFilters, routePolicy.searchScope !== "all", mode, kind);
   return {
@@ -95,12 +108,19 @@ const QuickFindDialog = () => {
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState<QuickFindMode>("text");
   const [autoFocusField, setAutoFocusField] = useState(true);
+  const [searchAll, setSearchAll] = useState(true);
   // Whether the AI search row under the field is highlighted; Enter runs what is highlighted.
   const [aboutActive, setAboutActive] = useState(false);
   const { profile } = useInstance();
   const hintId = useId();
+  const searchAllId = useId();
   const aboutListId = useId();
   const aboutOptionId = useId();
+  const routePolicy = getRouteActionPolicy(location.pathname, location.search);
+  const canToggleSearchAll =
+    Boolean(currentUser) && routePolicy.searchScope !== "all" && !isUnscopedExplore(location.pathname, location.search);
+  const effectiveSearchAll = canToggleSearchAll && searchAll;
+  const searchAllLabel = t("search.search-scope", { scope: t("common.all") });
   const viewApplies = isMemoCollectionRoute(location.pathname);
   const selectedMemoView = viewApplies ? memoViews.find((item) => getMemoViewId(item.name) === memoView) : undefined;
   const lensLabel = selectedMemoView?.title || getScopeLabel(location.pathname, t);
@@ -113,13 +133,16 @@ const QuickFindDialog = () => {
   const compactSelectedSpaceLabel = `${selectedSpace?.title || t("space.current")}${
     showSelectedSpaceUid && selectedSpaceUidDisplay ? ` (${selectedSpaceUidDisplay})` : ""
   }`;
-  const scopeLabel = selectedSpaceName ? `${selectedSpaceLabel} · ${lensLabel}` : lensLabel;
-  const compactScopeLabel = selectedSpaceName ? `${compactSelectedSpaceLabel} · ${lensLabel}` : lensLabel;
+  const scopedLabel = selectedSpaceName ? `${selectedSpaceLabel} · ${lensLabel}` : lensLabel;
+  const compactScopedLabel = selectedSpaceName ? `${compactSelectedSpaceLabel} · ${lensLabel}` : lensLabel;
+  const scopeLabel = effectiveSearchAll ? t("common.all") : scopedLabel;
+  const compactScopeLabel = effectiveSearchAll ? t("common.all") : compactScopedLabel;
 
   useEffect(() => {
     if (!quickFindOpen) return;
     setAutoFocusField(true);
     setAboutActive(false);
+    setSearchAll(true);
     const active = readQuickFindQuery(filters);
     setMode(active.mode);
     setQuery(active.query);
@@ -133,7 +156,7 @@ const QuickFindDialog = () => {
   const aboutHighlighted = canSearchAbout && aboutActive;
 
   const submitQuery = (kind: QuickFindSearch = "words") => {
-    const submission = resolveQuickFindSubmission(location.pathname, query, filters, mode, location.search, kind);
+    const submission = resolveQuickFindSubmission(location.pathname, query, filters, mode, location.search, kind, effectiveSearchAll);
 
     if (submission.destination) {
       setMemoView(undefined);
@@ -191,22 +214,32 @@ const QuickFindDialog = () => {
             <span className="min-w-0 truncate mu-caption text-mu-text-secondary" title={scopeLabel}>
               {compactScopeLabel}
             </span>
-            <ToggleGroup
-              size="sm"
-              className="shrink-0"
-              aria-label={t("search.mode")}
-              value={[mode]}
-              onValueChange={([next]: string[]) => next && setMode(next as QuickFindMode)}
-              // Keyboard choices keep focus on the switch; clicking a mode focuses its field.
-              onKeyDownCapture={() => setAutoFocusField(false)}
-              onClickCapture={() => setAutoFocusField(true)}
-            >
-              {(["text", "cel"] as const).map((value) => (
-                <Toggle key={value} value={value}>
-                  {value === "cel" ? t("search.expression-mode") : t("search.text")}
-                </Toggle>
-              ))}
-            </ToggleGroup>
+            <div className="flex shrink-0 items-center gap-3">
+              {canToggleSearchAll && (
+                <div className="flex items-center gap-1.5">
+                  <Checkbox id={searchAllId} size="sm" checked={searchAll} onCheckedChange={(checked) => setSearchAll(Boolean(checked))} />
+                  <label htmlFor={searchAllId} className="cursor-pointer mu-caption text-mu-text-secondary select-none">
+                    {searchAllLabel}
+                  </label>
+                </div>
+              )}
+              <ToggleGroup
+                size="sm"
+                className="shrink-0"
+                aria-label={t("search.mode")}
+                value={[mode]}
+                onValueChange={([next]: string[]) => next && setMode(next as QuickFindMode)}
+                // Keyboard choices keep focus on the switch; clicking a mode focuses its field.
+                onKeyDownCapture={() => setAutoFocusField(false)}
+                onClickCapture={() => setAutoFocusField(true)}
+              >
+                {(["text", "cel"] as const).map((value) => (
+                  <Toggle key={value} value={value}>
+                    {value === "cel" ? t("search.expression-mode") : t("search.text")}
+                  </Toggle>
+                ))}
+              </ToggleGroup>
+            </div>
           </div>
           {mode === "cel" ? (
             <div className="space-y-3 p-4">

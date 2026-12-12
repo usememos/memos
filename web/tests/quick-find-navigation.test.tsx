@@ -117,6 +117,52 @@ describe("Quick Find navigation", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
+  it("searches across all readable memos by default from Home and honors unchecking Search all", async () => {
+    const router = renderSearch("/");
+    openQuickFind();
+
+    const searchAll = await screen.findByRole("checkbox", { name: "search.search-scope common.all" });
+    expect(searchAll).toBeChecked();
+
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "roadmap" } });
+    fireEvent.click(screen.getByRole("button", { name: "common.search" }));
+    await waitFor(() => expect(screen.getByTestId("path")).toHaveTextContent("/explore?filter=contentSearch%3Aroadmap"));
+    expect(state.setFilters).not.toHaveBeenCalled();
+
+    // Navigate back to Home, reopen dialog (resets to checked), uncheck, and verify scoped Home search.
+    await act(async () => {
+      await router.navigate("/");
+    });
+    openQuickFind();
+    const reopenedToggle = await screen.findByRole("checkbox", { name: "search.search-scope common.all" });
+    expect(reopenedToggle).toBeChecked();
+    fireEvent.click(reopenedToggle);
+    expect(reopenedToggle).not.toBeChecked();
+
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "roadmap" } });
+    fireEvent.click(screen.getByRole("button", { name: "common.search" }));
+    expect(state.setFilters).toHaveBeenCalledWith([{ factor: "contentSearch", value: "roadmap" }]);
+    expect(screen.getByTestId("path")).toHaveTextContent("/");
+  });
+
+  it.each([
+    ["unscoped Explore", "/explore"],
+    ["global routes", "/inbox"],
+  ])("omits the Search all toggle on %s", async (_label, path) => {
+    renderSearch(path);
+    openQuickFind();
+    await screen.findByRole("textbox");
+    expect(screen.queryByRole("checkbox", { name: "search.search-scope common.all" })).not.toBeInTheDocument();
+  });
+
+  it("omits the Search all toggle for guests", async () => {
+    state.currentUser = undefined;
+    renderSearch("/");
+    openQuickFind();
+    await screen.findByRole("textbox");
+    expect(screen.queryByRole("checkbox", { name: "search.search-scope common.all" })).not.toBeInTheDocument();
+  });
+
   it("preserves the draft when changing modes and submits CEL with Enter", async () => {
     renderSearch();
     openQuickFind();
@@ -245,6 +291,8 @@ describe("Quick Find navigation", () => {
 
     openQuickFind();
     const input = await screen.findByRole("textbox");
+    expect(input).toHaveAttribute("placeholder", "search.search-scope common.all");
+    fireEvent.click(screen.getByRole("checkbox", { name: "search.search-scope common.all" }));
     expect(input).toHaveAttribute("placeholder", "search.search-scope Product · common.memos");
     expect(input).toHaveAttribute("aria-label", "search.search-scope Product · common.memos");
   });
@@ -259,6 +307,8 @@ describe("Quick Find navigation", () => {
 
     openQuickFind();
     const input = await screen.findByRole("textbox");
+    expect(input).toHaveAttribute("placeholder", "search.search-scope common.all");
+    fireEvent.click(screen.getByRole("checkbox", { name: "search.search-scope common.all" }));
     expect(input).toHaveAttribute("placeholder", "search.search-scope Product (123e4567…) · common.memos");
     expect(input).toHaveAttribute("aria-label", `search.search-scope Product (${uuid}) · common.memos`);
   });
