@@ -196,7 +196,6 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
     <article
       className={cn(
         MEMO_CARD_BASE_CLASSES,
-        "group/memo",
         hasStrip ? "mb-0" : "mb-2",
         showParentStrip && "rounded-t-none",
         showCommentPreview && "rounded-b-none",
