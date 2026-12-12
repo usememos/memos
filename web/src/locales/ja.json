@@ -1,24 +1,16 @@
 {
   "about": {
     "api-docs": "APIドキュメント",
-    "api-docs-note": "RESTとgRPCのリファレンス",
-    "build": "ビルド",
     "demo": "デモ",
     "description": "Memosは自分のサーバーで運用できるオープンソースのノートアプリです。日々の思いつきを自分だけのタイムラインにまとめられます。データはあなたのもので、何を非公開にし、何を共有するかも自分で決められます。",
-    "distribution": "ディストリビューション",
     "documents": "ドキュメント",
-    "documents-note": "Memosのデプロイ・設定・使い方",
     "github-repository": "GitHubリポジトリ",
-    "github-repository-note": "ソースコード・Issue・リリース",
     "official-website": "公式サイト",
-    "official-website-note": "プロジェクトのホームページ",
     "powered-by": "Memos を使用",
     "project": "プロジェクト",
     "project-links": "プロジェクトリンク",
     "sponsor": "Memos を支援",
-    "sponsor-note": "GitHubでプロジェクトを支援",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "admin-sign-in": "管理者サインイン",
@@ -1500,7 +1492,6 @@
     "start": "書き始める",
     "page-of": "{{total}} ページ中 {{current}} ページ",
     "reopen": "ようこそガイド",
-    "reopen-note": "新しいアカウントが最初に見る 4 つの画面。",
     "sample": {
       "today": "今日 10:42",
       "today-early": "今日 9:18",

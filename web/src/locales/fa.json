@@ -4,21 +4,13 @@
     "github-repository": "مخزن GitHub",
     "official-website": "وبسایت رسمی",
     "api-docs": "API اسناد",
-    "api-docs-note": "مرجع REST و gRPC",
-    "build": "ساخت",
     "demo": "نسخه آزمایشی",
     "description": "Memos برنامه‌ای متن‌باز برای یادداشت‌برداری است که روی سرور خودتان میزبانی می‌کنید. این برنامه فکرهای روزمره‌تان را در یک خط زمانی شخصی گرد می‌آورد. داده‌هایتان متعلق به شماست و خودتان تصمیم می‌گیرید چه چیزهایی خصوصی بمانند و چه چیزهایی را به اشتراک بگذارید.",
-    "distribution": "توزیع",
-    "documents-note": "استقرار، پیکربندی و استفاده از Memos",
-    "github-repository-note": "منبع، مشکلات و نسخه‌های منتشر شده",
-    "official-website-note": "صفحه اصلی پروژه",
     "powered-by": "طراحی شده توسط Memos",
     "project": "پروژه",
     "project-links": "لینک‌های پروژه",
     "sponsor": "حمایت مالی از Memos",
-    "sponsor-note": "از پروژه در GitHub حمایت کنید",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "کروم + فایرفاکس"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "callback-failed-title": "ورود کامل نشد",
@@ -1500,7 +1492,6 @@
     "start": "نوشتن را آغاز کنید",
     "page-of": "صفحهٔ {{current}} از {{total}}",
     "reopen": "راهنمای خوش‌آمدگویی",
-    "reopen-note": "چهار صفحه‌ای که یک حساب تازه نخست می‌بیند.",
     "sample": {
       "today": "امروز، 10:42",
       "today-early": "امروز، 9:18",

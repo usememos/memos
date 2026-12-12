@@ -4,21 +4,13 @@
     "github-repository": "GitHub atpirkimas",
     "official-website": "Oficiali svetainė",
     "api-docs": "API Dokumentai",
-    "api-docs-note": "REST ir gRPC nuoroda",
-    "build": "Sukūrimas",
     "demo": "Demonstracija",
     "description": "Memos – atvirojo kodo užrašų programa, kurią galite paleisti savo serveryje. Ji sujungia kasdienes mintis asmeninėje laiko juostoje. Duomenys lieka jūsų, o jūs sprendžiate, ką pasilikti sau ir kuo dalytis.",
-    "distribution": "Platinimas",
-    "documents-note": "Diegimas, konfigūravimas ir naudojimas Memos",
-    "github-repository-note": "Šaltinis, problemos ir leidimai",
-    "official-website-note": "Projekto pagrindinis puslapis",
     "powered-by": "Sukurta Memos",
     "project": "Projektas",
     "project-links": "Projekto nuorodos",
     "sponsor": "Paremkite Memos",
-    "sponsor-note": "Paremkite projektą „GitHub“",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "„Chrome“ + „Firefox“"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "callback-failed-title": "Nepavyko užbaigti prisijungimo",
@@ -1508,7 +1500,6 @@
     "start": "Pradėti rašyti",
     "page-of": "{{current}} puslapis iš {{total}}",
     "reopen": "Pasisveikinimo gidas",
-    "reopen-note": "Keturi ekranai, kuriuos nauja paskyra mato pirmiausia.",
     "sample": {
       "today": "Šiandien, 10:42",
       "today-early": "Šiandien, 9:18",

@@ -4,21 +4,13 @@
     "github-repository": "GitHub Репо",
     "official-website": "Официален сайт",
     "api-docs": "API Документация",
-    "api-docs-note": "Справка за REST и gRPC",
-    "build": "Компилация",
     "demo": "Демо",
     "description": "Memos е приложение с отворен код за водене на бележки на собствен сървър. То събира ежедневните ви мисли в лична хронология. Данните остават ваши и вие решавате какво да запазите за себе си и какво да споделите.",
-    "distribution": "Разпространение",
-    "documents-note": "Разгръщане, конфигуриране и използване Memos",
-    "github-repository-note": "Източник, проблеми и издания",
-    "official-website-note": "Начална страница на проекта",
     "powered-by": "Задвижвано от Memos",
     "project": "Проект",
     "project-links": "Връзки към проекти",
     "sponsor": "Спонсорирайте Memos",
-    "sponsor-note": "Подкрепете проекта в GitHub",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "callback-failed-title": "Влизането не можа да завърши",
@@ -1500,7 +1492,6 @@
     "start": "Започнете да пишете",
     "page-of": "Страница {{current}} от {{total}}",
     "reopen": "Ръководство за начало",
-    "reopen-note": "Четирите екрана, които новият акаунт вижда първи.",
     "sample": {
       "today": "Днес, 10:42",
       "today-early": "Днес, 9:18",

@@ -24,24 +24,16 @@
   },
   "about": {
     "api-docs": "API 文档",
-    "api-docs-note": "REST 与 gRPC 参考",
-    "build": "构建信息",
     "demo": "演示",
     "description": "Memos 是一款开源、自托管的笔记应用，用时间线串起你的日常想法。数据由你掌控，哪些内容保密、哪些可以分享，都由你决定。",
-    "distribution": "发行版本",
     "documents": "文档",
-    "documents-note": "部署、配置和使用 Memos",
     "github-repository": "GitHub 仓库",
-    "github-repository-note": "源代码、问题与版本发布",
     "official-website": "官网",
-    "official-website-note": "项目主页",
     "powered-by": "由 Memos 提供支持",
     "project": "项目",
     "project-links": "项目链接",
     "sponsor": "赞助 Memos",
-    "sponsor-note": "在 GitHub 上支持项目",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "admin-sign-in": "管理员登录",
@@ -1500,7 +1492,6 @@
     "start": "开始写作",
     "page-of": "第 {{current}} 页，共 {{total}} 页",
     "reopen": "欢迎指南",
-    "reopen-note": "新账号最先看到的四个页面。",
     "sample": {
       "today": "今天 10:42",
       "today-early": "今天 9:18",

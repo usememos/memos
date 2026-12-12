@@ -4,21 +4,13 @@
     "github-repository": "GitHub repozitorij",
     "official-website": "Službena stranica",
     "api-docs": "API Dokumenti",
-    "api-docs-note": "Referenca za REST i gRPC",
-    "build": "Izrada",
     "demo": "Demo",
     "description": "Memos je aplikacija otvorenog koda za pisanje bilježaka koju možete pokrenuti na vlastitom poslužitelju. Okuplja vaše svakodnevne misli na osobnoj vremenskoj crti. Podaci ostaju vaši, a vi odlučujete što ćete zadržati za sebe, a što podijeliti.",
-    "distribution": "Distribucija",
-    "documents-note": "Implementacija, konfiguriranje i korištenje Memos",
-    "github-repository-note": "Izvorni kod, problemi i izdanja",
-    "official-website-note": "Početna stranica projekta",
     "powered-by": "Pokreće Memos",
     "project": "Projekt",
     "project-links": "Linkovi projekta",
     "sponsor": "Podržite Memos",
-    "sponsor-note": "Podržite projekt na GitHubu",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "callback-failed-title": "Prijava nije dovršena",
@@ -1504,7 +1496,6 @@
     "start": "Počnite pisati",
     "page-of": "Stranica {{current}} od {{total}}",
     "reopen": "Vodič dobrodošlice",
-    "reopen-note": "Četiri zaslona koja novi račun vidi prvo.",
     "sample": {
       "today": "Danas, 10:42",
       "today-early": "Danas, 9:18",

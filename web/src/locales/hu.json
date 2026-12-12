@@ -4,21 +4,13 @@
     "github-repository": "GitHub repó",
     "official-website": "Hivatalos weboldal",
     "api-docs": "API Dokumentációk",
-    "api-docs-note": "REST és gRPC referencia",
-    "build": "Build",
     "demo": "Demó",
     "description": "A Memos egy saját szerveren futtatható, nyílt forráskódú jegyzetelő alkalmazás. Személyes idővonalon gyűjti össze mindennapi gondolataidat. Az adataid a tieid maradnak, és te döntöd el, mit tartasz meg magadnak, és mit osztasz meg másokkal.",
-    "distribution": "Terjesztés",
-    "documents-note": "Telepítés, konfigurálás és használat Memos",
-    "github-repository-note": "Forráskód, problémák és kiadások",
-    "official-website-note": "A projekt honlapja",
     "powered-by": "A Memos működteti",
     "project": "Projekt",
     "project-links": "Projekt linkek",
     "sponsor": "A Memos támogatása",
-    "sponsor-note": "Támogasd a projektet a GitHubon",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "callback-failed-title": "A bejelentkezést nem sikerült befejezni",
@@ -1500,7 +1492,6 @@
     "start": "Írás megkezdése",
     "page-of": "{{current}}. oldal, összesen {{total}}",
     "reopen": "Üdvözlő útmutató",
-    "reopen-note": "A négy képernyő, amelyet egy új fiók először lát.",
     "sample": {
       "today": "Ma, 10:42",
       "today-early": "Ma, 9:18",

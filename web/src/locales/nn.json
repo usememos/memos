@@ -1,24 +1,16 @@
 {
   "about": {
     "api-docs": "API-dokumentasjon",
-    "api-docs-note": "Referanse for REST og gRPC",
-    "build": "Bygg",
     "demo": "Demo",
     "description": "Memos er ein notatapp med open kjeldekode som du kan køyre på din eigen tenar. Appen samlar kvardagstankane dine på ei personleg tidslinje. Dataa er dine, og du avgjer sjølv kva du vil halde privat og kva du vil dele.",
-    "distribution": "Distribusjon",
     "documents": "Dokumentasjon",
-    "documents-note": "Set opp, tilpass og bruk Memos",
     "github-repository": "Kodelager på GitHub",
-    "github-repository-note": "Kjeldekode, saker og utgåver",
     "official-website": "Offisiell nettstad",
-    "official-website-note": "Heimesida til prosjektet",
     "powered-by": "Drive av Memos",
     "project": "Prosjekt",
     "project-links": "Prosjektlenkjer",
     "sponsor": "Støtt Memos",
-    "sponsor-note": "Støtt prosjektet på GitHub",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "attachment-details": {
     "actions": {
@@ -1500,7 +1492,6 @@
     "start": "Byrj å skrive",
     "page-of": "Side {{current}} av {{total}}",
     "reopen": "Velkomstguide",
-    "reopen-note": "Dei fire skjermbileta ein ny konto ser først.",
     "sample": {
       "today": "I dag, 10:42",
       "today-early": "I dag, 9:18",

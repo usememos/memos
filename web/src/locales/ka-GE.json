@@ -4,21 +4,13 @@
     "github-repository": "GitHub რეპოზიტორია",
     "official-website": "ოფიციალური ვებგვერდი",
     "api-docs": "API დოკუმენტები",
-    "api-docs-note": "REST და gRPC მითითება",
-    "build": "აწყობა",
     "demo": "დემო ვერსია",
     "description": "Memos ჩანაწერების ღია კოდის მქონე აპლიკაციაა, რომელიც შეგიძლიათ საკუთარ სერვერზე განათავსოთ. ის თქვენს ყოველდღიურ ფიქრებს პირად ქრონოლოგიაში აერთიანებს. მონაცემები თქვენ გეკუთვნით და თავად წყვეტთ, რა დაიტოვოთ თქვენთვის და რა გაუზიაროთ სხვებს.",
-    "distribution": "დისტრიბუცია",
-    "documents-note": "Memos-ის განლაგება, კონფიგურაცია და გამოყენება",
-    "github-repository-note": "წყარო, პრობლემები და გამოშვებები",
-    "official-website-note": "პროექტის მთავარი გვერდი",
     "powered-by": "მხარდაჭერილია Memos-ის მიერ",
     "project": "პროექტი",
     "project-links": "პროექტის ბმულები",
     "sponsor": "დააფინანსეთ Memos",
-    "sponsor-note": "მხარი დაუჭირეთ პროექტს GitHub-ზე",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "callback-failed-title": "შესვლის დასრულება ვერ მოხერხდა",
@@ -1500,7 +1492,6 @@
     "start": "დაიწყეთ წერა",
     "page-of": "გვერდი {{current}} / {{total}}",
     "reopen": "მისალმების გზამკვლევი",
-    "reopen-note": "ოთხი ეკრანი, რომელსაც ახალი ანგარიში პირველად ხედავს.",
     "sample": {
       "today": "დღეს, 10:42",
       "today-early": "დღეს, 9:18",

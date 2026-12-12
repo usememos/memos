@@ -4,21 +4,13 @@
     "github-repository": "GitHub Repo",
     "official-website": "Site-ul oficial",
     "api-docs": "API Documentație",
-    "api-docs-note": "Referință REST și gRPC",
-    "build": "Compilare",
     "demo": "Demo",
     "description": "Memos este o aplicație cu sursă deschisă pentru notițe, pe care o poți găzdui pe propriul server. Îți reunește gândurile de zi cu zi într-o cronologie personală. Datele rămân ale tale și tu decizi ce păstrezi pentru tine și ce distribui.",
-    "distribution": "Distribuție",
-    "documents-note": "Implementare, configurare și utilizare Memos",
-    "github-repository-note": "Sursă, probleme și versiuni",
-    "official-website-note": "Pagina principală a proiectului",
     "powered-by": "Susținut de Memos",
     "project": "Proiect",
     "project-links": "Linkuri proiect",
     "sponsor": "Sponsorizează Memos",
-    "sponsor-note": "Susține proiectul pe GitHub",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "callback-failed-title": "Autentificarea nu a putut fi finalizată",
@@ -1504,7 +1496,6 @@
     "start": "Începe să scrii",
     "page-of": "Pagina {{current}} din {{total}}",
     "reopen": "Ghid de bun venit",
-    "reopen-note": "Cele patru ecrane pe care un cont nou le vede mai întâi.",
     "sample": {
       "today": "Azi, 10:42",
       "today-early": "Azi, 9:18",

@@ -4,21 +4,13 @@
     "github-repository": "GitHub Repo",
     "official-website": "Oficiálna webová stránka",
     "api-docs": "API Dokumentácia",
-    "api-docs-note": "Referencia REST a gRPC",
-    "build": "Zostaviť",
     "demo": "Demo",
     "description": "Memos je aplikácia s otvoreným zdrojovým kódom na písanie poznámok, ktorú môžete prevádzkovať na vlastnom serveri. Zhromažďuje vaše každodenné myšlienky na osobnej časovej osi. Údaje zostávajú vaše a sami rozhodujete, čo si necháte pre seba a čo budete zdieľať.",
-    "distribution": "Distribúcia",
-    "documents-note": "Nasadiť, konfigurovať a používať Memos",
-    "github-repository-note": "Zdroj, problémy a vydania",
-    "official-website-note": "Domovská stránka projektu",
     "powered-by": "Používa systém Memos",
     "project": "Projekt",
     "project-links": "Odkazy na projekty",
     "sponsor": "Sponzorovať Memos",
-    "sponsor-note": "Podporte projekt na GitHube",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "callback-failed-title": "Prihlásenie sa nepodarilo dokončiť",
@@ -1508,7 +1500,6 @@
     "start": "Začať písať",
     "page-of": "Strana {{current}} z {{total}}",
     "reopen": "Uvítací sprievodca",
-    "reopen-note": "Štyri obrazovky, ktoré nový účet vidí ako prvé.",
     "sample": {
       "today": "Dnes, 10:42",
       "today-early": "Dnes, 9:18",

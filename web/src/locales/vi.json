@@ -4,21 +4,13 @@
     "github-repository": "Kho GitHub",
     "official-website": "Trang web chính thức",
     "api-docs": "API Tài liệu",
-    "api-docs-note": "Tài liệu tham khảo REST và gRPC",
-    "build": "Xây dựng",
     "demo": "Bản demo",
     "description": "Memos là ứng dụng ghi chú mã nguồn mở mà bạn có thể chạy trên máy chủ riêng. Ứng dụng tập hợp những suy nghĩ hằng ngày của bạn trên dòng thời gian cá nhân. Dữ liệu vẫn thuộc về bạn và bạn quyết định điều gì cần giữ riêng tư, điều gì muốn chia sẻ.",
-    "distribution": "Phân phối",
-    "documents-note": "Triển khai, cấu hình và sử dụng Memos",
-    "github-repository-note": "Mã nguồn, sự cố và bản phát hành",
-    "official-website-note": "Trang chủ dự án",
     "powered-by": "Được cung cấp bởi Memos",
     "project": "Dự án",
     "project-links": "Liên kết dự án",
     "sponsor": "Tài trợ Memos",
-    "sponsor-note": "Ủng hộ dự án trên GitHub",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "callback-failed-title": "Không thể hoàn tất đăng nhập",
@@ -1500,7 +1492,6 @@
     "start": "Bắt đầu viết",
     "page-of": "Trang {{current}} / {{total}}",
     "reopen": "Hướng dẫn chào mừng",
-    "reopen-note": "Bốn màn hình mà một tài khoản mới nhìn thấy đầu tiên.",
     "sample": {
       "today": "Hôm nay, 10:42",
       "today-early": "Hôm nay, 9:18",

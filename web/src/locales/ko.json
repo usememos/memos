@@ -4,21 +4,13 @@
     "github-repository": "GitHub 저장소",
     "official-website": "공식 웹사이트",
     "api-docs": "API 문서",
-    "api-docs-note": "REST 및 gRPC 참조",
-    "build": "빌드",
     "demo": "데모",
     "description": "Memos는 내 서버에서 직접 운영할 수 있는 오픈 소스 노트 앱입니다. 일상의 생각을 개인 타임라인에 모아 볼 수 있습니다. 데이터는 내 소유로 남으며, 무엇을 비공개로 두고 무엇을 공유할지 직접 정할 수 있습니다.",
-    "distribution": "배포",
-    "documents-note": "Memos 배포, 구성 및 사용",
-    "github-repository-note": "소스, 이슈 및 릴리스",
-    "official-website-note": "프로젝트 홈페이지",
     "powered-by": "Memos 제공",
     "project": "프로젝트",
     "project-links": "프로젝트 링크",
     "sponsor": "Memos 후원하기",
-    "sponsor-note": "GitHub에서 프로젝트 후원하기",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "callback-failed-title": "로그인을 완료하지 못했습니다",
@@ -1500,7 +1492,6 @@
     "start": "쓰기 시작하기",
     "page-of": "{{total}}페이지 중 {{current}}페이지",
     "reopen": "환영 안내",
-    "reopen-note": "새 계정이 처음 보게 되는 네 개의 화면.",
     "sample": {
       "today": "오늘 10:42",
       "today-early": "오늘 9:18",

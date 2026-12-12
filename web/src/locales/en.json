@@ -24,24 +24,16 @@
   },
   "about": {
     "api-docs": "API docs",
-    "api-docs-note": "REST and gRPC reference",
-    "build": "Build",
     "demo": "Demo",
     "description": "Memos is an open-source, self-hosted note-taking app that brings your everyday thoughts together in a personal timeline. Your data stays yours, and you choose what to keep private or share.",
-    "distribution": "Distribution",
     "documents": "Documentation",
-    "documents-note": "Deploy, configure, and use Memos",
     "github-repository": "GitHub repository",
-    "github-repository-note": "Source, issues, and releases",
     "official-website": "Official website",
-    "official-website-note": "The project homepage",
     "powered-by": "Powered by Memos",
     "project": "Project",
     "project-links": "Project links",
     "sponsor": "Sponsor Memos",
-    "sponsor-note": "Support the project on GitHub",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "admin-sign-in": "Administrator sign-in",
@@ -1500,7 +1492,6 @@
     "start": "Start writing",
     "page-of": "Page {{current}} of {{total}}",
     "reopen": "Welcome guide",
-    "reopen-note": "The four screens a new account sees first.",
     "sample": {
       "today": "Today, 10:42",
       "today-early": "Today, 9:18",

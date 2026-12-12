@@ -4,21 +4,13 @@
     "github-repository": "GitHub रिपॉजिटरी",
     "official-website": "आधिकारिक वेबसाइट",
     "api-docs": "API डॉक्स",
-    "api-docs-note": "REST और gRPC रेफरेंस",
-    "build": "बिल्ड",
     "demo": "डेमो",
     "description": "Memos नोट लिखने के लिए एक ओपन सोर्स ऐप है जिसे आप अपने सर्वर पर चला सकते हैं। यह आपके रोज़मर्रा के विचारों को एक निजी टाइमलाइन में संजोता है। आपका डेटा आपका ही रहता है। क्या निजी रखना है और क्या साझा करना है, यह आप तय करते हैं।",
-    "distribution": "डिस्ट्रीब्यूशन",
-    "documents-note": "डिप्लॉय, कॉन्फ़िगर और इस्तेमाल करें Memos",
-    "github-repository-note": "सोर्स, इश्यू और रिलीज़",
-    "official-website-note": "प्रोजेक्ट होमपेज",
     "powered-by": "पावर्ड बाय Memos",
     "project": "प्रोजेक्ट",
     "project-links": "प्रोजेक्ट लिंक्स",
     "sponsor": "Memos को प्रायोजित करें",
-    "sponsor-note": "GitHub पर प्रोजेक्ट का समर्थन करें",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "क्रोम + फ़ायरफ़ॉक्स"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "callback-failed-title": "साइन इन पूरा नहीं हो सका",
@@ -1500,7 +1492,6 @@
     "start": "लिखना शुरू करें",
     "page-of": "पृष्ठ {{current}} / {{total}}",
     "reopen": "स्वागत मार्गदर्शिका",
-    "reopen-note": "वे चार स्क्रीन जो नया खाता सबसे पहले देखता है।",
     "sample": {
       "today": "आज, 10:42",
       "today-early": "आज, 9:18",

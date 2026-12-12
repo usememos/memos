@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import About from "@/pages/About";
 
@@ -46,7 +46,7 @@ describe("<About>", () => {
     document.documentElement.removeAttribute("data-theme");
   });
 
-  it("renders the identity hero with a linked version chip", () => {
+  it("shows the instance identity and links the version to its release", () => {
     renderAbout();
 
     expect(screen.getByRole("heading", { name: "Memos" })).toBeInTheDocument();
@@ -57,9 +57,6 @@ describe("<About>", () => {
     expect(screen.getByRole("link", { name: /Version\s*v0\.25\.0/ })).toHaveAttribute(
       "href",
       "https://github.com/usememos/memos/releases/tag/v0.25.0",
-    );
-    expect(screen.getByRole("heading", { name: "Memos" }).parentElement).toContainElement(
-      screen.getByRole("link", { name: /Version\s*v0\.25\.0/ }),
     );
     expect(screen.queryByRole("link", { name: "0123456" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "about.build" })).not.toBeInTheDocument();
@@ -78,14 +75,27 @@ describe("<About>", () => {
     expect(screen.queryByRole("heading", { name: "about.build" })).not.toBeInTheDocument();
   });
 
-  it("links to the project homepage, docs, API docs, GitHub, and Web Clipper", () => {
+  it("groups resources separately from project links", () => {
     renderAbout();
 
-    expect(screen.getByRole("link", { name: /about\.official-website/ })).toHaveAttribute("href", "https://usememos.com/");
-    expect(screen.getByRole("link", { name: /about\.documents/ })).toHaveAttribute("href", "https://usememos.com/docs");
-    expect(screen.getByRole("link", { name: /about\.api-docs/ })).toHaveAttribute("href", "https://usememos.com/docs/api");
-    expect(screen.getByRole("link", { name: /about\.web-clipper/ })).toHaveAttribute("href", "https://github.com/usememos/web-clipper");
-    expect(screen.getByRole("link", { name: /about\.github-repository/ })).toHaveAttribute("href", "https://github.com/usememos/memos");
+    const nav = within(screen.getByRole("navigation", { name: "about.project-links" }));
+    const resources = within(nav.getByRole("heading", { name: "common.resources" }).closest("section")!);
+    const project = within(nav.getByRole("heading", { name: "about.project" }).closest("section")!);
+    expect(resources.getByRole("link", { name: "about.documents" })).toHaveAttribute("href", "https://usememos.com/docs");
+    expect(resources.getByRole("link", { name: "about.api-docs" })).toHaveAttribute("href", "https://usememos.com/docs/api");
+    expect(resources.getByRole("link", { name: "about.web-clipper" })).toHaveAttribute("href", "https://github.com/usememos/web-clipper");
+    expect(project.getByRole("link", { name: "about.official-website" })).toHaveAttribute("href", "https://usememos.com/");
+    expect(project.getByRole("link", { name: "about.github-repository" })).toHaveAttribute("href", "https://github.com/usememos/memos");
+    expect(project.getByRole("link", { name: "Sponsor Memos" })).toBeInTheDocument();
+  });
+
+  it("opens the welcome guide directly from the introduction", async () => {
+    renderAbout();
+
+    const guide = screen.getByRole("button", { name: "welcome.reopen" });
+    expect(screen.getByRole("navigation")).not.toContainElement(guide);
+    fireEvent.click(guide);
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
   it("does not surface the instance URL, administrator, or birds", () => {
@@ -115,24 +125,26 @@ describe("<About>", () => {
     expect(links[0]).toHaveAttribute("rel", "noreferrer");
   });
 
-  it("shows a plain version chip and no commit chip on dev builds", () => {
+  it("shows a plain version when the commit is unknown", () => {
     mockInstance.profile.version = "dev";
     mockInstance.profile.commit = "unknown";
 
     renderAbout();
 
     expect(screen.getByText("dev")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Version/ })).not.toBeInTheDocument();
     expect(screen.queryByText("vdev")).not.toBeInTheDocument();
     expect(screen.queryByText(/unknown/)).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "about.build" })).not.toBeInTheDocument();
   });
 
-  it("shows the demo badge on demo instances", () => {
+  it("shows the demo badge and omits the guide on demo instances", () => {
     mockInstance.profile.demo = true;
 
     renderAbout();
 
     expect(screen.getByText("about.demo")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "welcome.reopen" })).not.toBeInTheDocument();
   });
 
   it("uses custom branding for the identity hero and credits Memos", () => {

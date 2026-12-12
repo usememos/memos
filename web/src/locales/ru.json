@@ -4,21 +4,13 @@
     "github-repository": "Репозиторий GitHub",
     "official-website": "Официальный сайт",
     "api-docs": "Документация API",
-    "api-docs-note": "Справочник по REST и gRPC",
-    "build": "Сборка",
     "demo": "Демо",
     "description": "Memos — приложение для заметок с открытым исходным кодом, которое можно запустить на своём сервере. Оно собирает ваши повседневные мысли в личной ленте. Данные остаются у вас, и вы сами решаете, что оставить при себе, а чем поделиться.",
-    "distribution": "Дистрибутив",
-    "documents-note": "Развёртывание, настройка и использование Memos",
-    "github-repository-note": "Исходный код, задачи и выпуски",
-    "official-website-note": "Главная страница проекта",
     "powered-by": "Работает на базе Memos",
     "project": "Проект",
     "project-links": "Ссылки проекта",
     "sponsor": "Поддержать Memos",
-    "sponsor-note": "Поддержать проект на GitHub",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "callback-failed-title": "Не удалось завершить вход",
@@ -1508,7 +1500,6 @@
     "start": "Начать писать",
     "page-of": "Страница {{current}} из {{total}}",
     "reopen": "Вводное руководство",
-    "reopen-note": "Четыре экрана, которые новая учётная запись видит первыми.",
     "sample": {
       "today": "Сегодня, 10:42",
       "today-early": "Сегодня, 9:18",

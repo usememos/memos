@@ -4,21 +4,13 @@
     "github-repository": "GitHub Repo",
     "official-website": "Virallinen verkkosivusto",
     "api-docs": "API Dokumentit",
-    "api-docs-note": "REST- ja gRPC-viite",
-    "build": "Rakentaminen",
     "demo": "Demo",
     "description": "Memos on avoimen lähdekoodin muistiinpanosovellus, jota voit käyttää omalla palvelimellasi. Se kokoaa arjen ajatuksesi omalle aikajanallesi. Tietosi pysyvät ominasi, ja päätät itse, mitä pidät yksityisenä ja mitä jaat.",
-    "distribution": "Jakelu",
-    "documents-note": "Käyttöönotto, konfigurointi ja käyttö Memos",
-    "github-repository-note": "Lähdekoodi, ongelmat ja julkaisut",
-    "official-website-note": "Projektin kotisivu",
     "powered-by": "Toteutettu Memos -alustalla",
     "project": "Projekti",
     "project-links": "Projektilinkit",
     "sponsor": "Tue Memosia",
-    "sponsor-note": "Tue projektia GitHubissa",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "callback-failed-title": "Kirjautumista ei voitu viimeistellä",
@@ -1500,7 +1492,6 @@
     "start": "Aloita kirjoittaminen",
     "page-of": "Sivu {{current}} / {{total}}",
     "reopen": "Tervetulo-opas",
-    "reopen-note": "Neljä näyttöä, jotka uusi tili näkee ensin.",
     "sample": {
       "today": "Tänään, 10:42",
       "today-early": "Tänään, 9:18",

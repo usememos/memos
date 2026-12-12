@@ -4,21 +4,13 @@
     "github-repository": "GitHub-lagringsplats",
     "official-website": "Officiell webbplats",
     "api-docs": "API Dokument",
-    "api-docs-note": "REST- och gRPC-referens",
-    "build": "Bygg",
     "demo": "Demo",
     "description": "Memos är en anteckningsapp med öppen källkod som du kan köra på din egen server. Den samlar dina vardagstankar på en personlig tidslinje. Dina data tillhör dig och du bestämmer vad du vill hålla privat och vad du vill dela.",
-    "distribution": "Distribution",
-    "documents-note": "Distribuera, konfigurera och använd Memos",
-    "github-repository-note": "Källa, problem och utgåvor",
-    "official-website-note": "Projektets hemsida",
     "powered-by": "Drivs av Memos",
     "project": "Projekt",
     "project-links": "Projektlänkar",
     "sponsor": "Stöd Memos",
-    "sponsor-note": "Stöd projektet på GitHub",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "callback-failed-title": "Inloggningen kunde inte slutföras",
@@ -1500,7 +1492,6 @@
     "start": "Börja skriva",
     "page-of": "Sida {{current}} av {{total}}",
     "reopen": "Välkomstguide",
-    "reopen-note": "De fyra skärmarna som ett nytt konto ser först.",
     "sample": {
       "today": "Idag, 10:42",
       "today-early": "Idag, 9:18",

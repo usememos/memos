@@ -24,24 +24,16 @@
   },
   "about": {
     "api-docs": "API sənədləri",
-    "api-docs-note": "REST və gRPC arayışı",
-    "build": "Build",
     "demo": "Demo",
     "description": "Memos öz serverinizdə işlədə biləcəyiniz açıq mənbəli qeyd tətbiqidir. Gündəlik fikirlərinizi şəxsi zaman xəttində bir araya gətirir. Məlumatlarınız sizə məxsusdur. Nəyi məxfi saxlayacağınıza, nəyi paylaşacağınıza özünüz qərar verirsiniz.",
-    "distribution": "Paylanma",
     "documents": "Sənədlər",
-    "documents-note": "Memos-u yerləşdirin, tənzimləyin və istifadə edin",
     "github-repository": "GitHub repozitoriyası",
-    "github-repository-note": "Mənbə kodu, məsələlər və buraxılışlar",
     "official-website": "Rəsmi sayt",
-    "official-website-note": "Layihənin əsas səhifəsi",
     "powered-by": "Memos ilə işləyir",
     "project": "Layihə",
     "project-links": "Layihə keçidləri",
     "sponsor": "Memos-a sponsor olun",
-    "sponsor-note": "Layihəni GitHub-da dəstəkləyin",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "admin-sign-in": "Administrator girişi",
@@ -1500,7 +1492,6 @@
     "start": "Yazmağa başlayın",
     "page-of": "Səhifə {{current}} / {{total}}",
     "reopen": "Xoş gəldin bələdçisi",
-    "reopen-note": "Yeni hesabın ilk gördüyü dörd ekran.",
     "sample": {
       "today": "Bu gün, 10:42",
       "today-early": "Bu gün, 9:18",

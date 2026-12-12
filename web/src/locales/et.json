@@ -4,21 +4,13 @@
     "github-repository": "GitHub Repo",
     "official-website": "Ametlik veebisait",
     "api-docs": "API Dokumendid",
-    "api-docs-note": "REST ja gRPC viide",
-    "build": "Ehitus",
     "demo": "Demo",
     "description": "Memos on avatud lähtekoodiga märkmerakendus, mida saad majutada oma serveris. See koondab su igapäevased mõtted isiklikule ajajoonele. Andmed jäävad sulle ja sa ise otsustad, mida hoida enda teada ja mida jagada.",
-    "distribution": "Levitamine",
-    "documents-note": "Juurutamine, seadistamine ja kasutamine Memos",
-    "github-repository-note": "Lähtekood, probleemid ja versioonid",
-    "official-website-note": "Projekti avaleht",
     "powered-by": "Põhineb Memosel",
     "project": "Projekt",
     "project-links": "Projekti lingid",
     "sponsor": "Toeta Memost",
-    "sponsor-note": "Toeta projekti GitHubis",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "callback-failed-title": "Sisselogimist ei õnnestunud lõpetada",
@@ -1500,7 +1492,6 @@
     "start": "Alusta kirjutamist",
     "page-of": "Leht {{current}} / {{total}}",
     "reopen": "Tervitusjuhend",
-    "reopen-note": "Neli kuva, mida uus konto esimesena näeb.",
     "sample": {
       "today": "Täna, 10:42",
       "today-early": "Täna, 9:18",

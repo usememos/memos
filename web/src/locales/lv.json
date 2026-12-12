@@ -4,21 +4,13 @@
     "github-repository": "GitHub Repo",
     "official-website": "Oficiālā vietne",
     "api-docs": "API Dokumenti",
-    "api-docs-note": "REST un gRPC atsauce",
-    "build": "Izveidot",
     "demo": "Demonstrācija",
     "description": "Memos ir atvērtā pirmkoda piezīmju lietotne, ko varat darbināt savā serverī. Tā apkopo ikdienas domas personīgā laika skalā. Dati paliek jūsu īpašumā, un jūs izlemjat, ko paturēt pie sevis un ar ko dalīties.",
-    "distribution": "Izplatīšana",
-    "documents-note": "Izvietošana, konfigurēšana un lietošana Memos",
-    "github-repository-note": "Avots, problēmas un laidieni",
-    "official-website-note": "Projekta sākumlapa",
     "powered-by": "Darbojas ar Memos",
     "project": "Projekts",
     "project-links": "Projekta saites",
     "sponsor": "Atbalstīt Memos",
-    "sponsor-note": "Atbalstiet projektu GitHub",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "callback-failed-title": "Pieteikšanos neizdevās pabeigt",
@@ -1504,7 +1496,6 @@
     "start": "Sākt rakstīt",
     "page-of": "{{current}}. lapa no {{total}}",
     "reopen": "Sveiciena ceļvedis",
-    "reopen-note": "Četri ekrāni, ko jauns konts redz vispirms.",
     "sample": {
       "today": "Šodien, 10:42",
       "today-early": "Šodien, 9:18",

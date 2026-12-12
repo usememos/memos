@@ -24,24 +24,16 @@
   },
   "about": {
     "api-docs": "API Belgeleri",
-    "api-docs-note": "REST ve gRPC başvuru kılavuzu",
-    "build": "Derleme",
     "demo": "Demo",
     "description": "Memos, kendi sunucunda çalıştırabileceğin açık kaynaklı bir not alma uygulamasıdır. Günlük düşüncelerini kişisel bir zaman çizelgesinde bir araya getirir. Verilerin sana aittir. Neleri gizli tutacağına ve neleri paylaşacağına sen karar verirsin.",
-    "distribution": "Dağıtım",
     "documents": "Belgeler",
-    "documents-note": "Memos'u kur, yapılandır ve kullan",
     "github-repository": "GitHub Deposu",
-    "github-repository-note": "Kaynak kod, sorunlar ve sürümler",
     "official-website": "Resmî Web Sitesi",
-    "official-website-note": "Projenin ana sayfası",
     "powered-by": "Memos altyapısıyla",
     "project": "Proje",
     "project-links": "Proje bağlantıları",
     "sponsor": "Memos'a Destek Ol",
-    "sponsor-note": "Projeyi GitHub üzerinden destekle",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "admin-sign-in": "Yönetici girişi",
@@ -1500,7 +1492,6 @@
     "start": "Yazmaya başla",
     "page-of": "{{current}} / {{total}}",
     "reopen": "Başlangıç rehberi",
-    "reopen-note": "Yeni bir hesabın ilk açılışta gördüğü dört ekran.",
     "sample": {
       "today": "Bugün, 10:42",
       "today-early": "Bugün, 09:18",

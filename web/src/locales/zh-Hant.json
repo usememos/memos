@@ -1,24 +1,16 @@
 {
   "about": {
     "api-docs": "API 文件",
-    "api-docs-note": "REST 與 gRPC 參考",
-    "build": "建置資訊",
     "demo": "示範",
     "description": "Memos 是一款開放原始碼、可自行架設的筆記應用程式，用時間軸串起你的日常想法。資料由你掌握，要保留哪些內容、分享哪些內容，都由你決定。",
-    "distribution": "發行版本",
     "documents": "文件",
-    "documents-note": "部署、設定及使用 Memos",
     "github-repository": "GitHub 儲存庫",
-    "github-repository-note": "原始碼、問題與版本發佈",
     "official-website": "官方網站",
-    "official-website-note": "專案首頁",
     "powered-by": "由 Memos 提供支援",
     "project": "專案",
     "project-links": "專案連結",
     "sponsor": "贊助 Memos",
-    "sponsor-note": "在 GitHub 上支持專案",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "admin-sign-in": "管理員登入",
@@ -1500,7 +1492,6 @@
     "start": "開始寫作",
     "page-of": "第 {{current}} 頁，共 {{total}} 頁",
     "reopen": "歡迎指南",
-    "reopen-note": "新帳號最先看到的四個畫面。",
     "sample": {
       "today": "今天 10:42",
       "today-early": "今天 9:18",

@@ -4,21 +4,13 @@
     "github-repository": "ที่เก็บ GitHub",
     "official-website": "เว็บไซต์ทางการ",
     "api-docs": "เอกสาร API",
-    "api-docs-note": "ข้อมูลอ้างอิง REST และ gRPC",
-    "build": "สร้าง",
     "demo": "สาธิต",
     "description": "Memos เป็นแอปจดบันทึกแบบโอเพนซอร์สที่คุณติดตั้งบนเซิร์ฟเวอร์ของตัวเองได้ แอปจะรวบรวมความคิดในแต่ละวันไว้บนไทม์ไลน์ส่วนตัว ข้อมูลยังเป็นของคุณ และคุณเลือกได้ว่าจะเก็บเรื่องใดไว้เป็นส่วนตัวหรือแชร์เรื่องใดกับผู้อื่น",
-    "distribution": "การแจกจ่าย",
-    "documents-note": "ปรับใช้ กำหนดค่า และใช้งาน Memos",
-    "github-repository-note": "ซอร์สโค้ด ปัญหา และรุ่นต่างๆ",
-    "official-website-note": "หน้าแรกของโครงการ",
     "powered-by": "ขับเคลื่อนโดย Memos",
     "project": "โครงการ",
     "project-links": "ลิงก์โครงการ",
     "sponsor": "สนับสนุน Memos",
-    "sponsor-note": "สนับสนุนโครงการบน GitHub",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "callback-failed-title": "ไม่สามารถลงชื่อเข้าใช้ให้เสร็จสมบูรณ์ได้",
@@ -1500,7 +1492,6 @@
     "start": "เริ่มเขียน",
     "page-of": "หน้า {{current}} จาก {{total}}",
     "reopen": "คู่มือต้อนรับ",
-    "reopen-note": "สี่หน้าจอแรกที่บัญชีใหม่จะได้เห็น",
     "sample": {
       "today": "วันนี้ 10:42",
       "today-early": "วันนี้ 9:18",

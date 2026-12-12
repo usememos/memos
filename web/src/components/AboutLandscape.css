@@ -1,0 +1,50 @@
+/* The illustration palette is local to the postcard. */
+.about-landscape {
+  --sky: #dceae1;
+  --sun: oklch(76% 0.136 40);
+  --reflection: var(--sky);
+  --flock: currentColor;
+  color: oklch(35% 0.044 177);
+  background: var(--sky);
+}
+
+[data-theme="dark"] .about-landscape {
+  --sky: oklch(36% 0.037 202);
+  --sun: oklch(86% 0.083 80);
+  --reflection: color-mix(in oklch, var(--sun) 58%, transparent);
+  --flock: var(--sun);
+  color: oklch(13% 0.022 200);
+}
+
+[data-theme="paper"] .about-landscape {
+  --sky: oklch(90% 0.047 78);
+  color: oklch(40% 0.055 68);
+}
+
+/* Keep the hills clear of the text as the illustration moves below it. */
+.about-landscape svg {
+  width: 115%;
+  mask-image: linear-gradient(to right, transparent 59%, black 72%);
+}
+
+@container (width >= 24rem) {
+  .about-landscape svg {
+    width: max(100%, 28rem);
+    mask-image: linear-gradient(to right, transparent 56%, black 71%);
+  }
+}
+
+@container (width >= 30rem) {
+  .about-landscape svg {
+    mask-image: linear-gradient(to right, transparent 36%, black 69%);
+  }
+}
+
+.about-landscape::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.14;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+}

@@ -4,21 +4,13 @@
     "github-repository": "GitHub Repo",
     "official-website": "Επίσημη Ιστοσελίδα",
     "api-docs": "API Έγγραφα",
-    "api-docs-note": "Αναφορά REST και gRPC",
-    "build": "Δημιουργία",
     "demo": "Επίδειξη",
     "description": "Το Memos είναι μια εφαρμογή σημειώσεων ανοιχτού κώδικα που μπορείτε να φιλοξενήσετε στον δικό σας διακομιστή. Συγκεντρώνει τις καθημερινές σας σκέψεις σε ένα προσωπικό χρονολόγιο. Τα δεδομένα παραμένουν δικά σας και εσείς αποφασίζετε τι θα κρατήσετε ιδιωτικό και τι θα μοιραστείτε.",
-    "distribution": "Διανομή",
-    "documents-note": "Ανάπτυξη, διαμόρφωση και χρήση του Memos",
-    "github-repository-note": "Πηγή, ζητήματα και εκδόσεις",
-    "official-website-note": "Η αρχική σελίδα του έργου",
     "powered-by": "Με την υποστήριξη του Memos",
     "project": "Έργο",
     "project-links": "Σύνδεσμοι έργου",
     "sponsor": "Υποστηρίξτε το Memos",
-    "sponsor-note": "Υποστηρίξτε το έργο στο GitHub",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "callback-failed-title": "Δεν ήταν δυνατή η ολοκλήρωση της σύνδεσης",
@@ -1500,7 +1492,6 @@
     "start": "Ξεκινήστε να γράφετε",
     "page-of": "Σελίδα {{current}} από {{total}}",
     "reopen": "Οδηγός καλωσορίσματος",
-    "reopen-note": "Οι τέσσερις οθόνες που βλέπει πρώτα ένας νέος λογαριασμός.",
     "sample": {
       "today": "Σήμερα, 10:42",
       "today-early": "Σήμερα, 9:18",

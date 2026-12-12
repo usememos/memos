@@ -4,21 +4,13 @@
     "github-repository": "Repositorio GitHub",
     "official-website": "Páxina web oficial",
     "api-docs": "API Documentos",
-    "api-docs-note": "Referencia de REST e gRPC",
-    "build": "Compilación",
     "demo": "Demostración",
     "description": "Memos é unha aplicación de código aberto para tomar notas que podes aloxar no teu propio servidor. Reúne os teus pensamentos do día a día nunha cronoloxía persoal. Os datos seguen a ser teus e ti decides que manter en privado e que compartir.",
-    "distribution": "Distribución",
-    "documents-note": "Implementar, configurar e usar Memos",
-    "github-repository-note": "Código fonte, problemas e versións",
-    "official-website-note": "A páxina de inicio do proxecto",
     "powered-by": "Desenvolvido por Memos",
     "project": "Proxecto",
     "project-links": "Ligazóns do proxecto",
     "sponsor": "Patrocinar Memos",
-    "sponsor-note": "Apoia o proxecto en GitHub",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "callback-failed-title": "Non se puido completar o inicio de sesión",
@@ -1500,7 +1492,6 @@
     "start": "Comezar a escribir",
     "page-of": "Páxina {{current}} de {{total}}",
     "reopen": "Guía de benvida",
-    "reopen-note": "As catro pantallas que unha conta nova ve primeiro.",
     "sample": {
       "today": "Hoxe, 10:42",
       "today-early": "Hoxe, 9:18",

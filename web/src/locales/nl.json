@@ -4,21 +4,13 @@
     "github-repository": "GitHub Repo",
     "official-website": "Officiële website",
     "api-docs": "API Documentatie",
-    "api-docs-note": "REST- en gRPC-referentie",
-    "build": "Bouwen",
     "demo": "Demo",
     "description": "Memos is een opensource-app voor notities die je op je eigen server kunt draaien. De app brengt je dagelijkse gedachten samen op een persoonlijke tijdlijn. Je gegevens blijven van jou. Je bepaalt zelf wat je privé houdt en wat je deelt.",
-    "distribution": "Distributie",
-    "documents-note": "Implementeren, configureren en gebruiken van Memos",
-    "github-repository-note": "Broncode, problemen en releases",
-    "official-website-note": "De projecthomepage",
     "powered-by": "Mogelijk gemaakt door Memos",
     "project": "Project",
     "project-links": "Projectlinks",
     "sponsor": "Sponsor Memos",
-    "sponsor-note": "Steun het project op GitHub",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "callback-failed-title": "Inloggen kon niet worden voltooid",
@@ -1500,7 +1492,6 @@
     "start": "Begin met schrijven",
     "page-of": "Pagina {{current}} van {{total}}",
     "reopen": "Welkomstgids",
-    "reopen-note": "De vier schermen die een nieuw account als eerste ziet.",
     "sample": {
       "today": "Vandaag, 10:42",
       "today-early": "Vandaag, 9:18",

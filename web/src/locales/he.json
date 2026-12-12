@@ -1,24 +1,16 @@
 {
   "about": {
     "api-docs": "תיעוד API",
-    "api-docs-note": "עיון ב־REST וב־gRPC",
-    "build": "פרטי הבנייה",
     "demo": "הדגמה",
     "description": "Memos היא אפליקציה בקוד פתוח לכתיבת הערות שאפשר לארח בשרת משלך. היא מרכזת את המחשבות שלך מדי יום בציר זמן אישי. הנתונים נשארים שלך, והבחירה מה לשמור בפרטיות ומה לשתף היא שלך.",
-    "distribution": "הפצה",
     "documents": "מסמכים",
-    "documents-note": "פריסה, הגדרה ושימוש ב־Memos",
     "github-repository": "מאגר GitHub",
-    "github-repository-note": "קוד המקור, בעיות וגרסאות",
     "official-website": "האתר הרשמי",
-    "official-website-note": "דף הבית של הפרויקט",
     "powered-by": "מופעל על ידי Memos",
     "project": "פרויקט",
     "project-links": "קישורי הפרויקט",
     "sponsor": "תמיכה כספית ב-Memos",
-    "sponsor-note": "תמיכה בפרויקט ב-GitHub",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "admin-sign-in": "התחברות מנהל",
@@ -1504,7 +1496,6 @@
     "start": "התחלת כתיבה",
     "page-of": "עמוד {{current}} מתוך {{total}}",
     "reopen": "מדריך פתיחה",
-    "reopen-note": "ארבעת המסכים שחשבון חדש רואה תחילה.",
     "sample": {
       "today": "היום, 10:42",
       "today-early": "היום, 9:18",

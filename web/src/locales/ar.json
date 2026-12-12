@@ -4,21 +4,13 @@
     "github-repository": "مستودع GitHub",
     "official-website": "الموقع الرسمي",
     "api-docs": "وثائق API",
-    "api-docs-note": "مرجع REST و gRPC",
-    "build": "البناء",
     "demo": "العرض التوضيحي",
     "description": "Memos تطبيق مفتوح المصدر لتدوين الملاحظات تستضيفه على خادمك. يجمع أفكارك اليومية في خط زمني شخصي. تظل بياناتك ملكًا لك، وأنت تقرر ما تحتفظ به لنفسك وما تشاركه.",
-    "distribution": "التوزيع",
-    "documents-note": "نشر وتكوين واستخدام Memos",
-    "github-repository-note": "المصدر والمشاكل والإصدارات",
-    "official-website-note": "الصفحة الرئيسية للمشروع",
     "powered-by": "مدعوم من Memos",
     "project": "المشروع",
     "project-links": "روابط المشروع",
     "sponsor": "ادعم Memos",
-    "sponsor-note": "ادعم المشروع على GitHub",
-    "web-clipper": "Memos Web Clipper",
-    "web-clipper-platforms": "Chrome + Firefox"
+    "web-clipper": "Memos Web Clipper"
   },
   "auth": {
     "callback-failed-title": "تعذّر إكمال تسجيل الدخول",
@@ -1516,7 +1508,6 @@
     "start": "ابدأ الكتابة",
     "page-of": "الصفحة {{current}} من {{total}}",
     "reopen": "دليل الترحيب",
-    "reopen-note": "الشاشات الأربع التي يراها الحساب الجديد أولًا.",
     "sample": {
       "today": "اليوم، 10:42",
       "today-early": "اليوم، 9:18",
