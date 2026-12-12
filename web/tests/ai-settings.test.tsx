@@ -230,7 +230,7 @@ it("tries the saved settings in each feature's playground", async () => {
   expect(tags.getByText("Voice · saved")).toBeVisible();
   expect(tags.getByText("Uses the saved settings. Save to try your changes.")).toBeVisible();
   expect(tags.getByRole("button", { name: "Suggest tags" })).toBeDisabled();
-  fireEvent.change(tags.getByLabelText("Note"), { target: { value: "Planted tomatoes today." } });
+  fireEvent.change(tags.getByLabelText("Sample text"), { target: { value: "Planted tomatoes today." } });
   suggest.mockResolvedValueOnce(create(SuggestTagsResponseSchema, { tags: ["garden"] }));
   fireEvent.click(tags.getByRole("button", { name: "Suggest tags" }));
   expect(await tags.findByText("garden")).toBeVisible();
@@ -287,11 +287,11 @@ it("says why a stored key no longer applies, and saves the provider dialog with 
 
   fireEvent.change(dialog.getByLabelText("Endpoint"), { target: { value: "https://other.example.com/v1" } });
   expect(dialog.queryByText(/Current key/)).toBeNull();
-  expect(dialog.getByText("Changing the type or endpoint needs the API key again.")).toBeVisible();
+  expect(dialog.getByText("Enter the API key again if you change the provider type or endpoint.")).toBeVisible();
   const saves = updateSetting.mock.calls.length;
   fireEvent.click(dialog.getByRole("button", { name: "Save" }));
   expect(dialog.getByLabelText("API key")).toBeInvalid();
-  expect(dialog.getAllByText("Changing the type or endpoint needs the API key again.").length).toBeGreaterThan(0);
+  expect(dialog.getAllByText("Enter the API key again if you change the provider type or endpoint.").length).toBeGreaterThan(0);
   expect(dialog.getByLabelText("API key")).toHaveFocus();
   expect(updateSetting.mock.calls).toHaveLength(saves);
 

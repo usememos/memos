@@ -27,7 +27,7 @@ const show = (changes?: Partial<FilteredMemoStats>, year = "2024") =>
 describe("calendar year", () => {
   it("keeps month links scoped and places leap day under the configured weekday", () => {
     show();
-    const link = screen.getByRole("link", { name: "2 memos in february 2024" });
+    const link = screen.getByRole("link", { name: "February 2024 · 2 memos" });
     expect(link).toHaveAttribute("href", "/spaces/a/calendar/2024/02?creator=bob");
     expect(screen.queryByRole("link", { name: "Feb 29" })).toBeNull();
     expect(link).toHaveAttribute("aria-current", "true");
@@ -41,7 +41,7 @@ describe("calendar year", () => {
     show();
     const grid = screen.getByRole("group", { name: "2024" });
     grid.style.gridTemplateColumns = "100px 100px 100px";
-    const month = screen.getByRole("link", { name: "2 memos in february 2024" });
+    const month = screen.getByRole("link", { name: "February 2024 · 2 memos" });
     expect(month.tabIndex).toBe(0);
     fireEvent.keyDown(month, { key: "ArrowDown" });
     const may = screen.getByRole("link", { name: "May 2024" });
@@ -86,7 +86,7 @@ describe("calendar year", () => {
   });
   it("offers a retry on failure and keeps existing counts on a background error", () => {
     show({ error: new Error("unavailable") });
-    expect(screen.getByRole("link", { name: "2 memos in february 2024" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "February 2024 · 2 memos" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(stats.refetch).toHaveBeenCalledOnce();
   });

@@ -664,7 +664,7 @@ test("warns before signing out with an unsent memo, and keeps it when the user s
 
   await accountRow().click();
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByText("Sign out and discard unsynced memos?")).toBeVisible();
+  await expect(page.getByText("Sign out and discard unsynced memos and comments?")).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
   await page.keyboard.press("Escape");
 
