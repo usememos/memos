@@ -6,6 +6,7 @@ import OutboxDiscardDialog from "@/components/OutboxDiscardDialog";
 import { useMemoSelection } from "@/components/PagedMemoList/MemoSelectionContext";
 import RelativeTime from "@/components/RelativeTime";
 import { useNewMemo } from "@/contexts/NewMemoContext";
+import { useSpaceByName } from "@/contexts/SpaceContext";
 import { useOutboxActions, useShowsAsWaiting } from "@/hooks/useOutbox";
 import { useReachability } from "@/hooks/useReachability";
 import i18n from "@/i18n";
@@ -101,6 +102,7 @@ const SavedActions = ({ cardRef, showVisibility }: Pick<MemoHeaderProps, "cardRe
   const { memo, currentUser, isArchived, parentPage, readonly, openEditor } = useMemoViewContext();
   const selection = useMemoSelection();
   const visibilityOption = getVisibilityOption(memo.visibility);
+  const spaceTitle = useSpaceByName(memo.space)?.title.trim();
   const unreachable = useReachability() === "unreachable";
 
   const showAudience = showVisibility && memo.visibility !== Visibility.PRIVATE;
@@ -133,7 +135,9 @@ const SavedActions = ({ cardRef, showVisibility }: Pick<MemoHeaderProps, "cardRe
           {visibilityOption && (
             <Popover.Popup align="end" variant="list" className="w-56">
               <Popover.Title>{t(visibilityOption.labelKey)}</Popover.Title>
-              <Popover.Description>{t(visibilityOption.descriptionKey)}</Popover.Description>
+              {(!visibilityOption.requiresSpace || spaceTitle) && (
+                <Popover.Description>{t(visibilityOption.descriptionKey, { space: spaceTitle })}</Popover.Description>
+              )}
             </Popover.Popup>
           )}
         </Popover.Root>
