@@ -245,6 +245,10 @@ func (s *APIService) processAndStoreContent(ctx context.Context, create *store.A
 		} else {
 			content = bytes.NewReader(stripped)
 			create.Size = int64(len(stripped))
+			// Keep the stored type in step with the encoder, which writes everything but PNG as JPEG.
+			if create.Type != "image/png" {
+				create.Type = "image/jpeg"
+			}
 		}
 	}
 
