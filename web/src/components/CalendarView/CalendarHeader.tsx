@@ -98,7 +98,7 @@ export const CalendarHeader = ({
               aria-label={t("calendar.select-month")}
               className="w-[30rem] max-w-[calc(100vw-1.5rem)] max-h-(--available-height) overflow-auto overscroll-contain p-0"
             >
-              <PersianCalendarYear month={month} onSelect={() => setPersianPickerOpen(false)} />
+              <PersianCalendarYear key={month} month={month} onSelect={() => setPersianPickerOpen(false)} />
             </Popover.Popup>
           </Popover.Root>
         ) : (

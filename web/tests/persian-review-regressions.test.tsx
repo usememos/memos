@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider, useParams } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildMonthDays } from "@/components/ActivityCalendar/monthDays";
@@ -80,5 +80,54 @@ describe("Persian calendar review regressions", () => {
     const dialog = await screen.findByRole("dialog", { name: "calendar.select-month" });
     expect(dialog.querySelector('a[href="/calendar/0100/01"]')).toBeInTheDocument();
     expect(dialog.querySelector('a[href^="/calendar/1999"]')).not.toBeInTheDocument();
+  });
+
+  it("follows browser history while the Persian year picker remains open", async () => {
+    const Header = () => {
+      const { year, month } = useParams();
+      const monthKey = `${year}-${month}`;
+      return <CalendarHeader month={monthKey} monthLabel={monthKey} today="2026-12-13" closable stats={stats} persian />;
+    };
+    const router = createMemoryRouter([{ path: "/calendar/:year/:month", element: <Header /> }], {
+      initialEntries: ["/calendar/2024/02?filter=test", "/calendar/2025/02?filter=test"],
+    });
+    render(<RouterProvider router={router} />);
+    fireEvent.click(screen.getByRole("button", { name: /calendar.select-month/ }));
+    const dialog = await screen.findByRole("dialog", { name: "calendar.select-month" });
+    expect(within(dialog).getByRole("link", { name: /۱۴۰۳ اسفند/ })).toHaveAttribute("aria-current", "true");
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "calendar.next-year" }));
+    expect(within(dialog).getByRole("link", { name: /۱۴۰۴ فروردین/ })).toBeInTheDocument();
+
+    await act(() => router.navigate(-1));
+    expect(within(dialog).getByRole("link", { name: /۱۴۰۲ اسفند/ })).toHaveAttribute("aria-current", "true");
+    expect(within(dialog).getByRole("link", { name: /۱۴۰۲ اسفند/ })).toHaveAttribute("href", "/calendar/2024/02?filter=test");
+
+    await act(() => router.navigate(1));
+    expect(within(dialog).getByRole("link", { name: /۱۴۰۳ اسفند/ })).toHaveAttribute("aria-current", "true");
+  });
+
+  it("keeps the picker synchronized after selecting a month and going back", async () => {
+    const Header = () => {
+      const { year, month } = useParams();
+      const monthKey = `${year}-${month}`;
+      return <CalendarHeader month={monthKey} monthLabel={monthKey} today="2026-12-13" closable stats={stats} persian />;
+    };
+    const router = createMemoryRouter([{ path: "/calendar/:year/:month", element: <Header /> }], {
+      initialEntries: ["/calendar/2024/02"],
+    });
+    render(<RouterProvider router={router} />);
+    fireEvent.click(screen.getByRole("button", { name: /calendar.select-month/ }));
+    let dialog = await screen.findByRole("dialog", { name: "calendar.select-month" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "calendar.next-year" }));
+    fireEvent.click(within(dialog).getByRole("link", { name: /۱۴۰۳ اسفند/ }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/calendar/2025/02"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole("button", { name: /calendar.select-month/ }));
+    dialog = await screen.findByRole("dialog", { name: "calendar.select-month" });
+    expect(within(dialog).getByRole("link", { name: /۱۴۰۳ اسفند/ })).toHaveAttribute("aria-current", "true");
+    await act(() => router.navigate(-1));
+    expect(within(dialog).getByRole("link", { name: /۱۴۰۲ اسفند/ })).toHaveAttribute("aria-current", "true");
   });
 });
