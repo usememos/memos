@@ -3,12 +3,13 @@ import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react
 import { useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { FilteredMemoStats } from "@/hooks/useFilteredMemoStats";
-import { addMonths } from "@/lib/calendar-utils";
+import { addMonths, getPersianMonthKey } from "@/lib/calendar-utils";
 import { cn } from "@/lib/utils";
 import { collectionPathForLocation } from "@/router/routes";
 import { useTranslate } from "@/utils/i18n";
 import { CalendarLink } from "./CalendarLink";
 import { CalendarYear } from "./CalendarYear";
+import { PersianCalendarYear } from "./PersianCalendarYear";
 import { buildCalendarPath, getMonthOfDate } from "./paths";
 
 export interface CalendarHeaderProps {
@@ -28,6 +29,7 @@ export interface CalendarHeaderProps {
    * leaves the header its full row, so it takes the default 32px controls there.
    */
   size?: "sm" | "md";
+  persian?: boolean;
 }
 
 /**
@@ -51,6 +53,7 @@ export const CalendarHeader = ({
   stats,
   pickerYear,
   date,
+  persian = false,
 }: CalendarHeaderProps) => {
   const t = useTranslate();
   const navigate = useNavigate();
@@ -58,6 +61,7 @@ export const CalendarHeader = ({
   const popupRef = useRef<HTMLDivElement>(null);
   // The popup stays mounted while it animates closed, after the URL has dropped the year.
   const [lastPickerYear, setLastPickerYear] = useState(pickerYear);
+  const [persianPickerOpen, setPersianPickerOpen] = useState(false);
   if (pickerYear && pickerYear !== lastPickerYear) setLastPickerYear(pickerYear);
   const todayOpen = activeDate === today;
   const iconControlClassName = buttonClasses({ variant: "ghost", size, iconOnly: true });
@@ -69,45 +73,64 @@ export const CalendarHeader = ({
     <header className="-ms-1 flex h-9 shrink-0 items-center sm:ms-0 sm:ps-0.5">
       <h1 className="min-w-0">
         {/* Modal: closing steps back through history, which a click on a link outside would race. */}
-        <Popover.Root
-          modal
-          open={Boolean(pickerYear)}
-          onOpenChange={(open) => {
-            if (!open && state?.calendarOrigin) {
-              navigate(-1);
-              return;
-            }
-            const path = buildCalendarPath(open ? month.slice(0, 4) : month, open ? undefined : date);
-            navigate(
-              { pathname: collectionPathForLocation(path, pathname), search },
-              {
-                replace: !open,
-                preventScrollReset: true,
-                state: open ? { calendarOrigin: true, calendarMonth: month, calendarDate: date } : null,
-              },
-            );
-          }}
-        >
-          <Popover.Trigger
-            aria-label={`${monthLabel}, ${t("calendar.select-month")}`}
-            className={cn(buttonClasses({ variant: "ghost", size: "md" }), "max-w-full mu-heading text-mu-text")}
+        {persian ? (
+          <Popover.Root open={persianPickerOpen} onOpenChange={setPersianPickerOpen}>
+            <Popover.Trigger
+              aria-label={`${monthLabel}, ${t("calendar.select-month")}`}
+              className={cn(buttonClasses({ variant: "ghost", size: "md" }), "max-w-full mu-heading text-mu-text")}
+            >
+              <span className="mu-button-label">{monthLabel}</span>
+              <ChevronDownIcon aria-hidden="true" className="mu-icon shrink-0" />
+            </Popover.Trigger>
+            <Popover.Popup
+              align="start"
+              aria-label={t("calendar.select-month")}
+              className="w-[30rem] max-w-[calc(100vw-1.5rem)] max-h-(--available-height) overflow-auto overscroll-contain p-0"
+            >
+              <PersianCalendarYear month={month} onSelect={() => setPersianPickerOpen(false)} />
+            </Popover.Popup>
+          </Popover.Root>
+        ) : (
+          <Popover.Root
+            modal
+            open={Boolean(pickerYear)}
+            onOpenChange={(open) => {
+              if (!open && state?.calendarOrigin) {
+                navigate(-1);
+                return;
+              }
+              const path = buildCalendarPath(open ? month.slice(0, 4) : month, open ? undefined : date);
+              navigate(
+                { pathname: collectionPathForLocation(path, pathname), search },
+                {
+                  replace: !open,
+                  preventScrollReset: true,
+                  state: open ? { calendarOrigin: true, calendarMonth: month, calendarDate: date } : null,
+                },
+              );
+            }}
           >
-            {/* The package's label class: it truncates, and gives the icon side its 2px less padding. */}
-            <span className="mu-button-label">{monthLabel}</span>
-            <ChevronDownIcon aria-hidden="true" className="mu-icon shrink-0" />
-          </Popover.Trigger>
-          <Popover.Popup
-            ref={popupRef}
-            initialFocus={(input) =>
-              input === "keyboard" ? popupRef.current?.querySelector<HTMLAnchorElement>('a[tabindex="0"]') : popupRef.current
-            }
-            align="start"
-            aria-label={t("calendar.select-month")}
-            className="w-[30rem] max-w-[calc(100vw-1.5rem)] max-h-(--available-height) overflow-auto overscroll-contain p-0"
-          >
-            <CalendarYear year={pickerYear ?? lastPickerYear ?? month.slice(0, 4)} month={month} today={today} stats={stats} />
-          </Popover.Popup>
-        </Popover.Root>
+            <Popover.Trigger
+              aria-label={`${monthLabel}, ${t("calendar.select-month")}`}
+              className={cn(buttonClasses({ variant: "ghost", size: "md" }), "max-w-full mu-heading text-mu-text")}
+            >
+              {/* The package's label class: it truncates, and gives the icon side its 2px less padding. */}
+              <span className="mu-button-label">{monthLabel}</span>
+              <ChevronDownIcon aria-hidden="true" className="mu-icon shrink-0" />
+            </Popover.Trigger>
+            <Popover.Popup
+              ref={popupRef}
+              initialFocus={(input) =>
+                input === "keyboard" ? popupRef.current?.querySelector<HTMLAnchorElement>('a[tabindex="0"]') : popupRef.current
+              }
+              align="start"
+              aria-label={t("calendar.select-month")}
+              className="w-[30rem] max-w-[calc(100vw-1.5rem)] max-h-(--available-height) overflow-auto overscroll-contain p-0"
+            >
+              <CalendarYear year={pickerYear ?? lastPickerYear ?? month.slice(0, 4)} month={month} today={today} stats={stats} />
+            </Popover.Popup>
+          </Popover.Root>
+        )}
       </h1>
       <div className="ms-auto flex items-center gap-1 md:gap-0.5">
         <CalendarLink to={buildCalendarPath(addMonths(month, -1))} aria-label={t("common.previous-month")} className={iconControlClassName}>
@@ -123,7 +146,17 @@ export const CalendarHeader = ({
           pressed={todayOpen}
           className="ms-1.5"
           onPressedChange={() =>
-            navigate({ pathname: collectionPathForLocation(getTodayPath(month, activeDate, today, closable), pathname), search })
+            navigate({
+              pathname: collectionPathForLocation(
+                persian
+                  ? month !== getPersianMonthKey(today) || (closable && activeDate === today)
+                    ? buildCalendarPath(getPersianMonthKey(today))
+                    : buildCalendarPath(getMonthOfDate(today), today)
+                  : getTodayPath(month, activeDate, today, closable),
+                pathname,
+              ),
+              search,
+            })
           }
         >
           {t("common.today")}

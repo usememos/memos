@@ -1,5 +1,6 @@
 import dayjs from "dayjs";
 import { useMemo } from "react";
+import { getPersianDay, getPersianMonthAnchor, getPersianMonthBounds } from "@/lib/calendar-utils";
 import type { CalendarData, CalendarDayCell } from "./types";
 
 const DAYS_IN_WEEK = 7;
@@ -13,6 +14,7 @@ export interface MonthDaysParams {
   /** ISO date, `YYYY-MM-DD`. */
   today: string;
   selectedDate?: string;
+  persian?: boolean;
 }
 
 /** Rotate a Sunday-first list of weekday labels so it starts on `weekStartDayOffset`. */
@@ -25,10 +27,17 @@ export const rotateWeekdays = <T>(labels: T[], weekStartDayOffset: number): T[] 
  * Every day of a month's grid in reading order, padded at both ends with out-of-month days so
  * the list is a whole number of weeks aligned to `weekStartDayOffset`.
  */
-export const buildMonthDays = ({ month, data, weekStartDayOffset, today, selectedDate }: MonthDaysParams): CalendarDayCell[] => {
-  const monthStart = dayjs(month).startOf("month");
-  const monthEnd = monthStart.endOf("month");
-  const monthKey = monthStart.format("YYYY-MM");
+export const buildMonthDays = ({
+  month,
+  data,
+  weekStartDayOffset,
+  today,
+  selectedDate,
+  persian = false,
+}: MonthDaysParams): CalendarDayCell[] => {
+  const bounds = persian ? getPersianMonthBounds(getPersianMonthAnchor(month)) : undefined;
+  const monthStart = bounds ? dayjs(bounds.start) : dayjs(month).startOf("month");
+  const monthEnd = bounds ? dayjs(bounds.end).subtract(1, "day") : monthStart.endOf("month");
 
   const leadingDays = (monthStart.day() - weekStartDayOffset + DAYS_IN_WEEK) % DAYS_IN_WEEK;
   const trailingDays = (weekStartDayOffset + DAYS_IN_WEEK - 1 - monthEnd.day() + DAYS_IN_WEEK) % DAYS_IN_WEEK;
@@ -41,9 +50,9 @@ export const buildMonthDays = ({ month, data, weekStartDayOffset, today, selecte
     const date = current.format("YYYY-MM-DD");
     return {
       date,
-      label: current.date(),
+      label: persian ? getPersianDay(current.toDate()) : current.date(),
       count: data[date] ?? 0,
-      isCurrentMonth: current.format("YYYY-MM") === monthKey,
+      isCurrentMonth: !current.isBefore(monthStart, "day") && !current.isAfter(monthEnd, "day"),
       isToday: date === today,
       isSelected: date === selectedDate,
     };
@@ -51,9 +60,9 @@ export const buildMonthDays = ({ month, data, weekStartDayOffset, today, selecte
 };
 
 export const useMonthDays = (params: MonthDaysParams): CalendarDayCell[] => {
-  const { month, data, weekStartDayOffset, today, selectedDate } = params;
+  const { month, data, weekStartDayOffset, today, selectedDate, persian } = params;
   return useMemo(
-    () => buildMonthDays({ month, data, weekStartDayOffset, today, selectedDate }),
-    [month, data, weekStartDayOffset, today, selectedDate],
+    () => buildMonthDays({ month, data, weekStartDayOffset, today, selectedDate, persian }),
+    [month, data, weekStartDayOffset, today, selectedDate, persian],
   );
 };

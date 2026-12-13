@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { memoServiceClient } from "@/connect";
 import { useView } from "@/contexts/ViewContext";
 import { memoKeys } from "@/hooks/useMemoQueries";
-import { getLocalMonthTimestampRange, withTimestampRange } from "@/lib/calendar-utils";
+import { getLocalMonthTimestampRange, getPersianMonthTimestampRange, withTimestampRange } from "@/lib/calendar-utils";
 import { State } from "@/types/proto/api/common_pb";
 import { ListMemosRequestSchema, type Memo } from "@/types/proto/api/memo_service_pb";
 import { type BuildCalendarMonthModelOptions, buildCalendarMonthModel } from "./dayModel";
@@ -19,6 +19,7 @@ export interface UseMonthMemosOptions extends BuildCalendarMonthModelOptions {
   /** CEL clauses fixing whose memos and which collection; the month range is added here. */
   filter?: string;
   enabled?: boolean;
+  persian?: boolean;
 }
 
 /** Every page of the month: a partial month would understate counts and drop rows. */
@@ -39,9 +40,10 @@ const listWholeMonth = async (filter: string | undefined, orderBy: string): Prom
  * Every memo of one month, folded into per-day summaries for the grid. Lives under the memo
  * list cache key so the create/update/delete mutations invalidate it like any other list.
  */
-export const useMonthMemos = ({ month, filter, enabled = true, isRedacted }: UseMonthMemosOptions) => {
+export const useMonthMemos = ({ month, filter, enabled = true, isRedacted, persian = false }: UseMonthMemosOptions) => {
   const { timeBasis } = useView();
-  const monthFilter = withTimestampRange(filter, getLocalMonthTimestampRange(month), timeBasis);
+  const range = persian ? getPersianMonthTimestampRange(month) : getLocalMonthTimestampRange(month);
+  const monthFilter = withTimestampRange(filter, range, timeBasis);
   const orderBy = `${timeBasis} asc`;
 
   const query = useQuery({

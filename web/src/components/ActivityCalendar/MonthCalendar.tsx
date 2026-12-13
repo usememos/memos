@@ -1,6 +1,7 @@
 import { memo, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { useInstance } from "@/contexts/InstanceContext";
-import { getToday } from "@/lib/calendar-utils";
+import { formatDayLabel, getToday, usesPersianCalendar } from "@/lib/calendar-utils";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "@/utils/i18n";
 import { CalendarCell } from "./CalendarCell";
@@ -39,15 +40,19 @@ export const useWeekdayLabels = (weekStartDayOffset: number) => {
 
 export const MonthCalendar = memo(({ month, data, selectedDate, onClick, timeBasis = "create_time" }: MonthCalendarProps) => {
   const t = useTranslate();
+  const { i18n } = useTranslation();
   const { generalSetting } = useInstance();
-  const weekDays = useWeekdayLabels(generalSetting.weekStartDayOffset);
+  const persian = usesPersianCalendar(i18n.language);
+  const weekStart = persian ? 6 : generalSetting.weekStartDayOffset;
+  const weekDays = useWeekdayLabels(weekStart);
   const maxCount = useMemo(() => calculateMaxCount(data), [data]);
   const days = useMonthDays({
     month,
     data,
-    weekStartDayOffset: generalSetting.weekStartDayOffset,
+    weekStartDayOffset: weekStart,
     today: getToday(),
     selectedDate,
+    persian,
   });
 
   return (
@@ -67,7 +72,7 @@ export const MonthCalendar = memo(({ month, data, selectedDate, onClick, timeBas
             key={day.date}
             day={day}
             maxCount={maxCount}
-            tooltipText={getTooltipText(day.count, day.date, t, timeBasis)}
+            tooltipText={getTooltipText(day.count, persian ? formatDayLabel(day.date, i18n.language) : day.date, t, timeBasis)}
             onClick={onClick}
           />
         ))}

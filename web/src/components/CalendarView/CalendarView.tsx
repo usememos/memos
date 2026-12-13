@@ -14,7 +14,15 @@ import { useFilteredMemoStats } from "@/hooks/useFilteredMemoStats";
 import useMediaQuery from "@/hooks/useMediaQuery";
 import { useMemoFilters } from "@/hooks/useMemoFilters";
 import { useReachability } from "@/hooks/useReachability";
-import { formatDayLabel, formatMonthLabel, getToday } from "@/lib/calendar-utils";
+import {
+  formatDayLabel,
+  formatMonthLabel,
+  getPersianMonthAnchor,
+  getPersianMonthBounds,
+  getPersianMonthKey,
+  getToday,
+  usesPersianCalendar,
+} from "@/lib/calendar-utils";
 import { combineCELFilters } from "@/lib/cel-filter";
 import { isMemoBlurred } from "@/lib/tag";
 import { collectionPathForLocation } from "@/router/routes";
@@ -60,6 +68,9 @@ export interface CalendarViewProps {
 export const CalendarView = ({ month, date, pickerYear }: CalendarViewProps) => {
   const t = useTranslate();
   const { i18n } = useTranslation();
+  const persian = usesPersianCalendar(i18n.language);
+  const today = getToday();
+  const displayMonth = persian && date ? getPersianMonthKey(date) : month;
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const user = useCurrentUser();
@@ -76,20 +87,25 @@ export const CalendarView = ({ month, date, pickerYear }: CalendarViewProps) => 
   // Snippets and thumbnails must not appear before the tag settings that decide what to blur
   // have loaded; until then the predicate would let everything through.
   const { model, isLoading, error, refetch } = useMonthMemos({
-    month,
+    month: displayMonth,
     filter,
     isRedacted,
     enabled: isUserSettingsInitialized,
+    persian,
   });
 
-  const monthLabel = useMemo(() => formatMonthLabel(month, i18n.language), [month, i18n.language]);
+  const monthLabel = useMemo(() => formatMonthLabel(displayMonth, i18n.language), [displayMonth, i18n.language]);
   const closeDay = useCallback(
-    () => navigate({ pathname: collectionPathForLocation(buildCalendarPath(month), pathname), search }),
-    [navigate, month, search, pathname],
+    () => navigate({ pathname: collectionPathForLocation(buildCalendarPath(displayMonth), pathname), search }),
+    [navigate, displayMonth, search, pathname],
   );
 
-  const today = getToday();
-  const activeDate = date ?? (md ? undefined : getDefaultDate(month, today));
+  const defaultDate = persian
+    ? getPersianMonthKey(today) === displayMonth
+      ? today
+      : getPersianMonthBounds(getPersianMonthAnchor(displayMonth)).start
+    : getDefaultDate(month, today);
+  const activeDate = date ?? (md ? undefined : defaultDate);
   const activeMemos = (activeDate && model[activeDate]?.memos) || NO_MEMOS;
   const dateLabel = useMemo(() => (activeDate ? formatDayLabel(activeDate, i18n.language) : ""), [activeDate, i18n.language]);
   const defaultCreateTime = useMemo(() => (activeDate ? deriveDefaultCreateTimeFromDate(activeDate) : undefined), [activeDate]);
@@ -143,18 +159,19 @@ export const CalendarView = ({ month, date, pickerYear }: CalendarViewProps) => 
           stats={stats}
           pickerYear={pickerYear}
           date={date}
-          month={month}
+          month={displayMonth}
           monthLabel={monthLabel}
           today={today}
           activeDate={activeDate}
           closable={md}
           size={md ? "sm" : "md"}
+          persian={persian}
         />
         {/* Above the grid, where it is in view at every size; the open panel carries it instead. */}
         {!panelOpen && monthError}
         <MentionResolutionProvider contents={NO_CONTENTS} userNames={showAuthors ? authorNames : NO_NAMES}>
           <CalendarGrid
-            month={month}
+            month={displayMonth}
             monthLabel={monthLabel}
             today={today}
             counts={stats.statistics.activityStats}

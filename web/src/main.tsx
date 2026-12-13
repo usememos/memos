@@ -1,6 +1,5 @@
 import "@github/relative-time-element";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import React, { useCallback, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
@@ -157,7 +156,6 @@ function Main() {
             </Tooltip.Provider>
           </AuthProvider>
         </InstanceProvider>
-        <ReactQueryDevtools initialIsOpen={false} />
       </QueryClientProvider>
     </ErrorBoundary>
   );
