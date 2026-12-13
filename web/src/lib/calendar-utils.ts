@@ -84,7 +84,7 @@ export const getLocalMonthTimestampRange = (value: string): LocalTimestampRange 
 
 export const getPersianMonthTimestampRange = (month: string): LocalTimestampRange => {
   const bounds = getPersianMonthBounds(getPersianMonthAnchor(month));
-  return toRange(parseLocalDate(bounds.start)!, parseLocalDate(bounds.end)!);
+  return toRange(dayjs(bounds.start).toDate(), dayjs(bounds.end).toDate());
 };
 
 /** The CEL timestamp field a time basis is stored under. */

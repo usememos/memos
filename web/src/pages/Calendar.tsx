@@ -25,7 +25,7 @@ const Calendar = () => {
     );
   }
   if ("year" in period) {
-    const currentMonth = getCurrentMonth();
+    const currentMonth = usesPersianCalendar(i18n.language) ? getPersianMonthKey(getToday()) : getCurrentMonth();
     const month = location.state?.calendarMonth ?? (currentMonth.startsWith(period.year) ? currentMonth : `${period.year}-01`);
     return <CalendarView month={month} date={location.state?.calendarDate} pickerYear={period.year} />;
   }

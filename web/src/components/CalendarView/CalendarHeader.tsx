@@ -74,7 +74,18 @@ export const CalendarHeader = ({
       <h1 className="min-w-0">
         {/* Modal: closing steps back through history, which a click on a link outside would race. */}
         {persian ? (
-          <Popover.Root open={persianPickerOpen} onOpenChange={setPersianPickerOpen}>
+          <Popover.Root
+            open={Boolean(pickerYear) || persianPickerOpen}
+            onOpenChange={(open) => {
+              setPersianPickerOpen(open);
+              if (!open && pickerYear) {
+                navigate(
+                  { pathname: collectionPathForLocation(buildCalendarPath(month), pathname), search },
+                  { replace: true, preventScrollReset: true },
+                );
+              }
+            }}
+          >
             <Popover.Trigger
               aria-label={`${monthLabel}, ${t("calendar.select-month")}`}
               className={cn(buttonClasses({ variant: "ghost", size: "md" }), "max-w-full mu-heading text-mu-text")}

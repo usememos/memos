@@ -12,4 +12,9 @@ describe("Persian calendar months", () => {
     expect(range.startTimestamp).toBe(new Date(2024, 2, 20).getTime() / 1000);
     expect(range.endTimestamp).toBe(new Date(2024, 3, 20).getTime() / 1000);
   });
+
+  it("supports a month whose exclusive end falls in a five-digit year", () => {
+    const range = getPersianMonthTimestampRange("9999-12");
+    expect(range.endTimestamp).toBe(new Date(10000, 0, 21).getTime() / 1000);
+  });
 });

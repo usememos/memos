@@ -48,6 +48,12 @@ describe("buildMonthDays", () => {
     expect(current).toHaveLength(30);
     expect(current.at(-1)).toMatchObject({ date: "2025-03-20", label: 30, isToday: true });
   });
+
+  it("aligns a Persian month to the configured first weekday", () => {
+    const days = buildMonthDays({ month: "2024-03", persian: true, data: {}, weekStartDayOffset: 1, today: "2024-03-20" });
+    expect(days[0].date).toBe("2024-03-18");
+    expect(days.find((day) => day.isCurrentMonth)?.date).toBe("2024-03-20");
+  });
 });
 
 describe("rotateWeekdays", () => {

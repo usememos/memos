@@ -1,4 +1,5 @@
 import { Badge, Checkbox } from "@usememos/ui";
+import dayjs from "dayjs";
 import {
   AstroidIcon,
   CalendarDaysIcon,
@@ -13,7 +14,8 @@ import {
   PaperclipIcon,
   PlusIcon,
 } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { MonthCalendar } from "@/components/ActivityCalendar/MonthCalendar";
 import {
   SIDEBAR_ROW_CLASSES,
@@ -27,6 +29,7 @@ import { sidebarSurfaceVariants } from "@/components/AppSidebar/sidebar-layout";
 import { MEMO_CARD_BASE_CLASSES } from "@/components/MemoView/constants";
 import UserAvatar from "@/components/UserAvatar";
 import VisibilityIcon from "@/components/VisibilityIcon";
+import { getPersianMonthBounds, getPersianMonthKey, ISO_DATE_FORMAT, usesPersianCalendar } from "@/lib/calendar-utils";
 import { cn } from "@/lib/utils";
 import { Visibility } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
@@ -261,8 +264,20 @@ const NO_ACTIVITY: Record<string, number> = {};
  * The month the calendar shows and the days it marks. Early in a month there are too few
  * days behind today to mark, so the month before stands in.
  */
-const specimenMonth = () => {
+const specimenMonth = (persian: boolean) => {
   const now = new Date();
+  if (persian) {
+    const today = dayjs(now);
+    const start = dayjs(getPersianMonthBounds(today.format(ISO_DATE_FORMAT)).start);
+    const early = today.diff(start, "day") < 11;
+    const shown = early ? start.subtract(1, "day") : today;
+    const month = getPersianMonthKey(shown.format(ISO_DATE_FORMAT));
+    const monthStart = dayjs(getPersianMonthBounds(shown.format(ISO_DATE_FORMAT)).start);
+    const dates = early
+      ? [2, 7, 8, 13, 16, 21, 22, 26].map((offset) => monthStart.add(offset, "day"))
+      : [0, 1, 2, 4, 9, 10].map((offset) => today.subtract(offset, "day"));
+    return { month, data: Object.fromEntries(dates.map((date, index) => [date.format(ISO_DATE_FORMAT), index % 3 === 0 ? 2 : 1])) };
+  }
   const early = now.getDate() < 12;
   const shown = early ? new Date(now.getFullYear(), now.getMonth() - 1, 1) : now;
   const month = `${shown.getFullYear()}-${String(shown.getMonth() + 1).padStart(2, "0")}`;
@@ -274,7 +289,9 @@ const specimenMonth = () => {
 /** Keep: the days fill in on the calendar, then a tag, a view and the map are picked in the sidebar. */
 export const KeepScene = ({ step, lit }: SceneProps) => {
   const t = useTranslate();
-  const [{ month, data }] = useState(specimenMonth);
+  const { i18n } = useTranslation();
+  const persian = usesPersianCalendar(i18n.language);
+  const { month, data } = useMemo(() => specimenMonth(persian), [persian]);
   // A phone has room for one of the two: the calendar for its own step, the sidebar for the rest.
   // A scene shown finished with no row picked (reduced motion) is past the calendar's step.
   const sidebarOnPhone = (lit ?? step) >= 2;

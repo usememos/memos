@@ -67,7 +67,7 @@ export const CalendarGrid = ({
   const { timeBasis } = useView();
   const containerRef = useRef<HTMLDivElement>(null);
   const cellsRef = useRef<HTMLDivElement>(null);
-  const weekStart = persian ? 6 : generalSetting.weekStartDayOffset;
+  const weekStart = generalSetting.weekStartDayOffset;
   const weekdayLabels = useWeekdayLabels(weekStart);
 
   const days = useMonthDays({ month, data: counts, weekStartDayOffset: weekStart, today, selectedDate, persian });

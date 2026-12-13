@@ -43,7 +43,7 @@ export const MonthCalendar = memo(({ month, data, selectedDate, onClick, timeBas
   const { i18n } = useTranslation();
   const { generalSetting } = useInstance();
   const persian = usesPersianCalendar(i18n.language);
-  const weekStart = persian ? 6 : generalSetting.weekStartDayOffset;
+  const weekStart = generalSetting.weekStartDayOffset;
   const weekDays = useWeekdayLabels(weekStart);
   const maxCount = useMemo(() => calculateMaxCount(data), [data]);
   const days = useMonthDays({
