@@ -7,7 +7,11 @@ import { Toast } from "@usememos/ui";
  */
 export const toast = Toast.createToastManager();
 
-/** Reports an error as a toast that stays until dismissed; `handleError` takes it as its reporter. */
+/**
+ * Reports an error as a toast that stays until dismissed; `handleError` takes it as its reporter.
+ * The id pins one toast per distinct message: repeating an already-visible report refreshes that
+ * toast in place instead of stacking a copy.
+ */
 export const showErrorToast = (title: string): void => {
-  toast.add({ title, type: "danger", timeout: 0 });
+  toast.add({ id: `error:${title}`, title, type: "danger", timeout: 0 });
 };
