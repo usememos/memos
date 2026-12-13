@@ -24,8 +24,13 @@ const MemoShareImagePreview = forwardRef<HTMLDivElement, { width: number }>(({ w
     [creator, fallbackDisplayName, locale, memo],
   );
 
+  // Safari does not paint content-visibility: auto blocks in the exported image, so paint every block here.
   return (
-    <div ref={ref} className="overflow-hidden rounded-mu-xl border border-mu-line/50 bg-mu-canvas p-2 sm:p-2.5" style={{ width }}>
+    <div
+      ref={ref}
+      className="overflow-hidden rounded-mu-xl border border-mu-line/50 bg-mu-canvas p-2 sm:p-2.5 [&_.mbe-root>.mbe-lazy]:[content-visibility:visible]!"
+      style={{ width }}
+    >
       <div className="overflow-hidden rounded-mu-lg border border-mu-line/60 bg-mu-canvas p-4 sm:p-5">
         <div className="flex items-start gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
