@@ -818,10 +818,10 @@ func setInstanceAccessMode(ctx context.Context, t *testing.T, stores *store.Stor
 
 // makePNGDataURI returns a minimal valid PNG encoded as a data URI, suitable for a
 // user avatar.
-func makePNGDataURI(t *testing.T) string {
+func makePNGDataURI(t *testing.T, pixel color.RGBA) string {
 	t.Helper()
 	img := image.NewRGBA(image.Rect(0, 0, 1, 1))
-	img.Set(0, 0, color.RGBA{R: 1, G: 2, B: 3, A: 255})
+	img.Set(0, 0, pixel)
 	var buf bytes.Buffer
 	require.NoError(t, png.Encode(&buf, img))
 	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
@@ -908,7 +908,7 @@ func TestServeUserAvatar_PrivateInstanceRequiresAuth(t *testing.T) {
 		Username:  "avatar-owner",
 		Role:      store.RoleUser,
 		Email:     "avatar-owner@example.com",
-		AvatarURL: makePNGDataURI(t),
+		AvatarURL: makePNGDataURI(t, color.RGBA{R: 1, G: 2, B: 3, A: 255}),
 	})
 	require.NoError(t, err)
 
