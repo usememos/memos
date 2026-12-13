@@ -42,6 +42,9 @@ func TestCreateAttachmentStoresReencodedImageType(t *testing.T) {
 	require.NoError(t, err)
 }
 
+// TestCreateAttachmentRejectsVideoMetadataOnReencodedImage checks that an image
+// declared as a video passes type validation, but is rejected once EXIF
+// stripping re-encodes it as an image.
 func TestCreateAttachmentRejectsVideoMetadataOnReencodedImage(t *testing.T) {
 	svc := newIntegrationService(t)
 	ctx := context.Background()
