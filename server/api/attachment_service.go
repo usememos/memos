@@ -243,8 +243,16 @@ func (s *APIService) processAndStoreContent(ctx context.Context, create *store.A
 				slog.String("filename", create.Filename),
 				slog.String("error", stripErr.Error()))
 		} else {
+			// Sniffing can identify an image after metadata was validated against a declared video type.
+			if create.Payload.GetMediaMetadata().GetVideo() != nil {
+				return status.Errorf(codes.InvalidArgument, "video metadata requires a video MIME type")
+			}
 			content = bytes.NewReader(stripped)
 			create.Size = int64(len(stripped))
+			// Keep the stored type in step with the encoder, which writes everything but PNG as JPEG.
+			if create.Type != "image/png" {
+				create.Type = "image/jpeg"
+			}
 		}
 	}
 
