@@ -1,3 +1,4 @@
+import { parseMemoAst } from "@/lib/memo-ast";
 import type { Translations } from "@/utils/i18n";
 import { findInvalidManagedAttachmentReferences } from "@/utils/managed-attachment";
 import type { EditorState } from "../state";
@@ -8,31 +9,22 @@ export interface ValidationResult {
   detail?: string;
 }
 
-// The editor serializer escapes whitespace as entities so Markdown keeps it
-// ("   " serializes to "&#32; &#32;\n"), which trim() cannot see. Entities for
-// visible characters ("&#124;" for "|") still count as content.
-const ENTITY_PATTERN = /&(?:#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,31});/g;
+const isBlank = (content: string): boolean => {
+  const trimmed = content.trimStart();
+  if (!trimmed) return true;
 
-// Named character references are case-sensitive: "&NBSP;" is not "&nbsp;", so
-// an invalid casing stays literal visible text. The set holds the exact valid
-// names, including mixed-case aliases for the same codepoints.
-const NAMED_WHITESPACE = new Set(["nbsp", "NonBreakingSpace", "ensp", "emsp", "thinsp", "ThinSpace"]);
+  // Only an entity or a Markdown hard break can start an escaped whitespace-only
+  // draft. Skip parsing ordinary text on every keystroke.
+  if (!trimmed.startsWith("&") && !trimmed.startsWith("\\")) return false;
 
-const decodeEntity = (entity: string): string | undefined => {
-  const inner = entity.slice(1, -1);
-  if (NAMED_WHITESPACE.has(inner)) return " ";
-  if (!inner.startsWith("#")) return undefined;
-  const codePoint = inner[1] === "x" || inner[1] === "X" ? Number.parseInt(inner.slice(2), 16) : Number.parseInt(inner.slice(1), 10);
-  return codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : undefined;
+  return parseMemoAst(content).children.every(
+    (block) =>
+      block.type === "paragraph" &&
+      block.children.every(
+        (node) => node.type === "hardBreak" || node.type === "softBreak" || (node.type === "text" && !node.value.trim()),
+      ),
+  );
 };
-
-const isBlank = (content: string): boolean =>
-  content
-    .replace(ENTITY_PATTERN, (entity) => {
-      const decoded = decodeEntity(entity);
-      return decoded !== undefined && /\s/.test(decoded) ? " " : entity;
-    })
-    .trim() === "";
 
 export const validationService = {
   canSave(state: EditorState): ValidationResult {
@@ -42,7 +34,7 @@ export const validationService = {
     }
 
     // Must have content, attachment, or local file
-    if (isBlank(state.content) && state.metadata.attachments.length === 0 && state.localFiles.length === 0) {
+    if (state.metadata.attachments.length === 0 && state.localFiles.length === 0 && isBlank(state.content)) {
       return { valid: false, reason: "editor.validation.content-required" };
     }
 

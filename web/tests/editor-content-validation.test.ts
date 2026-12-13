@@ -25,7 +25,13 @@ describe("editor content validation", () => {
     "&#32;  &#32;\n",
     "&#9;\n",
     "&#32;\t&#32;\n",
+    "&#32;\\\n&#32;\n", // Space, Shift+Enter, Space
+    "&#32;\n\n&#32;\n",
     "&#x20;",
+    "&Tab;",
+    "&NewLine;",
+    "&MediumSpace;",
+    "&ThickSpace;",
     "&nbsp;",
     "&NonBreakingSpace;",
     "&ThinSpace;",
@@ -35,6 +41,13 @@ describe("editor content validation", () => {
       reason: "editor.validation.content-required",
     });
   });
+
+  test.each(["\\&#32;", "&#32;\\\nhello", "&#32;\n\n---", "&#32;![](image.png)", "    &Tab;"])(
+    "preserves visible Markdown in %j",
+    (content) => {
+      expect(validationService.canSave(stateWithContent(content))).toEqual({ valid: true });
+    },
+  );
 
   // "&NBSP;" is not a valid named reference (they are case-sensitive), so it
   // stays literal text and counts as visible content.
