@@ -93,13 +93,14 @@ func TestProtectedMethodsRequireAuth(t *testing.T) {
 		// Attachment Service - write operations
 		"/memos.api.AttachmentService/CreateAttachment",
 		"/memos.api.AttachmentService/DeleteAttachment",
-		// User Service - saved memo views
+		// User Service - saved memo views and Space order
 		"/memos.api.UserService/CreateMemoView",
 		"/memos.api.UserService/GetMemoView",
 		"/memos.api.UserService/ListMemoViews",
 		"/memos.api.UserService/UpdateMemoView",
 		"/memos.api.UserService/DeleteMemoView",
 		"/memos.api.UserService/ReorderMemoViews",
+		"/memos.api.UserService/ReorderSpaces",
 	}
 
 	for _, method := range protectedMethods {

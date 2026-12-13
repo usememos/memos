@@ -47,7 +47,7 @@ func TestFreshInstall(t *testing.T) {
 	// Verify migration completed successfully
 	currentSchemaVersion, err := ts.GetCurrentSchemaVersion()
 	require.NoError(t, err)
-	require.Equal(t, "26.12.1", currentSchemaVersion, "fresh install should record the latest migration")
+	require.Equal(t, "26.12.2", currentSchemaVersion, "fresh install should record the latest migration")
 
 	// Verify we can read instance settings (basic sanity check)
 	instanceSetting, err := ts.GetInstanceBasicSetting(ctx)
@@ -83,6 +83,40 @@ func TestFreshInstall(t *testing.T) {
 	requireQueryError(ctx, t, ts.GetDriver().GetDB(), "SELECT parent_memo_id, root_memo_id FROM memo LIMIT 0", "fresh memo schema must not contain canonical-root columns")
 	requireQueryError(ctx, t, ts.GetDriver().GetDB(), "SELECT row_status FROM space LIMIT 0", "fresh Space schema has no archived state")
 	requireLookupIndexes(ctx, t, ts, driver)
+}
+
+func TestMigrationSpaceOrder(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	ts := NewTestingStore(ctx, t)
+	defer ts.Close()
+	user, err := createTestingHostUser(ctx, ts)
+	require.NoError(t, err)
+	for _, uid := range []string{"first", "second"} {
+		_, err := ts.CreateSpace(ctx, &store.Space{UID: uid, Title: uid}, user.ID)
+		require.NoError(t, err)
+	}
+
+	db := ts.GetDriver().GetDB()
+	_, err = db.ExecContext(ctx, "ALTER TABLE space_member DROP COLUMN sort_order")
+	require.NoError(t, err)
+	setSchemaVersion(ctx, t, ts, "26.12.1")
+	require.NoError(t, ts.Migrate(ctx))
+	var unranked int
+	require.NoError(t, db.QueryRowContext(ctx, "SELECT COUNT(*) FROM space_member WHERE sort_order = 0").Scan(&unranked))
+	require.Equal(t, 2, unranked)
+
+	find := &store.FindSpace{MemberUserID: &user.ID, OrderByMemberPreference: true}
+	spaces, err := ts.ListSpaces(ctx, find)
+	require.NoError(t, err)
+	require.Len(t, spaces, 2)
+	require.Equal(t, "second", spaces[0].UID)
+	require.NoError(t, ts.ReorderSpaces(ctx, &store.ReorderSpaces{UserID: user.ID, SpaceUIDs: []string{"first", "second"}}))
+	require.NoError(t, ts.Migrate(ctx))
+	spaces, err = ts.ListSpaces(ctx, find)
+	require.NoError(t, err)
+	require.Len(t, spaces, 2)
+	require.Equal(t, "first", spaces[0].UID)
 }
 
 // requireLookupIndexes checks the indexes that usage limit checks rely on to

@@ -13,6 +13,7 @@ import {
   useDeleteSpace,
   useDeleteSpaceInvitation,
   useDeleteSpaceMember,
+  useReorderSpaces,
   useSpace,
   useSpaceInvitations,
   useSpaceMembers,
@@ -24,6 +25,7 @@ import {
 import { SpaceInvitationSchema, SpaceMember_Role, SpaceMemberSchema, SpaceSchema } from "@/types/proto/api/space_service_pb";
 
 const clients = vi.hoisted(() => ({
+  reorderSpaces: vi.fn(),
   acceptSpaceInvitation: vi.fn(),
   createSpace: vi.fn(),
   createSpaceInvitation: vi.fn(),
@@ -41,8 +43,11 @@ const clients = vi.hoisted(() => ({
 }));
 
 vi.mock("@/connect", () => ({
+  userServiceClient: clients,
   spaceServiceClient: clients,
 }));
+
+vi.mock("@/lib/toast", () => ({ showErrorToast: vi.fn() }));
 
 const VIEWER = "users/test";
 const OTHER_VIEWER = "users/other";
@@ -203,6 +208,48 @@ describe("Space queries", () => {
     expect(clients.listSpaceMembers).not.toHaveBeenCalled();
     expect(clients.listSpaceInvitations).not.toHaveBeenCalled();
     expect(clients.listUserSpaceInvitations).not.toHaveBeenCalled();
+  });
+
+  it("applies a saved order to the current viewer's latest Space data", async () => {
+    const client = createQueryClient();
+    const first = create(SpaceSchema, { name: "spaces/one" });
+    const second = create(SpaceSchema, { name: "spaces/two" });
+    client.setQueryData(spaceKeys.list(VIEWER), [first, second]);
+    client.setQueryData(spaceKeys.list(OTHER_VIEWER), [first, second]);
+    const pending = Promise.withResolvers<void>();
+    clients.reorderSpaces.mockReturnValue(pending.promise);
+    const { result } = renderHook(() => useReorderSpaces(VIEWER), { wrapper: createWrapper(client) });
+
+    act(() => result.current.mutate([second.name, first.name]));
+    await waitFor(() => expect(result.current.isPending).toBe(true));
+    expect(clients.reorderSpaces).toHaveBeenCalledExactlyOnceWith({ parent: VIEWER, names: [second.name, first.name] });
+    expect(client.getQueryData(spaceKeys.list(VIEWER))).toEqual([first, second]);
+    const renamed = { ...first, title: "Renamed" };
+    const joined = create(SpaceSchema, { name: "spaces/three" });
+    client.setQueryData(spaceKeys.list(VIEWER), [renamed, second, joined]);
+    pending.resolve();
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(client.getQueryData(spaceKeys.list(VIEWER))).toEqual([second, renamed, joined]);
+    expect(client.getQueryData(spaceKeys.list(OTHER_VIEWER))).toEqual([first, second]);
+  });
+
+  it("refreshes stale memberships on rejection", async () => {
+    const client = createQueryClient();
+    client.setDefaultOptions({ mutations: { retry: 1, retryDelay: 0 } });
+    const first = create(SpaceSchema, { name: "spaces/one" });
+    const second = create(SpaceSchema, { name: "spaces/two" });
+    client.setQueryData(spaceKeys.list(VIEWER), [first, second]);
+    clients.reorderSpaces.mockRejectedValue(new ConnectError("changed", Code.FailedPrecondition));
+    clients.listSpaces.mockResolvedValue({ spaces: [first], nextPageToken: "" });
+    const { result } = renderHook(() => ({ list: useSpaces(VIEWER), reorder: useReorderSpaces(VIEWER) }), {
+      wrapper: createWrapper(client),
+    });
+
+    act(() => result.current.reorder.mutate([second.name, first.name]));
+    await waitFor(() => expect(result.current.reorder.isError).toBe(true));
+    expect(clients.reorderSpaces).toHaveBeenCalledTimes(1);
+    expect(clients.listSpaces).toHaveBeenCalledTimes(1);
+    expect(client.getQueryData(spaceKeys.list(VIEWER))).toEqual([first]);
   });
 
   it("creates, updates, and deletes Spaces in the current viewer cache", async () => {

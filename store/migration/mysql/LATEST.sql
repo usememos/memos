@@ -45,6 +45,7 @@ CREATE TABLE `space_member` (
   `user_id` INT NOT NULL,
   `status` VARCHAR(256) NOT NULL,
   `role` VARCHAR(256) NOT NULL CHECK (`role` IN ('ADMIN', 'USER')),
+  `sort_order` INT NOT NULL DEFAULT 0,
   PRIMARY KEY (`space_id`, `user_id`)
 );
 

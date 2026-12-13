@@ -46,13 +46,15 @@ func TestMigrationAttachmentIndex(t *testing.T) {
 	// Schema 26.10.1 also predates the memo_embedding table.
 	_, err = ts.GetDriver().GetDB().ExecContext(ctx, "DROP TABLE memo_embedding")
 	require.NoError(t, err)
+	_, err = ts.GetDriver().GetDB().ExecContext(ctx, "ALTER TABLE space_member DROP COLUMN sort_order")
+	require.NoError(t, err)
 	setSchemaVersion(ctx, t, ts, "26.10.1")
 	require.NoError(t, ts.Migrate(ctx))
 	requireLookupIndexes(ctx, t, ts, driver)
 	require.NoError(t, ts.Migrate(ctx), "a completed upgrade can restart")
 	setting, err := ts.GetUncachedInstanceSetting(ctx, &store.FindInstanceSetting{Name: "BASIC"})
 	require.NoError(t, err)
-	require.Equal(t, "26.12.1", setting.GetBasicSetting().SchemaVersion)
+	require.Equal(t, "26.12.2", setting.GetBasicSetting().SchemaVersion)
 	stored, err := ts.GetAttachment(ctx, &store.FindAttachment{ID: &attachment.ID, GetBlob: true})
 	require.NoError(t, err)
 	require.Equal(t, []byte("preserved blob"), stored.Blob)
@@ -79,6 +81,8 @@ func TestMigrationAttachmentLongType(t *testing.T) {
 			require.NoError(t, err)
 			if upgrade {
 				_, err := ts.GetDriver().GetDB().ExecContext(ctx, "DROP INDEX "+attachmentLookupIndex("postgres"))
+				require.NoError(t, err)
+				_, err = ts.GetDriver().GetDB().ExecContext(ctx, "ALTER TABLE space_member DROP COLUMN sort_order")
 				require.NoError(t, err)
 				setSchemaVersion(ctx, t, ts, "26.10.1")
 			}

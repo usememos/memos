@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractSpaceUidFromName, formatSpaceUidForDisplay, getDuplicateSpaceTitles } from "@/lib/space-display";
+import { extractSpaceUidFromName, formatSpaceUidForDisplay, getDuplicateSpaceTitles, orderSpacesByName } from "@/lib/space-display";
 
 describe("Space display identity", () => {
   it("keeps short custom UIDs intact and compacts UUIDs to eight visible hex characters", () => {
@@ -17,5 +17,11 @@ describe("Space display identity", () => {
     const duplicates = getDuplicateSpaceTitles([{ title: "Product" }, { title: "Research" }, { title: "Product" }, { title: "product" }]);
 
     expect([...duplicates]).toEqual(["Product"]);
+  });
+
+  it("keeps a draft order across membership changes using the latest Space data", () => {
+    const spaces = [{ name: "spaces/a" }, { name: "spaces/b" }, { name: "spaces/joined" }];
+    const draft = ["spaces/b", "spaces/left", "spaces/a"];
+    expect(orderSpacesByName(spaces, draft)).toEqual([spaces[1], spaces[0], spaces[2]]);
   });
 });

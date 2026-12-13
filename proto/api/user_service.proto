@@ -161,6 +161,16 @@ service UserService {
     option (google.api.method_signature) = "parent,names";
   }
 
+  // ReorderSpaces sets the order in which ListSpaces returns the user's
+  // Spaces. Only the user may call it.
+  rpc ReorderSpaces(ReorderSpacesRequest) returns (ReorderSpacesResponse) {
+    option (google.api.http) = {
+      post: "/api/{parent=users/*}/spaces:reorder"
+      body: "*"
+    };
+    option (google.api.method_signature) = "parent,names";
+  }
+
   // ListUserNotifications lists a user's notifications. Only the user may call
   // it. Notifications whose memos or space invitation the user can no longer
   // read are left out.
@@ -877,6 +887,27 @@ message ReorderMemoViewsResponse {
   // The memo views in their new order.
   repeated MemoView memo_views = 1;
 }
+
+// Request message for UserService.ReorderSpaces.
+message ReorderSpacesRequest {
+  // Required. The user whose Spaces are reordered. Must be the authenticated user.
+  // Format: users/{user}
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "memos.api/User"}
+  ];
+
+  // Required. List every Space the user actively belongs to exactly once,
+  // in the desired order. Pending invitations are excluded.
+  // Format: spaces/{space}
+  repeated string names = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "memos.api/Space"}
+  ];
+}
+
+// Response message for UserService.ReorderSpaces.
+message ReorderSpacesResponse {}
 
 // UserNotification is a notification delivered to a user.
 message UserNotification {

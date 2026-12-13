@@ -68,6 +68,7 @@ func (d *DB) ListSpaces(ctx context.Context, find *store.FindSpace) ([]*store.Sp
 	selectFields := "space.id, space.uid, space.title, space.description, space.payload"
 	joins := ""
 	groupBy := ""
+	orderBy := "space.id DESC"
 	if find.ID != nil {
 		where, args = append(where, "space.id = ?"), append(args, *find.ID)
 	}
@@ -91,8 +92,12 @@ func (d *DB) ListSpaces(ctx context.Context, find *store.FindSpace) ([]*store.Sp
 		where = append(where, "viewer_member.user_id = ?", "viewer_member.status = 'ACTIVE'", "viewer_member.role IN ('ADMIN', 'USER')", "viewer_user.row_status = 'NORMAL'")
 		args = append(args, *find.MemberUserID)
 		groupBy = " GROUP BY space.id, space.uid, space.title, space.description, space.payload, viewer_member.role"
+		if find.OrderByMemberPreference {
+			groupBy += ", viewer_member.sort_order"
+			orderBy = "viewer_member.sort_order DESC, space.id DESC"
+		}
 	}
-	query := "SELECT " + selectFields + " FROM space" + joins + " WHERE " + strings.Join(where, " AND ") + groupBy + " ORDER BY space.id DESC"
+	query := "SELECT " + selectFields + " FROM space" + joins + " WHERE " + strings.Join(where, " AND ") + groupBy + " ORDER BY " + orderBy
 	query = appendMySQLLimit(query, find.Limit, find.Offset)
 	rows, err := d.db.QueryContext(ctx, query, args...)
 	if err != nil {
@@ -108,6 +113,38 @@ func (d *DB) ListSpaces(ctx context.Context, find *store.FindSpace) ([]*store.Sp
 		spaces = append(spaces, space)
 	}
 	return spaces, rows.Err()
+}
+
+// LockSpaceOrderTx locks the active user and reads their active memberships in Space ID order.
+func (*DB) LockSpaceOrderTx(ctx context.Context, tx *sql.Tx, userID int32) (map[string]store.SpaceOrderEntry, error) {
+	if err := lockMySQLActiveUser(ctx, tx, userID); err != nil {
+		return nil, err
+	}
+	rows, err := tx.QueryContext(ctx, `SELECT s.uid, sm.space_id, sm.sort_order
+		FROM space_member sm JOIN space s ON s.id = sm.space_id
+		WHERE sm.user_id = ? AND sm.status = 'ACTIVE' AND sm.role IN ('ADMIN', 'USER')
+		ORDER BY sm.space_id FOR UPDATE`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	entries := make(map[string]store.SpaceOrderEntry)
+	for rows.Next() {
+		var uid string
+		var entry store.SpaceOrderEntry
+		if err := rows.Scan(&uid, &entry.SpaceID, &entry.SortOrder); err != nil {
+			return nil, err
+		}
+		entries[uid] = entry
+	}
+	return entries, rows.Err()
+}
+
+// UpdateSpaceOrderTx changes only the requesting member's rank.
+func (*DB) UpdateSpaceOrderTx(ctx context.Context, tx *sql.Tx, userID int32, entry store.SpaceOrderEntry) error {
+	_, err := tx.ExecContext(ctx, `UPDATE space_member SET sort_order = ?
+		WHERE space_id = ? AND user_id = ? AND status = 'ACTIVE'`, entry.SortOrder, entry.SpaceID, userID)
+	return err
 }
 
 func (d *DB) UpdateSpace(ctx context.Context, update *store.UpdateSpace, actorUserID int32) (*store.Space, error) {

@@ -296,3 +296,21 @@ the current time if the caller omits the value.
 New mentions identify the editor. Update and deletion webhooks use the author's current read permissions, including for
 references, and are skipped if the author can no longer read the memo. The editor's response is authorized
 and built after those effects are dispatched.
+
+### 2026-12-12 (Unreleased) — Personal Space order
+
+Settings shows each joined Space's name, role and member count. When a title matches another Space or a pending
+invitation, the row also shows its full UID. Every Space's details include the UID and description.
+
+With two or more Spaces, Reorder replaces navigation with up and down buttons. Moves stay local until Save submits
+the order once. Cancel or Escape discards the draft. New memberships appear at the end of the draft and departed
+Spaces drop out. The switcher and editor use the saved order. Leaving a Space discards its position and other
+members keep their own preferences.
+
+`UserService.ReorderSpaces` accepts all of the caller's active Space names exactly once. It validates the set and
+writes changed ranks in one transaction. A stale membership set requires a refresh. Concurrent valid reorders use
+the last committed order. A personal reorder sends no global `space.changed` event.
+
+`SpaceService.ListSpaces` sorts by `space_member.sort_order` descending before pagination, breaking ties by descending
+Space ID. Zero keeps the previous default order until the first reorder and places newly joined Spaces after ranked
+ones. Internal lookups keep their original order so a personal preference cannot change memo import destinations.

@@ -2758,6 +2758,40 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/Status'
+    /api/users/{user}/spaces:reorder:
+        post:
+            tags:
+                - UserService
+            description: |-
+                ReorderSpaces sets the order in which ListSpaces returns the user's
+                 Spaces. Only the user may call it.
+            operationId: UserService_ReorderSpaces
+            parameters:
+                - name: user
+                  in: path
+                  description: The user id.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ReorderSpacesRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ReorderSpacesResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
     /api/users/{user}/stats:
         get:
             tags:
@@ -4659,7 +4693,9 @@ components:
                     type: array
                     items:
                         $ref: '#/components/schemas/Space'
-                    description: The spaces of which the caller is a member.
+                    description: |-
+                        The caller's Spaces in their preferred order, followed by any Spaces
+                         they have not ordered, newest created first.
                 nextPageToken:
                     type: string
                     description: A token to retrieve the next page. Empty when there are no more pages.
@@ -5277,6 +5313,30 @@ components:
                         $ref: '#/components/schemas/MemoView'
                     description: The memo views in their new order.
             description: Response message for UserService.ReorderMemoViews.
+        ReorderSpacesRequest:
+            required:
+                - parent
+                - names
+            type: object
+            properties:
+                parent:
+                    type: string
+                    description: |-
+                        Required. The user whose Spaces are reordered. Must be the authenticated user.
+                         Format: users/{user}
+                names:
+                    type: array
+                    items:
+                        type: string
+                    description: |-
+                        Required. List every Space the user actively belongs to exactly once,
+                         in the desired order. Pending invitations are excluded.
+                         Format: spaces/{space}
+            description: Request message for UserService.ReorderSpaces.
+        ReorderSpacesResponse:
+            type: object
+            properties: {}
+            description: Response message for UserService.ReorderSpaces.
         SemanticSearchMemosResponse:
             type: object
             properties:
