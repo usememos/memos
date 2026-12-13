@@ -9,6 +9,8 @@ import (
 
 	"github.com/disintegration/imaging"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	apipb "github.com/usememos/memos/proto/gen/api"
 	"github.com/usememos/memos/store"
@@ -38,4 +40,22 @@ func TestCreateAttachmentStoresReencodedImageType(t *testing.T) {
 	require.NoError(t, err)
 	_, err = jpeg.Decode(bytes.NewReader(blob))
 	require.NoError(t, err)
+}
+
+func TestCreateAttachmentRejectsVideoMetadataOnReencodedImage(t *testing.T) {
+	svc := newIntegrationService(t)
+	ctx := context.Background()
+	user := createSpaceTestUser(ctx, t, svc, "exif-video", store.RoleUser)
+
+	_, err := svc.CreateAttachment(userCtx(ctx, user.ID), &apipb.CreateAttachmentRequest{Attachment: &apipb.Attachment{
+		Filename: "clip.mp4", Type: "video/mp4", Content: jpegWithExifMarker(t),
+		MediaMetadata: &apipb.MediaMetadata{
+			Details: &apipb.MediaMetadata_Video{Video: &apipb.VideoMetadata{DurationSeconds: new(12.5)}},
+		},
+	}})
+	require.Equal(t, codes.InvalidArgument, status.Code(err))
+
+	rows, err := svc.Store.ListAttachments(ctx, &store.FindAttachment{})
+	require.NoError(t, err)
+	require.Empty(t, rows)
 }
