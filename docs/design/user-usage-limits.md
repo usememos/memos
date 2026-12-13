@@ -132,3 +132,9 @@ Migration `26.10/00` adds an index on `attachment.creator_id` on every driver, a
 
 `CreateMemoComment` is removed; a comment is a memo created by `CreateMemo` with `memo.parent` set. `memo_count` and `memo_content_bytes`
 are enforced there for comments, unchanged.
+
+### 2026-12-14 (Unreleased) — oversized memo content on the REST API
+
+The REST gateway returns HTTP 413 for `MEMO_CONTENT_BYTES` and names the effective byte limit in the message.
+HTTP 429 can prompt retries even though the caller needs to shorten the content. The response keeps the `RESOURCE_EXHAUSTED`
+code and both quota details. Connect and other usage limits retain the original refusal contract.
