@@ -2,10 +2,18 @@ import { Button, buttonClasses } from "@usememos/ui";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { addMonths, formatMonthLabel, getPersianMonthAnchor, parseLocalDate } from "@/lib/calendar-utils";
+import { getPersianMonthAnchor, parseLocalDate } from "@/lib/calendar-utils";
 import { useTranslate } from "@/utils/i18n";
 import { CalendarLink } from "./CalendarLink";
-import { buildCalendarPath } from "./paths";
+import { buildCalendarPath, buildMonthKey } from "./paths";
+
+const shiftMonth = (date: Date, count: number): Date => {
+  const result = new Date(date);
+  result.setMonth(result.getMonth() + count);
+  return result;
+};
+
+const isSupportedMonth = (date: Date): boolean => date.getFullYear() >= 100 && date.getFullYear() <= 9999;
 
 export const PersianCalendarYear = ({ month, onSelect }: { month: string; onSelect: () => void }) => {
   const { i18n } = useTranslation();
@@ -14,8 +22,7 @@ export const PersianCalendarYear = ({ month, onSelect }: { month: string; onSele
     parseLocalDate(getPersianMonthAnchor(month))!,
   );
   const monthNumber = Number(parts.find((part) => part.type === "month")?.value);
-  const [firstMonth, setFirstMonth] = useState(() => addMonths(month, 1 - monthNumber));
-  const firstDate = parseLocalDate(getPersianMonthAnchor(firstMonth))!;
+  const [firstDate, setFirstDate] = useState(() => shiftMonth(parseLocalDate(getPersianMonthAnchor(month))!, 1 - monthNumber));
   const year = new Intl.DateTimeFormat(i18n.language, { calendar: "persian", year: "numeric" }).format(firstDate);
 
   return (
@@ -27,29 +34,33 @@ export const PersianCalendarYear = ({ month, onSelect }: { month: string; onSele
           size="sm"
           aria-label={t("calendar.previous-year")}
           icon={<ChevronLeftIcon className="rtl:rotate-180" />}
-          onClick={() => setFirstMonth(addMonths(firstMonth, -12))}
+          disabled={!isSupportedMonth(shiftMonth(firstDate, -1))}
+          onClick={() => setFirstDate(shiftMonth(firstDate, -12))}
         />
         <Button
           variant="ghost"
           size="sm"
           aria-label={t("calendar.next-year")}
           icon={<ChevronRightIcon className="rtl:rotate-180" />}
-          onClick={() => setFirstMonth(addMonths(firstMonth, 12))}
+          disabled={!isSupportedMonth(shiftMonth(firstDate, 12))}
+          onClick={() => setFirstDate(shiftMonth(firstDate, 12))}
         />
       </header>
       <div role="group" aria-label={year} className="grid grid-cols-3 gap-1">
         {Array.from({ length: 12 }, (_, index) => {
-          const key = addMonths(firstMonth, index);
+          const date = shiftMonth(firstDate, index);
+          if (!isSupportedMonth(date)) return null;
+          const key = buildMonthKey(date.getFullYear(), date.getMonth() + 1);
           return (
             <CalendarLink
               key={key}
               to={buildCalendarPath(key)}
               onClick={onSelect}
-              aria-label={formatMonthLabel(key, i18n.language)}
+              aria-label={date.toLocaleString(i18n.language, { calendar: "persian", year: "numeric", month: "long" })}
               aria-current={key === month ? "true" : undefined}
               className={buttonClasses({ variant: "ghost", size: "md" })}
             >
-              {parseLocalDate(getPersianMonthAnchor(key))!.toLocaleString(i18n.language, { calendar: "persian", month: "long" })}
+              {date.toLocaleString(i18n.language, { calendar: "persian", month: "long" })}
             </CalendarLink>
           );
         })}

@@ -63,4 +63,22 @@ describe("Persian calendar review regressions", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/calendar/2025/01"));
     expect(router.state.location.search).toBe("?filter=test");
   });
+
+  it("automatically opens the Persian picker for the earliest supported year", async () => {
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/calendar/:year",
+          element: (
+            <CalendarHeader month="0100-01" monthLabel="January 0100" today="2026-12-13" closable stats={stats} pickerYear="0100" persian />
+          ),
+        },
+      ],
+      { initialEntries: ["/calendar/0100"] },
+    );
+    render(<RouterProvider router={router} />);
+    const dialog = await screen.findByRole("dialog", { name: "calendar.select-month" });
+    expect(dialog.querySelector('a[href="/calendar/0100/01"]')).toBeInTheDocument();
+    expect(dialog.querySelector('a[href^="/calendar/1999"]')).not.toBeInTheDocument();
+  });
 });
