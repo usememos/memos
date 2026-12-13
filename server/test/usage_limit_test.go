@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -149,4 +150,39 @@ func TestUsageLimitRefusalOnBothTransports(t *testing.T) {
 		connectTypes = append(connectTypes, detail.Type)
 	}
 	require.ElementsMatch(t, []string{"google.rpc.ErrorInfo", "google.rpc.QuotaFailure"}, connectTypes)
+}
+
+// TestMemoContentLimitOnGateway verifies that the REST API returns HTTP 413
+// for oversized memo content, names the byte limit, and preserves the quota details.
+func TestMemoContentLimitOnGateway(t *testing.T) {
+	inst := bootInstance(context.Background(), t, instanceOptions{instanceURL: "http://127.0.0.1"})
+	inst.createAdmin(t)
+	token := inst.signIn(t)
+
+	status, body := inst.do(t, http.MethodPost, "/api/memos", token, map[string]any{
+		"content":    strings.Repeat("字", 2800),
+		"visibility": "PRIVATE",
+	})
+	require.Equal(t, http.StatusRequestEntityTooLarge, status, "%s", body)
+	var refusal struct {
+		Code    int    `json:"code"`
+		Message string `json:"message"`
+		Details []struct {
+			Type     string            `json:"@type"`
+			Reason   string            `json:"reason"`
+			Metadata map[string]string `json:"metadata"`
+		} `json:"details"`
+	}
+	require.NoError(t, json.Unmarshal(body, &refusal))
+	require.Equal(t, 8, refusal.Code, "RESOURCE_EXHAUSTED")
+	require.Equal(t, "memo content exceeds the limit of 8192 bytes", refusal.Message)
+	types := map[string]string{}
+	for _, detail := range refusal.Details {
+		types[detail.Type] = detail.Reason
+		if detail.Reason == "QUOTA_EXCEEDED" {
+			require.Equal(t, map[string]string{"metric": "MEMO_CONTENT_BYTES", "limit": "8192", "usage": "8400"}, detail.Metadata)
+		}
+	}
+	require.Equal(t, "QUOTA_EXCEEDED", types["type.googleapis.com/google.rpc.ErrorInfo"])
+	require.Contains(t, types, "type.googleapis.com/google.rpc.QuotaFailure")
 }
