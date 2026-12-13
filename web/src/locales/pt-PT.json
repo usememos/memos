@@ -160,6 +160,11 @@
     "add-your-comment-here": "Adicione o seu comentário aqui…",
     "any-thoughts": "Alguma ideia…",
     "exit-focus-mode": "Sair do Modo Foco",
+    "time": "Hora",
+    "saved": "Nota guardada",
+    "set-time": "Definir hora",
+    "reset-time": "Usar hora atual",
+    "invalid-time": "Introduza uma hora válida.",
     "focus-mode": "Modo Foco",
     "markdown-mode": "Modo Markdown",
     "insert-menu": {

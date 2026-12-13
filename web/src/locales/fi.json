@@ -198,6 +198,11 @@
     "add-your-comment-here": "Lisää kommenttisi tähän…",
     "any-thoughts": "Mitään ajatuksia…",
     "exit-focus-mode": "Poistu tarkennustilasta",
+    "time": "Aika",
+    "saved": "Muistio tallennettu",
+    "set-time": "Aseta aika",
+    "reset-time": "Käytä nykyhetkeä",
+    "invalid-time": "Anna kelvollinen aika.",
     "focus-mode": "Tarkennustila",
     "markdown-mode": "Markdown-tila",
     "insert-menu": {

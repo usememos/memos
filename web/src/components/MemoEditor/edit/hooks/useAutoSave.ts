@@ -21,7 +21,7 @@ const draftFromState = (
     : localFiles,
   attachmentOrder,
   drawingNeedsMemoUpdate,
-  createTime: timestamps.createTime !== defaultTime ? timestamps.createTime : undefined,
+  createTime: timestamps.createTime === defaultTime ? undefined : (timestamps.createTime ?? null),
   updateTime: timestamps.updateTime !== defaultTime ? timestamps.updateTime : undefined,
   location: metadata.location ?? null,
   space: metadata.space,
@@ -51,6 +51,7 @@ const sameFiles = (left: EditorDraft, right: EditorDraft) =>
 
 const sameDraft = (left: EditorDraft, right: EditorDraft): boolean =>
   left.content === right.content &&
+  (left.createTime === null) === (right.createTime === null) &&
   left.createTime?.getTime() === right.createTime?.getTime() &&
   left.updateTime?.getTime() === right.updateTime?.getTime() &&
   Boolean(left.drawingNeedsMemoUpdate) === Boolean(right.drawingNeedsMemoUpdate) &&

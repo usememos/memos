@@ -172,15 +172,16 @@ const MemoEditorDraft = ({ draft, ...editing }: MemoEditorDraftProps) => {
   // While the session's code loads, a still of the empty composer: the same frame, the
   // placeholder line and the toolbar's height, so the page below does not move when the
   // session takes its place.
-  const fallback = editing.frameless ? null : (
-    <div
-      aria-hidden
-      className={cn("flex w-full flex-col gap-2 rounded-mu-lg border border-mu-line/70 bg-mu-surface px-4 py-3", editing.className)}
-    >
-      <div className="w-full text-base leading-6 text-mu-text-secondary">{editing.placeholder ?? " "}</div>
-      <div className="h-9 w-full" />
-    </div>
-  );
+  const fallback =
+    editing.frameless || editing.onFocusModeExit ? null : (
+      <div
+        aria-hidden
+        className={cn("flex w-full flex-col gap-2 rounded-mu-lg border border-mu-line/70 bg-mu-surface px-4 py-3", editing.className)}
+      >
+        <div className="w-full text-base leading-6 text-mu-text-secondary">{editing.placeholder ?? " "}</div>
+        <div className="h-9 w-full" />
+      </div>
+    );
   return (
     <Suspense fallback={fallback}>
       {draft.parent ? (
@@ -271,6 +272,11 @@ const EditingSessionBody = ({
       canChooseSpace: canChooseSpaceFor({ memo, currentUser, parentMemoName, defaultSpace }),
     };
   });
+  // Restoring a draft is asynchronous. Filters may rebuild an equivalent
+  // Date while it loads. Preserve the seed identity for the whole selected
+  // day, so only an explicit choice in the picker fixes a time of day.
+  const [calendarDay, setCalendarDay] = useState(options.defaultCreateTime);
+  if (calendarDay?.toDateString() !== defaultCreateTime?.toDateString()) setCalendarDay(defaultCreateTime);
   const [initialState, setInitialState] = useState(() => (typeof indexedDB === "undefined" ? initialEditorState(options) : undefined));
   useEffect(() => {
     if (typeof indexedDB === "undefined") return;
@@ -295,7 +301,7 @@ const EditingSessionBody = ({
         parentSpace={parentMemo?.space}
         defaultSpace={defaultSpace}
         defaultVisibility={defaultVisibility}
-        defaultCreateTime={defaultCreateTime}
+        defaultCreateTime={calendarDay}
         draftKey={draftKey}
         onUseCurrentMemo={onUseCurrentMemo}
         {...editing}

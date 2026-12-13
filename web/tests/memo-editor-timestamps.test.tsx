@@ -2,6 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { DraftTime } from "@/components/MemoEditor/edit/components/DraftTime";
 import { TimestampPopover } from "@/components/MemoEditor/edit/components/TimestampPopover";
 import { memoService } from "@/components/MemoEditor/edit/services/memoService";
 import { createInitialState, EditorProvider, useEditorContext } from "@/components/MemoEditor/edit/state";
@@ -9,6 +10,7 @@ import { type Memo, MemoSchema } from "@/types/proto/api/memo_service_pb";
 import { clientSaveOperations as ops } from "./helpers/memo-save-operations";
 
 const clients = vi.hoisted(() => ({ getMemo: vi.fn(), updateMemo: vi.fn() }));
+vi.mock("@/contexts/InstanceContext", () => ({ useInstance: () => ({ generalSetting: { weekStartDayOffset: 1 } }) }));
 vi.mock("@/connect", () => ({
   attachmentServiceClient: { createAttachment: vi.fn() },
   memoServiceClient: clients,
@@ -118,13 +120,49 @@ describe("memo editor timestamps", () => {
     expect(request.memo.updateTime).toEqual(timestampFromDate(customTime));
   });
 
-  it("reads Now for a memo being written that has no time yet", () => {
+  function renderDraft(defaultCreateTime?: Date) {
+    const onCommit = vi.fn();
+    const state = createInitialState();
+    state.timestamps = { createTime: defaultCreateTime, updateTime: defaultCreateTime };
+    function Draft() {
+      editor = useEditorContext();
+      return <DraftTime defaultCreateTime={defaultCreateTime} onCommit={onCommit} />;
+    }
     render(
-      <EditorProvider initialEditorState={createInitialState()}>
-        <TimestampPopover />
+      <EditorProvider initialEditorState={state}>
+        <Draft />
       </EditorProvider>,
     );
-    expect(screen.getByText("Now")).toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button"));
+    return onCommit;
+  }
+
+  it("opens Now without fixing the time and discards changes on Escape", async () => {
+    const commit = renderDraft();
+    const input = screen.getByLabelText("editor.time");
+    expect(screen.queryByText("common.last-updated-at")).not.toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "12:34" } });
+    fireEvent.keyDown(input, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByLabelText("editor.time")).not.toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "Now" })).toBeInTheDocument();
+    expect(editor.getState().timestamps.createTime).toBeUndefined();
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it("confirms one local timestamp for a new memo, and can restore Now", async () => {
+    const commit = renderDraft(new Date(2024, 1, 28));
+    const input = screen.getByLabelText("editor.time");
+    fireEvent.keyDown(screen.getByRole("button", { pressed: true }), { key: "ArrowRight" });
+    fireEvent.change(input, { target: { value: "" } });
+    expect(screen.getByRole("button", { name: "editor.set-time" })).toBeDisabled();
+    fireEvent.change(input, { target: { value: "09:30" } });
+    fireEvent.click(screen.getByRole("button", { name: "editor.set-time" }));
+    const time = new Date(2024, 1, 29, 9, 30);
+    expect(editor.getState().timestamps).toEqual({ createTime: time, updateTime: time });
+    expect(commit).toHaveBeenCalledOnce();
+    await waitFor(() => expect(screen.queryByLabelText("editor.time")).not.toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button"));
+    fireEvent.click(screen.getByRole("button", { name: "editor.reset-time" }));
+    expect(editor.getState().timestamps).toEqual({ createTime: undefined, updateTime: undefined });
   });
 });

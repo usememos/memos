@@ -160,6 +160,11 @@
     "add-your-comment-here": "Legg til din kommentar her…",
     "any-thoughts": "Noen tanker…",
     "exit-focus-mode": "Avslutt fokusmodus",
+    "time": "Tid",
+    "saved": "Notatet er lagret",
+    "set-time": "Angi tid",
+    "reset-time": "Bruk nåtid",
+    "invalid-time": "Angi et gyldig klokkeslett.",
     "focus-mode": "Fokusmodus",
     "markdown-mode": "Markdown-modus",
     "insert-menu": {

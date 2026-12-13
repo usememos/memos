@@ -19,7 +19,7 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
   canChooseSpace,
   defaultVisibility,
   onAudioRecorderClick,
-  viewToggles,
+  onExpand,
   sourceMode,
   onInsertImages,
   onDrawingClick,
@@ -104,7 +104,7 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
   return (
     // md controls with mu-compact: 14px labels and 16px icons at 28px, the sidebar's height.
     // The portaled menus use the regular md row.
-    <div className="mu-compact flex w-full min-w-0 flex-row items-center justify-between gap-1">
+    <div className="mu-compact flex w-full shrink-0 min-w-0 flex-row items-center justify-between gap-1">
       <div className="flex min-w-0 flex-1 flex-row items-center justify-start gap-1">
         <InsertMenu
           isUploading={isUploading}
@@ -113,7 +113,7 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
           onLocationChange={handleLocationChange}
           memoName={memoName}
           onAudioRecorderClick={onAudioRecorderClick}
-          viewToggles={viewToggles}
+          onExpand={onExpand}
           sourceMode={sourceMode}
           onInsertImages={onInsertImages}
           onDrawingClick={onDrawingClick}

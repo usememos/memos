@@ -21,14 +21,9 @@ beforeAll(() => {
   Element.prototype.releasePointerCapture = vi.fn();
 });
 
-const viewToggles = {
-  onToggleFocusMode: vi.fn(),
-};
-
 const richMode = { isSourceMode: false, onToggle: vi.fn() };
 
-/** `hosted` mirrors an editor whose presentation belongs to a host (the global composer). */
-const renderMenu = (onInsertImages = vi.fn(), isSaving = false, hosted = false, sourceMode = richMode) =>
+const renderMenu = (onInsertImages = vi.fn(), isSaving = false, sourceMode = richMode) =>
   render(
     <EditorProvider>
       <InsertMenu
@@ -36,7 +31,6 @@ const renderMenu = (onInsertImages = vi.fn(), isSaving = false, hosted = false, 
         onLocationChange={vi.fn()}
         onInsertImages={onInsertImages}
         onAudioRecorderClick={vi.fn()}
-        viewToggles={hosted ? undefined : viewToggles}
         sourceMode={sourceMode}
       />
     </EditorProvider>,
@@ -56,12 +50,27 @@ describe("InsertMenu", () => {
       "editor.audio-recorder.trigger",
       "editor.insert-menu.link-memo",
       "editor.insert-menu.add-location",
-      "editor.focus-mode",
     ]);
   });
 
-  test("drops focus mode but keeps source mode when a host owns the editor's presentation", () => {
-    renderMenu(vi.fn(), false, true);
+  test("offers focus mode above Markdown mode in Add and omits the standalone toolbar button", () => {
+    const onExpand = vi.fn();
+    render(
+      <EditorProvider>
+        <EditorToolbar onSave={vi.fn()} onAudioRecorderClick={vi.fn()} onExpand={onExpand} sourceMode={richMode} onInsertImages={vi.fn()} />
+      </EditorProvider>,
+    );
+
+    expect(screen.queryByRole("button", { name: "editor.focus-mode" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "common.add" }));
+    const item = screen.getByRole("menuitem", { name: "editor.focus-mode" });
+    expect(item.nextElementSibling).toBe(screen.getByRole("menuitemcheckbox", { name: "editor.markdown-mode" }));
+    fireEvent.click(item);
+    expect(onExpand).toHaveBeenCalledOnce();
+  });
+
+  test("keeps Markdown mode available when expansion is unavailable", () => {
+    renderMenu();
 
     fireEvent.click(screen.getByRole("button", { name: "common.add" }));
 
@@ -72,7 +81,7 @@ describe("InsertMenu", () => {
 
   test.each([false, true])("shows source mode as a checkbox item that toggles it (on: %s)", (isSourceMode) => {
     const onToggle = vi.fn();
-    renderMenu(vi.fn(), false, false, { isSourceMode, onToggle });
+    renderMenu(vi.fn(), false, { isSourceMode, onToggle });
 
     fireEvent.click(screen.getByRole("button", { name: "common.add" }));
     const item = screen.getByRole("menuitemcheckbox", { name: "editor.markdown-mode" });
@@ -115,13 +124,7 @@ describe("InsertMenu", () => {
 
     render(
       <EditorProvider initialEditorState={state}>
-        <EditorToolbar
-          onSave={vi.fn()}
-          onAudioRecorderClick={vi.fn()}
-          viewToggles={viewToggles}
-          sourceMode={richMode}
-          onInsertImages={vi.fn()}
-        />
+        <EditorToolbar onSave={vi.fn()} onAudioRecorderClick={vi.fn()} sourceMode={richMode} onInsertImages={vi.fn()} />
       </EditorProvider>,
     );
 

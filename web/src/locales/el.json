@@ -198,6 +198,11 @@
     "add-your-comment-here": "Προσθέστε το σχόλιό σας εδώ…",
     "any-thoughts": "Οποιαδήποτε σκέψη…",
     "exit-focus-mode": "Έξοδος από τη λειτουργία εστίασης",
+    "time": "Ώρα",
+    "saved": "Η σημείωση αποθηκεύτηκε",
+    "set-time": "Ορισμός ώρας",
+    "reset-time": "Τώρα",
+    "invalid-time": "Εισαγάγετε έγκυρη ώρα.",
     "focus-mode": "Λειτουργία εστίασης",
     "markdown-mode": "Λειτουργία Markdown",
     "insert-menu": {

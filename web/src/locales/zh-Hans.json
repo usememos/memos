@@ -196,6 +196,11 @@
     "add-your-comment-here": "写条评论…",
     "any-thoughts": "有什么想法？",
     "exit-focus-mode": "退出聚焦模式",
+    "time": "时间",
+    "saved": "Memo 已保存",
+    "set-time": "设置时间",
+    "reset-time": "恢复为现在",
+    "invalid-time": "请输入有效的本地时间。",
     "focus-mode": "聚焦模式",
     "markdown-mode": "Markdown 模式",
     "format": {

@@ -253,6 +253,11 @@
     "footnotes": "Fotnotar",
     "back-to-reference": "Tilbake til referansen",
     "exit-focus-mode": "Gå ut av fokusmodus",
+    "time": "Tid",
+    "saved": "Notatet er lagra",
+    "set-time": "Vel tid",
+    "reset-time": "Bruk notid",
+    "invalid-time": "Skriv inn eit gyldig klokkeslett.",
     "focus-mode": "Fokusmodus",
     "markdown-mode": "Markdown-modus",
     "format": {

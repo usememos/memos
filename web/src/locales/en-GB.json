@@ -160,6 +160,11 @@
     "add-your-comment-here": "Write a comment…",
     "any-thoughts": "Any thoughts?",
     "exit-focus-mode": "Exit focus mode",
+    "time": "Time",
+    "saved": "Memo saved",
+    "set-time": "Set time",
+    "reset-time": "Reset to now",
+    "invalid-time": "Enter a valid local time.",
     "focus-mode": "Focus mode",
     "markdown-mode": "Markdown mode",
     "insert-menu": {

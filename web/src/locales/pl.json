@@ -160,6 +160,11 @@
     "add-your-comment-here": "Dodaj swój komentarz tutaj…",
     "any-thoughts": "Jakieś przemyślenia…",
     "exit-focus-mode": "Wyjdź z Trybu Skupienia",
+    "time": "Godzina",
+    "saved": "Notatka zapisana",
+    "set-time": "Ustaw czas",
+    "reset-time": "Bieżący czas",
+    "invalid-time": "Podaj prawidłową godzinę.",
     "focus-mode": "Tryb Skupienia",
     "markdown-mode": "Tryb Markdown",
     "format": {

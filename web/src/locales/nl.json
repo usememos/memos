@@ -160,6 +160,11 @@
     "add-your-comment-here": "Voeg hier je opmerking toe…",
     "any-thoughts": "Enkele gedachten…",
     "exit-focus-mode": "Focusmodus afsluiten",
+    "time": "Tijd",
+    "saved": "Memo opgeslagen",
+    "set-time": "Tijd instellen",
+    "reset-time": "Terug naar nu",
+    "invalid-time": "Voer een geldige tijd in.",
     "focus-mode": "Focusmodus",
     "markdown-mode": "Markdown-modus",
     "insert-menu": {

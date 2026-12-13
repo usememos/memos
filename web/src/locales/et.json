@@ -198,6 +198,11 @@
     "add-your-comment-here": "Lisa oma kommentaar siia…",
     "any-thoughts": "Mingid mõtted…",
     "exit-focus-mode": "Välju teravustamisrežiimist",
+    "time": "Kellaaeg",
+    "saved": "Memo salvestatud",
+    "set-time": "Määra aeg",
+    "reset-time": "Praegune aeg",
+    "invalid-time": "Sisesta kehtiv kellaaeg.",
     "focus-mode": "Fookusrežiim",
     "markdown-mode": "Markdown-režiim",
     "insert-menu": {

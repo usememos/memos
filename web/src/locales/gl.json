@@ -160,6 +160,11 @@
     "add-your-comment-here": "Engade aquí o comentario…",
     "any-thoughts": "O que pensas…",
     "exit-focus-mode": "Saír do modo sen distraccións",
+    "time": "Hora",
+    "saved": "Nota gardada",
+    "set-time": "Definir hora",
+    "reset-time": "Volver a agora",
+    "invalid-time": "Introduce unha hora válida.",
     "focus-mode": "Modo Sen distraccións",
     "markdown-mode": "Modo Markdown",
     "insert-menu": {

@@ -1,7 +1,6 @@
 import { Field, Input, Popover } from "@usememos/ui";
 import { type FC, useRef, useState } from "react";
 import { MEMO_TIME_CONTROL_CLASSES } from "@/components/MemoView/constants";
-import i18n from "@/i18n";
 import { useTranslate } from "@/utils/i18n";
 import { useEditorContext, useEditorSelector } from "../state";
 
@@ -61,20 +60,14 @@ const TimestampInput: FC<{
   );
 };
 
-/** "Now" in the viewer's language, the word the memo card shows for a memo written this moment. */
-function nowLabel(): string {
-  const word = new Intl.RelativeTimeFormat(i18n.language, { numeric: "auto" }).format(0, "second");
-  return word.charAt(0).toLocaleUpperCase(i18n.language) + word.slice(1);
-}
-
-/** The memo's time as a control; a memo being written that has no time yet reads "Now". */
+/** Existing memos keep independent, second-precision creation and modification times. */
 export const TimestampPopover: FC = () => {
   const t = useTranslate();
   const { actions, dispatch } = useEditorContext();
   const createTime = useEditorSelector((s) => s.timestamps.createTime);
   const updateTime = useEditorSelector((s) => s.timestamps.updateTime);
 
-  if (!createTime) return <span className="shrink-0 whitespace-nowrap mu-caption text-mu-text-secondary select-none">{nowLabel()}</span>;
+  if (!createTime) return null;
 
   return (
     <Popover.Root>

@@ -231,6 +231,11 @@
     "add-your-comment-here": "הוסיפו את התגובה שלכם כאן…",
     "any-thoughts": "יש מחשבות…",
     "exit-focus-mode": "יציאה ממצב מיקוד",
+    "time": "שעה",
+    "saved": "התזכיר נשמר",
+    "set-time": "הגדרת שעה",
+    "reset-time": "חזרה לעכשיו",
+    "invalid-time": "יש להזין שעה תקינה.",
     "focus-mode": "מצב מיקוד",
     "markdown-mode": "מצב Markdown",
     "format": {

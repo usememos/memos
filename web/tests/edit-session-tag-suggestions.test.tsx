@@ -38,6 +38,7 @@ vi.mock("@/contexts/NewMemoContext", () => ({
   useNewMemo: () => ({ markNewMemo: vi.fn() }),
 }));
 vi.mock("@/contexts/SpaceContext", () => ({
+  useSpaceByName: () => undefined,
   useSpaceContext: () => ({ spaces: [], isSpaceReady: true }),
 }));
 vi.mock("@/hooks/useCurrentUser", () => ({

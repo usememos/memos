@@ -198,6 +198,11 @@
     "add-your-comment-here": "Додајте свој коментар овде…",
     "any-thoughts": "Било каква размишљања…",
     "exit-focus-mode": "Изађите из режима фокуса",
+    "time": "Време",
+    "saved": "Белешка је сачувана",
+    "set-time": "Подеси време",
+    "reset-time": "Тренутно време",
+    "invalid-time": "Унесите исправно време.",
     "focus-mode": "Фоцус Моде",
     "markdown-mode": "Режим Markdown",
     "insert-menu": {

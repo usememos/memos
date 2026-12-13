@@ -198,6 +198,11 @@
     "add-your-comment-here": "Adauga comentariul tau aici…",
     "any-thoughts": "Orice gânduri…",
     "exit-focus-mode": "Ieșiți din modul de focalizare",
+    "time": "Ora",
+    "saved": "Notiță salvată",
+    "set-time": "Setează ora",
+    "reset-time": "Ora curentă",
+    "invalid-time": "Introdu o oră validă.",
     "focus-mode": "Modul de focalizare",
     "markdown-mode": "Modul Markdown",
     "insert-menu": {

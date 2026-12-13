@@ -160,6 +160,11 @@
     "add-your-comment-here": "Напишите свой комментарий…",
     "any-thoughts": "Напишите что-нибудь…",
     "exit-focus-mode": "Выйти из режима фокуса",
+    "time": "Время",
+    "saved": "Заметка сохранена",
+    "set-time": "Задать время",
+    "reset-time": "Текущее время",
+    "invalid-time": "Введите корректное время.",
     "focus-mode": "Режим фокуса",
     "markdown-mode": "Режим Markdown",
     "insert-menu": {

@@ -239,6 +239,11 @@
     "add-your-comment-here": "寫則留言…",
     "any-thoughts": "有什麼想法？",
     "exit-focus-mode": "退出專注模式",
+    "time": "時間",
+    "saved": "Memo 已儲存",
+    "set-time": "設定時間",
+    "reset-time": "重設為現在",
+    "invalid-time": "請輸入有效的當地時間。",
     "focus-mode": "專注模式",
     "markdown-mode": "Markdown 模式",
     "format": {

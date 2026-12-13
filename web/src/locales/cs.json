@@ -160,6 +160,11 @@
     "add-your-comment-here": "Přidejte sem svůj komentář…",
     "any-thoughts": "Jakékoli myšlenky…",
     "exit-focus-mode": "Ukončit režim soustředění",
+    "time": "Čas",
+    "saved": "Poznámka uložena",
+    "set-time": "Nastavit čas",
+    "reset-time": "Použít aktuální čas",
+    "invalid-time": "Zadejte platný čas.",
     "focus-mode": "Režim soustředění",
     "markdown-mode": "Režim Markdown",
     "insert-menu": {

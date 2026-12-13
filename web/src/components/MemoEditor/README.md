@@ -92,10 +92,14 @@ When text generation is configured, the `#` picker in new and existing top-level
 ### Presentation: in a card, inline, hosted
 
 - **In a card** (`frameless`): the card is the frame, so the session has no background, border or padding of its own outside focus mode. `MemoView` flips its body into the session by name and keeps its header, frame and reactions mounted.
-- **Inline** (Home, panels): the session brings its own frame. The ＋ menu offers focus mode, which expands it over the page; the exit button minimizes it back.
-- **Hosted** (`onFocusModeExit`): a host presents the session full-screen and owns that frame (`contexts/GlobalMemoEditorContext.tsx`). It mounts straight into focus mode and exits by calling back to dismiss the host.
+- **Inline** (Home, panels): the session brings its own frame. Choosing **Focus mode** from the `+` menu opens a modal in place. The editor stays mounted through expansion and collapse so selection, undo and attachments survive. Escape, the backdrop and the minimize button return to the inline editor.
+- **Hosted** (`onFocusModeExit`): the global composer opens directly in a dialog (`contexts/GlobalMemoEditorContext.tsx`). Closing it keeps the independent global draft and returns focus to its trigger.
 
-Focus mode is a sheet narrower than the page (`max-w-3xl`): its header, text and footer share one left edge, and the text is set larger (`MEMO_FOCUS_EDITOR_THEME`). Its header row shows only the memo's time on the left, as `TimestampPopover`: the time control once the memo has one (an edit, or a new memo dated from the calendar), otherwise "Now" in the viewer's language. The button that leaves the frame is on the right.
+Escape dismisses the innermost editor popup first. Leaving focus mode in a calendar or map panel keeps the panel open. The inline toolbar and attachment previews sit outside the closed focus dialog so their own dialogs can show a backdrop.
+
+Both use the reading typography and column width (42rem, or the available content width with Full width). The frame grows down until its body has to scroll. On mobile it fills the visual viewport. The header names a fixed Space when the audience menu cannot change it.
+
+For new memos, `DraftTime` shows Now, a calendar day, or a manually fixed local date and time. Only confirming the picker changes the draft. The first two take the wall-clock time of saving. An explicit selection sets creation and modification together and follows the timeline sort instead of being hoisted. The confirmation for an overridden time includes the destination and date. When the server is unreachable it says the memo is saved on this device. Resetting to Now overrides a calendar seed for this draft (`null` in the cache). Existing memos use `TimestampPopover` to edit both timestamps independently to the second.
 
 The session's code is a chunk of its own, loaded when a memo is first edited or composed, and renders without suspending once loaded. A host that knows an editor is coming calls `preloadMemoEditing()`: the router loads it with the Home page for a signed-in user, so the composer renders with the page, and the comment section loads it while the pointer is on its button. Until it is loaded a new draft shows a still of the empty composer, the same frame, placeholder line and toolbar height, so nothing moves when the session takes its place.
 

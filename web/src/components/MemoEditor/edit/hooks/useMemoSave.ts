@@ -9,6 +9,7 @@ import { describeQuota, handleError } from "@/lib/error";
 import { findSizeLimitRefusal } from "@/lib/offline/limits";
 import { canQueueMemo, getOutboxUser, getPendingMemo, updateQueuedMemo } from "@/lib/offline/outbox";
 import { requestOutboxDrain } from "@/lib/offline/outbox-drain";
+import { getReachability } from "@/lib/offline/reachability";
 import { extractMemoIdFromName } from "@/lib/resource-names";
 import { showErrorToast, toast } from "@/lib/toast";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
@@ -26,6 +27,7 @@ interface UseMemoSaveOptions {
   /** The parent's Space, where a comment shared with a Space is filed. */
   parentSpace?: string;
   defaultSpace?: string;
+  spaceTitle?: string;
   defaultVisibility?: Visibility;
   defaultCreateTime?: Date;
   discardDraft: () => void;
@@ -44,6 +46,7 @@ export function useMemoSave({
   parentMemoName,
   parentSpace,
   defaultSpace,
+  spaceTitle,
   defaultVisibility,
   defaultCreateTime,
   discardDraft,
@@ -179,7 +182,21 @@ export function useMemoSave({
       discardDraft();
 
       if (!memoName && !parentMemoName) {
-        markNewMemo(result.memoName);
+        // A time override can put the new memo far down the timeline or
+        // outside the current day. Confirm its destination without pinning it.
+        const changedTime = state.timestamps.createTime !== defaultCreateTime;
+        markNewMemo(changedTime ? null : result.memoName);
+        if (changedTime) {
+          const date = (timestamps.createTime ?? now).toLocaleString(document.documentElement.lang || undefined, {
+            dateStyle: "medium",
+            timeStyle: "short",
+          });
+          toast.add({
+            title: getReachability() === "unreachable" ? t("offline.on-device") : t("editor.saved"),
+            description: `${spaceTitle || t("common.home")} · ${date}`,
+            type: "success",
+          });
+        }
       } else if (memoName) {
         markNewMemo((currentName) => (currentName === memoName ? null : currentName));
       }
@@ -225,6 +242,7 @@ export function useMemoSave({
     onConfirm,
     parentMemoName,
     parentSpace,
+    spaceTitle,
     queryClient,
     t,
     updateMemo,

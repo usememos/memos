@@ -160,6 +160,11 @@
     "add-your-comment-here": "Tu dodaj svoj komentar…",
     "any-thoughts": "Kakšne misli…",
     "exit-focus-mode": "Izhod iz načina osredotočanja",
+    "time": "Čas",
+    "saved": "Zapis je shranjen",
+    "set-time": "Nastavi čas",
+    "reset-time": "Trenutni čas",
+    "invalid-time": "Vnesite veljaven čas.",
     "focus-mode": "Način osredotočanja",
     "markdown-mode": "Način Markdown",
     "insert-menu": {

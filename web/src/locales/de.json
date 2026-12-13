@@ -160,6 +160,11 @@
     "add-your-comment-here": "Kommentar hinzufügen…",
     "any-thoughts": "Ein Gedanke…",
     "exit-focus-mode": "Fokus Modus verlassen",
+    "time": "Uhrzeit",
+    "saved": "Memo gespeichert",
+    "set-time": "Zeit festlegen",
+    "reset-time": "Zurück zu jetzt",
+    "invalid-time": "Gib eine gültige Uhrzeit ein.",
     "focus-mode": "Fokus Modus",
     "markdown-mode": "Markdown-Modus",
     "insert-menu": {

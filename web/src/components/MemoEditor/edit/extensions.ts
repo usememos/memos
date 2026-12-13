@@ -21,6 +21,7 @@ export interface EditorExtensionsOptions {
   /** Known tags, read when the popup asks for items. */
   getTags: () => string[];
   getTagAction?: () => TagAction | undefined;
+  onEscape?: () => boolean;
   onFiles: (files: File[], origin: EditorFileOrigin) => void;
   /** Accessible name of the emoji popup. */
   emojiLabel: string;
@@ -65,7 +66,7 @@ export const allowTagSuggestion = ({ excluded, explicit, query, textBefore }: Su
 };
 
 /** What only the composer adds to the memo syntax MemoMarkdown already reads: autocomplete and file handling. */
-export function buildEditorExtensions({ getTags, getTagAction, onFiles, emojiLabel }: EditorExtensionsOptions): Extension[] {
+export function buildEditorExtensions({ getTags, getTagAction, onFiles, onEscape, emojiLabel }: EditorExtensionsOptions): Extension[] {
   const localTagLimit = 6;
   const actionId = "action:suggest-tags";
   return [
@@ -111,6 +112,8 @@ export function buildEditorExtensions({ getTags, getTagAction, onFiles, emojiLab
     }),
     // ":tada" lists emoji by name; a pick writes the emoji itself. The list loads on first use.
     emoji({ label: emojiLabel }),
+    // Leave focus mode before the default keymap selects the whole block.
+    { name: "focusModeEscape", keymap: { Escape: () => onEscape?.() ?? false } },
     // Pasted files join the attachment list (a paste carries no placement
     // gesture); dropped files land where they were dropped.
     fileHandler({

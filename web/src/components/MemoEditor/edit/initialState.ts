@@ -128,6 +128,9 @@ export function initialEditorState({
       visibility,
       space: canChooseSpace ? draft.space : undefined,
     },
-    timestamps: { createTime: draft.createTime ?? defaultCreateTime, updateTime: draft.updateTime ?? defaultCreateTime },
+    timestamps:
+      draft.createTime === null
+        ? {}
+        : { createTime: draft.createTime ?? defaultCreateTime, updateTime: draft.updateTime ?? defaultCreateTime },
   };
 }

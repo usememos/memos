@@ -46,7 +46,8 @@ export interface EditorDraft {
   localFiles?: LocalFile[];
   attachmentOrder?: string[];
   relations?: MemoRelation[];
-  createTime?: Date;
+  /** null overrides a selected calendar day with the time of saving. */
+  createTime?: Date | null;
   updateTime?: Date;
   drawingNeedsMemoUpdate?: boolean;
   space?: string;
@@ -99,7 +100,7 @@ function deserializeDraft(raw: string, bytes = new Map<string, StoredFileBytes>(
       files?: FileDescriptor[];
       attachmentOrder?: string[];
       relations?: JsonValue[];
-      createTime?: number;
+      createTime?: number | null;
       updateTime?: number;
       drawingNeedsMemoUpdate?: boolean;
     };
@@ -141,7 +142,8 @@ function deserializeDraft(raw: string, bytes = new Map<string, StoredFileBytes>(
       const extra: Partial<EditorDraft> = {};
       if (parsed.version === STRUCTURED_CACHE_ENTRY_VERSION) {
         try {
-          if (typeof parsed.createTime === "number") extra.createTime = new Date(parsed.createTime);
+          if (parsed.createTime === null) extra.createTime = null;
+          else if (typeof parsed.createTime === "number") extra.createTime = new Date(parsed.createTime);
           if (typeof parsed.updateTime === "number") extra.updateTime = new Date(parsed.updateTime);
           if (parsed.drawingNeedsMemoUpdate) extra.drawingNeedsMemoUpdate = true;
           extra.relations = parsed.relations?.map((value) => fromJson(MemoRelationSchema, value, { ignoreUnknownFields: true }));
@@ -204,7 +206,7 @@ function serializeDraft(draft: EditorDraft, files: Map<string, File>): string {
     files: descriptors,
     attachmentOrder: draft.attachmentOrder?.map((key) => ids.get(key) ?? key),
     relations: draft.relations?.map((relation) => toJson(MemoRelationSchema, relation)),
-    createTime: draft.createTime?.getTime(),
+    createTime: draft.createTime === null ? null : draft.createTime?.getTime(),
     updateTime: draft.updateTime?.getTime(),
     drawingNeedsMemoUpdate: draft.drawingNeedsMemoUpdate,
   });
@@ -237,7 +239,7 @@ function writeEntry(key: string, draft?: EditorDraft): void {
       draft.relations?.length ||
       draft.space ||
       draft.location ||
-      draft.createTime ||
+      draft.createTime !== undefined ||
       draft.updateTime);
   const raw = keep ? serializeDraft(draft, files) : undefined;
   const available = typeof indexedDB !== "undefined";

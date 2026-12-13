@@ -3,6 +3,8 @@ import { act, renderHook } from "@testing-library/react";
 import type { PropsWithChildren } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useMemoSave } from "@/components/MemoEditor/edit/hooks/useMemoSave";
+import * as reachability from "@/lib/offline/reachability";
+import { toast } from "@/lib/toast";
 
 const mocks = vi.hoisted(() => ({
   dispatch: vi.fn(),
@@ -238,18 +240,25 @@ describe("useMemoSave", () => {
     }
   });
 
-  it("sends a manually edited create time unchanged", async () => {
+  it.each([
+    ["online", "editor.saved"],
+    ["unreachable", "offline.on-device"],
+  ] as const)("preserves a manual time and reports where the memo was saved when %s", async (status, title) => {
+    vi.spyOn(reachability, "getReachability").mockReturnValue(status);
+    const addToast = vi.spyOn(toast, "add");
     const defaultCreateTime = new Date(2026, 9, 1, 13, 17, 23);
     const edited = new Date(2026, 8, 20, 9, 30, 0);
     mocks.timestamps = { createTime: edited, updateTime: edited };
     mocks.memoSave.mockResolvedValue({ hasChanges: true, memoName: "memos/new" });
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
-    const { result } = renderHook(() => useMemoSave({ defaultCreateTime, discardDraft: vi.fn() }), { wrapper });
+    const { result } = renderHook(() => useMemoSave({ defaultCreateTime, spaceTitle: "Work", discardDraft: vi.fn() }), { wrapper });
 
     await act(async () => result.current());
 
     expect(mocks.memoSave.mock.calls[0][0].timestamps.createTime).toBe(edited);
+    expect(mocks.markNewMemo).toHaveBeenCalledWith(null);
+    expect(addToast).toHaveBeenCalledWith({ title, description: expect.stringContaining("Work · "), type: "success" });
   });
 
   it("does not hold the in-place composer after saving a new memo", async () => {
