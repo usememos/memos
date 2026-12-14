@@ -3,6 +3,7 @@ import { CheckIcon, MessageCircleIcon, TrashIcon, XIcon } from "lucide-react";
 import UserAvatar from "@/components/UserAvatar";
 import useNavigateTo from "@/hooks/useNavigateTo";
 import { useArchiveNotification, useDeleteNotification } from "@/hooks/useUserQueries";
+import i18n from "@/i18n";
 import { handleError } from "@/lib/error";
 import { showErrorToast, toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -102,8 +103,14 @@ function MemoCommentMessage({ notification }: Props) {
               <span className="mu-caption text-mu-text-secondary/60">
                 {notification.createTime &&
                   t("common.date-at-time", {
-                    date: timestampDate(notification.createTime).toLocaleDateString([], { month: "short", day: "numeric" }),
-                    time: timestampDate(notification.createTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+                    date: timestampDate(notification.createTime).toLocaleDateString(i18n.language, {
+                      month: "short",
+                      day: "numeric",
+                    }),
+                    time: timestampDate(notification.createTime).toLocaleTimeString(i18n.language, {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    }),
                   })}
               </span>
             </div>

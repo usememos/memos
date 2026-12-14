@@ -16,7 +16,8 @@ const clients = vi.hoisted(() => ({
 vi.mock("copy-to-clipboard", () => ({ default: copyToClipboard }));
 vi.mock("@/connect", () => ({ memoServiceClient: clients }));
 vi.mock("@/lib/toast", () => ({ toast: { add: vi.fn(), close: vi.fn() }, showErrorToast: vi.fn() }));
-vi.mock("@/utils/i18n", () => ({
+vi.mock("@/utils/i18n", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/utils/i18n")>()),
   useTranslate: () => (key: string) => key,
 }));
 
