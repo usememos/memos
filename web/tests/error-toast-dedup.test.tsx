@@ -6,7 +6,8 @@ import { showErrorToast, toast } from "@/lib/toast";
 /** Reads the live toast list behind the app's singleton manager. */
 function ToastProbe() {
   const { toasts } = Toast.useToastManager();
-  return <output data-testid="toast-titles">{JSON.stringify(toasts.map((t) => String(t.title)))}</output>;
+  const titles = toasts.filter((t) => t.transitionStatus !== "ending").map((t) => String(t.title));
+  return <output data-testid="toast-titles">{JSON.stringify(titles)}</output>;
 }
 
 const renderManager = () =>
@@ -45,12 +46,25 @@ describe("showErrorToast", () => {
     expect(countOf("Failed to upload: network unreachable")).toBe(1);
   });
 
+  it("brings a repeated error back to the front without duplicating it", () => {
+    renderManager();
+    const save = "Failed to save memo";
+    const upload = "Failed to upload";
+
+    act(() => showErrorToast(save));
+    act(() => showErrorToast(upload));
+    act(() => showErrorToast(save));
+
+    expect(shownTitles()).toEqual([save, upload]);
+  });
+
   it("shows the report again after its toast was closed", () => {
     renderManager();
     const title = "Failed to save memo: gone";
 
     act(() => showErrorToast(title));
     act(() => toast.close());
+    expect(shownTitles()).toEqual([]);
     act(() => showErrorToast(title));
 
     expect(countOf(title)).toBe(1);
