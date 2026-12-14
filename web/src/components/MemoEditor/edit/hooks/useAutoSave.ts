@@ -9,7 +9,7 @@ import { type EditorState, useEditorStore } from "../state";
 type DraftState = Pick<EditorState, "content" | "metadata" | "timestamps"> &
   Partial<Pick<EditorState, "ui" | "localFiles" | "attachmentOrder" | "drawingNeedsMemoUpdate">>;
 
-const draftFromState = (
+export const editorDraftFromState = (
   { content, metadata, timestamps, localFiles, attachmentOrder, drawingNeedsMemoUpdate, ui }: DraftState,
   defaultTime?: Date,
 ): EditorDraft => ({
@@ -41,7 +41,7 @@ export interface EditDraftBase {
 /** The draft base for editing `memo`, as it is when the edit begins. */
 export const editDraftBaseOf = (memo: Memo): EditDraftBase => ({
   baseUpdateTime: memoUpdateTimeKey(memo),
-  pristine: draftFromState(memoService.fromMemo(memo)),
+  pristine: editorDraftFromState(memoService.fromMemo(memo)),
 });
 
 const sameFiles = (left: EditorDraft, right: EditorDraft) =>
@@ -101,7 +101,7 @@ export const useAutoSave = (key: string, enabled = true, edit?: EditDraftBase, d
   const store = useEditorStore();
   const defaultTimeRef = useRef(defaultTime);
   defaultTimeRef.current = defaultTime;
-  const latestDraftRef = useRef<EditorDraft>(draftFromState(store.getState(), defaultTime));
+  const latestDraftRef = useRef<EditorDraft>(editorDraftFromState(store.getState(), defaultTime));
   // Read through a ref: the base is fixed for the life of an edit, and is not a reason to re-subscribe.
   const editRef = useRef(edit);
   editRef.current = edit;
@@ -111,7 +111,7 @@ export const useAutoSave = (key: string, enabled = true, edit?: EditDraftBase, d
 
     // An idle editor must not overwrite a newer draft from another tab on pagehide.
     const onChange = () => {
-      const draft = draftFromState(store.getState(), defaultTimeRef.current);
+      const draft = editorDraftFromState(store.getState(), defaultTimeRef.current);
       const previous = latestDraftRef.current;
       if (sameDraft(draft, previous)) return;
       latestDraftRef.current = draft;
