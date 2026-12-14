@@ -644,7 +644,7 @@ func (s *FileServerService) checkThumbnailSourceBounds(ctx context.Context, atta
 		return errors.Wrap(err, "failed to open image for size probe")
 	}
 	defer reader.Close()
-	if err := imagelimit.CheckReader(io.LimitReader(reader, thumbnailMetadataProbeSize)); err != nil {
+	if err := imagelimit.CheckReader(reader); err != nil {
 		return errors.Wrapf(errThumbnailUnsupported, "thumbnail source exceeds decode bounds: %v", err)
 	}
 	return nil
