@@ -29,6 +29,9 @@ instead, and update `core/configuration/testdata/compat/` in the same change. Af
 
 ### Breaking
 
+- `MemoService.CreateMemo` and `MemoService.UpdateMemo` return HTTP 413 instead of 429 on the REST API when memo
+  content exceeds the byte limit. The message includes the limit. Clients can still identify this refusal by
+  `QUOTA_EXCEEDED` with metric `MEMO_CONTENT_BYTES`.
 - Existing Space `ADMIN` members can now manage other users' `NORMAL` memos and comments in their Space with
   `SPACE`, `PROTECTED`, or `PUBLIC` visibility. This includes changing visibility, moving, archiving, and deleting
   memos and managing share links where allowed. Review Space roles before upgrading. When a Space admin archives
