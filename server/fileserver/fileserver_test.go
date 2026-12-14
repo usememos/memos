@@ -5,10 +5,12 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"hash/crc32"
 	"image"
 	"image/color"
+	"image/jpeg"
 	"image/png"
 	"net/http"
 	"net/http/httptest"
@@ -1116,6 +1118,92 @@ func oversizedPNGHeader(width, height uint32) []byte {
 		_ = binary.Write(&buf, binary.BigEndian, crc32.ChecksumIEEE(append([]byte(chunk.kind), chunk.data...)))
 	}
 	return buf.Bytes()
+}
+
+// lateSOFJPEG returns a valid 4x4 JPEG whose SOF0 dimensions declare
+// 65535x65535 pixels, pushed past thumbnailMetadataProbeSize by large APP15
+// segments before the SOF marker.
+func lateSOFJPEG(t *testing.T) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	require.NoError(t, jpeg.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 4, 4)), nil))
+	data := buf.Bytes()
+
+	sof := bytes.Index(data, []byte{0xFF, 0xC0})
+	require.NotEqual(t, -1, sof, "encoded JPEG must contain a baseline SOF0 marker")
+	binary.BigEndian.PutUint16(data[sof+5:sof+7], 0xFFFF) // Height.
+	binary.BigEndian.PutUint16(data[sof+7:sof+9], 0xFFFF) // Width.
+
+	var out bytes.Buffer
+	out.Write(data[:2]) // SOI.
+	for range 17 {
+		// APP15 segment: length includes the two length bytes, so 65533 payload bytes.
+		out.Write([]byte{0xFF, 0xEF})
+		require.NoError(t, binary.Write(&out, binary.BigEndian, uint16(0xFFFF)))
+		out.Write(bytes.Repeat([]byte{0}, 65533))
+	}
+	out.Write(data[2:])
+	require.Greater(t, out.Len(), thumbnailMetadataProbeSize)
+	return out.Bytes()
+}
+
+func pngChunk(kind string, data []byte) []byte {
+	chunk := make([]byte, 0, 12+len(data))
+	chunk = binary.BigEndian.AppendUint32(chunk, uint32(len(data)))
+	chunk = append(chunk, kind...)
+	chunk = append(chunk, data...)
+	chunk = binary.BigEndian.AppendUint32(chunk, crc32.ChecksumIEEE(append([]byte(kind), data...)))
+	return chunk
+}
+
+// preIHDRPNG returns a PNG whose IHDR declares 100000x100000 pixels after an
+// ancillary chunk larger than thumbnailMetadataProbeSize.
+func preIHDRPNG(t *testing.T) []byte {
+	t.Helper()
+	ihdr := make([]byte, 13)
+	binary.BigEndian.PutUint32(ihdr[0:4], 100_000)
+	binary.BigEndian.PutUint32(ihdr[4:8], 100_000)
+	ihdr[8] = 8
+	ihdr[9] = 2
+
+	var out bytes.Buffer
+	out.Write([]byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'})
+	out.Write(pngChunk("tEXt", make([]byte, thumbnailMetadataProbeSize+1)))
+	out.Write(pngChunk("IHDR", ihdr))
+	out.Write(pngChunk("IEND", nil))
+	return out.Bytes()
+}
+
+func requireThumbnailBoundsRefused(ctx context.Context, t *testing.T, fs *FileServerService, svc *api.APIService, storedID string) {
+	t.Helper()
+	uid := strings.TrimPrefix(storedID, "attachments/")
+	stored, err := svc.Store.GetAttachment(ctx, &store.FindAttachment{UID: &uid})
+	require.NoError(t, err)
+	err = fs.checkThumbnailSourceBounds(ctx, stored)
+	require.Error(t, err)
+	require.True(t, errors.Is(err, errThumbnailUnsupported), "oversized late-header image must be refused, got %v", err)
+}
+
+// A JPEG whose SOF marker sits past the metadata probe must still be refused
+// before the full decoder allocates its declared dimensions.
+func TestCheckThumbnailSourceBounds_RejectsLateSOFJPEG(t *testing.T) {
+	ctx := context.Background()
+	svc, fs, cleanup := newSharedProfileTestServices(ctx, t)
+	defer cleanup()
+
+	attachment := createPublicImageMemo(ctx, t, svc, "late-sof-owner", "bomb.jpg", "image/jpeg", lateSOFJPEG(t))
+	requireThumbnailBoundsRefused(ctx, t, fs, svc, attachment.Name)
+}
+
+// A PNG whose IHDR sits past the metadata probe must still be refused before
+// the full decoder allocates its declared dimensions.
+func TestCheckThumbnailSourceBounds_RejectsPreIHDRPNG(t *testing.T) {
+	ctx := context.Background()
+	svc, fs, cleanup := newSharedProfileTestServices(ctx, t)
+	defer cleanup()
+
+	attachment := createPublicImageMemo(ctx, t, svc, "pre-ihdr-owner", "bomb.png", "image/png", preIHDRPNG(t))
+	requireThumbnailBoundsRefused(ctx, t, fs, svc, attachment.Name)
 }
 
 func createPublicImageMemo(ctx context.Context, t *testing.T, svc *api.APIService, username, filename, mimeType string, content []byte) *apipb.Attachment {
