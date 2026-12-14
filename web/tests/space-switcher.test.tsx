@@ -133,6 +133,23 @@ describe("SpaceSwitcher", () => {
     expect(links[3]).toHaveFocus();
   });
 
+  it("walks the create action in the order it appears between Explore and the Spaces", () => {
+    renderAt();
+    openSwitcher();
+    const places = screen.getByRole("navigation", { name: "space.switch" });
+    const links = within(places).getAllByRole("link");
+    const create = within(places).getByRole("button", { name: "space.create" });
+    // The create action shares the Spaces heading row, which sits between Explore and the first Space.
+    links[1].focus();
+    fireEvent.keyDown(links[1], { key: "ArrowDown" });
+    expect(create).toHaveFocus();
+    fireEvent.keyDown(create, { key: "ArrowDown" });
+    expect(links[2]).toHaveFocus();
+    create.focus();
+    fireEvent.keyDown(create, { key: "ArrowUp" });
+    expect(links[1]).toHaveFocus();
+  });
+
   it("drops the Spaces heading when it would name nothing", () => {
     state.spaces = [];
     renderAt("/?creator=alice");
