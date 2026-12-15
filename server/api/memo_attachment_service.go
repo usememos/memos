@@ -162,6 +162,7 @@ func (s *APIService) createMemoWithMutation(
 	prepared *preparedMemoAttachments,
 	requiredAttachmentIDs []int32,
 	referenceRelations []*store.MemoRelation,
+	allowArchivedComment bool,
 ) error {
 	if user == nil || create == nil || create.CreatorID != user.ID {
 		return store.ErrMemoPermissionDenied
@@ -180,6 +181,7 @@ func (s *APIService) createMemoWithMutation(
 	return s.Store.ApplyMemoMutation(ctx, &store.MemoMutation{
 		MemoCreate:                create,
 		CommentContextMemoID:      commentContextMemoID,
+		AllowArchivedComment:      allowArchivedComment,
 		MemoCreatorID:             create.CreatorID,
 		ExpectedMemoContent:       create.Content,
 		Bindings:                  bindings,

@@ -28,7 +28,7 @@ func ValidateReactionWriteParticipation(reaction *Reaction, snapshot *MemoCommen
 	if err := ValidateReactionWithdrawal(reaction, snapshot); err != nil {
 		return err
 	}
-	return ValidateMemoCommentAuthorization(snapshot)
+	return ValidateMemoCommentAuthorization(snapshot, false)
 }
 
 // ValidateReactionWithdrawal allows an active actor to withdraw their own reaction

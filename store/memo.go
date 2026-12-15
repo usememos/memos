@@ -272,6 +272,12 @@ func validateMemoCreate(create *Memo) error {
 	if create.Visibility == SpaceAudience && create.SpaceID == nil {
 		return errors.New("SPACE visibility requires a space")
 	}
+	if create.RowStatus == "" {
+		create.RowStatus = Normal
+	}
+	if create.RowStatus != Normal && create.RowStatus != Archived {
+		return errors.New("invalid row status")
+	}
 	return nil
 }
 

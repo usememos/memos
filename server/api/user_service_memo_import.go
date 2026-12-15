@@ -243,30 +243,14 @@ func (i *memoImporter) createMemo(record *memoexport.Memo, targetUID string, con
 	if err != nil {
 		return err
 	}
-	// Creation never sets pinned or the lifecycle state; they follow in a
-	// second write, as they do for a memo created through the API.
-	wantPinned, wantRowStatus := memo.Pinned, memo.RowStatus
 	err = i.bindAttachments(memo, memo.Content, toBind, created, func(prepared *preparedMemoAttachments, required []int32) error {
-		if err := i.service.createMemoWithMutation(i.ctx, i.user, memo, parentID, prepared, required, nil); err != nil {
+		if err := i.service.createMemoWithMutation(i.ctx, i.user, memo, parentID, prepared, required, nil, true); err != nil {
 			return mapMemoCreateError(err, targetUID, "failed to create memo")
 		}
 		return nil
 	})
 	if err != nil {
 		return err
-	}
-	if wantPinned || wantRowStatus == store.Archived {
-		update := &store.UpdateMemo{ID: memo.ID, UpdatedTs: &memo.UpdatedTs}
-		if wantPinned {
-			update.Pinned = &wantPinned
-		}
-		if wantRowStatus == store.Archived {
-			update.RowStatus = &wantRowStatus
-		}
-		if err := i.service.Store.UpdateMemo(i.ctx, update); err != nil {
-			return mapMemoWriteError(err, "failed to apply memo state")
-		}
-		memo.Pinned, memo.RowStatus = wantPinned, wantRowStatus
 	}
 	i.resolved[record.UID] = memo
 	i.written = append(i.written, writtenMemo{record: record, memo: memo})
