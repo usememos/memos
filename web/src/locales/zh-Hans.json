@@ -1151,7 +1151,7 @@
       },
       "description": "此实例的资源使用情况。",
       "label": "资源",
-      "last-updated": "{{ago}} 前更新",
+      "last-updated": "{{ago}} 更新",
       "load-error": "加载统计数据失败",
       "local-storage": {
         "size": "数据目录大小",

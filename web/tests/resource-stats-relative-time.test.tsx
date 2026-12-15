@@ -50,4 +50,18 @@ describe("ResourceStatsSection last-updated line", () => {
     const line = await screen.findByText(/Last updated/);
     expect(line.textContent).toContain("seconds ago");
   });
+
+  // Intl.RelativeTimeFormat already puts the relative-time marker into the
+  // phrase for zh-Hans ("5秒钟前"), so the template must not append a second
+  // one — that would render "5秒钟前 前更新".
+  it("does not duplicate the relative-time marker in the zh-Hans template", async () => {
+    await i18n.changeLanguage("zh-Hans");
+    clients.getInstanceStats.mockResolvedValue(statsGeneratedSecondsAgo(5));
+
+    render(<ResourceStatsSection />, { wrapper });
+
+    const line = await screen.findByText(/更新/);
+    expect(line.textContent).toContain("秒钟前");
+    expect(line.textContent).not.toMatch(/前\s*前/);
+  });
 });
