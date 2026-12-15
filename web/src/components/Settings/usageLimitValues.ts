@@ -1,5 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import type { UsageLimitEntry } from "@/hooks/useUsageLimitQueries";
+import i18n from "@/i18n";
 import { InstanceSetting_UsageLimitsSetting_UsageLimitSchema } from "@/types/proto/api/instance_service_pb";
 import { formatFileSize } from "@/utils/format";
 
@@ -61,5 +62,5 @@ export function parseLimitInput(metric: UsageMetric, input: string): bigint | un
 
 /** Formats a limit or a usage figure for display. */
 export function formatLimitValue(metric: UsageMetric, value: bigint): string {
-  return isByteMetric(metric) ? formatFileSize(Number(value)) : value.toLocaleString();
+  return isByteMetric(metric) ? formatFileSize(Number(value)) : value.toLocaleString(i18n.language);
 }

@@ -8,6 +8,7 @@ import { useSpaceContext } from "@/contexts/SpaceContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { useAcceptSpaceInvitation, useDeclineSpaceInvitation } from "@/hooks/useSpaceQueries";
 import { useArchiveNotification, useDeleteNotification } from "@/hooks/useUserQueries";
+import i18n from "@/i18n";
 import { handleError } from "@/lib/error";
 import { extractSpaceUidFromName } from "@/lib/space-display";
 import { showErrorToast, toast } from "@/lib/toast";
@@ -136,8 +137,14 @@ function SpaceInvitationMessage({ notification }: Props) {
               <span className="mu-caption text-mu-text-secondary/60">
                 {notification.createTime &&
                   t("common.date-at-time", {
-                    date: timestampDate(notification.createTime).toLocaleDateString([], { month: "short", day: "numeric" }),
-                    time: timestampDate(notification.createTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+                    date: timestampDate(notification.createTime).toLocaleDateString(i18n.language, {
+                      month: "short",
+                      day: "numeric",
+                    }),
+                    time: timestampDate(notification.createTime).toLocaleTimeString(i18n.language, {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    }),
                   })}
               </span>
             </div>
