@@ -292,10 +292,10 @@ describe("raw HTML", () => {
     expect(container).toHaveTextContent('<iframe src="https://evil.example/embed"></iframe>');
   });
 
-  it("shows disallowed HTML as literal text without losing content", () => {
+  it("shows disallowed HTML as literal text without losing content", async () => {
     const { container } = renderMemo("<script>alert(1)</script> 😀🎉 **加粗** `代码`");
+    await waitFor(() => expect(container).toHaveTextContent("<script>alert(1)</script> 😀🎉 **加粗** `代码`"));
     expect(container.querySelector("script")).toBeNull();
-    expect(container).toHaveTextContent("<script>alert(1)</script> 😀🎉 **加粗** `代码`");
     expect(container.querySelector("strong")).toBeNull();
   });
 
@@ -347,23 +347,23 @@ describe("raw HTML", () => {
     await waitFor(() => expect(onTaskToggle).toHaveBeenLastCalledWith("- [x] A\n\n<script>alert(1)</script>\n\n- [x] B"));
   });
 
-  it("keeps a trusted iframe when data-src comes before src", () => {
+  it("keeps a trusted iframe when data-src comes before src", async () => {
     const { container } = renderMemo('<iframe data-src="https://evil.example" src="https://www.youtube.com/embed/abc123"></iframe>');
-    expect(container.querySelector('iframe[src^="https://www.youtube.com/embed/abc123"]')).not.toBeNull();
+    await waitFor(() => expect(container.querySelector('iframe[src^="https://www.youtube.com/embed/abc123"]')).not.toBeNull());
     expect(container).not.toHaveTextContent("<iframe");
   });
 
-  it("shows all unsupported tags in one HTML block as literal text", () => {
+  it("shows all unsupported tags in one HTML block as literal text", async () => {
     const { container } = renderMemo("<script>a</script> <script>**bold**</script>");
+    await waitFor(() => expect(container).toHaveTextContent("<script>a</script> <script>**bold**</script>"));
     expect(container.querySelector("script")).toBeNull();
-    expect(container).toHaveTextContent("<script>a</script> <script>**bold**</script>");
     expect(container.querySelector("strong")).toBeNull();
   });
 
-  it("keeps later Markdown and code intact after an unclosed inline tag", () => {
+  it("keeps later Markdown and code intact after an unclosed inline tag", async () => {
     const content = "I mentioned <script>\n\nHere is **important** text.\n\n```html\n<script>alert(1)</script>\n```";
     const { container } = renderMemo(content);
-    expect(container).toHaveTextContent("I mentioned <script>");
+    await waitFor(() => expect(container).toHaveTextContent("I mentioned <script>"));
     expect(container.querySelector("strong")).toHaveTextContent("important");
     expect(container.querySelector(".mbe-code code")).toHaveTextContent("<script>alert(1)</script>");
   });
