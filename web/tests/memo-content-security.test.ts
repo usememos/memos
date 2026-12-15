@@ -22,11 +22,12 @@ describe("raw HTML sanitization", () => {
     expect(html).not.toMatch(/position:fixed/);
   });
 
-  it("strips scripts and event handlers", () => {
+  it("strips event handlers and shows scripts as escaped text", () => {
     const html = renderHtml(
       '<div onclick="alert(1)">a<script>alert(2)</script><img src="https://img.example/a.png" onerror="alert(3)"></div>',
     );
-    expect(html).not.toMatch(/onclick|onerror|<script|alert/);
+    expect(html).not.toMatch(/onclick|onerror|<script/);
+    expect(html).toContain("&lt;script&gt;alert(2)&lt;/script&gt;");
     expect(html).toContain("https://img.example/a.png");
   });
 
@@ -47,11 +48,17 @@ describe("raw HTML sanitization", () => {
     expect(html).toMatch(/img\.example\/a\.png/);
   });
 
-  it("drops untrusted iframe embeds", () => {
+  it("keeps trusted iframe embeds and shows untrusted ones as escaped text", () => {
     expect(renderHtml('<iframe src="https://www.youtube.com/embed/abc123" title="demo"></iframe>')).toMatch(
       /<iframe[^>]+youtube\.com\/embed\/abc123/,
     );
-    expect(renderHtml('<iframe src="https://evil.example/embed/abc123" title="demo"></iframe>')).not.toMatch(/<iframe/);
+    const untrusted = renderHtml('<iframe src="https://evil.example/embed/abc123" title="demo"></iframe>');
+    expect(untrusted).not.toMatch(/<iframe/);
+    expect(untrusted).toBe('&lt;iframe src="https://evil.example/embed/abc123" title="demo"&gt;&lt;/iframe&gt;');
+  });
+
+  it("shows svg markup as escaped text", () => {
+    expect(renderHtml("<svg><circle></circle></svg>")).toBe("&lt;svg&gt;&lt;circle&gt;&lt;/circle&gt;&lt;/svg&gt;");
   });
 
   it("upgrades scheme-relative and uppercase-scheme sources to https", () => {
@@ -89,9 +96,9 @@ describe("raw HTML sanitization", () => {
     expect(html).toContain("\uE000");
   });
 
-  it("keeps the text of removed elements but never a script's", () => {
+  it("keeps the text of removed elements and shows scripts and styles as source", () => {
     const html = renderHtml("<marquee>\uE001 moving</marquee><script>alert(1)</script><style>p{}</style>");
-    expect(html).toBe("\uE001 moving");
+    expect(html).toBe("\uE001 moving&lt;script&gt;alert(1)&lt;/script&gt;&lt;style&gt;p{}&lt;/style&gt;");
   });
 
   it("keeps only the allowed class names and the span data the tag and mention classes use", () => {
