@@ -1,43 +1,9 @@
 import DOMPurify from "dompurify";
-import { ALLOWED_ATTRIBUTES, ALLOWED_TAGS, allowedAttributeValue, isLiteralHtmlTag, isTrustedIframeSrc } from "@/lib/html-sanitize-schema";
+import { ALLOWED_ATTRIBUTES, ALLOWED_TAGS, allowedAttributeValue, isTrustedIframeSrc } from "@/lib/html-sanitize-schema";
 import { markdownStyles } from "@/lib/markdownStyles";
 import { cn } from "@/lib/utils";
 
 const BILIBILI_PLAYER_SRC = /^https:\/\/player\.bilibili\.com\/player\.html(?:\?|$)/i;
-const ALLOWED_TAG_SET = new Set(ALLOWED_TAGS);
-
-/**
- * Shows elements memos does not render without losing what the author wrote: a script, style
- * or untrusted iframe becomes its literal source as text instead of disappearing with its
- * content; any other disallowed element unwraps to its children, so allowed markup inside it
- * such as a `<picture>`'s `<img>` still renders. Runs before DOMPurify, which would otherwise
- * drop the element and, for opaque elements, its text.
- */
-const escapeUnsupportedElements = (root: ParentNode): void => {
-  const doc = root.ownerDocument ?? document;
-  const visit = (parent: Node): void => {
-    for (const child of Array.from(parent.childNodes)) {
-      if (child.nodeType !== 1) continue;
-      const element = child as Element;
-      const name = element.localName;
-      const supported = ALLOWED_TAG_SET.has(name) && (name !== "iframe" || isTrustedIframeSrc(element.getAttribute("src") ?? ""));
-      if (supported) {
-        visit(element);
-        continue;
-      }
-      if (name === "iframe" || isLiteralHtmlTag(name)) {
-        element.replaceWith(doc.createTextNode(element.outerHTML));
-        continue;
-      }
-      const elementParent = element.parentNode;
-      if (!elementParent) continue;
-      visit(element);
-      while (element.firstChild) elementParent.insertBefore(element.firstChild, element);
-      element.remove();
-    }
-  };
-  visit(root);
-};
 
 /**
  * Normalizes every `src` to a lowercase `https:` URL before sanitization, so the trusted
@@ -59,7 +25,7 @@ const normalizeSources = (root: ParentNode): void => {
   }
 };
 
-/** Memo-view styling and safe defaults for the few elements that need them; false drops the element. */
+/** Memo-view styling and safe defaults for the few elements that need them; false tells the editor to show source. */
 const finishElement = (element: Element): boolean => {
   switch (element.localName) {
     case "a":
@@ -106,15 +72,16 @@ purify.addHook("uponSanitizeAttribute", (node, data) => {
 });
 
 /**
- * Raw HTML in a memo, such as a `<details>` section or a trusted video embed, as the memo
- * view shows it: the editor's `sanitizeHtml`. Gets the HTML parsed into a fragment that is
- * not in the page, shows what memos does not allow as its escaped source, and removes
- * disallowed attributes in place; text stays, so the Markdown between the tags, which the
- * editor renders itself, keeps its place.
+ * Return null to let the editor show the original HTML block or inline run when
+ * sanitizing would discard its contents. Serializing the parsed DOM would add
+ * missing end tags and rewrite the author's attributes. Ordinary wrappers such
+ * as picture still go through DOMPurify so their allowed children survive.
  */
-export function sanitizeMemoHtml(tree: DocumentFragment): DocumentFragment {
+export function sanitizeMemoHtml(tree: DocumentFragment): DocumentFragment | null {
+  // A lone closing tag can leave an empty fragment after browser parsing.
+  if (!tree.hasChildNodes()) return null;
+  if (tree.querySelector("embed, math, noembed, noframes, noscript, object, plaintext, script, style, svg, template, xmp")) return null;
   normalizeSources(tree);
-  escapeUnsupportedElements(tree);
   // DOMPurify sanitizes an element in place, not a fragment, so the tree goes into one for the pass.
   const root = (tree.ownerDocument ?? document).createElement("div");
   root.append(tree);
@@ -122,7 +89,7 @@ export function sanitizeMemoHtml(tree: DocumentFragment): DocumentFragment {
   // the script-capable ones, so a custom URI such as `obsidian://` keeps its `href`.
   purify.sanitize(root, { ALLOWED_TAGS, ALLOWED_ATTR: ALLOWED_ATTRIBUTES, IN_PLACE: true, ALLOW_UNKNOWN_PROTOCOLS: true });
   for (const element of Array.from(root.querySelectorAll("*"))) {
-    if (!finishElement(element)) element.remove();
+    if (!finishElement(element)) return null;
   }
   tree.append(...root.childNodes);
   return tree;

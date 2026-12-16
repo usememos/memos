@@ -198,29 +198,6 @@ const URL_PROTOCOLS: Record<string, readonly string[]> = {
 /** Every attribute name some element may carry, for the sanitizer's own first pass. */
 export const ALLOWED_ATTRIBUTES = [...new Set([...GLOBAL_ATTRIBUTES, ...Object.values(ELEMENT_ATTRIBUTES).flat()])];
 
-/**
- * Elements memos does not allow that are shown as their escaped source rather than unwrapped:
- * their text is script, style or foreign markup, not prose to keep. Other disallowed elements
- * unwrap to their content, so a `<picture>` still leaves its allowed `<img>`.
- */
-export const LITERAL_HTML_TAGS = new Set([
-  "embed",
-  "math",
-  "noembed",
-  "noframes",
-  "noscript",
-  "object",
-  "plaintext",
-  "script",
-  "style",
-  "svg",
-  "template",
-  "xmp",
-]);
-
-/** Whether an element is shown as its escaped source instead of unwrapped. */
-export const isLiteralHtmlTag = (name: string): boolean => LITERAL_HTML_TAGS.has(name.toLowerCase());
-
 /** Whether a URL is relative, or uses one of `protocols`: a colon after the first `/`, `?` or `#` is not a scheme. */
 const hasAllowedProtocol = (url: string, protocols: readonly string[]): boolean => {
   const colon = url.indexOf(":");
