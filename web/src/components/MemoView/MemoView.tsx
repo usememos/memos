@@ -20,6 +20,7 @@ import { useResolvedUser } from "@/contexts/MentionResolutionContext";
 import { useCanManageMemo } from "@/hooks/useCanManageMemo";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { usePendingMemo } from "@/hooks/useOutbox";
+import { getMemoLabel } from "@/lib/memo-label";
 import { isMemoBlurred } from "@/lib/tag";
 import { cn } from "@/lib/utils";
 import { State } from "@/types/proto/api/common_pb";
@@ -292,7 +293,7 @@ function SelectionButton({ disabled, onClick }: { disabled: boolean; onClick: ()
   const t = useTranslate();
   const { memo, blurred } = useMemoViewContext();
   const selected = useContext(SelectedMemoNamesContext)?.has(memo.name);
-  const label = blurred ? memo.name : memo.content.slice(0, 80) || memo.name;
+  const label = blurred ? memo.name : getMemoLabel(memo, 80) || memo.name;
   return (
     <button
       type="button"

@@ -1,6 +1,7 @@
 import { Button, Dialog } from "@usememos/ui";
 import { DownloadIcon, Share2Icon } from "lucide-react";
 import { type CSSProperties, useCallback, useMemo, useRef, useState } from "react";
+import { getMemoLabel } from "@/lib/memo-label";
 import { showErrorToast, toast } from "@/lib/toast";
 import { useTranslate } from "@/utils/i18n";
 import { useMemoViewContext } from "../MemoView/MemoViewContext";
@@ -71,7 +72,7 @@ const MemoShareImageDialog = ({ open, onOpenChange }: MemoShareImageDialogProps)
 
       await navigator.share({
         files: [file],
-        title: memo.content.slice(0, 60),
+        title: getMemoLabel(memo, 60),
       });
     } catch (error) {
       if (!(error instanceof DOMException && error.name === "AbortError")) {
@@ -80,7 +81,7 @@ const MemoShareImageDialog = ({ open, onOpenChange }: MemoShareImageDialogProps)
     } finally {
       setIsRendering(false);
     }
-  }, [createShareBlob, memo.content, memo.name, t]);
+  }, [createShareBlob, memo, t]);
 
   const supportsNativeShare =
     typeof navigator !== "undefined" && typeof navigator.share === "function" && typeof navigator.canShare === "function";
