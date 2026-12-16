@@ -41,11 +41,12 @@ const MemoShareImagePreview = forwardRef<HTMLDivElement, { width: number }>(({ w
 
         <div className="mt-4">
           <div className={cn("pointer-events-none", blurred && !showBlurredContent && "blur-lg")}>
+            {/* Safari skips blocks with content-visibility: auto when exporting the preview as an image. */}
             <MemoContentView
               content={memo.content}
               attachments={memo.attachments}
               compact={false}
-              contentClassName="mu-body leading-6.5 sm:text-[15px]"
+              contentClassName="mu-body leading-6.5 sm:text-[15px] [&_.memo-content-root>*]:[content-visibility:visible]!"
             />
           </div>
         </div>

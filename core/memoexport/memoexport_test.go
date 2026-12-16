@@ -412,6 +412,7 @@ func TestSafeFilename(t *testing.T) {
 		"../../etc/passwd":     "_.._etc_passwd",
 		"a:b\\c/d.txt":         "a_b_c_d.txt",
 		"CON.txt":              "_CON.txt",
+		"CON .txt":             "_CON .txt",
 		"lpt9":                 "_lpt9",
 		" .hidden. ":           "hidden",
 		"":                     "file",

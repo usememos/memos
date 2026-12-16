@@ -201,7 +201,8 @@ message ListSpacesRequest {
 
 // Response message for SpaceService.ListSpaces.
 message ListSpacesResponse {
-  // The spaces of which the caller is a member.
+  // The caller's Spaces in their preferred order, followed by any Spaces
+  // they have not ordered, newest created first.
   repeated Space spaces = 1;
 
   // A token to retrieve the next page. Empty when there are no more pages.

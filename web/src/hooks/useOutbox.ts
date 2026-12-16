@@ -194,9 +194,9 @@ export function useOutboxRuntime(user: string | undefined) {
     void loadOutbox().then(() => {
       if (cancelled) return;
       stop = startOutboxDrain({
-        onSent: (memo, request) => {
+        onSent: (memo) => {
           if (spell.current.offline) spell.current.synced++;
-          return applyCreatedMemo(queryClient, memo, request.memo?.parent || undefined);
+          return applyCreatedMemo(queryClient, memo, memo.parent);
         },
         upload: (spec, file) => uploadWithSpec(spec, file),
       });

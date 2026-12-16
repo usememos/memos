@@ -89,27 +89,32 @@ const RootLayoutContent = () => {
       className={cn("w-full bg-mu-canvas", fullBleed ? "h-dvh overflow-hidden" : "min-h-full")}
       style={{ [SIDEBAR_WIDTH_VAR]: `${sidebarWidth}px` } as CSSProperties}
     >
-      {md && (
-        <div className="fixed inset-y-0 start-0 z-30 w-(--app-sidebar-width) border-e border-mu-line/70">
-          <AppSidebar />
-          <SidebarResizeHandle
-            width={sidebarWidth}
-            minWidth={minWidth}
-            maxWidth={maxWidth}
-            onWidthChange={setSidebarWidth}
-            targetRef={shellRef}
-          />
-        </div>
-      )}
-      <MobileAppSidebar />
-      <main
-        className={cn("flex w-full min-w-0 flex-col items-center md:ps-(--app-sidebar-width)", fullBleed ? "h-full min-h-0" : "min-h-full")}
-      >
-        <MobileAppHeader />
-        {profile.demo && <DemoBanner />}
-        <Outlet />
-      </main>
-      <QuickFindDialog />
+      <GlobalMemoEditorProvider container={shellRef}>
+        {md && (
+          <div className="fixed inset-y-0 start-0 z-30 w-(--app-sidebar-width) border-e border-mu-line/70">
+            <AppSidebar />
+            <SidebarResizeHandle
+              width={sidebarWidth}
+              minWidth={minWidth}
+              maxWidth={maxWidth}
+              onWidthChange={setSidebarWidth}
+              targetRef={shellRef}
+            />
+          </div>
+        )}
+        <MobileAppSidebar />
+        <main
+          className={cn(
+            "flex w-full min-w-0 flex-col items-center md:ps-(--app-sidebar-width)",
+            fullBleed ? "h-full min-h-0" : "min-h-full",
+          )}
+        >
+          <MobileAppHeader />
+          {profile.demo && <DemoBanner />}
+          <Outlet />
+        </main>
+        <QuickFindDialog />
+      </GlobalMemoEditorProvider>
     </div>
   );
 };
@@ -118,9 +123,7 @@ const RootLayout = () => (
   <SpaceProvider>
     <MemoFilterProvider>
       <AppSidebarProvider>
-        <GlobalMemoEditorProvider>
-          <RootLayoutContent />
-        </GlobalMemoEditorProvider>
+        <RootLayoutContent />
       </AppSidebarProvider>
     </MemoFilterProvider>
   </SpaceProvider>

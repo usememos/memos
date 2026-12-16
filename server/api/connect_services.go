@@ -379,6 +379,15 @@ func (s *ConnectServiceHandler) ReorderMemoViews(ctx context.Context, req *conne
 	return connect.NewResponse(resp), nil
 }
 
+// ReorderSpaces sets the authenticated user's personal Space order.
+func (s *ConnectServiceHandler) ReorderSpaces(ctx context.Context, req *connect.Request[apipb.ReorderSpacesRequest]) (*connect.Response[apipb.ReorderSpacesResponse], error) {
+	resp, err := s.APIService.ReorderSpaces(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
 // MemoService
 
 func (s *ConnectServiceHandler) CreateMemo(ctx context.Context, req *connect.Request[apipb.CreateMemoRequest]) (*connect.Response[apipb.Memo], error) {

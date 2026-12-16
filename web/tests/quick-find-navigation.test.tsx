@@ -9,6 +9,7 @@ import { SpaceProvider, useSpaceContext } from "@/contexts/SpaceContext";
 const state = vi.hoisted(() => ({
   currentUser: { name: "users/alice" } as { name: string } | undefined,
   spaces: [{ name: "spaces/product", title: "Product", description: "" }],
+  semanticSearch: false,
   filters: [] as Array<{ factor: "contentSearch" | "celSearch" | "tagSearch"; value: string }>,
   setFilters: vi.fn(),
   setMemoView: vi.fn(),
@@ -31,7 +32,7 @@ vi.mock("@/contexts/MemoFilterContext", async (importOriginal) => {
 
 vi.mock("@/contexts/InstanceContext", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/contexts/InstanceContext")>()),
-  useInstance: () => ({ profile: {} }),
+  useInstance: () => ({ profile: { aiFeatures: { semanticSearch: state.semanticSearch } } }),
 }));
 
 vi.mock("@/hooks/useCurrentUser", () => ({
@@ -79,6 +80,7 @@ describe("Quick Find navigation", () => {
     sessionStorage.clear();
     state.currentUser = { name: "users/alice" };
     state.spaces = [{ name: "spaces/product", title: "Product", description: "" }];
+    state.semanticSearch = false;
     state.filters = [];
     state.setFilters.mockClear();
     state.setMemoView.mockClear();
@@ -183,6 +185,24 @@ describe("Quick Find navigation", () => {
     expect(legacyComposingEnter.defaultPrevented).toBe(false);
     expect(state.setFilters).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it.each([{ isComposing: true }, { keyCode: 229 }])("leaves IME candidate arrows alone with %j", async (composition) => {
+    state.semanticSearch = true;
+    renderSearch();
+    openQuickFind();
+    const input = await screen.findByRole("combobox");
+    fireEvent.change(input, { target: { value: "日本" } });
+
+    expect(fireEvent.keyDown(input, { key: "ArrowDown", ...composition })).toBe(true);
+    expect(screen.getByRole("option")).toHaveAttribute("aria-selected", "false");
+
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(screen.getByRole("option")).toHaveAttribute("aria-selected", "true");
+    expect(fireEvent.keyDown(input, { key: "ArrowUp", ...composition })).toBe(true);
+    expect(screen.getByRole("option")).toHaveAttribute("aria-selected", "true");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(state.setFilters).toHaveBeenCalledWith([{ factor: "aboutSearch", value: "日本" }]);
   });
 
   it("removes only CEL using the chip remove button", async () => {

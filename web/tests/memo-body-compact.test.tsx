@@ -22,8 +22,6 @@ vi.mock("@/utils/i18n", () => ({
   useTranslate: () => (key: string) => key,
 }));
 
-vi.mock("@/hooks/useCurrentUser", () => ({ default: () => undefined }));
-
 vi.mock("@/contexts/MentionResolutionContext", () => ({
   useResolvedMentionUsernames: () => new Set<string>(),
 }));
@@ -63,7 +61,7 @@ vi.mock("@/components/MemoView/MemoViewContext", () => ({
     parentPage: "",
     showBlurredContent: mockState.showBlurredContent,
     blurred: mockState.blurred,
-    readonly: false,
+    readonly: true,
     pending: undefined,
     openEditor: vi.fn(),
     openPreview: vi.fn(),

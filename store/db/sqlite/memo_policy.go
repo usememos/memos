@@ -58,6 +58,12 @@ func validateSQLiteMemoWritePolicy(ctx context.Context, executor dbExecutor, mem
 		return nil, err
 	}
 	snapshot.SpaceID = store.NullInt32Pointer(spaceID)
+	if spaceID := policy.SpaceAdminSpaceID; spaceID != nil {
+		if err := authorizeSQLiteSpaceAdmin(ctx, executor, *spaceID, policy.ActorUserID); err != nil {
+			return nil, err
+		}
+		snapshot.ActorIsSpaceAdmin = true
+	}
 	if err := populateSQLiteMemoPolicySpaceState(ctx, executor, policy.ActorUserID, actor, update, snapshot); err != nil {
 		return nil, err
 	}

@@ -49,7 +49,7 @@ vi.mock("@/contexts/InstanceContext", () => ({
 }));
 vi.mock("@/contexts/NewMemoContext", () => ({ useNewMemo: () => ({ markNewMemo: vi.fn() }) }));
 vi.mock("@/hooks/useSpaceQueries", () => ({ useSpaces: () => ({ data: [] }) }));
-vi.mock("@/contexts/SpaceContext", () => ({ useSpaceContext: () => ({ selectedSpaceName: undefined }) }));
+vi.mock("@/contexts/SpaceContext", () => ({ useSpaceByName: () => undefined, useSpaceContext: () => ({ selectedSpaceName: undefined }) }));
 vi.mock("@/connect", () => ({ attachmentServiceClient: {}, memoServiceClient: {}, userServiceClient: {} }));
 vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 vi.stubGlobal(
@@ -104,10 +104,7 @@ describe("MemoEditor source mode", () => {
     toggleSourceMode();
 
     expect(sourceText(container)).not.toBeNull();
-    expect(updateEditorSetting).toHaveBeenLastCalledWith(
-      { editorSetting: expect.objectContaining({ sourceMode: true }), paths: ["source_mode"] },
-      expect.anything(),
-    );
+    expect(updateEditorSetting).toHaveBeenLastCalledWith(expect.objectContaining({ sourceMode: true }), expect.anything());
     expect(screen.queryByText("Markdown", { exact: true })).not.toBeInTheDocument();
     expect(container.querySelector(".memo-editor-content")).toHaveAttribute("data-source-mode");
 
@@ -115,10 +112,7 @@ describe("MemoEditor source mode", () => {
 
     expect(sourceText(container)).toBeNull();
     expect(screen.queryByText("Markdown", { exact: true })).not.toBeInTheDocument();
-    expect(updateEditorSetting).toHaveBeenLastCalledWith(
-      { editorSetting: expect.objectContaining({ sourceMode: false }), paths: ["source_mode"] },
-      expect.anything(),
-    );
+    expect(updateEditorSetting).toHaveBeenLastCalledWith(expect.objectContaining({ sourceMode: false }), expect.anything());
   });
 
   it("switches back when saving the mode fails", () => {

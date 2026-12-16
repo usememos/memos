@@ -330,8 +330,7 @@ export function useUpdateUserEditorSetting(currentUserName?: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    /** Saves the fields named in `paths` from `editorSetting`; the server keeps the others. */
-    mutationFn: async ({ editorSetting, paths }: { editorSetting: UserSetting_EditorSetting; paths: string[] }) => {
+    mutationFn: async (editorSetting: UserSetting_EditorSetting) => {
       if (!currentUserName) {
         throw new Error("No current user");
       }
@@ -342,7 +341,7 @@ export function useUpdateUserEditorSetting(currentUserName?: string) {
       });
       return await userServiceClient.updateUserSetting({
         userSetting,
-        updateMask: create(FieldMaskSchema, { paths }),
+        updateMask: create(FieldMaskSchema, { paths: ["source_mode"] }),
       });
     },
     onSuccess: () => {

@@ -396,6 +396,32 @@ func TestMemoFilterParent(t *testing.T) {
 
 	// Test: the term combines with other fields.
 	require.Equal(t, []string{reply.UID}, uids(tc.ListWithFilter(`parent != null && content.contains("reply")`)))
+
+	// Test: a negated match keeps top-level memos, whose parent is null.
+	require.ElementsMatch(t, []string{top.UID, other.UID, reply.UID}, uids(tc.ListWithFilter(`!(parent == "memos/memo-top")`)))
+	require.ElementsMatch(t, []string{top.UID, other.UID, reply.UID}, uids(tc.ListWithFilter(`!(parent in ["memos/memo-top"])`)))
+}
+
+func TestMemoFilterSpaceNegation(t *testing.T) {
+	t.Parallel()
+	tc := NewMemoFilterTestContext(t)
+	defer tc.Close()
+
+	team, err := tc.Store.CreateSpace(tc.Ctx, &store.Space{UID: "team", Title: "Team"}, tc.User.ID)
+	require.NoError(t, err)
+	other, err := tc.Store.CreateSpace(tc.Ctx, &store.Space{UID: "other", Title: "Other"}, tc.User.ID)
+	require.NoError(t, err)
+	inTeam, err := tc.Store.CreateMemo(tc.Ctx, &store.Memo{UID: "memo-team", CreatorID: tc.User.ID, Content: "Team memo", Visibility: store.Public, SpaceID: &team.ID})
+	require.NoError(t, err)
+	inOther, err := tc.Store.CreateMemo(tc.Ctx, &store.Memo{UID: "memo-other-space", CreatorID: tc.User.ID, Content: "Other memo", Visibility: store.Public, SpaceID: &other.ID})
+	require.NoError(t, err)
+	unassigned := tc.CreateMemo(NewMemoBuilder("memo-unassigned", tc.User.ID).Content("No space"))
+
+	require.Equal(t, []string{inTeam.UID}, uids(tc.ListWithFilter(`space == "spaces/team"`)))
+
+	// Test: a negated match keeps memos outside any Space, whose space is null.
+	require.ElementsMatch(t, []string{inOther.UID, unassigned.UID}, uids(tc.ListWithFilter(`!(space == "spaces/team")`)))
+	require.ElementsMatch(t, []string{inOther.UID, unassigned.UID}, uids(tc.ListWithFilter(`!(space in ["spaces/team"])`)))
 }
 
 func TestMemoFilterName(t *testing.T) {

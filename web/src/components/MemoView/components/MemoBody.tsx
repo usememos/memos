@@ -6,11 +6,10 @@ import { MemoEditor } from "@/components/MemoEditor/MemoEditor";
 import { AttachmentGallery, MemoMetadataRows } from "@/components/MemoMetadata";
 import { separateAttachments } from "@/components/MemoMetadata/Attachment/attachmentHelpers";
 import { isReferenceRelation } from "@/components/MemoMetadata/Relation/relationHelpers";
-import useCurrentUser from "@/hooks/useCurrentUser";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "@/utils/i18n";
 import { filterInlineManagedAttachments } from "@/utils/managed-attachment";
-import { canManageMemo } from "@/utils/user";
+import { isCreatorOrInstanceAdmin } from "@/utils/user";
 import { MemoReactionListView } from "../../MemoReactionListView";
 import { useMemoHandlers } from "../hooks";
 import { useMemoViewContext } from "../MemoViewContext";
@@ -32,6 +31,7 @@ const MemoBody: React.FC<MemoBodyProps> = ({ compact, showCreator }) => {
   const {
     memo,
     creator,
+    currentUser,
     parentPage,
     showBlurredContent,
     blurred,
@@ -44,11 +44,14 @@ const MemoBody: React.FC<MemoBodyProps> = ({ compact, showCreator }) => {
     toggleBlurVisibility,
   } = useMemoViewContext();
 
-  const { handleMemoContentClick, handleMemoContentDoubleClick } = useMemoHandlers({ readonly, openEditor, openPreview });
+  const { handleMemoContentClick, handleMemoContentDoubleClick } = useMemoHandlers({
+    readonly,
+    openEditor,
+    openPreview,
+  });
 
   const referencedMemos = memo.relations.filter(isReferenceRelation);
   const hasText = memo.content.trim() !== "";
-  const currentUser = useCurrentUser();
   // Memoized so AttachmentListView's own useMemo chain keeps its cache across body renders.
   const attachmentOnlyItems = useMemo(
     () => filterInlineManagedAttachments(memo.content, memo.attachments),
@@ -102,7 +105,7 @@ const MemoBody: React.FC<MemoBodyProps> = ({ compact, showCreator }) => {
             <AttachmentGallery
               visual={visual}
               onImagePreview={openPreview}
-              drawings={{ memo, canEdit: !readonly && canManageMemo(memo, currentUser) }}
+              drawings={{ memo, canEdit: !readonly && isCreatorOrInstanceAdmin(memo, currentUser) }}
             />
             <MemoMetadataRows
               audio={audio}

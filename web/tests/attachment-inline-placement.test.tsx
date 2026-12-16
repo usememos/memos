@@ -115,7 +115,7 @@ describe("attachment inline placement actions", () => {
       />,
     );
 
-    expect(screen.getByRole("status", { name: "Uploading to content" })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Uploading image…" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Insert image" })).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Remove attachment" })).not.toBeInTheDocument();
   });

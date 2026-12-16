@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { timestampDate, timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { isEqual } from "lodash-es";
 import { getEditorReferenceRelations } from "@/components/MemoMetadata/Relation/relationHelpers";
-import { newResourceId } from "@/lib/offline/ids";
+import { draftFileId } from "@/lib/offline/drafts";
 import type { QueuedFile } from "@/lib/offline/outbox";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
 import { AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
@@ -171,7 +171,7 @@ export const memoService = {
       ? await Promise.all(
           additions.map(async (file) => {
             // An image the text already refers to keeps the ID it was given there.
-            const id = file.attachmentId ?? newResourceId();
+            const id = draftFileId(file.file, file.attachmentId);
             return { id, spec: await buildUploadSpec(file, id), blob: file.file };
           }),
         )

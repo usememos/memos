@@ -90,6 +90,7 @@ func TestRenderSpaceFilters(t *testing.T) {
 			require.NoError(t, err, schema.Name, dialect)
 			require.Contains(t, assigned.SQL, "spaces/", schema.Name, dialect)
 			require.Equal(t, []any{"spaces/team"}, assigned.Args, schema.Name, dialect)
+			require.True(t, strings.HasPrefix(assigned.SQL, "COALESCE("), "NOT of a NULL comparison would drop unassigned rows")
 
 			unassigned, err := engine.CompileToStatement(context.Background(), `space == null`, RenderOptions{Dialect: dialect})
 			require.NoError(t, err, schema.Name, dialect)
@@ -148,6 +149,7 @@ func TestRenderParentFilters(t *testing.T) {
 		require.NoError(t, err, dialect)
 		require.Contains(t, ofMemo.SQL, "memos/", dialect)
 		require.Equal(t, []any{"memos/abc"}, ofMemo.Args, dialect)
+		require.True(t, strings.HasPrefix(ofMemo.SQL, "COALESCE("), "NOT of a NULL comparison would drop top-level memos")
 	}
 
 	_, err = engine.Compile(context.Background(), `parent != "memos/abc"`)

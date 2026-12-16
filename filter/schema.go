@@ -76,6 +76,10 @@ type Field struct {
 	SupportsContains     bool
 	Expressions          map[DialectName]string
 	AllowedComparisonOps map[ComparisonOperator]bool
+	// Nullable marks a scalar whose SQL expression is NULL on some rows, such as
+	// a memo outside any Space or a top-level memo's parent. Comparisons with a
+	// value render NULL-safe, so that negating them keeps those rows.
+	Nullable bool
 }
 
 // Schema collects CEL environment options and field metadata.
@@ -222,6 +226,7 @@ func NewSchema() Schema {
 			AllowedComparisonOps: map[ComparisonOperator]bool{
 				CompareEq: true,
 			},
+			Nullable: true,
 		},
 		// A comment's parent lives in memo_relation, so it is read with a
 		// correlated subquery rather than a join every memo query would need.
@@ -239,6 +244,7 @@ func NewSchema() Schema {
 			AllowedComparisonOps: map[ComparisonOperator]bool{
 				CompareEq: true,
 			},
+			Nullable: true,
 		},
 		"tags": {
 			Name:     "tags",
@@ -453,6 +459,7 @@ func NewAttachmentSchema() Schema {
 			AllowedComparisonOps: map[ComparisonOperator]bool{
 				CompareEq: true,
 			},
+			Nullable: true,
 		},
 	}
 

@@ -104,6 +104,7 @@ func TestGatewayRouteResolverResolvesKnownRoutes(t *testing.T) {
 		{http.MethodPatch, "/api/{memo_view.name=users/*/views/*}", "/api/users/alice/views/work", "/memos.api.UserService/UpdateMemoView"},
 		{http.MethodDelete, "/api/{name=users/*/views/*}", "/api/users/alice/views/work", "/memos.api.UserService/DeleteMemoView"},
 		{http.MethodPost, "/api/{parent=users/*}/views:reorder", "/api/users/alice/views:reorder", "/memos.api.UserService/ReorderMemoViews"},
+		{http.MethodPost, "/api/{parent=users/*}/spaces:reorder", "/api/users/alice/spaces:reorder", "/memos.api.UserService/ReorderSpaces"},
 		{http.MethodGet, "/api/memos", "/api/memos", "/memos.api.MemoService/ListMemos"},
 		{http.MethodGet, "/api/{name=memos/*}", "/api/memos/abc", "/memos.api.MemoService/GetMemo"},
 		{http.MethodPost, "/api/memos", "/api/memos", "/memos.api.MemoService/CreateMemo"},

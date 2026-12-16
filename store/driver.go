@@ -56,6 +56,8 @@ type Driver interface {
 	// Space model related methods.
 	CreateSpace(ctx context.Context, create *Space, creatorID int32) (*Space, error)
 	ListSpaces(ctx context.Context, find *FindSpace) ([]*Space, error)
+	LockSpaceOrderTx(ctx context.Context, tx *sql.Tx, userID int32) (map[string]SpaceOrderEntry, error)
+	UpdateSpaceOrderTx(ctx context.Context, tx *sql.Tx, userID int32, entry SpaceOrderEntry) error
 	UpdateSpace(ctx context.Context, update *UpdateSpace, actorUserID int32) (*Space, error)
 	DeleteSpace(ctx context.Context, delete *DeleteSpace) (*DeleteSpaceResult, error)
 	ListSpaceMembers(ctx context.Context, find *FindSpaceMember) ([]*SpaceMember, error)

@@ -231,3 +231,39 @@ func TestDefaultPolicyCoversEveryScope(t *testing.T) {
 		require.Positive(t, rule.Window, scope)
 	}
 }
+
+func TestEstimateHoldsExactDecayBoundary(t *testing.T) {
+	tests := []struct {
+		name     string
+		previous int
+		advance  time.Duration
+	}{
+		{name: "five units at four fifths", previous: 5, advance: 48 * time.Second},
+		{name: "ten units at nine tenths", previous: 10, advance: 54 * time.Second},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			c := newClock()
+			l := NewMemoryLimiter(policy(1, time.Minute), WithClock(c.Now))
+			l.Hit("test", "k", test.previous)
+			c.Advance(time.Minute)
+			c.Advance(test.advance)
+
+			// previous * (1 - advance/window) is exactly one, so one unit still
+			// counts and a cost of one does not fit.
+			require.False(t, l.Allowed("test", "k", 1).Allowed)
+			c.Advance(time.Second)
+			require.True(t, l.Allowed("test", "k", 1).Allowed)
+		})
+	}
+}
+
+func TestEstimateDoesNotOverflowOnLargeLimits(t *testing.T) {
+	// A day long window times a six figure count wraps int64 when the
+	// multiplication happens before the division.
+	rule := Rule{Limit: 110_000, Window: 24 * time.Hour}
+	e := entry{windowStart: time.Date(2026, 9, 12, 0, 0, 0, 0, time.UTC), previous: 110_000}
+
+	// One second into the window 86399/86400 of the previous count remains.
+	require.Equal(t, 109_998, e.estimate(rule, e.windowStart.Add(time.Second)))
+}

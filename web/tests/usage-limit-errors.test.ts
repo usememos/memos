@@ -26,7 +26,7 @@ beforeAll(() => i18n.changeLanguage("en"));
 describe("usage limit refusals", () => {
   it("names the memo limit", () => {
     const error = quotaError({ metric: "MEMO_COUNT", limit: "1000", usage: "1000", usage_limit: "usageLimits/default-memos" });
-    expect(getErrorMessage(error)).toBe("You have reached your limit of 1000 memos. Delete memos to create new ones.");
+    expect(getErrorMessage(error)).toBe("You've reached your memo limit (1000). Delete a memo to create another.");
   });
 
   it("names the storage limit and the current usage", () => {

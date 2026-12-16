@@ -279,7 +279,7 @@ describe("raw HTML", () => {
     expect(container).not.toHaveTextContent("<div");
   });
 
-  it("keeps trusted embeds and drops other iframes, handlers and scripts", async () => {
+  it("keeps trusted embeds, strips handlers and shows unsupported HTML as text", async () => {
     const { container } = renderMemo(
       '<iframe src="https://www.youtube.com/embed/abc123"></iframe>\n\n<iframe src="https://evil.example/embed"></iframe>\n\n<div onclick="alert(1)">hi</div>\n\n<script>alert(2)</script>',
     );
@@ -287,7 +287,131 @@ describe("raw HTML", () => {
     expect(container.querySelectorAll("iframe")).toHaveLength(1);
     expect(container.querySelector("[onclick]")).toBeNull();
     expect(container.querySelector("script")).toBeNull();
-    expect(container).not.toHaveTextContent("alert");
+    expect(container).toHaveTextContent("hi");
+    expect(container).toHaveTextContent("<script>alert(2)</script>");
+    expect(container).toHaveTextContent('<iframe src="https://evil.example/embed"></iframe>');
+  });
+
+  it("shows disallowed HTML as literal text without losing content", async () => {
+    const { container } = renderMemo("<script>alert(1)</script> 😀🎉 **加粗** `代码`");
+    await waitFor(() => expect(container).toHaveTextContent("<script>alert(1)</script> 😀🎉 **加粗** `代码`"));
+    expect(container.querySelector("script")).toBeNull();
+    expect(container.querySelector("strong")).toBeNull();
+  });
+
+  it("shows script, style, svg and untrusted iframe as literal text and renders later Markdown", async () => {
+    const content = [
+      "<script>alert(1)</script>",
+      "<style>p{}</style>",
+      "<svg><circle></circle></svg>",
+      '<iframe src="https://evil.example/embed"></iframe>',
+      "**after** and `code`",
+    ].join("\n\n");
+    const { container } = renderMemo(content);
+    await waitFor(() => expect(container).toHaveTextContent("<style>p{}</style>"));
+    expect(container.querySelector("script")).toBeNull();
+    expect(container.querySelector("style")).toBeNull();
+    expect(container.querySelector("svg")).toBeNull();
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(container).toHaveTextContent("<script>alert(1)</script>");
+    expect(container).toHaveTextContent("<style>p{}</style>");
+    expect(container).toHaveTextContent("<svg><circle></circle></svg>");
+    expect(container).toHaveTextContent('<iframe src="https://evil.example/embed"></iframe>');
+    expect(container.querySelector("strong")).toHaveTextContent("after");
+    expect(container.querySelector("code")).toHaveTextContent("code");
+  });
+
+  it("keeps the original script tag and existing escapes when an owner ticks a task", async () => {
+    const onTaskToggle = vi.fn();
+    const content = "<script>alert(1)</script>\n\n`\\<script>`\n\n- [ ] First";
+    const { container } = renderMemo(content, { onTaskToggle });
+    fireEvent.mouseDown(container.querySelector<HTMLInputElement>("input.mbe-checkbox")!);
+    await waitFor(() => expect(onTaskToggle).toHaveBeenCalledWith("<script>alert(1)</script>\n\n`\\<script>`\n\n- [x] First"));
+  });
+
+  it("ticks a task containing a script tag and preserves the original Markdown", async () => {
+    const onTaskToggle = vi.fn();
+    const content = "- [ ] <script>alert(1)</script>";
+    const { container } = renderMemo(content, { onTaskToggle });
+    fireEvent.mouseDown(container.querySelector<HTMLInputElement>("input.mbe-checkbox")!);
+    await waitFor(() => expect(onTaskToggle).toHaveBeenCalledWith("- [x] <script>alert(1)</script>"));
+  });
+
+  it("ticks multiple tasks around a script block and preserves the original Markdown", async () => {
+    const onTaskToggle = vi.fn();
+    const content = "- [ ] A\n\n<script>alert(1)</script>\n\n- [ ] B";
+    const { container } = renderMemo(content, { onTaskToggle });
+    const boxes = container.querySelectorAll<HTMLInputElement>("input.mbe-checkbox");
+    fireEvent.mouseDown(boxes[0]!);
+    fireEvent.mouseDown(boxes[1]!);
+    await waitFor(() => expect(onTaskToggle).toHaveBeenLastCalledWith("- [x] A\n\n<script>alert(1)</script>\n\n- [x] B"));
+  });
+
+  it("keeps a trusted iframe when data-src comes before src", async () => {
+    const { container } = renderMemo('<iframe data-src="https://evil.example" src="https://www.youtube.com/embed/abc123"></iframe>');
+    await waitFor(() => expect(container.querySelector('iframe[src^="https://www.youtube.com/embed/abc123"]')).not.toBeNull());
+    expect(container).not.toHaveTextContent("<iframe");
+  });
+
+  it("shows all unsupported tags in one HTML block as literal text", async () => {
+    const { container } = renderMemo("<script>a</script> <script>**bold**</script>");
+    await waitFor(() => expect(container).toHaveTextContent("<script>a</script> <script>**bold**</script>"));
+    expect(container.querySelector("script")).toBeNull();
+    expect(container.querySelector("strong")).toBeNull();
+  });
+
+  it("preserves an unclosed inline tag without adding a closing tag or swallowing later Markdown", async () => {
+    const content = "I mentioned <script> here.\n\nHere is **important** text.\n\n```html\n<script>alert(1)</script>\n```";
+    const { container } = renderMemo(content);
+    await waitFor(() => expect(container.querySelector("p")?.textContent).toBe("I mentioned <script> here."));
+    expect(container.querySelector("strong")).toHaveTextContent("important");
+    expect(container.querySelector(".mbe-code code")).toHaveTextContent("<script>alert(1)</script>");
+  });
+
+  it.each([
+    "<SCRIPT  src='//cdn.example.org/a.js?x=1&y=2'></SCRIPT>",
+    "<iframe src='//example.org/?a=1&b=2'></iframe>",
+    "<svg><circle r='4'/></svg>",
+    "<style>\n  p { color: red }",
+    "<div><script>1</script><b>text</b></div>",
+  ])("shows the original HTML block verbatim for %s", async (source) => {
+    const { container } = renderMemo(source);
+    await waitFor(() => expect(container.querySelector(".memo-content-root")?.textContent).toBe(source));
+    expect(container.querySelector("script, iframe, svg, style, b")).toBeNull();
+  });
+
+  it("keeps a lone closing tag that the browser discards while parsing", async () => {
+    const { container } = renderMemo("End with </script> here.");
+    await waitFor(() => expect(container.querySelector("p")?.textContent).toBe("End with </script> here."));
+  });
+
+  it("shows inline tags as typed and keeps Markdown between them", async () => {
+    const { container } = renderMemo("Use <SCRIPT>**bold**</SCRIPT> here.");
+    await waitFor(() => expect(container.querySelector("p")?.textContent).toBe("Use <SCRIPT>bold</SCRIPT> here."));
+    expect(container.querySelector("strong")).toHaveTextContent("bold");
+    expect(container.querySelector("script")).toBeNull();
+  });
+
+  it("preserves unsupported inline tags alongside supported HTML in the editable preview", async () => {
+    const editorRef = createRef<Editor>();
+    const content = "Press <kbd>Esc</kbd> to close <STYLE> here.";
+    const { container } = render(<MemoMarkdown value={content} editable editorRef={editorRef} />);
+    await waitFor(() => expect(container.querySelector("p")?.textContent).toBe("Press Esc to close <STYLE> here."));
+    expect(container.querySelector("kbd")).toHaveTextContent("Esc");
+    expect(container.querySelector("style")).toBeNull();
+    expect(editorRef.current?.getMarkdown()).toBe(content);
+  });
+
+  it("shows script bodies literally and preserves script source inside allowed HTML", async () => {
+    const { container } = renderMemo(
+      '<script>**alert(1)** <img src="https://img.example/a.png"></script>\n\n<div>\n<script>alert(2)</script>\n</div>',
+    );
+    await waitFor(() => expect(container).toHaveTextContent("<script>alert(2)</script>"));
+    expect(container.querySelector("div script")).toBeNull();
+    expect(container.querySelector("strong")).toBeNull();
+    expect(container.querySelector('img[src="https://img.example/a.png"]')).toBeNull();
+    expect(container).toHaveTextContent('<script>**alert(1)** <img src="https://img.example/a.png"></script>');
+    expect(container).toHaveTextContent("<script>alert(2)</script>");
   });
 });
 

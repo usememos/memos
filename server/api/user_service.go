@@ -18,6 +18,7 @@ import (
 
 	coreuser "github.com/usememos/memos/core/user"
 	"github.com/usememos/memos/internal/clientip"
+	"github.com/usememos/memos/internal/identifier"
 	"github.com/usememos/memos/internal/ratelimit"
 	apipb "github.com/usememos/memos/proto/gen/api"
 	"github.com/usememos/memos/store"
@@ -674,4 +675,38 @@ func (s *APIService) resolveUserAndNotificationIDFromName(ctx context.Context, n
 	}
 
 	return user, int32(id), nil
+}
+
+// ReorderSpaces sets the authenticated user's personal Space order.
+func (s *APIService) ReorderSpaces(ctx context.Context, request *apipb.ReorderSpacesRequest) (*apipb.ReorderSpacesResponse, error) {
+	currentUser, err := s.requireCurrentSpaceUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	username, err := parseUsernameFromName(request.Parent)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "invalid user parent: %v", err)
+	}
+	if username != currentUser.Username {
+		return nil, status.Error(codes.PermissionDenied, "users may only reorder their own spaces")
+	}
+	if len(request.Names) == 0 {
+		return nil, status.Error(codes.InvalidArgument, "names must not be empty")
+	}
+	uids := make([]string, len(request.Names))
+	for i, name := range request.Names {
+		uid, err := ExtractSpaceUIDFromName(name)
+		if err != nil || !identifier.UIDMatcher.MatchString(uid) {
+			return nil, status.Errorf(codes.InvalidArgument, "invalid space name: %s", name)
+		}
+		uids[i] = uid
+	}
+	err = s.Store.ReorderSpaces(ctx, &store.ReorderSpaces{UserID: currentUser.ID, SpaceUIDs: uids})
+	if errors.Is(err, store.ErrSpaceOrderMismatch) {
+		return nil, status.Error(codes.FailedPrecondition, "names must list each of your active spaces exactly once")
+	}
+	if err != nil {
+		return nil, mapSpaceMutationError(err, "failed to reorder spaces")
+	}
+	return &apipb.ReorderSpacesResponse{}, nil
 }

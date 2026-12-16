@@ -95,8 +95,8 @@ func TestInstanceAdminIsMemoSuperuser(t *testing.T) {
 		require.False(t, CheckMemoReadContext(MemoReadContext{
 			Memo: memo, Viewer: archivedAdmin, CreatorValid: true, SpaceValid: true,
 		}).Allowed(), "an archived administrator holds no privilege")
-		require.True(t, CanManageMemo(admin, memo))
-		require.False(t, CanManageMemo(archivedAdmin, memo))
+		require.True(t, IsMemoCreatorOrInstanceAdmin(admin, memo))
+		require.False(t, IsMemoCreatorOrInstanceAdmin(archivedAdmin, memo))
 	}
 
 	// Structural validity still applies.
@@ -107,8 +107,8 @@ func TestInstanceAdminIsMemoSuperuser(t *testing.T) {
 		Memo: private, Viewer: admin, CreatorValid: false, SpaceValid: true,
 	}).Denial)
 
-	require.True(t, CanManageMemo(owner, private))
-	require.False(t, CanManageMemo(&store.User{ID: 4, RowStatus: store.Normal, Role: store.RoleUser}, private))
+	require.True(t, IsMemoCreatorOrInstanceAdmin(owner, private))
+	require.False(t, IsMemoCreatorOrInstanceAdmin(&store.User{ID: 4, RowStatus: store.Normal, Role: store.RoleUser}, private))
 	attachment := &store.Attachment{ID: 1, CreatorID: owner.ID}
 	require.True(t, CanManageAttachment(owner, attachment))
 	require.True(t, CanManageAttachment(admin, attachment))

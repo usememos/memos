@@ -67,7 +67,7 @@ describe("attachment transcription lifecycle", () => {
     const { result } = renderHook(() => useAttachmentTranscription(onText));
     await act(() => result.current.transcribeAttachment(audio));
     expect(onText).not.toHaveBeenCalled();
-    expect(showErrorToast).toHaveBeenCalledWith("Failed to transcribe audio");
+    expect(showErrorToast).toHaveBeenCalledWith("Couldn't transcribe audio");
     expect(result.current.transcribingAttachment).toBeUndefined();
   });
 

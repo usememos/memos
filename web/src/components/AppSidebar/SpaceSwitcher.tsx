@@ -51,9 +51,9 @@ const PlaceRow = ({
   </Link>
 );
 
-/** Up and Down walk the places, Home and End jump to the ends; Tab still leaves the list in order. */
+/** Up and Down walk the places and the create action in the order they appear, Home and End jump to the ends; Tab still leaves the list in order. */
 const handlePlacesKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-  const rows = [...event.currentTarget.querySelectorAll<HTMLElement>("a[href]")];
+  const rows = [...event.currentTarget.querySelectorAll<HTMLElement>("a[href], button")];
   const index = rows.indexOf(document.activeElement as HTMLElement);
   const next = {
     ArrowDown: rows[(index + 1) % rows.length],
@@ -83,7 +83,7 @@ const CreatorAvatar = ({ avatarUrl, name, size }: { avatarUrl?: string; name?: s
  */
 const PlaceGlyph = ({ icon, symbol: Glyph }: { icon?: Space_Icon; symbol?: LucideIcon }) => (
   <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center">
-    {Glyph ? <Glyph className="mu-icon size-5 shrink-0" /> : <SpaceIcon icon={icon} size={20} />}
+    {Glyph ? <Glyph className="mu-icon size-5 shrink-0" /> : <SpaceIcon icon={icon} variant="trigger" />}
   </span>
 );
 

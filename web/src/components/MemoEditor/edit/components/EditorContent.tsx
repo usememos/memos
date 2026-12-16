@@ -14,11 +14,10 @@ import type { EditorController } from "../types/editorController";
  * editor writes into state.content on every change.
  */
 export const EditorContent = forwardRef<EditorController, EditorContentProps>(
-  ({ placeholder, sourceMode, onSubmit, onFiles, onSuggestTags }, ref) => {
+  ({ placeholder, sourceMode, onSubmit, onFiles, onSuggestTags, onFocusModeExit }, ref) => {
     const isSourceMode = sourceMode.isSourceMode;
     const { actions, dispatch } = useEditorContext();
     const content = useEditorSelector((s) => s.content);
-    const isFocusMode = useEditorSelector((s) => s.ui.isFocusMode);
     const savedAttachments = useEditorSelector((s) => s.metadata.attachments);
     const localFiles = useEditorSelector((s) => s.localFiles);
     // An image placed in the text before it could upload is referred to by the ID it will
@@ -33,13 +32,13 @@ export const EditorContent = forwardRef<EditorController, EditorContentProps>(
     };
 
     return (
-      <div className="relative w-full flex flex-col flex-1">
+      <div className="relative w-full flex flex-col min-h-0 flex-auto">
         <Editor
           ref={ref}
           className="memo-editor-content"
           value={content}
           placeholder={placeholder || ""}
-          isFocusMode={isFocusMode}
+          onFocusModeExit={onFocusModeExit}
           mode={isSourceMode ? "source" : "rich"}
           attachments={attachments}
           onContentChange={handleContentChange}

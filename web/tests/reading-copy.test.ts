@@ -14,12 +14,14 @@ import {
   isReadingCopyEnabled,
   isStoredQuery,
   loadSnapshot,
+  measureReadingCopy,
   noteClearingElsewhere,
   READING_COPY_MAX_AGE_MS,
   resetReadingCopyForTests,
   saveSnapshot,
   setReadingCopyUser,
   startViewStore,
+  subscribeReadingCopy,
   trimViews,
 } from "@/lib/offline/reading-copy";
 import { AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
@@ -110,6 +112,53 @@ describe("reading copy", () => {
       expect(isStoredQuery(["users", "notifications"])).toBe(false);
       expect(isStoredQuery(["instance", "settings"])).toBe(false);
       expect(isStoredQuery(["memo-shares", "memos/one"])).toBe(false);
+    });
+
+    it("counts distinct memos and comments across stored views and clears the usage with the copy", async () => {
+      const client = open();
+      const list = listResponse();
+      const [memo] = list.memos;
+      const comment = create(MemoSchema, { name: "memos/reply", parent: memo.name, content: "reply" });
+      client.setQueryData(LIST_KEY, { pages: [list, { memos: [memo, comment] }], pageParams: ["", "next"] });
+      client.setQueryData(["memos", "detail", memo.name], memo);
+      client.setQueryData(["memos", "calendar"], [comment]);
+      await settle();
+
+      const usage = await measureReadingCopy(ALICE);
+      expect(usage).toMatchObject({ memoCount: 1, commentCount: 1, imageCount: 0, imageBytes: 0 });
+      expect(usage.dataBytes).toBeGreaterThan(0);
+      // Batched profile views store a Map rather than a plain object.
+      client.setQueryData(["users", "byNames", ["users/bob"]], new Map([["users/bob", { description: "x".repeat(2048) }]]));
+      await settle();
+      expect((await measureReadingCopy(ALICE)).dataBytes).toBeGreaterThan(usage.dataBytes + 2048);
+      await expect(measureReadingCopy("users/bob")).rejects.toThrow();
+      // A page showing the figures hears of every write and clearing, until it stops listening.
+      const changed = vi.fn();
+      const unsubscribe = subscribeReadingCopy(changed);
+      client.setQueryData(["memos", "detail", comment.name], comment);
+      await settle();
+      await vi.waitFor(() => expect(changed).toHaveBeenCalledTimes(1));
+      await clearReadingCopy();
+      expect(changed).toHaveBeenCalledTimes(2);
+      expect(await measureReadingCopy(ALICE)).toMatchObject({ dataBytes: 0, memoCount: 0, commentCount: 0 });
+      unsubscribe();
+      await clearReadingCopy();
+      expect(changed).toHaveBeenCalledTimes(2);
+    });
+
+    it("counts cached image entries, including responses without a length, and never creates a missing cache", async () => {
+      const cache = {
+        keys: async () => ["thumbnail", "original"],
+        match: async (key: string) =>
+          key === "thumbnail" ? new Response("abc", { headers: { "Content-Length": "3" } }) : new Response("image"),
+      };
+      const storage = { has: vi.fn().mockResolvedValue(true), open: vi.fn().mockResolvedValue(cache) };
+      vi.stubGlobal("caches", storage);
+      vi.stubGlobal("navigator", { locks: { request: (_name: string, _options: unknown, read: () => Promise<unknown>) => read() } });
+      expect(await measureReadingCopy(ALICE)).toMatchObject({ imageCount: 2, imageBytes: 8 });
+      storage.has.mockResolvedValue(false);
+      expect(await measureReadingCopy(ALICE)).toMatchObject({ imageCount: 0, imageBytes: 0 });
+      expect(storage.open).toHaveBeenCalledTimes(1);
     });
 
     it("is only possible in a secure context, and only while the device switch is on", () => {

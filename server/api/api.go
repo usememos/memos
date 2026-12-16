@@ -17,6 +17,7 @@ import (
 
 	"github.com/usememos/memos/core/memoembedding"
 	"github.com/usememos/memos/core/notification"
+	"github.com/usememos/memos/core/usagelimit"
 	"github.com/usememos/memos/internal/httphandler"
 	"github.com/usememos/memos/internal/linkmeta"
 	"github.com/usememos/memos/internal/profile"
@@ -308,10 +309,16 @@ func gatewayIncomingHeaderMatcher(key string) (string, bool) {
 	return runtime.LegacyHeaderMatcher(key)
 }
 
-// gatewayErrorHandler adds the rate-limit header fields to a refusal before
-// the default handler writes the status body.
+// gatewayErrorHandler maps oversized memo content to HTTP 413 and adds
+// retry headers for rate-limited requests.
 func gatewayErrorHandler(ctx context.Context, mux *runtime.ServeMux, marshaler runtime.Marshaler, w http.ResponseWriter, r *http.Request, err error) {
 	if st, ok := status.FromError(err); ok {
+		if info := limitErrorInfo(st, reasonQuotaExceeded); info.GetMetadata()["metric"] == string(usagelimit.MetricMemoContentBytes) {
+			// Keep the RPC code and quota details for clients that already read them.
+			body := st.Proto()
+			body.Message = "memo content exceeds the limit of " + info.GetMetadata()["limit"] + " bytes"
+			err = &runtime.HTTPStatusError{HTTPStatus: http.StatusRequestEntityTooLarge, Err: status.FromProto(body).Err()}
+		}
 		for key, values := range rateLimitHTTPHeaders(st) {
 			for _, value := range values {
 				w.Header().Add(key, value)

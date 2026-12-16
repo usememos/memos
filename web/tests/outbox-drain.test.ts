@@ -51,7 +51,14 @@ import {
 import { getPendingFileUrl } from "@/lib/offline/pending-files";
 import { reportReachable, reportUnreachable, TransportError } from "@/lib/offline/reachability";
 import { AttachmentSchema, UploadAttachmentSpecSchema } from "@/types/proto/api/attachment_service_pb";
-import { type CreateMemoRequest, CreateMemoRequestSchema, type Memo, MemoSchema, Visibility } from "@/types/proto/api/memo_service_pb";
+import {
+  type CreateMemoRequest,
+  CreateMemoRequestSchema,
+  type Memo,
+  MemoRelation_Type,
+  MemoSchema,
+  Visibility,
+} from "@/types/proto/api/memo_service_pb";
 
 const ALICE = "users/alice";
 
@@ -441,6 +448,80 @@ describe("outbox drain", () => {
       const [{ memo, updateMask }] = clients.updateMemo.mock.calls[0] as [{ memo: Memo; updateMask: { paths: string[] } }];
       expect(updateMask.paths).toEqual(["create_time"]);
       expect(memo.createTime?.seconds).toBe(moved.seconds);
+      expect(getOutboxItems()).toEqual([]);
+    });
+
+    it("replays outgoing references and a custom update time after a lost reply", async () => {
+      const original = await queue("linked");
+      const id = getOutboxItems()[0].record.id;
+      clients.createMemo.mockRejectedValueOnce(noAnswer());
+      await drainOutbox();
+      const { relations } = create(MemoSchema, {
+        relations: [{ type: MemoRelation_Type.REFERENCE, relatedMemo: { name: "memos/target" } }],
+      });
+      const updateTime = { ...original.updateTime!, seconds: original.updateTime!.seconds - 60n };
+      await updateQueuedMemo(id, { relations, updateTime }, ["relations", "update_time"]);
+      clients.createMemo.mockRejectedValueOnce(new ConnectError("exists", Code.AlreadyExists));
+      clients.getMemo.mockResolvedValueOnce(original);
+      serverUpdates();
+      await drainOutbox();
+
+      expect(clients.updateMemo).toHaveBeenCalledWith(
+        expect.objectContaining({
+          memo: expect.objectContaining({ name: original.name, relations, updateTime }),
+          updateMask: expect.objectContaining({ paths: ["relations", "update_time"] }),
+        }),
+      );
+      expect(getOutboxItems()).toEqual([]);
+    });
+
+    it("removes outgoing references once, preserving backlinks and the time of the accepted edit", async () => {
+      const original = await enqueueMemo(
+        create(CreateMemoRequestSchema, {
+          memo: { content: "linked", relations: [{ type: MemoRelation_Type.REFERENCE, relatedMemo: { name: "memos/target" } }] },
+        }),
+        ALICE,
+      );
+      const id = getOutboxItems()[0].record.id;
+      clients.createMemo.mockRejectedValueOnce(noAnswer());
+      await drainOutbox();
+      await updateQueuedMemo(id, { relations: [] }, ["relations", "update_time"]);
+      clients.createMemo.mockRejectedValue(new ConnectError("exists", Code.AlreadyExists));
+      clients.getMemo.mockResolvedValueOnce(original);
+      clients.updateMemo.mockRejectedValueOnce(noAnswer());
+      await drainOutbox();
+      expect(clients.updateMemo.mock.calls[0][0].updateMask.paths).toEqual(["relations", "update_time"]);
+      expect(clients.updateMemo.mock.calls[0][0].memo.relations).toEqual([]);
+
+      const applied = create(MemoSchema, {
+        name: original.name,
+        creator: ALICE,
+        content: original.content,
+        updateTime: { seconds: original.updateTime!.seconds + 60n },
+        relations: [{ type: MemoRelation_Type.REFERENCE, memo: { name: "memos/other" }, relatedMemo: { name: original.name } }],
+      });
+      clients.getMemo.mockResolvedValueOnce(applied);
+      await drainOutbox();
+      expect(clients.updateMemo).toHaveBeenCalledOnce();
+      expect(onSent).toHaveBeenCalledWith(applied);
+      expect(getOutboxItems()).toEqual([]);
+    });
+
+    it("discards a rejected edit without deleting the committed memo", async () => {
+      const original = await queue("committed");
+      const id = getOutboxItems()[0].record.id;
+      clients.createMemo.mockRejectedValueOnce(noAnswer());
+      await drainOutbox();
+      await updateQueuedMemo(id, { content: "refused edit" }, ["content"]);
+      clients.createMemo.mockRejectedValueOnce(new ConnectError("exists", Code.AlreadyExists));
+      clients.getMemo.mockResolvedValue(original);
+      clients.updateMemo.mockRejectedValueOnce(new ConnectError("too long", Code.ResourceExhausted));
+      await drainOutbox();
+      expect(getOutboxItems()[0].record.state).toBe("rejected");
+
+      await discardOutboxRecord(id);
+      await drainOutbox();
+      expect(clients.deleteMemo).not.toHaveBeenCalled();
       expect(getOutboxItems()).toEqual([]);
     });
 

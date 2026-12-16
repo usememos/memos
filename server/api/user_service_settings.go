@@ -158,34 +158,27 @@ func (s *APIService) UpdateUserSetting(ctx context.Context, request *apipb.Updat
 			},
 		}
 	case storepb.UserSetting_EDITOR:
-		existingUserSetting, err := s.Store.GetUserSetting(ctx, &store.FindUserSetting{
-			UserID: &userID,
-			Key:    storeKey,
-		})
-		if err != nil {
-			return nil, status.Errorf(codes.Internal, "failed to get existing editor setting: %v", err)
+		var shouldUpdateSourceMode bool
+		for _, field := range request.UpdateMask.Paths {
+			switch field {
+			case "source_mode":
+				shouldUpdateSourceMode = true
+			default:
+				return nil, status.Errorf(codes.InvalidArgument, "unsupported update mask path for editor setting: %s", field)
+			}
 		}
-		// Merge into the stored setting, so updating one field keeps the others.
-		updatedEditor := convertUserSettingFromStore(existingUserSetting, user, storeKey).GetEditorSetting()
+		if !shouldUpdateSourceMode {
+			return nil, status.Errorf(codes.InvalidArgument, "update mask must include source_mode")
+		}
 
 		incomingEditor := request.UserSetting.GetEditorSetting()
 		if incomingEditor == nil {
 			return nil, status.Errorf(codes.InvalidArgument, "editor setting is required")
 		}
-		for _, field := range request.UpdateMask.Paths {
-			switch field {
-			case "source_mode":
-				updatedEditor.SourceMode = incomingEditor.SourceMode
-			case "focus_mode":
-				updatedEditor.FocusMode = incomingEditor.FocusMode
-			default:
-				return nil, status.Errorf(codes.InvalidArgument, "unsupported update mask path for editor setting: %s", field)
-			}
-		}
 		updatedSetting = &apipb.UserSetting{
 			Name: request.UserSetting.Name,
 			Value: &apipb.UserSetting_EditorSetting_{
-				EditorSetting: updatedEditor,
+				EditorSetting: &apipb.UserSetting_EditorSetting{SourceMode: incomingEditor.SourceMode},
 			},
 		}
 	default:

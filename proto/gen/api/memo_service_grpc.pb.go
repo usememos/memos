@@ -46,7 +46,11 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // MemoService manages memos and their attachments, relations, comments,
-// reactions, and share links.
+// reactions, and share links. Memo management is available to the creator
+// and instance administrators. An active administrator of the assigned Space
+// can also manage NORMAL memos with SPACE, PROTECTED or PUBLIC visibility.
+// Management does not change authorship or override audience, membership or
+// attachment ownership rules.
 type MemoServiceClient interface {
 	// ListMemos lists the memos the caller can read, comments included. Narrow
 	// to top-level memos with the filter `parent == null`. Anonymous callers can
@@ -59,12 +63,13 @@ type MemoServiceClient interface {
 	// Set memo.parent to create a comment on that memo, which must be readable by
 	// the caller and not archived. Requires authentication.
 	CreateMemo(ctx context.Context, in *CreateMemoRequest, opts ...grpc.CallOption) (*Memo, error)
-	// UpdateMemo updates the memo fields listed in update_mask. Requires the memo
-	// creator or an instance administrator.
+	// UpdateMemo updates the fields listed in update_mask. Requires memo
+	// management permission. When a Space admin archives another user's memo
+	// or makes it private, the response contains only the memo name.
 	UpdateMemo(ctx context.Context, in *UpdateMemoRequest, opts ...grpc.CallOption) (*Memo, error)
 	// DeleteMemo deletes the named memo and its comment subtree, including nested
 	// replies and their owned resources. It removes incident relations for all
-	// deleted memos. Requires the memo creator or an instance administrator.
+	// deleted memos. Requires memo management permission.
 	DeleteMemo(ctx context.Context, in *DeleteMemoRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// SemanticSearchMemos lists the memos closest in meaning to a phrase or a
 	// natural-language description, closest first, among the memos the caller can
@@ -76,15 +81,13 @@ type MemoServiceClient interface {
 	ListMemoAttachments(ctx context.Context, in *ListMemoAttachmentsRequest, opts ...grpc.CallOption) (*ListMemoAttachmentsResponse, error)
 	// SetMemoAttachments replaces the full set of attachments on a memo with the
 	// provided list (not an append). Pass the complete desired set; an empty list
-	// clears all attachments. Idempotent. Requires the memo creator or an
-	// instance administrator.
+	// clears all attachments. Idempotent. Requires memo management permission.
 	SetMemoAttachments(ctx context.Context, in *SetMemoAttachmentsRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// ListMemoRelations lists the relations of a memo in both directions.
 	// Requires read access to the memo.
 	ListMemoRelations(ctx context.Context, in *ListMemoRelationsRequest, opts ...grpc.CallOption) (*ListMemoRelationsResponse, error)
 	// SetMemoRelations replaces the full set of relations on a memo with the
-	// provided list. An empty list clears them. Requires the memo creator or an
-	// instance administrator.
+	// provided list. An empty list clears them. Requires memo management permission.
 	SetMemoRelations(ctx context.Context, in *SetMemoRelationsRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// ListMemoReactions lists the reactions on a memo. Requires read access to
 	// the memo.
@@ -95,15 +98,12 @@ type MemoServiceClient interface {
 	// UpsertMemoReaction adds or updates the authenticated user's reaction on a
 	// memo. Requires read access to the memo.
 	UpsertMemoReaction(ctx context.Context, in *UpsertMemoReactionRequest, opts ...grpc.CallOption) (*Reaction, error)
-	// ListMemoShares lists all share links for a memo. Requires the memo creator
-	// or an instance administrator.
+	// ListMemoShares lists all share links for a memo. Requires memo management permission.
 	ListMemoShares(ctx context.Context, in *ListMemoSharesRequest, opts ...grpc.CallOption) (*ListMemoSharesResponse, error)
-	// CreateMemoShare creates a share link for a memo. Requires the memo creator
-	// or an instance administrator. Only active memos without SPACE visibility
-	// can be shared.
+	// CreateMemoShare creates a share link for a memo. Requires memo management
+	// permission. Only active memos without SPACE visibility can be shared.
 	CreateMemoShare(ctx context.Context, in *CreateMemoShareRequest, opts ...grpc.CallOption) (*MemoShare, error)
-	// DeleteMemoShare revokes a share link. Requires the memo creator or an
-	// instance administrator.
+	// DeleteMemoShare revokes a share link. Requires memo management permission.
 	DeleteMemoShare(ctx context.Context, in *DeleteMemoShareRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// GetSharedMemo resolves a share token to its memo. No authentication is
 	// required. Returns NOT_FOUND if the token is invalid or expired.
@@ -317,7 +317,11 @@ func (c *memoServiceClient) BatchGetLinkMetadata(ctx context.Context, in *BatchG
 // for forward compatibility.
 //
 // MemoService manages memos and their attachments, relations, comments,
-// reactions, and share links.
+// reactions, and share links. Memo management is available to the creator
+// and instance administrators. An active administrator of the assigned Space
+// can also manage NORMAL memos with SPACE, PROTECTED or PUBLIC visibility.
+// Management does not change authorship or override audience, membership or
+// attachment ownership rules.
 type MemoServiceServer interface {
 	// ListMemos lists the memos the caller can read, comments included. Narrow
 	// to top-level memos with the filter `parent == null`. Anonymous callers can
@@ -330,12 +334,13 @@ type MemoServiceServer interface {
 	// Set memo.parent to create a comment on that memo, which must be readable by
 	// the caller and not archived. Requires authentication.
 	CreateMemo(context.Context, *CreateMemoRequest) (*Memo, error)
-	// UpdateMemo updates the memo fields listed in update_mask. Requires the memo
-	// creator or an instance administrator.
+	// UpdateMemo updates the fields listed in update_mask. Requires memo
+	// management permission. When a Space admin archives another user's memo
+	// or makes it private, the response contains only the memo name.
 	UpdateMemo(context.Context, *UpdateMemoRequest) (*Memo, error)
 	// DeleteMemo deletes the named memo and its comment subtree, including nested
 	// replies and their owned resources. It removes incident relations for all
-	// deleted memos. Requires the memo creator or an instance administrator.
+	// deleted memos. Requires memo management permission.
 	DeleteMemo(context.Context, *DeleteMemoRequest) (*emptypb.Empty, error)
 	// SemanticSearchMemos lists the memos closest in meaning to a phrase or a
 	// natural-language description, closest first, among the memos the caller can
@@ -347,15 +352,13 @@ type MemoServiceServer interface {
 	ListMemoAttachments(context.Context, *ListMemoAttachmentsRequest) (*ListMemoAttachmentsResponse, error)
 	// SetMemoAttachments replaces the full set of attachments on a memo with the
 	// provided list (not an append). Pass the complete desired set; an empty list
-	// clears all attachments. Idempotent. Requires the memo creator or an
-	// instance administrator.
+	// clears all attachments. Idempotent. Requires memo management permission.
 	SetMemoAttachments(context.Context, *SetMemoAttachmentsRequest) (*emptypb.Empty, error)
 	// ListMemoRelations lists the relations of a memo in both directions.
 	// Requires read access to the memo.
 	ListMemoRelations(context.Context, *ListMemoRelationsRequest) (*ListMemoRelationsResponse, error)
 	// SetMemoRelations replaces the full set of relations on a memo with the
-	// provided list. An empty list clears them. Requires the memo creator or an
-	// instance administrator.
+	// provided list. An empty list clears them. Requires memo management permission.
 	SetMemoRelations(context.Context, *SetMemoRelationsRequest) (*emptypb.Empty, error)
 	// ListMemoReactions lists the reactions on a memo. Requires read access to
 	// the memo.
@@ -366,15 +369,12 @@ type MemoServiceServer interface {
 	// UpsertMemoReaction adds or updates the authenticated user's reaction on a
 	// memo. Requires read access to the memo.
 	UpsertMemoReaction(context.Context, *UpsertMemoReactionRequest) (*Reaction, error)
-	// ListMemoShares lists all share links for a memo. Requires the memo creator
-	// or an instance administrator.
+	// ListMemoShares lists all share links for a memo. Requires memo management permission.
 	ListMemoShares(context.Context, *ListMemoSharesRequest) (*ListMemoSharesResponse, error)
-	// CreateMemoShare creates a share link for a memo. Requires the memo creator
-	// or an instance administrator. Only active memos without SPACE visibility
-	// can be shared.
+	// CreateMemoShare creates a share link for a memo. Requires memo management
+	// permission. Only active memos without SPACE visibility can be shared.
 	CreateMemoShare(context.Context, *CreateMemoShareRequest) (*MemoShare, error)
-	// DeleteMemoShare revokes a share link. Requires the memo creator or an
-	// instance administrator.
+	// DeleteMemoShare revokes a share link. Requires memo management permission.
 	DeleteMemoShare(context.Context, *DeleteMemoShareRequest) (*emptypb.Empty, error)
 	// GetSharedMemo resolves a share token to its memo. No authentication is
 	// required. Returns NOT_FOUND if the token is invalid or expired.

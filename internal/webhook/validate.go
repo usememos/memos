@@ -199,8 +199,11 @@ func ValidateURL(rawURL string) error {
 	}
 
 	for _, ipStr := range ips {
-		ip := net.ParseIP(ipStr)
-		if ip != nil && isBlockedDestination(u.Hostname(), ip) {
+		addr, err := netip.ParseAddr(ipStr)
+		if err != nil {
+			return status.Errorf(codes.InvalidArgument, "webhook URL resolved to invalid IP address %q: %v", ipStr, err)
+		}
+		if isBlockedDestination(u.Hostname(), addr.WithZone("").AsSlice()) {
 			return status.Errorf(codes.InvalidArgument, "webhook URL must not resolve to a reserved or private IP address")
 		}
 	}

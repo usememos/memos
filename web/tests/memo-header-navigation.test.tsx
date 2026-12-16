@@ -1,13 +1,18 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import MemoHeader from "@/components/MemoView/components/MemoHeader";
+import { SpaceProvider } from "@/contexts/SpaceContext";
+import i18n from "@/i18n";
+import { Visibility } from "@/types/proto/api/memo_service_pb";
 
 const state = vi.hoisted(() => ({
   creator: undefined as { username: string; displayName: string; avatarUrl: string } | undefined,
   currentUser: undefined as { name: string } | undefined,
   isEditing: false,
+  visibility: undefined as Visibility | undefined,
+  spaces: [] as { name: string; title: string }[],
 }));
 
 vi.mock("@/components/RelativeTime", () => ({
@@ -41,13 +46,15 @@ vi.mock("@/contexts/NewMemoContext", () => ({
   useNewMemo: () => ({ newMemoName: undefined }),
 }));
 
-vi.mock("@/i18n", () => ({
-  default: { language: "en" },
+vi.mock("@/hooks/useCurrentUser", () => ({ default: () => state.currentUser }));
+vi.mock("@/hooks/useSpaceQueries", () => ({
+  useSpaces: () => ({ data: state.spaces }),
+  useSpace: () => ({}),
 }));
 
 vi.mock("@/components/MemoView/MemoViewContext", () => ({
   useMemoViewContext: () => ({
-    memo: { name: "memos/123", visibility: 1, pinned: false, space: "spaces/product" },
+    memo: { name: "memos/123", visibility: state.visibility, pinned: false, space: "spaces/product" },
     creator: state.creator,
     currentUser: state.currentUser,
     parentPage: "/explore?filter=tagSearch%3Awork",
@@ -66,9 +73,7 @@ vi.mock("@/components/MemoView/MemoViewContext", () => ({
   }),
 }));
 
-vi.mock("@/utils/i18n", () => ({
-  useTranslate: () => (key: string) => key,
-}));
+beforeAll(() => i18n.changeLanguage("en"));
 
 const LocationProbe = () => {
   const location = useLocation();
@@ -84,6 +89,39 @@ describe("MemoHeader navigation", () => {
     state.creator = undefined;
     state.currentUser = undefined;
     state.isEditing = false;
+    state.visibility = Visibility.PRIVATE;
+    state.spaces = [];
+  });
+
+  it("shows the Space audience description only once the title is available", async () => {
+    state.visibility = Visibility.SPACE;
+    const header = () => (
+      <MemoryRouter>
+        <SpaceProvider>
+          <MemoHeader showVisibility />
+        </SpaceProvider>
+      </MemoryRouter>
+    );
+    const { rerender } = render(header());
+    fireEvent.click(screen.getByRole("button", { name: "Members" }));
+    const popup = await screen.findByRole("dialog", { name: "Members" });
+    expect(popup).not.toHaveAccessibleDescription();
+
+    state.spaces = [{ name: "spaces/product", title: "Product" }];
+    rerender(header());
+    expect(popup).toHaveAccessibleDescription("Everyone in Product");
+  });
+
+  it("keeps the public audience description without a Space provider", async () => {
+    state.visibility = Visibility.PUBLIC;
+    render(
+      <MemoryRouter>
+        <MemoHeader showVisibility />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Public" }));
+    expect(await screen.findByRole("dialog", { name: "Public" })).toHaveAccessibleDescription("Anyone, even signed out");
   });
 
   it("steps aside while the card edits in place", () => {

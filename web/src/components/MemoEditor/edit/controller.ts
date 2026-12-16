@@ -40,6 +40,7 @@ export function createController(getEditor: EditorGetter, onReplace: (markdown: 
 
   return {
     focus: () => live(getEditor)?.focus(),
+    scrollIntoView: () => live(getEditor)?.commands.scrollIntoView(),
     hasFocus: () => live(getEditor)?.hasFocus() ?? false,
     isEmpty: () => (live(getEditor)?.getMarkdown() ?? "").trim() === "",
     getMarkdown: () => getEditor()?.getMarkdown() ?? "",

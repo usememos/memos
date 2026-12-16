@@ -48,15 +48,12 @@ vi.mock("@/hooks/useUserQueries", () => ({
   useDeleteNotification: () => ({ isPending: false, mutateAsync: state.deleteNotification }),
 }));
 
-vi.mock("@/components/SpaceMark", () => ({
-  default: () => <span aria-hidden>space-mark</span>,
-}));
-
 vi.mock("@/components/UserAvatar", () => ({
   default: () => <span aria-hidden data-testid="user-avatar" />,
 }));
 
-vi.mock("@/utils/i18n", () => ({
+vi.mock("@/utils/i18n", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/utils/i18n")>()),
   useTranslate: () => (key: string, params?: Record<string, string>) => (params ? `${key}:${Object.values(params).join(",")}` : key),
   translate: (key: string) => key,
 }));

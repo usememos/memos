@@ -150,7 +150,8 @@ export const ListSpacesRequestSchema: GenMessage<ListSpacesRequest> = /*@__PURE_
  */
 export type ListSpacesResponse = Message<"memos.api.ListSpacesResponse"> & {
   /**
-   * The spaces of which the caller is a member.
+   * The caller's Spaces in their preferred order, followed by any Spaces
+   * they have not ordered, newest created first.
    *
    * @generated from field: repeated memos.api.Space spaces = 1;
    */

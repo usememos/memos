@@ -46,9 +46,9 @@ export const editorActions = {
     payload: { key, value },
   }),
 
-  setPendingInlineImageInsertions: (value: number): EditorAction => ({
+  setPendingInlineImageInsertions: (count: number, files: LocalFile[]): EditorAction => ({
     type: "SET_PENDING_INLINE_IMAGE_INSERTIONS",
-    payload: value,
+    payload: { count, files },
   }),
 
   setTimestamps: (timestamps: Partial<EditorState["timestamps"]>): EditorAction => ({

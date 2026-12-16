@@ -75,10 +75,12 @@ func TestNewIdentityProvider(t *testing.T) {
 }
 
 func newMockServer(t *testing.T, code, accessToken string, userinfo []byte) *httptest.Server {
+	const wantUserAgent = "usememos/memos (+https://github.com/usememos/memos)"
 	mux := http.NewServeMux()
 
 	var rawIDToken string
 	mux.HandleFunc("/oauth2/token", func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, wantUserAgent, r.UserAgent())
 		require.Equal(t, http.MethodPost, r.Method)
 
 		body, err := io.ReadAll(r.Body)
@@ -98,7 +100,8 @@ func newMockServer(t *testing.T, code, accessToken string, userinfo []byte) *htt
 		})
 		require.NoError(t, err)
 	})
-	mux.HandleFunc("/oauth2/userinfo", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("/oauth2/userinfo", func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, wantUserAgent, r.UserAgent())
 		w.Header().Set("Content-Type", "application/json")
 		_, err := w.Write(userinfo)
 		require.NoError(t, err)
@@ -130,6 +133,7 @@ func TestIdentityProvider(t *testing.T) {
 	require.NoError(t, err)
 
 	s := newMockServer(t, testCode, testAccessToken, userInfo)
+	defer s.Close()
 
 	oauth2, err := NewIdentityProvider(
 		&storepb.OAuth2Config{
@@ -236,6 +240,52 @@ func TestIdentityProviderExchangeTokenClientAuthentication(t *testing.T) {
 			assert.Equal(t, test.expectedRequests, requestCount)
 		})
 	}
+}
+
+func TestIdentityProviderUserInfoNestedClaims(t *testing.T) {
+	s := newMockServer(t, "", "", []byte(`{
+		"profile": {"id": "123", "name": "Alice", "email": "alice@example.com"},
+		"avatar": {"large": "https://example.com/avatar.png"}
+	}`))
+	defer s.Close()
+
+	provider, err := NewIdentityProvider(&storepb.OAuth2Config{
+		ClientId:     "test-client-id",
+		ClientSecret: "test-client-secret",
+		TokenUrl:     s.URL + "/oauth2/token",
+		UserInfoUrl:  s.URL + "/oauth2/userinfo",
+		FieldMapping: &storepb.FieldMapping{
+			Identifier:  "profile.id",
+			DisplayName: "profile.name",
+			Email:       "profile.email",
+			AvatarUrl:   "avatar.large",
+		},
+	})
+	require.NoError(t, err)
+
+	info, err := provider.UserInfo(t.Context(), "test-access-token")
+	require.NoError(t, err)
+	assert.Equal(t, &idp.IdentityProviderUserInfo{
+		Identifier:  "123",
+		DisplayName: "Alice",
+		Email:       "alice@example.com",
+		AvatarURL:   "https://example.com/avatar.png",
+	}, info)
+}
+
+func TestClaimString(t *testing.T) {
+	claims := map[string]any{
+		"profile.id":   "literal",
+		"profile.name": nil,
+		"profile":      map[string]any{"id": "nested", "name": "Alice", "number": 123},
+	}
+
+	// An exact key takes precedence even when its value is not a string.
+	assert.Equal(t, "literal", claimString(claims, "profile.id"))
+	assert.Empty(t, claimString(claims, "profile.name"))
+	assert.Empty(t, claimString(claims, "profile.number"))
+	assert.Empty(t, claimString(claims, "profile.missing"))
+	assert.Empty(t, claimString(claims, "profile.id.value"))
 }
 
 func TestIdentityProviderUserInfoUsesContext(t *testing.T) {

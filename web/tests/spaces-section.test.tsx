@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
   members: [] as SpaceMember[],
   managedInvitations: [] as SpaceInvitation[],
   usersByName: new Map(),
+  reorder: vi.fn(),
   acceptInvitation: vi.fn(),
   declineInvitation: vi.fn(),
   updateSpace: vi.fn(),
@@ -30,6 +31,7 @@ vi.mock("@/hooks/useCurrentUser", () => ({
 }));
 
 vi.mock("@/hooks/useSpaceQueries", () => ({
+  useReorderSpaces: () => ({ mutateAsync: state.reorder, isPending: false }),
   useSpaces: () => ({ data: state.spaces, isError: false, isLoading: false, isSuccess: true }),
   useUserSpaceInvitations: () => ({ data: state.receivedInvitations, isLoading: false }),
   useAcceptSpaceInvitation: () => ({ isPending: false, mutateAsync: state.acceptInvitation }),
@@ -49,10 +51,6 @@ vi.mock("@/hooks/useUserQueries", () => ({
 
 vi.mock("@/contexts/SpaceContext", () => ({
   useSpaceContext: () => ({ selectSpace: state.selectAmbientSpace }),
-}));
-
-vi.mock("@/components/SpaceMark", () => ({
-  default: () => <span aria-hidden>space-mark</span>,
 }));
 
 vi.mock("@/components/UserAvatar", () => ({
@@ -111,8 +109,7 @@ vi.mock("@/components/ConfirmDialog", () => ({
 }));
 
 vi.mock("@/utils/i18n", () => ({
-  useTranslate: () => (key: string, params?: Record<string, string>) =>
-    key === "setting.spaces.delete-confirm-title" && params?.space ? `${key} ${params.space}` : key,
+  useTranslate: () => (key: string, params?: Record<string, string>) => (params?.space ? `${key} ${params.space}` : key),
 }));
 
 const adminSpace: Space = {
@@ -182,6 +179,7 @@ const renderSection = (entry = "/setting#spaces") =>
 describe("SpacesSection", () => {
   beforeEach(() => {
     state.spaces = [];
+    state.reorder.mockReset().mockResolvedValue(undefined);
     state.viewerInstanceRole = 3;
     state.receivedInvitations = [];
     state.members = [];
@@ -219,7 +217,86 @@ describe("SpacesSection", () => {
     await waitFor(() => expect(state.declineInvitation).toHaveBeenCalledWith({ name: "spaces/research/invitations/alice" }));
   });
 
-  it("shows the full Space UID for every joined Space", () => {
+  it("stages repeated moves for regular members and saves joined Spaces once", async () => {
+    state.spaces = [userSpace, { ...userSpace, name: "spaces/other" }, { ...userSpace, title: "Docs", name: "spaces/docs" }];
+    state.receivedInvitations = [receivedInvitation];
+    renderSection();
+    fireEvent.click(screen.getByRole("button", { name: "setting.spaces.reorder" }));
+    expect(screen.queryByRole("button", { name: /manage-space/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "common.move-up: Product (product)" })).toHaveAttribute("aria-disabled", "true");
+    const down = screen.getByRole("button", { name: "common.move-down: Product (product)" });
+    expect(down).toHaveFocus();
+    fireEvent.click(down);
+    fireEvent.click(down);
+    expect(down).toHaveFocus();
+    expect(down).toHaveAttribute("aria-disabled", "true");
+    expect(state.reorder).not.toHaveBeenCalled();
+    expect(screen.getByText("Product (product), 3 / 3")).toHaveAttribute("role", "status");
+    fireEvent.click(screen.getByRole("button", { name: "common.save" }));
+    expect(state.reorder).toHaveBeenCalledExactlyOnceWith(["spaces/other", "spaces/docs", "spaces/product"]);
+    await waitFor(() => expect(screen.getByRole("button", { name: "setting.spaces.reorder" })).toHaveFocus());
+    expect(screen.getByTestId("location")).toHaveTextContent("/setting#spaces");
+  });
+
+  it("discards the draft on Escape or Cancel and leaves navigation intact", () => {
+    state.spaces = [adminSpace, { ...userSpace, title: "Docs", name: "spaces/docs" }];
+    renderSection();
+    for (const useEscape of [true, false]) {
+      fireEvent.click(screen.getByRole("button", { name: "setting.spaces.reorder" }));
+      const move = screen.getByRole("button", { name: "common.move-down: Product" });
+      fireEvent.click(move);
+      expect(screen.getAllByRole("listitem")[0]).toHaveTextContent("Docs");
+      if (useEscape) fireEvent.keyDown(move, { key: "Escape" });
+      else fireEvent.click(screen.getByRole("button", { name: "common.cancel" }));
+      expect(screen.getAllByRole("listitem")[0]).toHaveTextContent("Product");
+    }
+    expect(state.reorder).not.toHaveBeenCalled();
+    const scroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    fireEvent.click(screen.getByRole("button", { name: "setting.spaces.manage-space Product" }));
+    scroll.mockRestore();
+    expect(screen.getByTestId("location")).toHaveTextContent("/setting?space=spaces%2Fproduct#spaces");
+  });
+
+  it.each([0, 1])("discards the draft when a membership refresh leaves %i joined Spaces", (remaining) => {
+    const spaces = [adminSpace, { ...userSpace, title: "Docs", name: "spaces/docs" }];
+    state.spaces = spaces;
+    const view = () => (
+      <MemoryRouter>
+        <SpacesSection />
+      </MemoryRouter>
+    );
+    const { rerender } = render(view());
+    fireEvent.click(screen.getByRole("button", { name: "setting.spaces.reorder" }));
+    fireEvent.click(screen.getByRole("button", { name: "common.move-down: Product" }));
+
+    state.spaces = spaces.slice(0, remaining);
+    rerender(view());
+    expect(screen.queryByRole("button", { name: "common.save" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "common.cancel" })).toBeNull();
+    expect(screen.queryByText("Product, 2 / 2")).toBeNull();
+    if (remaining) {
+      expect(screen.getByRole("button", { name: "setting.spaces.manage-space Product" })).toBeEnabled();
+    } else {
+      expect(screen.getByText("setting.spaces.no-spaces")).toBeInTheDocument();
+    }
+
+    state.spaces = spaces;
+    rerender(view());
+    expect(screen.getByRole("button", { name: "setting.spaces.reorder" })).toBeEnabled();
+    expect(screen.getAllByRole("listitem")[0]).toHaveTextContent("Product");
+    expect(state.reorder).not.toHaveBeenCalled();
+  });
+
+  it("keeps a single Space compact without reordering controls", () => {
+    state.spaces = [adminSpace];
+    renderSection();
+    expect(screen.queryByRole("button", { name: "setting.spaces.reorder" })).toBeNull();
+    expect(screen.queryByText(adminSpace.description)).toBeNull();
+    expect(screen.queryByTitle("product")).toBeNull();
+    expect(screen.getByTitle("setting.spaces.space-admin · setting.spaces.members-count")).toBeInTheDocument();
+  });
+
+  it("shows full UIDs only for duplicate Space titles", () => {
     const uuid = "123e4567-e89b-12d3-a456-426614174000";
     state.spaces = [
       { ...adminSpace, name: "spaces/product-notes" },
@@ -229,11 +306,11 @@ describe("SpacesSection", () => {
 
     renderSection();
 
-    const customIdRow = screen.getByRole("button", { name: "setting.spaces.manage-space (product-notes)" });
-    const uuidRow = screen.getByRole("button", { name: `setting.spaces.manage-space (${uuid})` });
+    const customIdRow = screen.getByRole("button", { name: "setting.spaces.manage-space Product (product-notes)" });
+    const uuidRow = screen.getByRole("button", { name: `setting.spaces.manage-space Product (${uuid})` });
     expect(within(customIdRow).getByTitle("product-notes")).toHaveTextContent("product-notes");
     expect(within(uuidRow).getByTitle(uuid)).toHaveTextContent(uuid);
-    expect(screen.getByTitle("research-space")).toHaveTextContent("research-space");
+    expect(screen.queryByTitle("research-space")).toBeNull();
   });
 
   it("disambiguates matching titles across joined Spaces and invitations", () => {

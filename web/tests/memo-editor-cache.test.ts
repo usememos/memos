@@ -28,6 +28,14 @@ describe("memo editor cache", () => {
     expect(cacheService.load(key)).toBe("- [x] Draft task");
   });
 
+  it.each(["", "Draft"])("distinguishes a reset to Now from an inherited calendar date with content %j", (content) => {
+    const key = cacheService.key("users/steven", "home-memo-editor");
+    cacheService.saveNow(key, { content, attachments: [], createTime: null });
+    expect(cacheService.loadDraft(key).createTime).toBeNull();
+    cacheService.saveNow(key, { content, attachments: [] });
+    expect(cacheService.loadDraft(key).createTime).toBeUndefined();
+  });
+
   it("removes empty draft content instead of caching it", () => {
     const key = cacheService.key("users/steven", "home-memo-editor");
 

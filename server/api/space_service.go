@@ -129,9 +129,10 @@ func (s *APIService) ListSpaces(ctx context.Context, request *apipb.ListSpacesRe
 	}
 	limitPlusOne := limit + 1
 	spaces, err := s.Store.ListSpaces(ctx, &store.FindSpace{
-		MemberUserID: &currentUser.ID,
-		Limit:        &limitPlusOne,
-		Offset:       &offset,
+		MemberUserID:            &currentUser.ID,
+		OrderByMemberPreference: true,
+		Limit:                   &limitPlusOne,
+		Offset:                  &offset,
 	})
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "failed to list spaces: %v", err)
