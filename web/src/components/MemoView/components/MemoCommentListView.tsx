@@ -5,13 +5,16 @@ import {
   METADATA_ROW_SLOT_CLASSES,
 } from "@/components/MemoMetadata/MetadataSection";
 import { MemoPreview } from "@/components/MemoPreview";
+import { useAuth } from "@/contexts/AuthContext";
 import { useDevicePreferences } from "@/hooks/useDevicePreferences";
 import { useMemoComments } from "@/hooks/useMemoQueries";
 import { useNearViewport } from "@/hooks/useNearViewport";
 import { useUsersByNames } from "@/hooks/useUserQueries";
 import { MEMO_COMMENTS_ANCHOR_ID } from "@/lib/memo-comments";
 import { extractMemoIdFromName } from "@/lib/resource-names";
+import { isMemoBlurred } from "@/lib/tag";
 import { cn } from "@/lib/utils";
+import type { Attachment } from "@/types/proto/api/attachment_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import UserAvatar from "../../UserAvatar";
 import { useMemoViewContext, useMemoViewDerived } from "../MemoViewContext";
@@ -21,6 +24,7 @@ import { createMemoNavigationState } from "../navigation";
 const COMMENT_PREVIEW_LIMIT = 3;
 /** Rows are 24px with no gap, so the strip holds its height while the comments load. */
 const PREVIEW_MIN_HEIGHT_CLASSES = ["", "min-h-6", "min-h-12", "min-h-18"];
+const NO_ATTACHMENTS: Attachment[] = [];
 
 /**
  * The comment strip hangs off the card's bottom edge: up to three comments, each a 24px row
@@ -36,6 +40,7 @@ const MemoCommentListView: React.FC = () => {
   const t = useTranslate();
   const { memo, parentPage } = useMemoViewContext();
   const { isInMemoDetailPage, commentAmount } = useMemoViewDerived();
+  const { userTagsSetting } = useAuth();
   const { includeComments } = useDevicePreferences();
   const collapsed = includeComments && !memo.parent;
   const { ref: viewportRef, isNearViewport } = useNearViewport<HTMLElement>();
@@ -68,6 +73,8 @@ const MemoCommentListView: React.FC = () => {
         {displayedComments.map((comment) => {
           const uid = extractMemoIdFromName(comment.name);
           const creator = commentCreators?.get(comment.creator);
+          // A comment whose tags blur it is named, not quoted, and its pictures stay out of the row.
+          const blurred = isMemoBlurred(comment, userTagsSetting);
           return (
             <Link
               key={comment.name}
@@ -81,8 +88,8 @@ const MemoCommentListView: React.FC = () => {
               </span>
               <MemoPreview
                 className="min-w-0 flex-1"
-                content={comment.snippet || comment.content}
-                attachments={comment.attachments}
+                content={blurred ? t("memo.click-to-show-sensitive-content") : comment.snippet || comment.content}
+                attachments={blurred ? NO_ATTACHMENTS : comment.attachments}
                 creator={creator}
                 showCreator
                 truncate
