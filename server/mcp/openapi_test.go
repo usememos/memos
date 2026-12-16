@@ -121,6 +121,30 @@ func TestResolveSchemaRefRewritesNestedComponentRefs(t *testing.T) {
 	require.Contains(t, string(data), `"#/$defs/Attachment"`)
 }
 
+func TestResolveSchemaRefHandlesRecursiveRootComponent(t *testing.T) {
+	spec := &openAPISpec{
+		Components: openAPIComponents{
+			Schemas: map[string]jsonSchema{
+				"Node": {
+					"type": "object",
+					"properties": map[string]any{
+						"name":   map[string]any{"type": "string"},
+						"parent": map[string]any{"$ref": "#/components/schemas/Node"},
+					},
+				},
+			},
+		},
+	}
+
+	schema, err := resolveSchemaRef(spec, jsonSchema{"$ref": "#/components/schemas/Node"})
+	require.NoError(t, err)
+
+	data, err := json.Marshal(schema)
+	require.NoError(t, err)
+	require.NotContains(t, string(data), "#/components/schemas")
+	require.Contains(t, string(data), `"#/$defs/Node"`)
+}
+
 func TestBuildOperationRegistryResolvesRequestBodySchema(t *testing.T) {
 	spec := &openAPISpec{
 		Paths: map[string]map[string]*openAPIOperation{
