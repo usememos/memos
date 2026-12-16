@@ -29,8 +29,11 @@ type MemoMutation struct {
 	// MemoCreate requests that the memo row be created in this same transaction
 	// before attachments and relations are applied. CommentContextMemoID creates
 	// one immutable COMMENT relation from the new memo to the named context memo.
+	// AllowArchivedComment permits that context to be an archived memo
+	// owned by the creating actor.
 	MemoCreate                *Memo
 	CommentContextMemoID      *int32
+	AllowArchivedComment      bool
 	MemoID                    int32
 	MemoCreatorID             int32
 	ExpectedMemoContent       string

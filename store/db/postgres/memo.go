@@ -33,7 +33,7 @@ func (d *DB) CreateMemo(ctx context.Context, create *store.Memo) (*store.Memo, e
 }
 
 func insertPostgresMemo(ctx context.Context, tx *sql.Tx, create *store.Memo) error {
-	fields := []string{"uid", "creator_id", "content", "visibility", "payload", "space_id"}
+	fields := []string{"uid", "creator_id", "content", "visibility", "payload", "space_id", "row_status", "pinned"}
 	payload := "{}"
 	if create.Payload != nil {
 		payloadBytes, err := protojson.Marshal(create.Payload)
@@ -42,7 +42,7 @@ func insertPostgresMemo(ctx context.Context, tx *sql.Tx, create *store.Memo) err
 		}
 		payload = string(payloadBytes)
 	}
-	args := []any{create.UID, create.CreatorID, create.Content, create.Visibility, payload, create.SpaceID}
+	args := []any{create.UID, create.CreatorID, create.Content, create.Visibility, payload, create.SpaceID, create.RowStatus, create.Pinned}
 
 	// Add custom timestamps if provided
 	if create.CreatedTs != 0 {

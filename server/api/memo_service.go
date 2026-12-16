@@ -87,7 +87,7 @@ func (s *APIService) createMemoWithUID(ctx context.Context, user *store.User, in
 		commentContextMemoID = &parentMemo.ID
 		createFailure = "failed to create memo comment"
 	}
-	if err := s.createMemoWithMutation(ctx, user, prepared.memo, commentContextMemoID, prepared.attachments, prepared.requiredAttachmentIDs, prepared.referenceRelations); err != nil {
+	if err := s.createMemoWithMutation(ctx, user, prepared.memo, commentContextMemoID, prepared.attachments, prepared.requiredAttachmentIDs, prepared.referenceRelations, false); err != nil {
 		return nil, mapMemoCreateError(err, memoUID, createFailure)
 	}
 	memo := prepared.memo
