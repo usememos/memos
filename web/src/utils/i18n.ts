@@ -60,15 +60,17 @@ export const findNearestMatchedLanguage = (language: string): Locale => {
     }
   }
 
-  const shortCode = language.substring(0, 2);
-  if (locales.includes(shortCode as TLocale)) {
-    return shortCode as Locale;
+  // The language itself is everything before the first hyphen, and can be three letters long.
+  // Cutting it to two would match Filipino ("fil") to Finnish ("fi").
+  const primaryLanguage = language.split("-")[0];
+  if (locales.includes(primaryLanguage as TLocale)) {
+    return primaryLanguage as Locale;
   }
 
   // Try to match "xx-YY" to existing translation for "xx-ZZ" as a last resort
   // If some match is undesired, it can be overridden in src/i18n.ts `fallbacks` option
   for (const existing of locales) {
-    if (shortCode == existing.substring(0, 2)) {
+    if (primaryLanguage === existing.split("-")[0]) {
       return existing as Locale;
     }
   }
