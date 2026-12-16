@@ -55,6 +55,7 @@ vi.mock("@/hooks/useSpaceQueries", () => ({
   useDeclineSpaceInvitation: () => ({ isPending: false, mutateAsync: vi.fn() }),
 }));
 vi.mock("@/contexts/SpaceContext", () => ({ useSpaceContext: () => ({ selectSpace: vi.fn() }) }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ userTagsSetting: undefined }) }));
 vi.mock("@/hooks/useConfigurationQueries", () => ({ useConfigurationStatus: () => configurationStatus.value }));
 vi.mock("@/components/UserAvatar", () => ({ default: () => null }));
 vi.mock("@/components/MemoPreview", () => ({ MemoPreview: () => null }));
