@@ -22,7 +22,7 @@ export interface EditSessionProps {
    */
   memo?: Memo;
   /** Drops a restored draft and starts the edit again from the memo as it is now. */
-  onUseCurrentMemo?: () => void;
+  onUseCurrentMemo?: (isFocusMode: boolean) => void;
   parentMemoName?: string;
   /** The parent's Space, when the commenter is given it: a comment shared with a Space is filed there. */
   parentSpace?: string;

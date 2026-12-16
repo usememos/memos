@@ -143,7 +143,7 @@ describe("MemoEditor focus mode", () => {
     expect(getDevicePreferences().editInFocusMode).toBe(false);
   });
 
-  it("applies the preference on opening, not while editing or after minimizing a restored draft", () => {
+  it.each([false, true])("keeps focus mode %s when switching from a restored draft to the current memo", (focused) => {
     updateDevicePreferences({ editInFocusMode: true });
     cacheService.saveNow(cacheService.key("users/1", draftKeyFor({ kind: "edit", name: "memos/plan" })), {
       content: "Older draft",
@@ -151,12 +151,15 @@ describe("MemoEditor focus mode", () => {
       baseUpdateTime: "older",
     });
     editExisting();
-    fireEvent.click(screen.getByRole("button", { name: "editor.exit-focus-mode" }));
-    expect(getDevicePreferences().editInFocusMode).toBe(false);
+    if (!focused) fireEvent.click(screen.getByRole("button", { name: "editor.exit-focus-mode" }));
+
+    // Another tab changes the default before we discard the draft.
+    act(() => updateDevicePreferences({ editInFocusMode: !focused }));
+    expect(screen.queryByRole("dialog") !== null).toBe(focused);
     fireEvent.click(screen.getByRole("button", { name: "offline.use-current" }));
     expect(screen.getByRole("textbox")).toHaveTextContent("Weekly plan");
-    act(() => updateDevicePreferences({ editInFocusMode: true }));
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog") !== null).toBe(focused);
+    expect(getDevicePreferences().editInFocusMode).toBe(!focused);
   });
 
   it("leaves new memos and comments inline and ignores their mode changes", () => {

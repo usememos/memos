@@ -436,7 +436,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
                 size="sm"
                 onClick={() => {
                   discardDraft();
-                  onUseCurrentMemo();
+                  onUseCurrentMemo(isFocusMode);
                 }}
               >
                 {t("offline.use-current")}
