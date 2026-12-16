@@ -553,6 +553,8 @@
       "device-title": "هذا الجهاز",
       "double-click-edit": "النقر المزدوج للتحرير",
       "double-click-edit-description": "افتح Memo في المحرر بالنقر المزدوج عليها.",
+      "edit-in-focus-mode": "التحرير في وضع التركيز",
+      "edit-in-focus-mode-description": "عند تعديل Memo موجودة، يؤدي الدخول في وضع التركيز أو الخروج منه إلى تغيير هذا الإعداد أيضًا.",
       "label": "التفضيلات",
       "language-description": "يُحدّث لغة واجهة المستخدم فورًا ويحفظها في حسابك.",
       "link-preview-description": "إظهار بطاقة معاينة أسفل الروابط المجردة أينما تُعرض Memo.",

@@ -670,6 +670,8 @@
       "device-title": "Ovaj uređaj",
       "double-click-edit": "Dvostruki klik za uređivanje",
       "double-click-edit-description": "Otvorite vlastite Memo u uređivaču dvostrukim klikom.",
+      "edit-in-focus-mode": "Uređivanje u načinu rada za fokus",
+      "edit-in-focus-mode-description": "Uključivanjem ili isključivanjem načina rada za fokus tijekom uređivanja postojećeg Memo mijenja se i ova postavka.",
       "label": "Postavke",
       "language-description": "Odmah ažurira jezik sučelja i sprema ga na vaš račun.",
       "link-preview-description": "Prikaži karticu pregleda ispod golih poveznica gdje god se prikazuju Memo.",

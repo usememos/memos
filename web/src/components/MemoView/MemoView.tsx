@@ -52,6 +52,7 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
   } = props;
   const cardRef = useRef<HTMLElement>(null);
   const [editorOpen, setEditorOpen] = useState(false);
+  const [initialEditHeight, setInitialEditHeight] = useState<number>();
   const [cardWidth, setCardWidth] = useState(0);
 
   const currentUser = useCurrentUser();
@@ -110,6 +111,8 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
       focusMountedEditor();
       return;
     }
+    // A session that starts in focus mode has no inline editor height for its placeholder yet.
+    setInitialEditHeight(cardRef.current?.getBoundingClientRect().height);
     setEditorOpen(true);
   }, [canOpenEditor, focusMountedEditor, isEditing, selecting]);
   const closeEditor = useCallback(() => setEditorOpen(false), []);
@@ -122,6 +125,7 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
       if (isFocusMode) {
         setUntrappedKey(memoData.name);
       } else {
+        setInitialEditHeight(undefined);
         clearUntrappedKey(memoData.name);
       }
     },
@@ -226,6 +230,7 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
         className,
       )}
       ref={cardRef}
+      style={isEditing ? { minHeight: initialEditHeight } : undefined}
       tabIndex={readonly ? -1 : 0}
     >
       {/* The pinned mark steps aside while the memo is edited in place. */}

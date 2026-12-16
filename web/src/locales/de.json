@@ -669,6 +669,8 @@
       "device-title": "Dieses Gerät",
       "double-click-edit": "Doppelklick zum Bearbeiten",
       "double-click-edit-description": "Eigene Memos per Doppelklick im Editor öffnen.",
+      "edit-in-focus-mode": "Im Fokusmodus bearbeiten",
+      "edit-in-focus-mode-description": "Wenn du beim Bearbeiten eines vorhandenen Memos den Fokusmodus ein- oder ausschaltest, ändert sich auch diese Einstellung.",
       "label": "Einstellungen",
       "language-description": "Aktualisiert die Sprache der Benutzeroberfläche sofort und speichert sie in Ihrem Konto.",
       "link-preview-description": "Unter reinen Links überall dort eine Vorschaukarte anzeigen, wo Memos angezeigt werden.",

@@ -670,6 +670,8 @@
       "device-title": "Cet appareil",
       "double-click-edit": "Double-clic pour modifier",
       "double-click-edit-description": "Ouvrez vos propres Memos dans l’éditeur en double-cliquant dessus.",
+      "edit-in-focus-mode": "Modifier en mode concentration",
+      "edit-in-focus-mode-description": "Activer ou désactiver le mode concentration lors de la modification d’un Memo existant modifie aussi ce réglage.",
       "label": "Préférences",
       "language-description": "Met à jour immédiatement la langue de l'interface et l'enregistre sur votre compte.",
       "link-preview-description": "Afficher une carte d’aperçu sous les liens bruts partout où des Memos sont affichés.",

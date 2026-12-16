@@ -833,6 +833,8 @@
       "device-title": "Tämä laite",
       "double-click-edit": "Muokkaa kaksoisnapsauttamalla",
       "double-click-edit-description": "Avaa omat Memot editorissa kaksoisnapsauttamalla niitä.",
+      "edit-in-focus-mode": "Muokkaa tarkennustilassa",
+      "edit-in-focus-mode-description": "Kun muokkaat aiemmin luotua Memoa, tarkennustilan ottaminen käyttöön tai poistaminen käytöstä muuttaa myös tätä asetusta.",
       "label": "Asetukset",
       "language-description": "Päivittää käyttöliittymän kielen välittömästi ja tallentaa sen tilillesi.",
       "link-preview-description": "Näytä esikatselukortti paljaiden linkkien alla kaikkialla, missä Memot näytetään.",

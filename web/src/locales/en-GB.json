@@ -669,6 +669,8 @@
       "device-title": "This device",
       "double-click-edit": "Double-click to edit",
       "double-click-edit-description": "Open your own memos in the editor by double-clicking them.",
+      "edit-in-focus-mode": "Edit in focus mode",
+      "edit-in-focus-mode-description": "Turning focus mode on or off while editing an existing memo also changes this setting.",
       "label": "Preferences",
       "language-description": "Updates the interface language immediately and saves it to your account.",
       "link-preview-description": "Show a preview card under bare links wherever memos are displayed.",

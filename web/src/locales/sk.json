@@ -837,6 +837,8 @@
       "device-title": "Toto zariadenie",
       "double-click-edit": "Upraviť dvojitým kliknutím",
       "double-click-edit-description": "Otvorte svoje Memo v editore dvojitým kliknutím.",
+      "edit-in-focus-mode": "Upravovať v režime zaostrenia",
+      "edit-in-focus-mode-description": "Zapnutím alebo vypnutím režimu zaostrenia pri úprave existujúceho Memo zmeníte aj toto nastavenie.",
       "label": "Predvoľby",
       "language-description": "Okamžite aktualizuje jazyk rozhrania a uloží ho do vášho účtu.",
       "link-preview-description": "Zobrazovať kartu s náhľadom pod holými odkazmi všade, kde sa Memo zobrazujú.",

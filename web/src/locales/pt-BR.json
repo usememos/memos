@@ -550,6 +550,8 @@
       "device-title": "Este dispositivo",
       "double-click-edit": "Clique duplo para editar",
       "double-click-edit-description": "Abra seus próprios Memos no editor com um clique duplo.",
+      "edit-in-focus-mode": "Editar no Modo Foco",
+      "edit-in-focus-mode-description": "Ativar ou desativar o Modo Foco ao editar um Memo existente também altera esta configuração.",
       "label": "Preferências",
       "language-description": "Atualiza o idioma da interface imediatamente e o salva em sua conta.",
       "link-preview-description": "Mostrar um cartão de pré-visualização sob links soltos onde quer que Memos sejam exibidos.",

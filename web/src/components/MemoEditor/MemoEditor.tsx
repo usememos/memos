@@ -2,6 +2,7 @@ import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCanManageMemo } from "@/hooks/useCanManageMemo";
 import useCurrentUser from "@/hooks/useCurrentUser";
+import { getDevicePreferences } from "@/hooks/useDevicePreferences";
 import { useMemoByName, useMemoRecord, useUpdateMemo } from "@/hooks/useMemoQueries";
 import type { MemoSuggestion } from "@/lib/memo-suggestions";
 import { cn } from "@/lib/utils";
@@ -223,16 +224,21 @@ interface EditingSessionProps extends MemoEditingProps {
  */
 const EditingSession = (props: EditingSessionProps) => {
   const currentUser = useCurrentUser();
-  const [generation, setGeneration] = useState(0);
+  // Read the device default once. Replacing a restored draft keeps the current view.
+  const [{ generation, initialFocusMode }, setSession] = useState(() => ({
+    generation: 0,
+    initialFocusMode: Boolean(props.onFocusModeExit || (props.memo && !props.memo.parent && getDevicePreferences().editInFocusMode)),
+  }));
   const draftKey = cacheService.key(currentUser?.name ?? "", draftKeyFor(props.identity));
-  const useCurrentMemo = () => {
-    setGeneration((value) => value + 1);
+  const useCurrentMemo = (isFocusMode: boolean) => {
+    setSession({ generation: generation + 1, initialFocusMode: isFocusMode });
   };
   return (
     <EditingSessionBody
       key={`${draftKey}:${generation}`}
       {...props}
       draftKey={draftKey}
+      initialFocusMode={initialFocusMode}
       onUseCurrentMemo={props.memo ? useCurrentMemo : undefined}
     />
   );
@@ -248,9 +254,10 @@ const EditingSessionBody = ({
   defaultLocation,
   defaultCreateTime,
   draftKey,
+  initialFocusMode,
   onUseCurrentMemo,
   ...editing
-}: EditingSessionProps & { draftKey: string; onUseCurrentMemo?: () => void }) => {
+}: EditingSessionProps & { draftKey: string; initialFocusMode: boolean; onUseCurrentMemo?: (isFocusMode: boolean) => void }) => {
   const currentUser = useCurrentUser();
   const { userGeneralSetting } = useAuth();
   const username = currentUser?.name ?? "";
@@ -265,7 +272,7 @@ const EditingSessionBody = ({
     return {
       memo,
       draftKey,
-      initialFocusMode: Boolean(editing.onFocusModeExit),
+      initialFocusMode,
       defaultVisibility,
       defaultCreateTime,
       defaultLocation,

@@ -1,10 +1,12 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { create } from "@bufbuild/protobuf";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { type MemoDraftSeed, MemoEditor, preloadMemoEditing } from "@/components/MemoEditor";
+import { draftKeyFor } from "@/components/MemoEditor/edit/draftKey";
 import { cacheService } from "@/components/MemoEditor/edit/services";
+import { DEVICE_PREFERENCES_KEY, getDevicePreferences, updateDevicePreferences } from "@/hooks/useDevicePreferences";
 import { memoKeys } from "@/hooks/useMemoQueries";
 import { type Memo, MemoSchema, Visibility } from "@/types/proto/api/memo_service_pb";
 
@@ -96,6 +98,85 @@ describe("MemoEditor calendar day", () => {
 });
 
 describe("MemoEditor focus mode", () => {
+  afterEach(() => localStorage.removeItem(DEVICE_PREFERENCES_KEY));
+
+  const editExisting = (parent = "") => {
+    const client = new QueryClient();
+    const memo = create(MemoSchema, {
+      name: "memos/plan",
+      creator: "users/1",
+      content: "Weekly plan",
+      visibility: Visibility.PRIVATE,
+      parent,
+    });
+    client.setQueryData(memoKeys.detail(memo.name), memo);
+    const onCancel = vi.fn();
+    const { unmount } = render(
+      <QueryClientProvider client={client}>
+        <MemoEditor mode="edit" name={memo.name} onCancel={onCancel} />
+      </QueryClientProvider>,
+    );
+    return { onCancel, unmount };
+  };
+
+  const expand = () => {
+    fireEvent.click(screen.getByRole("button", { name: "common.add" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "editor.focus-mode" }));
+  };
+
+  it("remembers explicit mode changes across edits and keeps editing inline after Escape", () => {
+    const first = editExisting();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expand();
+    expect(getDevicePreferences().editInFocusMode).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "common.cancel" }));
+    expect(first.onCancel).toHaveBeenCalledOnce();
+    first.unmount();
+
+    const next = editExisting();
+    const editor = screen.getByRole("textbox");
+    expect(screen.getByRole("dialog", { name: "editor.focus-mode" })).toContainElement(editor);
+    fireEvent.keyDown(editor, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toBe(editor);
+    expect(next.onCancel).not.toHaveBeenCalled();
+    expect(getDevicePreferences().editInFocusMode).toBe(false);
+  });
+
+  it.each([false, true])("keeps focus mode %s when switching from a restored draft to the current memo", (focused) => {
+    updateDevicePreferences({ editInFocusMode: true });
+    cacheService.saveNow(cacheService.key("users/1", draftKeyFor({ kind: "edit", name: "memos/plan" })), {
+      content: "Older draft",
+      attachments: [],
+      baseUpdateTime: "older",
+    });
+    editExisting();
+    if (!focused) fireEvent.click(screen.getByRole("button", { name: "editor.exit-focus-mode" }));
+
+    // Another tab changes the default before we discard the draft.
+    act(() => updateDevicePreferences({ editInFocusMode: !focused }));
+    expect(screen.queryByRole("dialog") !== null).toBe(focused);
+    fireEvent.click(screen.getByRole("button", { name: "offline.use-current" }));
+    expect(screen.getByRole("textbox")).toHaveTextContent("Weekly plan");
+    expect(screen.queryByRole("dialog") !== null).toBe(focused);
+    expect(getDevicePreferences().editInFocusMode).toBe(!focused);
+  });
+
+  it("leaves new memos and comments inline and ignores their mode changes", () => {
+    updateDevicePreferences({ editInFocusMode: true });
+    const comment = editExisting(PARENT);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expand();
+    fireEvent.click(screen.getByRole("button", { name: "editor.exit-focus-mode" }));
+    expect(getDevicePreferences().editInFocusMode).toBe(true);
+    comment.unmount();
+    mount({ scope: "home" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expand();
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
+    expect(getDevicePreferences().editInFocusMode).toBe(true);
+  });
+
   it("remembers the hosted caret without selecting the block when Escape dismisses the host", async () => {
     const onExit = vi.fn();
     const { unmount } = render(

@@ -670,6 +670,8 @@
       "device-title": "Aquest dispositiu",
       "double-click-edit": "Doble clic per editar",
       "double-click-edit-description": "Obriu les vostres Memos a l'editor fent-hi doble clic.",
+      "edit-in-focus-mode": "Edita en mode focus",
+      "edit-in-focus-mode-description": "Quan edites un Memo existent, activar o desactivar el mode focus també canvia aquesta opció.",
       "label": "Preferències",
       "language-description": "Actualitza l'idioma de la interfície immediatament i el desa al vostre compte.",
       "link-preview-description": "Mostra una targeta de previsualització sota els enllaços nus allà on es mostrin Memos.",

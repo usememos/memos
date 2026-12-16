@@ -835,6 +835,8 @@
       "device-title": "Šī ierīce",
       "double-click-edit": "Dubultklikšķis, lai rediģētu",
       "double-click-edit-description": "Atveriet savas Memo redaktorā ar dubultklikšķi.",
+      "edit-in-focus-mode": "Rediģēt fokusa režīmā",
+      "edit-in-focus-mode-description": "Rediģējot esošu Memo, fokusa režīma ieslēgšana vai izslēgšana maina arī šo iestatījumu.",
       "label": "Iestatījumi",
       "language-description": "Nekavējoties atjaunina saskarnes valodu un saglabā to jūsu kontā.",
       "link-preview-description": "Rādīt priekšskatījuma kartīti zem kailām saitēm visur, kur tiek rādītas Memo.",

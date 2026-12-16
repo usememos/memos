@@ -669,6 +669,8 @@
       "device-title": "Den här enheten",
       "double-click-edit": "Dubbelklicka för att redigera",
       "double-click-edit-description": "Öppna dina egna Memo i redigeraren genom att dubbelklicka på dem.",
+      "edit-in-focus-mode": "Redigera i fokusläge",
+      "edit-in-focus-mode-description": "När du slår på eller av fokusläget medan du redigerar en befintlig Memo ändras även den här inställningen.",
       "label": "Preferenser",
       "language-description": "Uppdaterar gränssnittsspråket omedelbart och sparar det på ditt konto.",
       "link-preview-description": "Visa ett förhandsvisningskort under rena länkar överallt där Memo visas.",

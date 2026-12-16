@@ -1087,6 +1087,8 @@
       "device-title": "Denne eininga",
       "double-click-edit": "Dobbeltklikk for å redigere",
       "double-click-edit-description": "Opne dine eigne Memo i redigeringsverktøyet ved å dobbeltklikke på dei.",
+      "edit-in-focus-mode": "Rediger i fokusmodus",
+      "edit-in-focus-mode-description": "Når du slår fokusmodus av eller på medan du redigerer ein eksisterande Memo, endrar du òg denne innstillinga.",
       "label": "Brukarval",
       "language-description": "Endrar grensesnittspråket med ein gong og lagrar det på kontoen din.",
       "link-preview-description": "Vis eit førehandsvisingskort under reine lenkjer overalt der Memo vert viste.",

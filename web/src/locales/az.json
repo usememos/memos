@@ -1050,6 +1050,8 @@
       "device-title": "Bu cihaz",
       "double-click-edit": "Redaktə üçün iki dəfə klikləyin",
       "double-click-edit-description": "Öz Memo yazınızı redaktorda açmaq üçün iki dəfə klikləyin.",
+      "edit-in-focus-mode": "Fokus rejimində redaktə et",
+      "edit-in-focus-mode-description": "Mövcud Memo-nu redaktə edərkən fokus rejimini açıb-bağlamaq bu ayarı da dəyişir.",
       "label": "Tərcihlər",
       "language-description": "İnterfeys dilini dərhal yeniləyir və hesabınızda yadda saxlayır.",
       "link-preview-description": "Memolar harada göstərilirsə, çılpaq keçidlərin altında önizləmə kartı göstər.",
