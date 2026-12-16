@@ -12,8 +12,6 @@ const mockState = vi.hoisted(() => ({
     reactions: [] as Array<{ reactionType: string; creator: string }>,
   },
   blurred: false,
-  showBlurredContent: false,
-  toggleBlurVisibility: vi.fn(),
   reactionClick: vi.fn(),
 }));
 
@@ -59,13 +57,11 @@ vi.mock("@/components/MemoView/MemoViewContext", () => ({
   useMemoViewContext: () => ({
     memo: mockState.memo,
     parentPage: "",
-    showBlurredContent: mockState.showBlurredContent,
-    blurred: mockState.blurred,
+    blur: { hidden: mockState.blurred },
     readonly: true,
     pending: undefined,
     openEditor: vi.fn(),
     openPreview: vi.fn(),
-    toggleBlurVisibility: mockState.toggleBlurVisibility,
   }),
 }));
 
@@ -79,8 +75,6 @@ const createMemo = (content: string, reactions: Array<{ reactionType: string; cr
 
 afterEach(() => {
   mockState.blurred = false;
-  mockState.showBlurredContent = false;
-  mockState.toggleBlurVisibility.mockReset();
   mockState.reactionClick.mockReset();
   vi.restoreAllMocks();
 });
@@ -126,30 +120,18 @@ describe("<MemoBody /> compact body clamp", () => {
     expect(screen.queryByRole("button", { name: /memo\.show-more/ })).toBeNull();
   });
 
-  it("renders the sensitive-content action as a button", () => {
+  it("keeps the same body mounted and makes it inert only while blurred", () => {
     mockState.blurred = true;
     mockState.memo = createMemo("sensitive content");
-
-    render(<MemoBody compact={false} />);
-
-    const revealButton = screen.getByRole("button", { name: "memo.click-to-show-sensitive-content" });
-    expect(revealButton.className).not.toMatch(/ring-/);
-
-    fireEvent.click(revealButton);
-    expect(mockState.toggleBlurVisibility).toHaveBeenCalledOnce();
-  });
-
-  it("scopes the sensitive-content overlay to the memo body", () => {
-    mockState.blurred = true;
-    mockState.memo = createMemo("sensitive content");
-
-    render(<MemoBody compact={false} />);
-
-    const revealButton = screen.getByRole("button", { name: "memo.click-to-show-sensitive-content" });
-    const memoBody = revealButton.closest('[data-slot="memo-body"]');
-
-    expect(memoBody).not.toBeNull();
-    expect(memoBody).toHaveClass("relative", "w-full");
+    const { rerender } = render(<MemoBody compact />);
+    const body = screen.getByText("sensitive content").closest("[data-slot=memo-body]");
+    expect(body).toHaveAttribute("inert");
+    expect(body).toHaveClass("blur-lg");
+    mockState.blurred = false;
+    rerender(<MemoBody compact />);
+    expect(body).toContainElement(screen.getByText("sensitive content"));
+    expect(body).not.toHaveAttribute("inert");
+    expect(body).not.toHaveClass("blur-lg");
   });
 
   it("keeps reactions interactive while sensitive content is blurred", () => {

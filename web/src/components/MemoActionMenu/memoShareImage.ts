@@ -75,12 +75,9 @@ export const buildMemoShareImageFileName = (memoName: string) => {
   return `memo-${suffix}.png`;
 };
 
-export const buildMemoShareImageData = (
-  blob: Blob,
-  { memo, blurred, showBlurredContent }: Pick<MemoViewContextValue, "memo" | "blurred" | "showBlurredContent">,
-): ShareData => {
+export const buildMemoShareImageData = (blob: Blob, { memo, blur }: Pick<MemoViewContextValue, "memo" | "blur">): ShareData => {
   const file = new File([blob], buildMemoShareImageFileName(memo.name), { type: "image/png" });
-  return blurred && !showBlurredContent ? { files: [file] } : { files: [file], title: getMemoLabel(memo, 60) };
+  return blur.hidden ? { files: [file] } : { files: [file], title: getMemoLabel(memo, 60) };
 };
 
 export const getMemoSharePreviewWidth = (cardWidth: number) => {

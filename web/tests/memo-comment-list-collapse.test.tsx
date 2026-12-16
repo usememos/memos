@@ -1,7 +1,9 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import MemoCommentListView from "@/components/MemoView/components/MemoCommentListView";
+import { MemoBlurProvider } from "@/contexts/MemoBlurContext";
 
 const state = vi.hoisted(() => ({
   includeComments: false,
@@ -12,13 +14,15 @@ const state = vi.hoisted(() => ({
   userTagsSetting: undefined as { tags: Record<string, { blurContent: boolean }> } | undefined,
 }));
 
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ userTagsSetting: state.userTagsSetting }) }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ isUserSettingsInitialized: true, userTagsSetting: state.userTagsSetting }) }));
 vi.mock("@/hooks/useDevicePreferences", () => ({ useDevicePreferences: () => ({ includeComments: state.includeComments }) }));
-vi.mock("@/components/MemoView/MemoViewContext", () => ({
+vi.mock("@/components/MemoView/MemoViewContext", async () => ({
+  MemoViewContext: (await import("react")).createContext(null),
   useMemoViewContext: () => ({ memo: state.memo, parentPage: "/" }),
   useMemoViewDerived: () => ({ isInMemoDetailPage: false, commentAmount: state.commentAmount }),
 }));
 vi.mock("@/hooks/useMemoQueries", () => ({
+  createMemoLookupStore: () => ({}),
   useMemoComments: (name: string, options: { enabled: boolean }) => {
     state.useMemoComments(name, options);
     return {
@@ -31,7 +35,7 @@ vi.mock("@/hooks/useMemoQueries", () => ({
                 snippet: "First comment",
                 content: "First comment",
                 tags: state.commentTags,
-                attachments: [{ name: "attachments/a1" }],
+                attachments: [{ name: "attachments/a1", type: "image/png", filename: "one.png" }],
               },
             ],
           }
@@ -41,11 +45,7 @@ vi.mock("@/hooks/useMemoQueries", () => ({
 }));
 vi.mock("@/hooks/useNearViewport", () => ({ useNearViewport: () => ({ ref: { current: null }, isNearViewport: true }) }));
 vi.mock("@/hooks/useUserQueries", () => ({ useUsersByNames: () => ({ data: new Map() }) }));
-vi.mock("@/components/MemoPreview", () => ({
-  MemoPreview: ({ content, attachments }: { content: string; attachments: unknown[] }) => (
-    <span data-attachment-count={attachments.length}>{content}</span>
-  ),
-}));
+vi.mock("@/components/MemoEditor/view/MemoContentView", () => ({ MemoContentView: () => null }));
 vi.mock("@/components/UserAvatar", () => ({ default: () => null }));
 vi.mock("@/utils/i18n", () => ({
   useTranslate: () => (key: string, options?: { count: number }) => (options ? `${key}:${options.count}` : key),
@@ -54,7 +54,11 @@ vi.mock("@/utils/i18n", () => ({
 const renderStrip = () =>
   render(
     <MemoryRouter>
-      <MemoCommentListView />
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoBlurProvider>
+          <MemoCommentListView />
+        </MemoBlurProvider>
+      </QueryClientProvider>
     </MemoryRouter>,
   );
 
@@ -95,13 +99,15 @@ describe("<MemoCommentListView>", () => {
     expect(state.useMemoComments).toHaveBeenCalledWith("memos/comment", expect.objectContaining({ enabled: true }));
   });
 
-  it("names a comment its tags blur without quoting its text or showing its pictures", () => {
+  it("blurs the snippet and attachment count together and gives the link a neutral name", () => {
     state.commentTags = ["secret"];
     state.userTagsSetting = { tags: { secret: { blurContent: true } } };
     renderStrip();
 
-    expect(screen.queryByText("First comment")).not.toBeInTheDocument();
-    expect(screen.getByText("memo.click-to-show-sensitive-content")).toHaveAttribute("data-attachment-count", "0");
+    const preview = screen.getByText("First comment").closest<HTMLElement>("[inert]");
+    expect(preview).toHaveClass("blur-sm");
+    expect(preview).toContainElement(screen.getByText("1"));
+    expect(screen.getByRole("link", { name: "editor.comment" })).toContainElement(preview);
   });
 
   it("previews a tagged comment in full when the tag is not set to blur", () => {
@@ -109,6 +115,6 @@ describe("<MemoCommentListView>", () => {
     state.userTagsSetting = { tags: { secret: { blurContent: false } } };
     renderStrip();
 
-    expect(screen.getByText("First comment")).toHaveAttribute("data-attachment-count", "1");
+    expect(screen.getByText("First comment").closest<HTMLElement>("[inert]")).toBeNull();
   });
 });

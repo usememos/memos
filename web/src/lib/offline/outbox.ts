@@ -1,5 +1,6 @@
 import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
+import { extractMemoTags } from "@/lib/memo-ast";
 import { memoNamePrefix } from "@/lib/resource-names";
 import { type UploadAttachmentSpec, UploadAttachmentSpecSchema } from "@/types/proto/api/attachment_service_pb";
 import { State } from "@/types/proto/api/common_pb";
@@ -120,6 +121,7 @@ function buildPendingMemo(record: OutboxRecord): Memo {
   const writtenAt = timestampFromDate(new Date(record.createdAt));
   const memo: Memo = {
     ...source,
+    tags: extractMemoTags(source.content),
     name: memoNameOf(record.id),
     creator: record.user,
     state: State.NORMAL,

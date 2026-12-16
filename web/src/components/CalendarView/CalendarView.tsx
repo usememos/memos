@@ -16,7 +16,6 @@ import { useMemoFilters } from "@/hooks/useMemoFilters";
 import { useReachability } from "@/hooks/useReachability";
 import { formatDayLabel, formatMonthLabel, getToday } from "@/lib/calendar-utils";
 import { combineCELFilters } from "@/lib/cel-filter";
-import { isMemoBlurred } from "@/lib/tag";
 import { collectionPathForLocation } from "@/router/routes";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
@@ -65,20 +64,18 @@ export const CalendarView = ({ month, date, pickerYear }: CalendarViewProps) => 
   const user = useCurrentUser();
   const md = useMediaQuery("md");
   const xl = useMediaQuery("xl");
-  const { isInitialized: authInitialized, userTagsSetting, isUserSettingsInitialized } = useAuth();
+  const { isInitialized: authInitialized, isUserSettingsInitialized } = useAuth();
   const { isInitialized: instanceInitialized } = useInstance();
   const { creatorUsername, memoFilter } = useSpaceContext();
   const viewFilter = useMemoFilters({ includeMemoViews: true, includePinned: false });
   const filter = combineCELFilters(memoFilter, viewFilter);
   const stats = useFilteredMemoStats({ context: "collection", filter, enabled: authInitialized && instanceInitialized });
 
-  const isRedacted = useCallback((memo: Memo) => isMemoBlurred(memo, userTagsSetting), [userTagsSetting]);
   // Snippets and thumbnails must not appear before the tag settings that decide what to blur
   // have loaded; until then the predicate would let everything through.
   const { model, isLoading, error, refetch } = useMonthMemos({
     month,
     filter,
-    isRedacted,
     enabled: isUserSettingsInitialized,
   });
 

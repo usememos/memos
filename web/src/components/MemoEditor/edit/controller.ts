@@ -1,5 +1,5 @@
 import { type Block, type Editor, inlineText, type Widget } from "@usememos/editor";
-import { collectTags, parseMemoMarkdown } from "@/lib/memo-markdown";
+import { collectTags, parseMemoMarkdown } from "@/lib/memo-ast";
 import { isCompleteTagValue } from "@/utils/tag-grammar";
 import type { EditorController } from "./types/editorController";
 import { renderUploadAnchor } from "./uploadAnchors";

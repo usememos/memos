@@ -2,6 +2,7 @@ import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { Button, Dialog, Field, Input } from "@usememos/ui";
 import { CircleAlertIcon, SearchIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import MemoSnippet from "@/components/MemoSnippet";
 import { memoServiceClient } from "@/connect";
 import i18n from "@/i18n";
 import { getErrorMessage } from "@/lib/error";
@@ -114,7 +115,9 @@ const SemanticSearchPlayground = ({ open, onOpenChange, source, unsaved, indexin
               <ol className="flex flex-col gap-1.5">
                 {result.memos.map((memo) => (
                   <li key={memo.name} className="flex min-w-0 items-baseline gap-3">
-                    <span className="min-w-0 flex-1 truncate mu-body">{firstLine(memo)}</span>
+                    <span className="min-w-0 flex-1 truncate mu-body">
+                      <MemoSnippet memo={memo}>{firstLine(memo)}</MemoSnippet>
+                    </span>
                     {memo.createTime && (
                       <span className="shrink-0 mu-caption text-mu-text-secondary tabular-nums">
                         {timestampDate(memo.createTime).toLocaleDateString(i18n.language, {

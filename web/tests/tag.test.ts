@@ -1,9 +1,16 @@
 import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
-import { findTagMetadata, mergeTagCounts } from "@/lib/tag";
+import { findTagMetadata, mergeTagCounts, tagBlurSource } from "@/lib/tag";
 import { UserSetting_TagMetadataSchema, UserSetting_TagsSettingSchema, UserStatsSchema } from "@/types/proto/api/user_service_pb";
 
 describe("exact tag keys", () => {
+  it("prefers a direct blur rule and otherwise keeps the first inherited match", () => {
+    const rule = create(UserSetting_TagMetadataSchema, { blurContent: true });
+    const tags = { work: rule, "work/.*": rule };
+    expect(tagBlurSource("work/client", tags)).toBe("work");
+    expect(tagBlurSource("work/client", { ...tags, "work/client": rule })).toBe("work/client");
+  });
+
   it("aggregates names that collide with Object prototype properties", () => {
     const source = Object.fromEntries([
       ["toString", 1],

@@ -45,6 +45,7 @@ const Probe = () => {
   const {
     currentUser,
     initialize,
+    refetchSettings,
     isFromSnapshot,
     isInitialized,
     isServerUnreachable,
@@ -62,6 +63,9 @@ const Probe = () => {
       <span data-testid="locale">{userGeneralSetting?.locale ?? "none"}</span>
       <button type="button" onClick={() => void initialize()}>
         initialize
+      </button>
+      <button type="button" onClick={() => void refetchSettings()}>
+        refresh settings
       </button>
       <button type="button" onClick={() => void logout()}>
         sign out
@@ -193,6 +197,21 @@ describe("AuthProvider initialization", () => {
     expect(value.userGeneralSetting).toEqual({ locale: "en" });
     expect(JSON.stringify(value)).not.toContain("example.com/hook");
     expect(screen.getByTestId("from-snapshot")).toHaveTextContent("no");
+  });
+
+  it("keeps changed blur rules for the next offline start", async () => {
+    authState.hasToken = true;
+    clients.getCurrentUser.mockResolvedValue({ user: { name: "users/alice", username: "alice" } });
+    clients.listUserSettings.mockResolvedValue({ userSettings: [] });
+    render(<Probe />, { wrapper });
+    fireEvent.click(screen.getByRole("button", { name: "initialize" }));
+    await waitFor(() => expect(readingCopy.saveSnapshot).toHaveBeenCalledOnce());
+    const userTagsSetting = { tags: { work: { blurContent: true } } };
+    clients.listUserSettings.mockResolvedValue({ userSettings: [{ value: { case: "tagsSetting", value: userTagsSetting } }] });
+    fireEvent.click(screen.getByRole("button", { name: "refresh settings" }));
+    await waitFor(() =>
+      expect(readingCopy.saveSnapshot).toHaveBeenLastCalledWith("account", "users/alice", expect.objectContaining({ userTagsSetting })),
+    );
   });
 
   it("signs out when the server refuses the session", async () => {

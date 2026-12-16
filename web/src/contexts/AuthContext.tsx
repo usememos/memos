@@ -339,13 +339,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const settings = await fetchUserSettings(currentUserName);
-    setState((prev) => {
-      if (prev.currentUser?.name !== currentUserName) {
-        return prev;
-      }
-      return { ...prev, ...settings };
-    });
+    const generation = generationRef.current;
+    const superseded = () => generation !== generationRef.current;
+    const settings = await fetchUserSettings(currentUserName, superseded);
+    // An offline restart must respect the latest saved blur rules, even without an online reload.
+    const account = accountRef.current;
+    if (superseded() || account?.currentUser.name !== currentUserName) return;
+    accountRef.current = { ...account, userTagsSetting: settings.userTagsSetting };
+    await saveSnapshot("account", currentUserName, accountRef.current);
   }, [fetchUserSettings, state.currentUser?.name]);
 
   // Sync the updated user to AuthContext and React Query cache after profile changes

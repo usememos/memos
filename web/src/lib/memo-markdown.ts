@@ -1,21 +1,12 @@
 import {
-  type Block,
-  type Doc,
   type Extension,
   footnotes,
-  isPlainTextBlock,
-  isTextBlock,
   type Labels,
   math,
   mentions,
-  parseMarkdown,
   type ResolveUrl,
   type SanitizeHtml,
-  type Span,
   type SyntaxView,
-  scanMentions,
-  scanTags,
-  type TagScanner,
   type TagsOptions,
   type Theme,
   tags,
@@ -23,7 +14,6 @@ import {
 import { highlightLoadedCode, loadHighlighter } from "@/lib/code-highlight";
 import { colorToHex } from "@/lib/color";
 import { headingClasses, markdownStyles, mentionStyles, tagStyles } from "@/lib/markdownStyles";
-import { MEMO_MARKDOWN, MEMO_SYNTAX } from "@/lib/memo-ast";
 import { findTagMetadata } from "@/lib/tag";
 import { isAllowedLinkUrl } from "@/lib/url-policy";
 import { cn } from "@/lib/utils";
@@ -349,48 +339,3 @@ export const memoEditorLabels = (t: ReturnType<typeof useTranslate>): Partial<La
   footnotes: t("editor.footnotes"),
   backToReference: t("editor.back-to-reference"),
 });
-
-/** Whether a span is literal text for tags: not code, raw HTML, a link, an image, or an extension token. */
-const isLiteralSpan = (span: Span): boolean =>
-  Boolean(span.link || span.image || span.token || span.marks.includes("code") || span.marks.includes("html"));
-
-/** The inline containers of a block: its content, or every table cell. */
-function* blockContainers(block: Block): Generator<readonly Span[]> {
-  if (block.type === "table") {
-    for (const row of block.rows) for (const cell of row) yield cell;
-    return;
-  }
-  if (isTextBlock(block) && !isPlainTextBlock(block)) yield block.content;
-}
-
-/**
- * Matches of `scan` in a document, without the trigger, in order and without
- * duplicates. Each run of text with one format is scanned on its own, as the
- * editor's `tags()` and `mentions()` highlighting does, so code, links and
- * other literal text never count.
- */
-const collectMatches = (blocks: readonly Block[], scan: TagScanner): string[] => {
-  const found = new Set<string>();
-  for (const block of blocks) {
-    for (const content of blockContainers(block)) {
-      for (const span of content) {
-        if (isLiteralSpan(span)) continue;
-        for (const range of scan(span.text, 0, span.text.length)) found.add(span.text.slice(range.from + 1, range.to));
-      }
-    }
-  }
-  return [...found];
-};
-
-/** Tags written in a document, as highlighted: `#work/project` gives `work/project`. */
-export const collectTags = (blocks: readonly Block[]): string[] => collectMatches(blocks, scanTags);
-
-/** Parses a memo the way the composer and the memo view read it. */
-export const parseMemoMarkdown = (markdown: string): Doc => parseMarkdown(markdown, { ...MEMO_MARKDOWN, syntax: MEMO_SYNTAX });
-
-/**
- * Usernames a memo mentions, as the memo view highlights them: `@name` outside code,
- * links and other literal text. Only these need resolving to profile links.
- */
-export const extractMentionUsernames = (markdown: string): string[] =>
-  markdown.includes("@") ? collectMatches(parseMemoMarkdown(markdown).blocks, scanMentions) : [];

@@ -1,5 +1,6 @@
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { CheckIcon, MessageCircleIcon, TrashIcon, XIcon } from "lucide-react";
+import MemoSnippet from "@/components/MemoSnippet";
 import UserAvatar from "@/components/UserAvatar";
 import useNavigateTo from "@/hooks/useNavigateTo";
 import { useArchiveNotification, useDeleteNotification } from "@/hooks/useUserQueries";
@@ -138,7 +139,9 @@ function MemoCommentMessage({ notification }: Props) {
           <div className="pl-3 border-l-2 border-mu-text-secondary/20 mb-3">
             <p className="mu-body text-mu-text/60 line-clamp-1">
               <span className="mu-label-sm text-mu-text-secondary/50 mr-2 uppercase tracking-wide">{t("inbox.original")}</span>
-              {commentPayload.relatedMemoSnippet || <span className="italic text-mu-text-secondary/40">{t("inbox.empty-memo")}</span>}
+              <MemoSnippet memo={commentPayload.relatedMemo}>
+                {commentPayload.relatedMemoSnippet || <span className="italic text-mu-text-secondary/40">{t("inbox.empty-memo")}</span>}
+              </MemoSnippet>
             </p>
           </div>
 
@@ -154,7 +157,9 @@ function MemoCommentMessage({ notification }: Props) {
               <div className="flex-1 min-w-0">
                 <p className="mu-label-sm text-mu-primary/60 mb-1 uppercase tracking-wider">{t("inbox.comment-heading")}</p>
                 <p className="mu-body text-mu-text/90 line-clamp-2">
-                  {commentPayload.memoSnippet || <span className="italic text-mu-text-secondary/50">{t("inbox.empty-comment")}</span>}
+                  <MemoSnippet memo={commentPayload.memo}>
+                    {commentPayload.memoSnippet || <span className="italic text-mu-text-secondary/50">{t("inbox.empty-comment")}</span>}
+                  </MemoSnippet>
                 </p>
               </div>
             </div>

@@ -2,18 +2,19 @@ import { create } from "@bufbuild/protobuf";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { memoServiceClient } from "@/connect";
+import { useMemoBlurs } from "@/contexts/MemoBlurContext";
 import { useView } from "@/contexts/ViewContext";
 import { memoKeys } from "@/hooks/useMemoQueries";
 import { getLocalMonthTimestampRange, withTimestampRange } from "@/lib/calendar-utils";
 import { State } from "@/types/proto/api/common_pb";
 import { ListMemosRequestSchema, type Memo } from "@/types/proto/api/memo_service_pb";
-import { type BuildCalendarMonthModelOptions, buildCalendarMonthModel } from "./dayModel";
+import { buildCalendarMonthModel } from "./dayModel";
 
 /** A month usually fits one page; the loop below still drains any that do not. */
 const MONTH_PAGE_SIZE = 500;
 const NO_MEMOS: Memo[] = [];
 
-export interface UseMonthMemosOptions extends BuildCalendarMonthModelOptions {
+export interface UseMonthMemosOptions {
   /** `YYYY-MM` */
   month: string;
   /** CEL clauses fixing whose memos and which collection; the month range is added here. */
@@ -39,7 +40,7 @@ const listWholeMonth = async (filter: string | undefined, orderBy: string): Prom
  * Every memo of one month, folded into per-day summaries for the grid. Lives under the memo
  * list cache key so the create/update/delete mutations invalidate it like any other list.
  */
-export const useMonthMemos = ({ month, filter, enabled = true, isRedacted }: UseMonthMemosOptions) => {
+export const useMonthMemos = ({ month, filter, enabled = true }: UseMonthMemosOptions) => {
   const { timeBasis } = useView();
   const monthFilter = withTimestampRange(filter, getLocalMonthTimestampRange(month), timeBasis);
   const orderBy = `${timeBasis} asc`;
@@ -52,6 +53,10 @@ export const useMonthMemos = ({ month, filter, enabled = true, isRedacted }: Use
   });
 
   const memos = query.data ?? NO_MEMOS;
-  const model = useMemo(() => buildCalendarMonthModel(memos, timeBasis, { isRedacted }), [memos, timeBasis, isRedacted]);
+  const blurs = useMemoBlurs(memos);
+  const model = useMemo(
+    () => buildCalendarMonthModel(memos, timeBasis, { isRedacted: (memo) => Boolean(blurs.get(memo.name)?.hidden) }),
+    [memos, timeBasis, blurs],
+  );
   return { model, isLoading: query.isPending, error: query.isError ? query.error : undefined, refetch: query.refetch };
 };

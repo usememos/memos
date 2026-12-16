@@ -3,8 +3,7 @@ import { Button } from "@usememos/ui";
 import { Trash2Icon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import {
-  AttachmentAudioRows,
-  AttachmentDocumentRows,
+  AttachmentFileRows,
   AttachmentLibraryEmptyState,
   AttachmentLibraryErrorState,
   AttachmentLibrarySkeletonGrid,
@@ -206,13 +205,13 @@ const Attachments = () => {
           {stats.documents > 0 && (
             <section className="space-y-3">
               <h2 className="mu-label text-mu-text">{t("attachment-library.tabs.documents")}</h2>
-              <AttachmentDocumentRows items={documentItems} creators={creators} />
+              <AttachmentFileRows items={documentItems} creators={creators} />
             </section>
           )}
           {stats.audio > 0 && (
             <section className="space-y-3">
               <h2 className="mu-label text-mu-text">{t("attachment-library.tabs.audio")}</h2>
-              <AttachmentAudioRows items={audioItems} creators={creators} />
+              <AttachmentFileRows audio items={audioItems} creators={creators} />
             </section>
           )}
         </div>
@@ -226,12 +225,12 @@ const Attachments = () => {
 
     if (attachmentSection === "documents") {
       if (stats.documents === 0) return <AttachmentLibraryEmptyState tab="documents" />;
-      return <AttachmentDocumentRows items={documentItems} creators={creators} />;
+      return <AttachmentFileRows items={documentItems} creators={creators} />;
     }
 
     if (attachmentSection === "audio") {
       if (stats.audio === 0) return <AttachmentLibraryEmptyState tab="audio" />;
-      return <AttachmentAudioRows items={audioItems} creators={creators} />;
+      return <AttachmentFileRows audio items={audioItems} creators={creators} />;
     }
 
     return null;
@@ -274,6 +273,8 @@ const Attachments = () => {
       />
 
       <PreviewImageDialog
+        fromLibrary
+        key={previewState.initialIndex}
         open={previewState.open}
         onOpenChange={(open) => setPreviewState((prev) => ({ ...prev, open }))}
         items={mediaPreviewItems}
