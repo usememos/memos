@@ -30,6 +30,55 @@ func (r *MarkdownRenderer) Render(node gast.Node, source []byte) string {
 	return r.buf.String()
 }
 
+// renderCodeSpan renders a CommonMark code span using a backtick fence longer
+// than any contiguous backtick run in the content, adding single-space padding
+// when required to preserve boundary backticks or outer spaces.
+func (r *MarkdownRenderer) renderCodeSpan(node *gast.CodeSpan, source []byte, depth int) {
+	tempBuf := &bytes.Buffer{}
+	tempRenderer := &MarkdownRenderer{buf: tempBuf}
+	tempRenderer.renderChildren(node, source, depth)
+	content := tempBuf.String()
+
+	maxRun, run := 0, 0
+	for i := 0; i < len(content); i++ {
+		if content[i] == '`' {
+			run++
+			if run > maxRun {
+				maxRun = run
+			}
+		} else {
+			run = 0
+		}
+	}
+	delimiter := strings.Repeat("`", maxRun+1)
+
+	needsPadding := len(content) > 0 && (content[0] == '`' || content[len(content)-1] == '`' ||
+		(isCodeSpanPaddingEdge(content[0]) && isCodeSpanPaddingEdge(content[len(content)-1]) && !isAllCodeSpanSpaces(content)))
+
+	r.buf.WriteString(delimiter)
+	if needsPadding {
+		r.buf.WriteByte(' ')
+	}
+	r.buf.WriteString(content)
+	if needsPadding {
+		r.buf.WriteByte(' ')
+	}
+	r.buf.WriteString(delimiter)
+}
+
+func isCodeSpanPaddingEdge(b byte) bool {
+	return b == ' ' || b == '\n' || b == '\r'
+}
+
+func isAllCodeSpanSpaces(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] != ' ' && s[i] != '\n' && s[i] != '\r' {
+			return false
+		}
+	}
+	return true
+}
+
 // renderNode renders a single node and its children.
 func (r *MarkdownRenderer) renderNode(node gast.Node, source []byte, depth int) {
 	switch n := node.(type) {
@@ -61,9 +110,7 @@ func (r *MarkdownRenderer) renderNode(node gast.Node, source []byte, depth int) 
 		}
 
 	case *gast.CodeSpan:
-		r.buf.WriteByte('`')
-		r.renderChildren(n, source, depth)
-		r.buf.WriteByte('`')
+		r.renderCodeSpan(n, source, depth)
 
 	case *gast.Emphasis:
 		symbol := "*"
