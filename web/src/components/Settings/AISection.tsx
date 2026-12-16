@@ -675,8 +675,10 @@ function ModelField({
         inputValue={value}
         // The text is the value. A combobox resets its text to the picked item when it closes;
         // here nothing is picked by design, so only typing, picking and clearing change it.
+        // "input-clear" is that reset when nothing was picked, not the person clearing the field:
+        // emptying the field by typing is "input-change", and the clear button is "clear-press".
         onInputValueChange={(next, details) => {
-          if (details.reason === "input-change" || details.reason === "item-press" || details.reason === "input-clear") onChange(next);
+          if (details.reason === "input-change" || details.reason === "item-press" || details.reason === "clear-press") onChange(next);
         }}
         disabled={disabled}
         readOnly={readOnly}

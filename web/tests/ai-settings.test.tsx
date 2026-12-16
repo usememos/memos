@@ -332,6 +332,25 @@ it("offers each feature only the providers that can serve it", async () => {
   await waitFor(() => expect(lastSavedAISetting().transcription).toMatchObject({ providerId: "o", model: "my-whisper" }));
 });
 
+it("keeps a typed model ID that matches no listed model when the list closes", async () => {
+  aiSetting = create(InstanceSetting_AISettingSchema, {
+    providers: [{ id: "o", title: "OpenAI", type: ProviderType.OPENAI, apiKeySet: true }],
+    transcription: { providerId: "o", model: "gpt-transcribe" },
+  });
+  modelListing = { isPending: false, error: null, data: ["gpt-4o-transcribe", "gpt-transcribe"] };
+  render(<AISection />);
+
+  const model = form("Transcription").getByRole("combobox", { name: "Model" });
+  fireEvent.input(model, { target: { value: "my-whisper" }, inputType: "insertText" });
+  expect(await screen.findByText("No listed model matches. The ID you type is used as is.")).toBeVisible();
+  // Closing the list (Escape, a click elsewhere) picks nothing, so the typed ID stays.
+  fireEvent.keyDown(model, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByText("No listed model matches. The ID you type is used as is.")).toBeNull());
+  expect(model).toHaveValue("my-whisper");
+  fireEvent.click(form("Transcription").getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(lastSavedAISetting().transcription).toMatchObject({ providerId: "o", model: "my-whisper" }));
+});
+
 /** A failed AI call as the server sends it: a fixed message and an ErrorInfo reason. */
 const aiFailure = (reason: string, message: string) => {
   const error = new ConnectError(message, Code.FailedPrecondition);
