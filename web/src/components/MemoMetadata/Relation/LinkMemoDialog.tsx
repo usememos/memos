@@ -1,6 +1,7 @@
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { Dialog, Input } from "@usememos/ui";
 import { LinkIcon } from "lucide-react";
+import type { KeyboardEvent } from "react";
 import { MemoPreview } from "@/components/MemoPreview";
 import { useMemoBlurs } from "@/contexts/MemoBlurContext";
 import i18n from "@/i18n";
@@ -32,6 +33,13 @@ export const LinkMemoDialog = ({
   const t = useTranslate();
   const blurs = useMemoBlurs(filteredMemos);
 
+  const handleRowKeyDown = (event: KeyboardEvent<HTMLDivElement>, memo: Memo) => {
+    // A key pressed on something inside the preview belongs to that element, not to the row.
+    if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
+    event.preventDefault();
+    onSelectMemo(memo);
+  };
+
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Popup variant="bare" sheet={false} className="w-md">
@@ -51,19 +59,25 @@ export const LinkMemoDialog = ({
           <div className="max-h-[320px] overflow-y-auto">
             {filteredMemos.length === 0 ? (
               <div className="py-8 text-center mu-body text-mu-text-secondary">
-                {isFetching ? "Loading..." : t("reference.no-memos-found")}
+                {isFetching ? t("editor.blocks.loading") : t("reference.no-memos-found")}
               </div>
             ) : (
               filteredMemos.map((memo) => {
                 const alreadyLinked = isAlreadyLinked(memo.name);
                 return (
+                  // A row is a div, not a <button>: the preview inside it holds block content.
                   <div
                     key={memo.name}
+                    role="button"
+                    tabIndex={alreadyLinked ? -1 : 0}
+                    aria-disabled={alreadyLinked || undefined}
                     className={cn(
                       "flex cursor-pointer items-start border-b border-mu-line last:border-b-0 px-3 py-2.5 hover:bg-mu-hover/50 transition-colors",
+                      "focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-mu-focus",
                       alreadyLinked && "opacity-40 cursor-default",
                     )}
                     onClick={() => !alreadyLinked && onSelectMemo(memo)}
+                    onKeyDown={(event) => !alreadyLinked && handleRowKeyDown(event, memo)}
                   >
                     <div className="w-full flex flex-col gap-1">
                       <div className="flex items-center gap-1.5 mu-body text-mu-text-secondary select-none">
