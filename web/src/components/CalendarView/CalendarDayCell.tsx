@@ -232,7 +232,9 @@ export const CalendarDayCell = memo(
     // A photo that failed to load gives way to the next mark rather than an empty square.
     const markPhoto = layout.mark ? summary?.images.find((image) => !failedImages.includes(image.thumbnailUrl)) : undefined;
     const showSkeleton = pending && !summary && day.isCurrentMonth && day.count > 0;
-    const numeral = <span className={cn("mu-caption tabular-nums", getNumeralClass(day, count))}>{day.label}</span>;
+    const numeral = (
+      <span className={cn("mu-caption tabular-nums", getNumeralClass(day, count))}>{day.label.toLocaleString(i18n.language)}</span>
+    );
 
     return (
       <CalendarLink

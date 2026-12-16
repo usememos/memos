@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { MonthCalendar } from "@/components/ActivityCalendar";
 import { useMemoFilterContext } from "@/contexts/MemoFilterContext";
 import { useDateFilterNavigation } from "@/hooks";
-import { getCurrentMonth } from "@/lib/calendar-utils";
+import { getCurrentMonth, getPersianMonthKey, getToday, usesPersianCalendar } from "@/lib/calendar-utils";
 import type { StatisticsData } from "@/types/statistics";
 import { MonthNavigator } from "./MonthNavigator";
 
@@ -11,12 +12,12 @@ interface Props {
   onDateSelect?: () => void;
 }
 
-const StatisticsView = (props: Props) => {
+const StatisticsCalendar = (props: Props & { persian: boolean }) => {
   const { statisticsData } = props;
   const { activityStats, timeBasis } = statisticsData;
   const { filters } = useMemoFilterContext();
   const navigateToDateFilter = useDateFilterNavigation();
-  const [visibleMonthString, setVisibleMonthString] = useState(getCurrentMonth);
+  const [visibleMonthString, setVisibleMonthString] = useState(() => (props.persian ? getPersianMonthKey(getToday()) : getCurrentMonth()));
   const selectedDate = filters.find((filter) => filter.factor === "displayTime")?.value;
 
   return (
@@ -37,6 +38,12 @@ const StatisticsView = (props: Props) => {
       </div>
     </div>
   );
+};
+
+const StatisticsView = (props: Props) => {
+  const { i18n } = useTranslation();
+  const persian = usesPersianCalendar(i18n.language);
+  return <StatisticsCalendar key={persian ? "persian" : "gregory"} {...props} persian={persian} />;
 };
 
 export default StatisticsView;

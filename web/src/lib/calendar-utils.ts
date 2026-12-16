@@ -5,6 +5,26 @@ import { combineCELFilters } from "@/lib/cel-filter";
 export const MONTH_DATE_FORMAT = "YYYY-MM" as const;
 export const ISO_DATE_FORMAT = "YYYY-MM-DD" as const;
 
+export const usesPersianCalendar = (locale: string | undefined): boolean => locale?.split("-")[0] === "fa";
+
+const persianDayFormatter = new Intl.DateTimeFormat("en-u-ca-persian-nu-latn", { day: "numeric" });
+
+export const getPersianDay = (date: Date): number => Number(persianDayFormatter.format(date));
+
+/** The Gregorian dates bounding the Persian month containing the given local date. */
+export const getPersianMonthBounds = (date: string): { start: string; end: string } => {
+  const anchor = dayjs(date);
+  const start = anchor.subtract(getPersianDay(anchor.toDate()) - 1, "day").startOf("day");
+  let end = start.add(29, "day");
+  while (getPersianDay(end.toDate()) !== 1) end = end.add(1, "day");
+  return { start: start.format(ISO_DATE_FORMAT), end: end.format(ISO_DATE_FORMAT) };
+};
+
+/** A Gregorian month key uniquely identifying the Persian month that starts in it. */
+export const getPersianMonthKey = (date: string): string => getPersianMonthBounds(date).start.slice(0, 7);
+
+export const getPersianMonthAnchor = (month: string): string => `${month}-25`;
+
 export const getToday = (): string => dayjs().format(ISO_DATE_FORMAT);
 export const getCurrentMonth = (): string => dayjs().format(MONTH_DATE_FORMAT);
 
@@ -14,7 +34,9 @@ export const addMonths = (date: Date | string, count: number): string => {
 
 /** "August 2026" for `YYYY-MM`, in the viewer's language. */
 export const formatMonthLabel = (month: string, locale: string): string =>
-  dayjs(month).toDate().toLocaleString(locale, { year: "numeric", month: "long" });
+  dayjs(usesPersianCalendar(locale) ? getPersianMonthAnchor(month) : month)
+    .toDate()
+    .toLocaleString(locale, { calendar: usesPersianCalendar(locale) ? "persian" : "gregory", year: "numeric", month: "long" });
 
 /** "Friday, August 7" for `YYYY-MM-DD`, in the viewer's language; the input itself when it is not a date. */
 export const formatDayLabel = (date: string, locale: string): string =>
@@ -58,6 +80,11 @@ export const getLocalMonthTimestampRange = (value: string): LocalTimestampRange 
   const start = parseLocalDate(`${value}-01`);
   if (!start) return undefined;
   return toRange(start, new Date(start.getFullYear(), start.getMonth() + 1, 1));
+};
+
+export const getPersianMonthTimestampRange = (month: string): LocalTimestampRange => {
+  const bounds = getPersianMonthBounds(getPersianMonthAnchor(month));
+  return toRange(dayjs(bounds.start).toDate(), dayjs(bounds.end).toDate());
 };
 
 /** The CEL timestamp field a time basis is stored under. */

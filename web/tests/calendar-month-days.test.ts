@@ -32,6 +32,28 @@ describe("buildMonthDays", () => {
     expect(byDate["2025-05-20"].isSelected).toBe(true);
     expect(days.filter((day) => day.isToday || day.isSelected)).toHaveLength(2);
   });
+
+  it("renders a Persian month across Gregorian months and keeps ISO date keys", () => {
+    const days = buildMonthDays({ month: "2024-03", persian: true, data: { "2024-04-01": 3 }, weekStartDayOffset: 6, today: "2024-03-20" });
+    const current = days.filter((day) => day.isCurrentMonth);
+    expect(current).toHaveLength(31);
+    expect(current[0]).toMatchObject({ date: "2024-03-20", label: 1, isToday: true });
+    expect(current.at(-1)).toMatchObject({ date: "2024-04-19", label: 31 });
+    expect(current.find((day) => day.date === "2024-04-01")).toMatchObject({ label: 13, count: 3 });
+  });
+
+  it("includes leap day in Esfand and starts the next year on Nowruz", () => {
+    const days = buildMonthDays({ month: "2025-02", persian: true, data: {}, weekStartDayOffset: 6, today: "2025-03-20" });
+    const current = days.filter((day) => day.isCurrentMonth);
+    expect(current).toHaveLength(30);
+    expect(current.at(-1)).toMatchObject({ date: "2025-03-20", label: 30, isToday: true });
+  });
+
+  it("aligns a Persian month to the configured first weekday", () => {
+    const days = buildMonthDays({ month: "2024-03", persian: true, data: {}, weekStartDayOffset: 1, today: "2024-03-20" });
+    expect(days[0].date).toBe("2024-03-18");
+    expect(days.find((day) => day.isCurrentMonth)?.date).toBe("2024-03-20");
+  });
 });
 
 describe("rotateWeekdays", () => {

@@ -1,10 +1,17 @@
 import { useDirection } from "@base-ui/react/direction-provider";
 import dayjs from "dayjs";
 import { type KeyboardEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { type CalendarData, calculateMaxCount, useMonthDays, useWeekdayLabels } from "@/components/ActivityCalendar";
 import { useInstance } from "@/contexts/InstanceContext";
 import { useView } from "@/contexts/ViewContext";
-import { ISO_DATE_FORMAT } from "@/lib/calendar-utils";
+import {
+  getPersianMonthAnchor,
+  getPersianMonthBounds,
+  getPersianMonthKey,
+  ISO_DATE_FORMAT,
+  usesPersianCalendar,
+} from "@/lib/calendar-utils";
 import { cn } from "@/lib/utils";
 import { CalendarDayCell, layoutForCellSize } from "./CalendarDayCell";
 import type { CalendarMonthModel } from "./dayModel";
@@ -54,19 +61,25 @@ export const CalendarGrid = ({
   showAuthors,
 }: CalendarGridProps) => {
   const direction = useDirection();
+  const { i18n } = useTranslation();
+  const persian = usesPersianCalendar(i18n.language);
   const { generalSetting } = useInstance();
   const { timeBasis } = useView();
   const containerRef = useRef<HTMLDivElement>(null);
   const cellsRef = useRef<HTMLDivElement>(null);
-  const weekdayLabels = useWeekdayLabels(generalSetting.weekStartDayOffset);
+  const weekStart = generalSetting.weekStartDayOffset;
+  const weekdayLabels = useWeekdayLabels(weekStart);
 
-  const days = useMonthDays({ month, data: counts, weekStartDayOffset: generalSetting.weekStartDayOffset, today, selectedDate });
+  const days = useMonthDays({ month, data: counts, weekStartDayOffset: weekStart, today, selectedDate, persian });
   // The same all-time ceiling the sidebar heatmap uses, so a day reads the same tint in both.
   const maxCount = useMemo(() => calculateMaxCount(counts), [counts]);
-  const firstDate = `${month}-01`;
-  const lastDate = dayjs(firstDate).endOf("month").format(ISO_DATE_FORMAT);
+  const bounds = persian ? getPersianMonthBounds(getPersianMonthAnchor(month)) : undefined;
+  const firstDate = bounds?.start ?? `${month}-01`;
+  const lastDate = bounds
+    ? dayjs(bounds.end).subtract(1, "day").format(ISO_DATE_FORMAT)
+    : dayjs(firstDate).endOf("month").format(ISO_DATE_FORMAT);
   // One tab stop for the grid: the open day, else today, else the first of the month.
-  const focusDate = selectedDate ?? getDefaultDate(month, today);
+  const focusDate = selectedDate ?? (persian ? (getPersianMonthKey(today) === month ? today : firstDate) : getDefaultDate(month, today));
   const rowCount = Math.ceil(days.length / DAYS_IN_WEEK);
 
   // Observe both dimensions so previews adapt when the day panel or viewport resizes.
