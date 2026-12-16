@@ -400,10 +400,16 @@ func (e *entry) retryAfter(rule Rule, now time.Time, cost int) time.Duration {
 // computed in integer nanoseconds with ceiling division so the boundary is
 // never placed a rounding error too early.
 func decayTime(window time.Duration, total, allowance int) time.Duration {
-	if allowance >= total {
+	if window <= 0 || total <= 0 || allowance >= total {
 		return 0
 	}
-	numerator := int64(window) * int64(total-allowance)
-	denominator := int64(total)
-	return time.Duration((numerator + denominator - 1) / denominator)
+	if allowance <= 0 {
+		return window
+	}
+	high, low := bits.Mul64(uint64(window), uint64(total-allowance))
+	quotient, remainder := bits.Div64(high, low, uint64(total))
+	if remainder > 0 {
+		quotient++
+	}
+	return time.Duration(quotient)
 }
