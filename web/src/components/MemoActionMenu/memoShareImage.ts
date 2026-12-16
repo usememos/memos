@@ -1,4 +1,6 @@
 import { toBlob } from "html-to-image";
+import { getMemoLabel } from "@/lib/memo-label";
+import type { MemoViewContextValue } from "../MemoView/MemoViewContext";
 
 const WINDOW_HORIZONTAL_MARGIN = 32;
 const PREVIEW_HORIZONTAL_PADDING_IN_DIALOG = 40;
@@ -71,6 +73,14 @@ const waitForPreviewAssets = async (node: HTMLElement) => {
 export const buildMemoShareImageFileName = (memoName: string) => {
   const suffix = memoName.split("/").pop() || "memo";
   return `memo-${suffix}.png`;
+};
+
+export const buildMemoShareImageData = (
+  blob: Blob,
+  { memo, blurred, showBlurredContent }: Pick<MemoViewContextValue, "memo" | "blurred" | "showBlurredContent">,
+): ShareData => {
+  const file = new File([blob], buildMemoShareImageFileName(memo.name), { type: "image/png" });
+  return blurred && !showBlurredContent ? { files: [file] } : { files: [file], title: getMemoLabel(memo, 60) };
 };
 
 export const getMemoSharePreviewWidth = (cardWidth: number) => {

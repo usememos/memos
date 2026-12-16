@@ -2,6 +2,7 @@ import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { toBlob } from "html-to-image";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  buildMemoShareImageData,
   buildMemoShareImageFileName,
   createMemoShareImageBlob,
   getMemoShareDialogWidth,
@@ -131,6 +132,17 @@ describe("memo share image utilities", () => {
   it("builds filenames from memo resource names", () => {
     expect(buildMemoShareImageFileName("memos/abc123")).toBe("memo-abc123.png");
     expect(buildMemoShareImageFileName("")).toBe("memo-memo.png");
+  });
+
+  it("omits the native share title while the preview is blurred", () => {
+    const memo = buildMemo({ content: "# Confidential", property: { title: "Confidential" } });
+    const blob = new Blob(["preview"], { type: "image/png" });
+
+    const hidden = buildMemoShareImageData(blob, { memo, blurred: true, showBlurredContent: false });
+    expect(hidden.files?.[0].name).toBe("memo-test.png");
+    expect(hidden).not.toHaveProperty("title");
+    expect(buildMemoShareImageData(blob, { memo, blurred: true, showBlurredContent: true }).title).toBe("Confidential");
+    expect(buildMemoShareImageData(blob, { memo, blurred: false, showBlurredContent: false }).title).toBe("Confidential");
   });
 
   it("clamps preview and dialog widths", () => {
