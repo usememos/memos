@@ -31,6 +31,8 @@ Memo content uses 16px text on 24px lines with 12px between blocks; the editor k
 
 Code blocks use lazy-loaded `@pierre/highlights` tokens as editor decorations, without an HTML conversion. GitHub Light and GitHub Dark Dimmed colors follow the document's color scheme; ordinary text and structural punctuation keep the editor's text color. Unsupported languages, unavailable WebAssembly, or browsers without `light-dark()` colors leave the code as plain text. Highlighting never changes the saved Markdown.
 
+When sanitization would discard content such as a script or an untrusted iframe, `sanitizeMemoHtml` returns `null`. The editor shows the original HTML block as text. For inline HTML it shows the original tags and still renders Markdown between them. Ordinary wrappers such as `<picture>` go through DOMPurify so allowed children such as `<img>` can render.
+
 ## Data
 
 - **Reads are by name.** `useMemoByName` (`hooks/useMemoQueries.ts`) returns the freshest copy of the memo any query holds (a list, a comment page, the calendar month, a detail, a shared memo) and fetches the detail only when nothing holds it. A card in a list therefore costs no request beyond the list's, follows the list's refetches, and never refetches on its own.
