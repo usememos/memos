@@ -97,6 +97,19 @@ const canServe = (types: AIProviderTypeInfo[], provider: LocalAIProvider, kind: 
 const speaksAnthropic = (type: InstanceSetting_AIProviderType) =>
   type === InstanceSetting_AIProviderType.ANTHROPIC || type === InstanceSetting_AIProviderType.ANTHROPIC_COMPATIBLE;
 
+const usesFixedASR = (type?: InstanceSetting_AIProviderType) => type === InstanceSetting_AIProviderType.DEEPSEEK;
+
+const deepSeekAudio = {
+  accept: "audio/wav,audio/x-wav,audio/ogg,audio/webm,video/webm,.wav,.ogg,.opus,.webm",
+  hint: (
+    <>
+      DeepSeek ASR · ≤ 120 s · ≤ 8 MiB
+      <br />
+      Ogg Opus · PCM WAV (16-bit) · WebM Opus → WAV (16 kHz, 1 ch)
+    </>
+  ),
+};
+
 /** The path of a base URL as written, which is what the server reads: `URL` would resolve its dot segments. */
 const urlPath = (url: string) => /^[^:/?#]+:\/\/[^/?#]*([^?#]*)/.exec(url)?.[1].replace(/\/+$/, "") ?? "";
 
@@ -476,11 +489,13 @@ const AISection = () => {
         open={tryingTranscription}
         onOpenChange={setTryingTranscription}
         source={`${savedTranscriptionProvider?.title ?? ""} · ${originalSetting.transcription?.model ?? ""}`}
+        audioFormats={usesFixedASR(savedTranscriptionProvider?.type) ? deepSeekAudio : undefined}
         unsaved={transcriptionHasChanges}
       />
 
       <AIProviderDialog
         provider={editingProvider}
+        usedForTranscription={editingProvider?.id === originalTranscription.providerId || editingProvider?.id === transcription.providerId}
         saving={savingSection === "providers"}
         error={providerError}
         onOpenChange={(open) => {
@@ -1024,11 +1039,20 @@ const TranscriptionForm = ({
         locked={locked || saving}
         kind={AICapabilityKind.TRANSCRIPTION}
         noneLabel={t("setting.ai.transcription-no-provider")}
-        onChange={(providerId) => update({ providerId })}
+        onChange={(providerId) => {
+          // DeepSeek ASR has a fixed endpoint and detects the language itself.
+          if (usesFixedASR(providers.find((provider) => provider.id === providerId)?.type)) {
+            update({ providerId, model: "asr", language: "", prompt: "" });
+          } else if (usesFixedASR(referencedProvider?.type)) {
+            update({ providerId, model: "" });
+          } else {
+            update({ providerId });
+          }
+        }}
       />
 
-      {/* The options belong to a provider, so they appear with one instead of sitting disabled. */}
-      {transcription.providerId && (
+      {usesFixedASR(referencedProvider?.type) && <p className="mu-caption text-mu-text-secondary">{deepSeekAudio.hint}</p>}
+      {transcription.providerId && !usesFixedASR(referencedProvider?.type) && (
         <>
           <ModelField
             provider={referencedProvider}
@@ -1079,6 +1103,7 @@ const TranscriptionForm = ({
 
 interface AIProviderDialogProps {
   provider?: LocalAIProvider;
+  usedForTranscription: boolean;
   saving: boolean;
   /** Why the last save was refused, such as a rejected key. */
   error?: string;
@@ -1088,7 +1113,7 @@ interface AIProviderDialogProps {
   onSave: (provider: LocalAIProvider) => void;
 }
 
-const AIProviderDialog = ({ provider, saving, error, onOpenChange, onChange, onSave }: AIProviderDialogProps) => {
+const AIProviderDialog = ({ provider, usedForTranscription, saving, error, onOpenChange, onChange, onSave }: AIProviderDialogProps) => {
   const t = useTranslate();
   const providerTypeLabel = useProviderTypeLabel();
   const providerTypes = useAIProviderTypes();
@@ -1276,13 +1301,17 @@ const AIProviderDialog = ({ provider, saving, error, onOpenChange, onChange, onS
                 <Select.Popup>
                   {providerTypes.map((info, index) => {
                     const previous = providerTypes[index - 1];
+                    // Only the transcription form can switch between a configurable model and DeepSeek's fixed ASR.
+                    const changesASR = usesFixedASR(provider?.type) !== usesFixedASR(info.type);
                     // Cloud services, then servers the administrator runs, then compatible APIs.
                     // A compatible type is the one with no default endpoint.
                     const startsGroup = previous && (previous.local !== info.local || !previous.defaultEndpoint !== !info.defaultEndpoint);
                     return (
                       <Fragment key={info.type}>
                         {startsGroup && <Select.Separator />}
-                        <Select.Item value={String(info.type)}>{providerTypeLabel(info.type)}</Select.Item>
+                        <Select.Item value={String(info.type)} disabled={usedForTranscription && changesASR}>
+                          {providerTypeLabel(info.type)}
+                        </Select.Item>
                       </Fragment>
                     );
                   })}

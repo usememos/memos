@@ -19,6 +19,8 @@ import (
 )
 
 const (
+	wavHeaderSize        = 44
+	wavBytesPerSample    = 2
 	opusOutputSampleRate = 48000
 	// maxOpusPacketSamples is Opus's spec maximum: 120 ms at 48 kHz.
 	maxOpusPacketSamples = 5760
@@ -29,6 +31,9 @@ const (
 	opusHeadMinLength = 19
 )
 
+// ErrWAVTooLarge indicates the decoded recording would exceed the output limit.
+var ErrWAVTooLarge = errors.New("decoded WAV exceeds size limit")
+
 // WebMOpusToWAV decodes a WebM/Opus file into 16-bit PCM WAV bytes.
 //
 // The output is mono or stereo at 48 kHz (Opus's native decode rate),
@@ -38,15 +43,68 @@ const (
 // The function reads the entire WebM document into memory; callers should
 // enforce their own size limits before invoking it.
 func WebMOpusToWAV(input []byte) ([]byte, error) {
-	var doc struct {
-		Header  webm.EBMLHeader `ebml:"EBML"`
-		Segment webm.Segment    `ebml:"Segment"`
-	}
-	if err := ebml.Unmarshal(bytes.NewReader(input), &doc); err != nil && !errors.Is(err, io.EOF) {
-		return nil, errors.Wrap(err, "parse webm")
-	}
+	return decodeWebM(input, opusOutputSampleRate, 0)
+}
 
-	track := findOpusTrack(doc.Segment.Tracks.TrackEntry)
+// WebMOpusToSpeechWAV decodes directly to 16 kHz mono PCM. The Opus
+// decoder handles resampling and stereo downmixing. Cap output during
+// decoding, before growing the PCM buffer or constructing the WAV.
+func WebMOpusToSpeechWAV(input []byte, maxSeconds int) ([]byte, error) {
+	const speechRate = 16000
+	if maxSeconds <= 0 {
+		return nil, ErrWAVTooLarge
+	}
+	return decodeWebM(input, speechRate, maxSeconds*speechRate)
+}
+
+// webm.BlockGroup omits DiscardPadding, which can put an exact-length
+// recording over the duration limit if the encoder padded its last packet.
+type webmBlock struct {
+	Block          ebml.Block
+	DiscardPadding int64
+}
+
+func parseWebM(input []byte) ([]webm.TrackEntry, []webmBlock, error) {
+	var doc struct {
+		Segment struct {
+			Tracks  webm.Tracks
+			Cluster struct {
+				SimpleBlock ebml.Block
+				BlockGroup  *webmBlock
+			}
+		}
+	}
+	// SimpleBlock and BlockGroup can alternate. Collect each as it finishes
+	// so the Opus decoder receives packets in file order, including padding.
+	var blocks []webmBlock
+	cluster := &doc.Segment.Cluster
+	collect := func(elem *ebml.Element) {
+		switch elem.Type {
+		case ebml.ElementSimpleBlock:
+			blocks = append(blocks, webmBlock{Block: cluster.SimpleBlock})
+		case ebml.ElementBlockGroup:
+			blocks = append(blocks, *cluster.BlockGroup)
+		default:
+			return
+		}
+	}
+	// Bound allocations from declared element sizes before reading their data.
+	err := ebml.Unmarshal(bytes.NewReader(input), &doc,
+		ebml.WithMaxLeafElementSize(uint64(max(1, len(input)))),
+		ebml.WithElementReadHooks(collect),
+	)
+	if err != nil && !errors.Is(err, io.EOF) {
+		return nil, nil, errors.Wrap(err, "parse webm")
+	}
+	return doc.Segment.Tracks.TrackEntry, blocks, nil
+}
+
+func decodeWebM(input []byte, rate, maxSamples int) ([]byte, error) {
+	tracks, blocks, err := parseWebM(input)
+	if err != nil {
+		return nil, err
+	}
+	track := findOpusTrack(tracks)
 	if track == nil {
 		return nil, errors.New("webm has no Opus audio track")
 	}
@@ -60,48 +118,62 @@ func WebMOpusToWAV(input []byte) ([]byte, error) {
 	}
 	preSkip := int(binary.LittleEndian.Uint16(track.CodecPrivate[10:12]))
 
+	speech := rate != opusOutputSampleRate
+	if speech {
+		channels = 1
+		// OpusHead expresses pre-skip in 48 kHz samples at every output rate.
+		preSkip = (preSkip*rate + opusOutputSampleRate/2) / opusOutputSampleRate
+	}
 	decoder := opus.NewDecoder()
-	if err := decoder.Init(opusOutputSampleRate, channels); err != nil {
+	if err := decoder.Init(rate, channels); err != nil {
 		return nil, errors.Wrap(err, "init opus decoder")
 	}
 
+	skip := preSkip * channels
 	pcm := make([]int16, 0, 1<<16)
 	frame := make([]int16, maxOpusPacketSamples*channels)
 
-	decodeBlock := func(block ebml.Block) error {
+	var trimmedEnd bool
+	for _, group := range blocks {
+		block := group.Block
 		if block.TrackNumber != track.TrackNumber {
-			return nil
+			continue
 		}
-		for _, packet := range block.Data {
+		for i, packet := range block.Data {
 			if len(packet) == 0 {
 				continue
 			}
+			// Honor end padding only once, so repeated padding cannot bypass the decode limit.
+			if trimmedEnd {
+				return nil, errors.New("unexpected audio after Opus end padding")
+			}
 			n, err := decoder.DecodeToInt16(packet, frame)
 			if err != nil {
-				return errors.Wrap(err, "decode opus packet")
+				return nil, errors.Wrap(err, "decode opus packet")
 			}
-			pcm = append(pcm, frame[:n*channels]...)
+			samples := frame[:n*channels]
+			discarded := min(skip, len(samples))
+			skip -= discarded
+			samples = samples[discarded:]
+			if paddingNS := group.DiscardPadding; speech && paddingNS > 0 && i == len(block.Data)-1 {
+				if paddingNS > 120_000_000 {
+					return nil, errors.New("invalid Opus discard padding")
+				}
+				trim := int((paddingNS*int64(rate) + 500_000_000) / 1_000_000_000)
+				if trim > len(samples) {
+					return nil, errors.New("invalid Opus discard padding")
+				}
+				samples = samples[:len(samples)-trim]
+				trimmedEnd = true
+			}
+			if maxSamples != 0 && len(samples) > maxSamples-len(pcm) {
+				return nil, ErrWAVTooLarge
+			}
+			pcm = append(pcm, samples...)
 		}
-		return nil
 	}
 
-	for _, cluster := range doc.Segment.Cluster {
-		for _, sb := range cluster.SimpleBlock {
-			if err := decodeBlock(sb); err != nil {
-				return nil, err
-			}
-		}
-		for _, bg := range cluster.BlockGroup {
-			if err := decodeBlock(bg.Block); err != nil {
-				return nil, err
-			}
-		}
-	}
-
-	skip := min(preSkip*channels, len(pcm))
-	pcm = pcm[skip:]
-
-	return encodeWAV(pcm, opusOutputSampleRate, channels), nil
+	return encodeWAV(pcm, rate, channels), nil
 }
 
 // IsWebMContentType reports whether the MIME type is WebM audio.
@@ -130,13 +202,12 @@ func findOpusTrack(entries []webm.TrackEntry) *webm.TrackEntry {
 // encodeWAV writes a standard RIFF/WAVE container around 16-bit PCM samples.
 // Reference layout: http://soundfile.sapp.org/doc/WaveFormat/
 func encodeWAV(samples []int16, sampleRate, channels int) []byte {
-	const bitsPerSample = 16
-	const bytesPerSample = bitsPerSample / 8
-	blockAlign := channels * bytesPerSample
+	const bitsPerSample = wavBytesPerSample * 8
+	blockAlign := channels * wavBytesPerSample
 	byteRate := sampleRate * blockAlign
-	dataSize := len(samples) * bytesPerSample
+	dataSize := len(samples) * wavBytesPerSample
 
-	buf := bytes.NewBuffer(make([]byte, 0, 44+dataSize))
+	buf := bytes.NewBuffer(make([]byte, 0, wavHeaderSize+dataSize))
 	buf.WriteString("RIFF")
 	_ = binary.Write(buf, binary.LittleEndian, uint32(36+dataSize))
 	buf.WriteString("WAVE")

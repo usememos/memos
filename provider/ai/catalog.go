@@ -59,6 +59,9 @@ func (s ProviderSpec) Supports(capability Capability) bool {
 	return slices.ContainsFunc(s.Capabilities, func(c CapabilitySpec) bool { return c.Capability == capability })
 }
 
+// DeepSeek uses a fixed ASR endpoint with no model parameter.
+const deepSeekASRModel = "asr"
+
 var catalog = []ProviderSpec{
 	{
 		Type:            ProviderOpenAI,
@@ -102,6 +105,7 @@ var catalog = []ProviderSpec{
 		APIKeyURL:       "https://platform.deepseek.com/api_keys",
 		Capabilities: []CapabilitySpec{
 			{CapabilityTextGeneration, "deepseek-flash"},
+			{CapabilityTranscription, deepSeekASRModel},
 		},
 	},
 	{

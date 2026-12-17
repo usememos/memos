@@ -30,6 +30,12 @@ const text = (suggestedModel = "") => ({ kind: AICapabilityKind.TEXT_GENERATION,
 const speech = (suggestedModel = "") => ({ kind: AICapabilityKind.TRANSCRIPTION, suggestedModel });
 const catalog = [
   create(AIProviderTypeInfoSchema, {
+    type: ProviderType.DEEPSEEK,
+    defaultEndpoint: "https://api.deepseek.com",
+    apiKeyRequired: true,
+    capabilities: [text("deepseek-flash"), speech("asr")],
+  }),
+  create(AIProviderTypeInfoSchema, {
     type: ProviderType.OPENAI,
     defaultEndpoint: "https://api.openai.com/v1",
     apiKeyRequired: true,
@@ -245,6 +251,7 @@ it("tries the saved settings in each feature's playground", async () => {
   fireEvent.click(form("Transcription").getByRole("button", { name: "Try it" }));
   const audio = within(await screen.findByRole("dialog", { name: "Try transcription" }));
   expect(audio.getByText("The transcript will appear here")).toBeVisible();
+  expect(audio.getByText(/MP3.*25 MB/)).toBeVisible();
   transcribe.mockResolvedValueOnce(create(TranscribeResponseSchema, { text: "Water the tomatoes." }));
   const input = screen.getByRole("dialog").querySelector<HTMLInputElement>('input[type="file"]')!;
   fireEvent.change(input, { target: { files: [new File(["RIFF"], "note.wav", { type: "audio/wav" })] } });
@@ -254,6 +261,25 @@ it("tries the saved settings in each feature's playground", async () => {
   expect(updateSetting).not.toHaveBeenCalled();
   suggest.mockRestore();
   transcribe.mockRestore();
+});
+
+it("uses the saved DeepSeek upload limits even when the transcription draft selects another provider", async () => {
+  aiSetting = create(InstanceSetting_AISettingSchema, {
+    providers: [
+      { id: "ds", title: "DeepSeek", type: ProviderType.DEEPSEEK, apiKeySet: true },
+      { id: "p", title: "Voice", type: ProviderType.OPENAI, apiKeySet: true },
+    ],
+    transcription: { providerId: "ds", model: "asr" },
+  });
+  render(<AISection />);
+  await chooseProvider("Transcription", "Voice");
+  fireEvent.click(form("Transcription").getByRole("button", { name: "Try it" }));
+  const dialog = await screen.findByRole("dialog", { name: "Try transcription" });
+  expect(within(dialog).getByText(/120 s.*8 MiB.*Ogg Opus.*PCM WAV.*WebM Opus/)).toBeVisible();
+  expect(within(dialog).queryByText(/MP3/)).toBeNull();
+  const accept = dialog.querySelector<HTMLInputElement>('input[type="file"]')!.accept.split(",");
+  expect(accept).toEqual(expect.arrayContaining(["audio/wav", "audio/ogg", "audio/webm"]));
+  expect(accept).not.toContain("audio/*");
 });
 
 it("offers a playground only for a saved capability", () => {
@@ -448,4 +474,39 @@ it("shows the request URL the server makes of a service's address", async () => 
   expect(dialog.queryByText(/Requests go to/)).toBeNull();
   typeEndpoint("");
   expect(dialog.getByText("Leave empty to use the official provider endpoint.")).toBeVisible();
+});
+
+it.each([
+  { type: ProviderType.DEEPSEEK, saved: true, target: "OpenAI" },
+  { type: ProviderType.OPENAI, saved: false, target: "DeepSeek" },
+])("prevents an in-place switch to $target while the provider is selected for transcription", async ({ type, saved, target }) => {
+  aiSetting = create(InstanceSetting_AISettingSchema, {
+    providers: [{ id: "p", title: "Voice", type, apiKeySet: true }],
+    transcription: saved ? { providerId: "p", model: "asr" } : undefined,
+  });
+  render(<AISection />);
+  if (!saved) await chooseProvider("Transcription", "Voice");
+
+  fireEvent.click(screen.getByRole("button", { name: /More: Voice/ }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Edit" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  fireEvent.click(dialog.getByRole("combobox", { name: "Provider type" }));
+  expect(await screen.findByRole("option", { name: target })).toHaveAttribute("aria-disabled", "true");
+});
+
+it("shows DeepSeek audio limits and saves ASR without model or language inputs", async () => {
+  aiSetting = create(InstanceSetting_AISettingSchema, {
+    providers: [{ id: "ds", title: "DeepSeek", type: ProviderType.DEEPSEEK, apiKeySet: true }],
+  });
+  render(<AISection />);
+  const panel = form("Transcription");
+  fireEvent.click(panel.getByRole("combobox", { name: "Provider" }));
+  const option = await screen.findByRole("option", { name: "DeepSeek" });
+  fireEvent.pointerDown(option, { pointerType: "mouse" });
+  fireEvent.click(option);
+  expect(panel.getByText(/120 s.*8 MiB.*Ogg Opus.*PCM WAV.*WebM Opus/)).toBeVisible();
+  expect(panel.queryByRole("combobox", { name: "Model" })).toBeNull();
+  expect(panel.queryByLabelText("Default language")).toBeNull();
+  fireEvent.click(panel.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(lastSavedAISetting().transcription).toMatchObject({ providerId: "ds", model: "asr" }));
 });
