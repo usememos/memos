@@ -171,7 +171,7 @@ func CheckUpload(ctx context.Context, s Store, userID int32, size int64) error {
 	if err != nil {
 		return errors.Wrap(err, "failed to sum storage usage")
 	}
-	if used+size > limit {
+	if used > limit || size > limit-max(used, 0) {
 		return effective.refuse(MetricStorageBytes, limit, used)
 	}
 	return nil
@@ -197,7 +197,7 @@ func CheckReplace(ctx context.Context, s Store, userID int32, size, replacedSize
 	if err != nil {
 		return errors.Wrap(err, "failed to sum storage usage")
 	}
-	if used-replacedSize+size > limit {
+	if used > limit || size-max(replacedSize, 0) > limit-max(used, 0) {
 		return effective.refuse(MetricStorageBytes, limit, used)
 	}
 	return nil

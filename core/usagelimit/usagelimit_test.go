@@ -2,6 +2,7 @@ package usagelimit
 
 import (
 	"context"
+	"math"
 	"testing"
 
 	"github.com/pkg/errors"
@@ -117,6 +118,10 @@ func TestCheckUpload(t *testing.T) {
 	s.sumCalls = 0
 	require.NoError(t, CheckUpload(ctx, s, 2, 400))
 	require.Zero(t, s.sumCalls, "no storage limit in the user's entry, so no sum query")
+
+	// Storage-only limit: large size must not wrap int64 addition negative.
+	storageOnly := &fakeStore{storage: 100, setting: setting(&entry{AllUsers: true, StorageBytes: new(int64(1000))})}
+	require.Equal(t, &Refusal{Metric: MetricStorageBytes, Limit: 1000, Usage: 100, Index: 0}, AsRefusal(CheckUpload(ctx, storageOnly, 1, math.MaxInt64)))
 }
 
 func TestCheckReplace(t *testing.T) {
@@ -131,6 +136,9 @@ func TestCheckReplace(t *testing.T) {
 	s.storage = 5000
 	require.NoError(t, CheckReplace(ctx, s, 1, 100, 200), "a smaller file is never refused for storage, even over the limit")
 	require.Zero(t, s.sumCalls, "a file no larger than the one it replaces needs no sum query")
+
+	storageOnly := &fakeStore{storage: 100, setting: setting(&entry{AllUsers: true, StorageBytes: new(int64(1000))})}
+	require.Equal(t, &Refusal{Metric: MetricStorageBytes, Limit: 1000, Usage: 100, Index: 0}, AsRefusal(CheckReplace(ctx, storageOnly, 1, math.MaxInt64, 50)))
 }
 
 func TestCheckFileSize(t *testing.T) {
