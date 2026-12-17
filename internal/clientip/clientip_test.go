@@ -41,6 +41,8 @@ func TestResolve(t *testing.T) {
 		{name: "explicit cidr does not include private", trusted: []string{"203.0.113.0/24"}, remote: "127.0.0.1:1", header: headers("X-Forwarded-For", "198.51.100.1"), want: "127.0.0.1"},
 		{name: "ipv6 peer and client", trusted: nil, remote: "[::1]:8080", header: headers("X-Forwarded-For", "2001:db8::1"), want: "2001:db8::1"},
 		{name: "ipv4-mapped ipv6 is unmapped", trusted: []string{"none"}, remote: "[::ffff:203.0.113.5]:1", header: nil, want: "203.0.113.5"},
+		{name: "zoned link-local peer is a private proxy", trusted: nil, remote: "[fe80::1%eth0]:443", header: headers("X-Forwarded-For", "198.51.100.1"), want: "198.51.100.1"},
+		{name: "zone is dropped from the client address", trusted: []string{"none"}, remote: "[fe80::1%eth0]:443", header: nil, want: "fe80::1"},
 		{name: "bare host without port", trusted: []string{"none"}, remote: "203.0.113.5", header: nil, want: "203.0.113.5"},
 		{name: "unparseable peer is returned as is", trusted: nil, remote: "unix", header: headers("X-Forwarded-For", "198.51.100.1"), want: "unix"},
 		{name: "comma separated config", trusted: []string{"203.0.113.0/24, none"}, remote: "203.0.113.9:1", header: headers("X-Forwarded-For", "198.51.100.1"), want: "198.51.100.1"},
