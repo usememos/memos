@@ -49,6 +49,36 @@ func TestWebMOpusToWAV_RejectsInvalidInput(t *testing.T) {
 		_, err := WebMOpusToWAV([]byte{0x1A, 0x45, 0xDF, 0xA3})
 		require.Error(t, err)
 	})
+
+	t.Run("leaf larger than the input", func(t *testing.T) {
+		// A Void element declaring 32 bytes, with its payload missing.
+		_, err := WebMOpusToWAV([]byte{0xEC, 0xA0})
+		require.ErrorIs(t, err, ebml.ErrTooLargeElement)
+	})
+}
+
+func TestParseWebMInterleavedBlocks(t *testing.T) {
+	type cluster struct {
+		First      ebml.Block `ebml:"SimpleBlock"`
+		BlockGroup webmBlock
+		Last       ebml.Block `ebml:"SimpleBlock"`
+	}
+	var doc struct{ Segment struct{ Cluster []cluster } }
+	block := func(ms int16) ebml.Block {
+		return ebml.Block{TrackNumber: 1, Timecode: ms, Data: [][]byte{{0xf8, 0xff, 0xfe}}}
+	}
+	doc.Segment.Cluster = []cluster{
+		{First: block(0), BlockGroup: webmBlock{Block: block(20)}, Last: block(40)},
+		{First: block(60), BlockGroup: webmBlock{Block: block(80)}, Last: block(100)},
+	}
+	var input bytes.Buffer
+	require.NoError(t, ebml.Marshal(&doc, &input))
+	_, blocks, err := parseWebM(input.Bytes())
+	require.NoError(t, err)
+	require.Len(t, blocks, 6)
+	for i, b := range blocks {
+		require.Equal(t, int16(i*20), b.Block.Timecode)
+	}
 }
 
 func TestWebMOpusToSpeechWAV(t *testing.T) {

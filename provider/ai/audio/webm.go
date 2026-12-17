@@ -57,26 +57,54 @@ func WebMOpusToSpeechWAV(input []byte, maxSeconds int) ([]byte, error) {
 	return decodeWebM(input, speechRate, maxSeconds*speechRate)
 }
 
-func decodeWebM(input []byte, rate, maxSamples int) ([]byte, error) {
-	// webm.BlockGroup omits DiscardPadding. Encoders can pad the final
-	// packet past the duration limit even for an exact-length recording.
+// webm.BlockGroup omits DiscardPadding, which can put an exact-length
+// recording over the duration limit if the encoder padded its last packet.
+type webmBlock struct {
+	Block          ebml.Block
+	DiscardPadding int64
+}
+
+func parseWebM(input []byte) ([]webm.TrackEntry, []webmBlock, error) {
 	var doc struct {
 		Segment struct {
 			Tracks  webm.Tracks
-			Cluster []struct {
-				SimpleBlock []ebml.Block
-				BlockGroup  []struct {
-					Block          ebml.Block
-					DiscardPadding int64
-				}
+			Cluster struct {
+				SimpleBlock ebml.Block
+				BlockGroup  *webmBlock
 			}
 		}
 	}
-	if err := ebml.Unmarshal(bytes.NewReader(input), &doc); err != nil && !errors.Is(err, io.EOF) {
-		return nil, errors.Wrap(err, "parse webm")
+	// SimpleBlock and BlockGroup can alternate. Collect each as it finishes
+	// so the Opus decoder receives packets in file order, including padding.
+	var blocks []webmBlock
+	cluster := &doc.Segment.Cluster
+	collect := func(elem *ebml.Element) {
+		switch elem.Type {
+		case ebml.ElementSimpleBlock:
+			blocks = append(blocks, webmBlock{Block: cluster.SimpleBlock})
+		case ebml.ElementBlockGroup:
+			blocks = append(blocks, *cluster.BlockGroup)
+		default:
+			return
+		}
 	}
+	// Bound allocations from declared element sizes before reading their data.
+	err := ebml.Unmarshal(bytes.NewReader(input), &doc,
+		ebml.WithMaxLeafElementSize(uint64(max(1, len(input)))),
+		ebml.WithElementReadHooks(collect),
+	)
+	if err != nil && !errors.Is(err, io.EOF) {
+		return nil, nil, errors.Wrap(err, "parse webm")
+	}
+	return doc.Segment.Tracks.TrackEntry, blocks, nil
+}
 
-	track := findOpusTrack(doc.Segment.Tracks.TrackEntry)
+func decodeWebM(input []byte, rate, maxSamples int) ([]byte, error) {
+	tracks, blocks, err := parseWebM(input)
+	if err != nil {
+		return nil, err
+	}
+	track := findOpusTrack(tracks)
 	if track == nil {
 		return nil, errors.New("webm has no Opus audio track")
 	}
@@ -106,9 +134,10 @@ func decodeWebM(input []byte, rate, maxSamples int) ([]byte, error) {
 	frame := make([]int16, maxOpusPacketSamples*channels)
 
 	var trimmedEnd bool
-	decodeBlock := func(block ebml.Block, paddingNS int64) error {
+	for _, group := range blocks {
+		block := group.Block
 		if block.TrackNumber != track.TrackNumber {
-			return nil
+			continue
 		}
 		for i, packet := range block.Data {
 			if len(packet) == 0 {
@@ -116,45 +145,31 @@ func decodeWebM(input []byte, rate, maxSamples int) ([]byte, error) {
 			}
 			// Honor end padding only once, so repeated padding cannot bypass the decode limit.
 			if trimmedEnd {
-				return errors.New("unexpected audio after Opus end padding")
+				return nil, errors.New("unexpected audio after Opus end padding")
 			}
 			n, err := decoder.DecodeToInt16(packet, frame)
 			if err != nil {
-				return errors.Wrap(err, "decode opus packet")
+				return nil, errors.Wrap(err, "decode opus packet")
 			}
 			samples := frame[:n*channels]
 			discarded := min(skip, len(samples))
 			skip -= discarded
 			samples = samples[discarded:]
-			if speech && paddingNS > 0 && i == len(block.Data)-1 {
+			if paddingNS := group.DiscardPadding; speech && paddingNS > 0 && i == len(block.Data)-1 {
 				if paddingNS > 120_000_000 {
-					return errors.New("invalid Opus discard padding")
+					return nil, errors.New("invalid Opus discard padding")
 				}
 				trim := int((paddingNS*int64(rate) + 500_000_000) / 1_000_000_000)
 				if trim > len(samples) {
-					return errors.New("invalid Opus discard padding")
+					return nil, errors.New("invalid Opus discard padding")
 				}
 				samples = samples[:len(samples)-trim]
 				trimmedEnd = true
 			}
 			if maxSamples != 0 && len(samples) > maxSamples-len(pcm) {
-				return ErrWAVTooLarge
+				return nil, ErrWAVTooLarge
 			}
 			pcm = append(pcm, samples...)
-		}
-		return nil
-	}
-
-	for _, cluster := range doc.Segment.Cluster {
-		for _, sb := range cluster.SimpleBlock {
-			if err := decodeBlock(sb, 0); err != nil {
-				return nil, err
-			}
-		}
-		for _, bg := range cluster.BlockGroup {
-			if err := decodeBlock(bg.Block, bg.DiscardPadding); err != nil {
-				return nil, err
-			}
 		}
 	}
 
