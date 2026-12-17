@@ -92,9 +92,34 @@ func TestValidateAIAgainstCatalog(t *testing.T) {
 		err := validate(&storepb.AIProviderConfig{Type: providerType, Endpoint: "https://example.com", ApiKey: "k"}, true)
 		require.ErrorContains(t, err, "cannot be used for transcription", providerType.String())
 	}
-	for _, providerType := range []storepb.AIProviderType{storepb.AIProviderType_OPENAI, storepb.AIProviderType_GEMINI, storepb.AIProviderType_DEEPSEEK, storepb.AIProviderType_OPENROUTER} {
+	for _, providerType := range []storepb.AIProviderType{storepb.AIProviderType_OPENAI, storepb.AIProviderType_GEMINI, storepb.AIProviderType_OPENROUTER} {
 		require.NoError(t, validate(&storepb.AIProviderConfig{Type: providerType, ApiKey: "k"}, true), providerType.String())
 	}
+}
+
+func TestDeepSeekTranscriptionSetting(t *testing.T) {
+	setting := &storepb.InstanceAISetting{
+		Providers: []*storepb.AIProviderConfig{
+			{Id: "openai", Title: "OpenAI", Type: storepb.AIProviderType_OPENAI, ApiKey: "k"},
+			{Id: "ds", Title: "DeepSeek", Type: storepb.AIProviderType_DEEPSEEK, ApiKey: "k"},
+		},
+		Transcription:  &storepb.TranscriptionConfig{ProviderId: "ds", Model: "whisper-1", Language: "en", Prompt: "names"},
+		TextGeneration: &storepb.TextGenerationConfig{ProviderId: "ds", Model: "deepseek-flash"},
+	}
+	require.ErrorContains(t, ValidateSetting(setting), "DeepSeek")
+	setting.Transcription.ProviderId = " ds "
+	NormalizeSetting(setting)
+	require.NoError(t, ValidateSetting(setting))
+	require.Equal(t, "asr", setting.Transcription.Model)
+	require.Empty(t, setting.Transcription.Language)
+	require.Empty(t, setting.Transcription.Prompt)
+	require.Equal(t, "deepseek-flash", setting.TextGeneration.Model)
+
+	setting.Transcription = &storepb.TranscriptionConfig{ProviderId: "openai", Model: "whisper-1", Language: "en", Prompt: "names"}
+	NormalizeSetting(setting)
+	require.Equal(t, "whisper-1", setting.Transcription.Model)
+	require.Equal(t, "en", setting.Transcription.Language)
+	require.Equal(t, "names", setting.Transcription.Prompt)
 }
 
 func TestValidateEmbeddingAgainstCatalog(t *testing.T) {

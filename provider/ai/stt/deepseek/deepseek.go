@@ -8,6 +8,7 @@ import (
 	"mime"
 	"mime/multipart"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/openai/openai-go/v3/option"
@@ -23,6 +24,15 @@ const maxAudioBytes = 8 << 20
 
 var errTooLong = errors.Wrap(audiollm.ErrUnsupportedAudio, "DeepSeek accepts recordings up to 120 seconds; shorten the recording")
 var errTooLarge = errors.Wrap(audiollm.ErrUnsupportedAudio, "DeepSeek accepts up to 8 MiB after conversion")
+
+// A proxy may already include /v1 in its base path. A host named v1 still needs it.
+func asrPath(endpoint string) string {
+	u, err := url.Parse(endpoint)
+	if err == nil && strings.HasSuffix(strings.TrimRight(u.EscapedPath(), "/"), "/v1") {
+		return "tools/asr"
+	}
+	return "v1/tools/asr"
+}
 
 // Transcribe sends one recording. DeepSeek detects the language and accepts
 // only a file, with no model, language or prompt fields.
@@ -67,7 +77,6 @@ func Transcribe(ctx context.Context, cfg ai.ProviderConfig, data []byte, content
 
 	// Reuse the authenticated client and error classification, but not the
 	// OpenAI /audio/transcriptions wire format.
-	cfg.Endpoint = strings.TrimSuffix(strings.TrimRight(cfg.Endpoint, "/"), "/v1")
 	client, err := ai.NewOpenAIClient(cfg, stt.ApplyOptions(nil).HTTPClient)
 	if err != nil {
 		return "", err
@@ -75,7 +84,7 @@ func Transcribe(ctx context.Context, cfg ai.ProviderConfig, data []byte, content
 	var result struct {
 		Text *string `json:"text"`
 	}
-	err = client.Post(ctx, "v1/tools/asr", nil, &result, option.WithRequestBody(form.FormDataContentType(), body.Bytes()), option.WithMaxRetries(0))
+	err = client.Post(ctx, asrPath(cfg.Endpoint), nil, &result, option.WithRequestBody(form.FormDataContentType(), body.Bytes()), option.WithMaxRetries(0))
 	if err != nil {
 		switch ai.ClassifyFailure(err).Status {
 		case http.StatusRequestEntityTooLarge:

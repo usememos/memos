@@ -16,12 +16,13 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   /** The saved provider and model, which every run uses. */
   source: string;
+  audioFormats?: { accept: string; hint: React.ReactNode };
   /** The form on the page differs from what is saved. */
   unsaved: boolean;
 }
 
 /** Runs Transcribe on audio the administrator records or uploads, the call the composer makes. */
-const TranscriptionPlayground = ({ open, onOpenChange, source, unsaved }: Props) => {
+const TranscriptionPlayground = ({ open, onOpenChange, source, audioFormats, unsaved }: Props) => {
   const t = useTranslate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const request = useRef<AbortController | undefined>(undefined);
@@ -155,13 +156,13 @@ const TranscriptionPlayground = ({ open, onOpenChange, source, unsaved }: Props)
                 <Button variant="neutral" icon={<UploadIcon />} disabled={busy} onClick={() => fileInputRef.current?.click()}>
                   {t("setting.ai.upload-audio")}
                 </Button>
-                <span className="ms-auto mu-caption text-mu-text-secondary">{t("setting.ai.audio-formats")}</span>
+                <span className="ms-auto mu-caption text-mu-text-secondary">{audioFormats?.hint ?? t("setting.ai.audio-formats")}</span>
               </>
             )}
             <input
               ref={fileInputRef}
               type="file"
-              accept="audio/*"
+              accept={audioFormats?.accept ?? "audio/*"}
               hidden
               onChange={(event) => {
                 const file = event.target.files?.[0];

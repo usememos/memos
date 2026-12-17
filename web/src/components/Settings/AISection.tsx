@@ -99,6 +99,17 @@ const speaksAnthropic = (type: InstanceSetting_AIProviderType) =>
 
 const usesFixedASR = (type?: InstanceSetting_AIProviderType) => type === InstanceSetting_AIProviderType.DEEPSEEK;
 
+const deepSeekAudio = {
+  accept: "audio/wav,audio/x-wav,audio/ogg,audio/webm,video/webm,.wav,.ogg,.opus,.webm",
+  hint: (
+    <>
+      DeepSeek ASR · ≤ 120 s · ≤ 8 MiB
+      <br />
+      Ogg Opus · PCM WAV (16-bit) · WebM Opus → WAV (16 kHz, 1 ch)
+    </>
+  ),
+};
+
 /** The path of a base URL as written, which is what the server reads: `URL` would resolve its dot segments. */
 const urlPath = (url: string) => /^[^:/?#]+:\/\/[^/?#]*([^?#]*)/.exec(url)?.[1].replace(/\/+$/, "") ?? "";
 
@@ -478,6 +489,7 @@ const AISection = () => {
         open={tryingTranscription}
         onOpenChange={setTryingTranscription}
         source={`${savedTranscriptionProvider?.title ?? ""} · ${originalSetting.transcription?.model ?? ""}`}
+        audioFormats={usesFixedASR(savedTranscriptionProvider?.type) ? deepSeekAudio : undefined}
         unsaved={transcriptionHasChanges}
       />
 
@@ -1039,13 +1051,7 @@ const TranscriptionForm = ({
         }}
       />
 
-      {usesFixedASR(referencedProvider?.type) && (
-        <p className="mu-caption text-mu-text-secondary">
-          DeepSeek ASR · ≤ 120 s · ≤ 8 MiB
-          <br />
-          Ogg Opus · PCM WAV (16-bit) · WebM Opus → WAV (16 kHz, 1 ch)
-        </p>
-      )}
+      {usesFixedASR(referencedProvider?.type) && <p className="mu-caption text-mu-text-secondary">{deepSeekAudio.hint}</p>}
       {transcription.providerId && !usesFixedASR(referencedProvider?.type) && (
         <>
           <ModelField

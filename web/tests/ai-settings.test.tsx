@@ -251,6 +251,7 @@ it("tries the saved settings in each feature's playground", async () => {
   fireEvent.click(form("Transcription").getByRole("button", { name: "Try it" }));
   const audio = within(await screen.findByRole("dialog", { name: "Try transcription" }));
   expect(audio.getByText("The transcript will appear here")).toBeVisible();
+  expect(audio.getByText(/MP3.*25 MB/)).toBeVisible();
   transcribe.mockResolvedValueOnce(create(TranscribeResponseSchema, { text: "Water the tomatoes." }));
   const input = screen.getByRole("dialog").querySelector<HTMLInputElement>('input[type="file"]')!;
   fireEvent.change(input, { target: { files: [new File(["RIFF"], "note.wav", { type: "audio/wav" })] } });
@@ -260,6 +261,25 @@ it("tries the saved settings in each feature's playground", async () => {
   expect(updateSetting).not.toHaveBeenCalled();
   suggest.mockRestore();
   transcribe.mockRestore();
+});
+
+it("uses the saved DeepSeek upload limits even when the transcription draft selects another provider", async () => {
+  aiSetting = create(InstanceSetting_AISettingSchema, {
+    providers: [
+      { id: "ds", title: "DeepSeek", type: ProviderType.DEEPSEEK, apiKeySet: true },
+      { id: "p", title: "Voice", type: ProviderType.OPENAI, apiKeySet: true },
+    ],
+    transcription: { providerId: "ds", model: "asr" },
+  });
+  render(<AISection />);
+  await chooseProvider("Transcription", "Voice");
+  fireEvent.click(form("Transcription").getByRole("button", { name: "Try it" }));
+  const dialog = await screen.findByRole("dialog", { name: "Try transcription" });
+  expect(within(dialog).getByText(/120 s.*8 MiB.*Ogg Opus.*PCM WAV.*WebM Opus/)).toBeVisible();
+  expect(within(dialog).queryByText(/MP3/)).toBeNull();
+  const accept = dialog.querySelector<HTMLInputElement>('input[type="file"]')!.accept.split(",");
+  expect(accept).toEqual(expect.arrayContaining(["audio/wav", "audio/ogg", "audio/webm"]));
+  expect(accept).not.toContain("audio/*");
 });
 
 it("offers a playground only for a saved capability", () => {

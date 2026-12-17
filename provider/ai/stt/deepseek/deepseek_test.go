@@ -16,6 +16,12 @@ import (
 	"github.com/usememos/memos/provider/ai/audiollm"
 )
 
+func TestASRPath(t *testing.T) {
+	require.Equal(t, "v1/tools/asr", asrPath("https://api.deepseek.com"))
+	require.Equal(t, "v1/tools/asr", asrPath("https://v1/"))
+	require.Equal(t, "tools/asr", asrPath("https://proxy.example.com/deepseek/v1/"))
+}
+
 func TestRejectUnsupportedAudioBeforeUpload(t *testing.T) {
 	for _, tc := range []struct {
 		contentType string
