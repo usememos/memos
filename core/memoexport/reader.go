@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"math/bits"
 	"slices"
 	"strings"
 
@@ -56,16 +57,17 @@ func Read(r io.ReaderAt, size int64) (*File, error) {
 		return nil, errors.Errorf("archive has more than %d entries", maxEntries)
 	}
 	archive := &File{entries: make(map[string]*zip.File, len(reader.File))}
-	var totalCompressed, totalUncompressed uint64
+	maxUncompressed, budgetCapped := expansionLimit(size)
+	var totalUncompressed uint64
 	for _, file := range reader.File {
 		if strings.HasSuffix(file.Name, "/") && file.UncompressedSize64 == 0 {
 			// Directory entries carry no data; readers must not depend on them.
 			continue
 		}
-		totalCompressed += file.CompressedSize64
-		totalUncompressed += file.UncompressedSize64
-		if totalUncompressed > maxExpansionRatio*totalCompressed+maxExpansionSlack {
-			return nil, errors.Errorf("archive declares %d uncompressed bytes for %d compressed bytes", totalUncompressed, totalCompressed)
+		var exceeded bool
+		totalUncompressed, exceeded = addDeclaredUncompressed(totalUncompressed, file.UncompressedSize64, maxUncompressed, budgetCapped)
+		if exceeded {
+			return nil, errors.Errorf("archive declares excessive uncompressed bytes for %d-byte archive", size)
 		}
 		if err := ValidateEntryName(file.Name); err != nil {
 			return nil, err
@@ -91,6 +93,20 @@ func Read(r io.ReaderAt, size int64) (*File, error) {
 		return nil, err
 	}
 	return archive, nil
+}
+
+func expansionLimit(archiveSize int64) (uint64, bool) {
+	if archiveSize < 0 {
+		return 0, true
+	}
+	hi, scaled := bits.Mul64(maxExpansionRatio, uint64(archiveSize))
+	limit, carry := bits.Add64(scaled, maxExpansionSlack, 0)
+	return limit, hi == 0 && carry == 0
+}
+
+func addDeclaredUncompressed(total, next, limit uint64, capped bool) (uint64, bool) {
+	sum, carry := bits.Add64(total, next, 0)
+	return sum, carry != 0 || (capped && sum > limit)
 }
 
 // Content returns the exact bytes of a memo's content file.
