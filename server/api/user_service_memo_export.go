@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"io"
+	"log/slog"
 	"maps"
 	"slices"
 	"time"
@@ -176,10 +177,14 @@ func (s *APIService) buildMemoExportRecord(ctx context.Context, writer *memoexpo
 		Tags:       memo.Payload.GetTags(),
 	}
 	if location := memo.Payload.GetLocation(); location != nil {
-		record.Location = &memoexport.Location{
-			Placeholder: location.Placeholder,
-			Latitude:    location.Latitude,
-			Longitude:   location.Longitude,
+		if err := validateLocationCoordinates(location.Latitude, location.Longitude); err != nil {
+			slog.Warn("omitting invalid memo location from export", slog.String("memo_uid", memo.UID))
+		} else {
+			record.Location = &memoexport.Location{
+				Placeholder: location.Placeholder,
+				Latitude:    location.Latitude,
+				Longitude:   location.Longitude,
+			}
 		}
 	}
 	if memo.SpaceID != nil {

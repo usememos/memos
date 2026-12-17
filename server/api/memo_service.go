@@ -473,6 +473,9 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 		case "display_time":
 			return nil, status.Errorf(codes.InvalidArgument, "display_time is not supported")
 		case "location":
+			if err := validateMemoLocation(request.Memo.Location); err != nil {
+				return nil, err
+			}
 			if nextMemo.Payload == nil {
 				nextMemo.Payload = &storepb.MemoPayload{}
 			}
