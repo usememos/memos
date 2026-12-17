@@ -18,6 +18,7 @@ import (
 	"github.com/usememos/memos/provider/ai/audiollm"
 	audiollmgemini "github.com/usememos/memos/provider/ai/audiollm/gemini"
 	"github.com/usememos/memos/provider/ai/stt"
+	"github.com/usememos/memos/provider/ai/stt/deepseek"
 	sttopenai "github.com/usememos/memos/provider/ai/stt/openai"
 )
 
@@ -124,6 +125,9 @@ func (s *APIService) transcribeAudio(ctx context.Context, provider ai.ProviderCo
 	spec, _ := ai.LookupSpec(provider.Type)
 	if !spec.Supports(ai.CapabilityTranscription) {
 		return "", status.Errorf(codes.FailedPrecondition, "provider type %q cannot transcribe", provider.Type)
+	}
+	if provider.Type == ai.ProviderDeepSeek {
+		return deepseek.Transcribe(ctx, provider, content, contentType)
 	}
 	switch spec.Protocol {
 	case ai.ProtocolOpenAI:

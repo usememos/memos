@@ -1024,11 +1024,20 @@ const TranscriptionForm = ({
         locked={locked || saving}
         kind={AICapabilityKind.TRANSCRIPTION}
         noneLabel={t("setting.ai.transcription-no-provider")}
-        onChange={(providerId) => update({ providerId })}
+        onChange={(providerId) => {
+          // DeepSeek ASR has a fixed endpoint and detects the language itself.
+          if (providers.find((provider) => provider.id === providerId)?.type === InstanceSetting_AIProviderType.DEEPSEEK) {
+            update({ providerId, model: "asr", language: "", prompt: "" });
+          } else if (referencedProvider?.type === InstanceSetting_AIProviderType.DEEPSEEK) {
+            update({ providerId, model: "" });
+          } else {
+            update({ providerId });
+          }
+        }}
       />
 
       {/* The options belong to a provider, so they appear with one instead of sitting disabled. */}
-      {transcription.providerId && (
+      {transcription.providerId && referencedProvider?.type !== InstanceSetting_AIProviderType.DEEPSEEK && (
         <>
           <ModelField
             provider={referencedProvider}

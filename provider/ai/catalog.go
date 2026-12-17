@@ -102,6 +102,7 @@ var catalog = []ProviderSpec{
 		APIKeyURL:       "https://platform.deepseek.com/api_keys",
 		Capabilities: []CapabilitySpec{
 			{CapabilityTextGeneration, "deepseek-flash"},
+			{CapabilityTranscription, "asr"},
 		},
 	},
 	{
