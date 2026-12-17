@@ -519,6 +519,7 @@
     "audience": {
       "heading": "Kas gali matyti?",
       "private": "Tik aš",
+      "author-only": "Tik autorius",
       "space": "Erdvės nariai",
       "protected": "Prisijungę naudotojai",
       "public": "Visi"
@@ -1423,6 +1424,7 @@
     "tile-error": "Žemėlapio įkelti nepavyko. Memo vis dar pasiekiami.",
     "empty": "Kol kas nėra Memo su vieta.",
     "empty-hint": "Pridėkite vietą prie Memo, kad jį pamatytumėte čia.",
+    "locations-hidden": "Suliejimo nuostatos slepia šias vietas",
     "no-results": "Nėra atitinkančių Memo.",
     "no-results-hint": "Pabandykite išvalyti filtrus.",
     "clear-filters": "Išvalyti filtrus",

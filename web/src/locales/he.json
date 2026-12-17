@@ -561,6 +561,7 @@
     "audience": {
       "heading": "מי יכול לראות את זה?",
       "private": "רק אני",
+      "author-only": "רק המחבר",
       "space": "חברי המרחב",
       "protected": "משתמשים מחוברים",
       "public": "כולם"
@@ -1419,6 +1420,7 @@
     "tile-error": "המפה לא נטענת. ה־Memo עדיין זמינים.",
     "empty": "אין Memo עם מיקום עדיין",
     "empty-hint": "הוסף מיקום ל־Memo כדי לראות אותו כאן.",
+    "locations-hidden": "הגדרות הטשטוש מסתירות את המיקומים האלה",
     "no-results": "אין Memo תואמים",
     "no-results-hint": "נסה לנקות את המסננים שלך.",
     "clear-filters": "נקה מסננים",

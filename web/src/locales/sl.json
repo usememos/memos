@@ -473,6 +473,7 @@
     "audience": {
       "heading": "Kdo lahko to vidi?",
       "private": "Samo jaz",
+      "author-only": "Samo avtor",
       "space": "Člani prostora",
       "protected": "Prijavljeni uporabniki",
       "public": "Vsi"
@@ -1423,6 +1424,7 @@
     "tile-error": "Zemljevida ni bilo mogoče naložiti. Memo so še vedno na voljo.",
     "empty": "Še ni Memo z lokacijo",
     "empty-hint": "Dodajte lokacijo Memo, da ga vidite tukaj.",
+    "locations-hidden": "Nastavitve zameglitve skrivajo te lokacije",
     "no-results": "Ni ustreznih Memo",
     "no-results-hint": "Poskusite počistiti filtre.",
     "clear-filters": "Počisti filtre",

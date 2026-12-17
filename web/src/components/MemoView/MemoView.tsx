@@ -264,7 +264,9 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
           <div inert={selecting} className={cn(selecting && !selectable && "opacity-60")}>
             {content}
           </div>
-          {selecting && selectable && <SelectionButton disabled={selection.busy} onClick={() => selection.toggle(memoData.name)} />}
+          {selecting && selectable && (
+            <SelectionButton cardRef={cardRef} disabled={selection.busy} onClick={() => selection.toggle(memoData.name)} />
+          )}
         </div>
       ) : hasStrip ? (
         <div className="w-full mb-2">{content}</div>
@@ -275,13 +277,35 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
   );
 });
 
-function SelectionButton({ disabled, onClick }: { disabled: boolean; onClick: () => void }) {
+function SelectionButton({
+  cardRef,
+  disabled,
+  onClick,
+}: {
+  cardRef: React.RefObject<HTMLElement | null>;
+  disabled: boolean;
+  onClick: () => void;
+}) {
   const t = useTranslate();
   const { memo, blur } = useMemoViewContext();
   const selected = useContext(SelectedMemoNamesContext)?.has(memo.name);
+  // The menu that started selection unmounts. Only its card should take focus on entry.
+  const [startedHere] = useState(selected);
+  const button = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (!startedHere) return;
+    const card = cardRef.current;
+    button.current?.focus({ preventScroll: true });
+    return () => {
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body) card?.focus({ preventScroll: true });
+      });
+    };
+  }, [startedHere, cardRef]);
   const label = blur.hidden ? memo.name : getMemoLabel(memo, 80) || memo.name;
   return (
     <button
+      ref={button}
       type="button"
       aria-label={`${t("memo.batch.select")} · ${label}`}
       aria-pressed={selected}

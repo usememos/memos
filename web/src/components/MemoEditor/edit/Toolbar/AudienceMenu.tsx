@@ -6,9 +6,10 @@ import useCurrentUser from "@/hooks/useCurrentUser";
 import { useSpaces } from "@/hooks/useSpaceQueries";
 import { extractSpaceUidFromName, getDuplicateSpaceTitles } from "@/lib/space-display";
 import { cn } from "@/lib/utils";
+import { Visibility } from "@/types/proto/api/memo_service_pb";
 import type { Space_Icon } from "@/types/proto/api/space_service_pb";
 import { useTranslate } from "@/utils/i18n";
-import { getAssignableVisibilityOptions, getVisibilityOption } from "@/utils/memo";
+import { getAssignableVisibilityOptions, getVisibilityOption, type VisibilityOption } from "@/utils/memo";
 import type { AudienceMenuProps } from "../types";
 import "./AudienceMenu.css";
 
@@ -19,13 +20,15 @@ import "./AudienceMenu.css";
  * row at the bottom that never names the empty state — "Add to space" before a
  * choice, the Space itself after. The selected Space toggles back off.
  */
-const AudienceMenu = ({ value, onChange, space, onSpaceChange, disabled }: AudienceMenuProps) => {
+const AudienceMenu = ({ value, creator, onChange, space, onSpaceChange, disabled }: AudienceMenuProps) => {
   const t = useTranslate();
   const user = useCurrentUser();
   const { data: spaces = [], isPending, isError, refetch } = useSpaces(user?.name, { enabled: Boolean(onSpaceChange) });
   const visibilityOptions = getAssignableVisibilityOptions({ hasSpacePlacement: Boolean(space), current: value });
   const currentOption = getVisibilityOption(value);
-  const audience = currentOption ? t(currentOption.audienceKey) : "";
+  const audienceLabel = (option: VisibilityOption) =>
+    option.value === Visibility.PRIVATE && creator && creator !== user?.name ? t("memo.audience.author-only") : t(option.audienceKey);
+  const audience = currentOption ? audienceLabel(currentOption) : "";
   const duplicates = getDuplicateSpaceTitles(spaces);
   const spaceLabel = (item: (typeof spaces)[number]) =>
     duplicates.has(item.title) ? `${item.title} (${extractSpaceUidFromName(item.name)})` : item.title;
@@ -73,7 +76,7 @@ const AudienceMenu = ({ value, onChange, space, onSpaceChange, disabled }: Audie
           <Menu.GroupLabel className="pt-1">{t("memo.audience.heading")}</Menu.GroupLabel>
           {visibilityOptions.map((option) => (
             <Menu.RadioItem key={option.value} value={option.value} closeOnClick icon={<VisibilityIcon visibility={option.value} />}>
-              {t(option.audienceKey)}
+              {audienceLabel(option)}
             </Menu.RadioItem>
           ))}
         </Menu.RadioGroup>

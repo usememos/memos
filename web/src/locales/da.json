@@ -517,6 +517,7 @@
     "audience": {
       "heading": "Hvem kan se det?",
       "private": "Kun mig",
+      "author-only": "Kun forfatteren",
       "space": "Rummets medlemmer",
       "protected": "Brugere, der er logget ind",
       "public": "Alle"
@@ -1415,6 +1416,7 @@
     "tile-error": "Kortet kunne ikke indlæses. Memos er stadig tilgængelige.",
     "empty": "Ingen Memos med en placering endnu",
     "empty-hint": "Tilføj en placering til et Memo for at se det her.",
+    "locations-hidden": "Indstillingerne for sløring skjuler disse placeringer",
     "no-results": "Ingen matchende Memos",
     "no-results-hint": "Prøv at rydde dine filtre.",
     "clear-filters": "Ryd filtre",

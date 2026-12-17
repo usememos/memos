@@ -1,6 +1,6 @@
 import { Button, Menu, Tooltip } from "@usememos/ui";
 import { ListTreeIcon, MoreHorizontalIcon } from "lucide-react";
-import { forwardRef, type ReactNode, useMemo } from "react";
+import { forwardRef, useMemo } from "react";
 import { useMemoFilterContext } from "@/contexts/MemoFilterContext";
 import { useLocalStorage, useOverflowTitle } from "@/hooks";
 import { cn } from "@/lib/utils";
@@ -14,7 +14,6 @@ import {
   sidebarRowStateClasses,
 } from "./SidebarRow";
 import SidebarSection from "./SidebarSection";
-import { TagBlurMenu } from "./TagBlurMenu";
 
 interface Props {
   tagCount: Record<string, number>;
@@ -46,31 +45,27 @@ interface FlatTagRowProps {
   /** Computed by the parent, which already holds the translator — rows stay subscription-free. */
   ariaLabel: string;
   onClick: () => void;
-  menu?: ReactNode;
 }
 
-const FlatTagRow = ({ tag, amount, active, ariaLabel, onClick, menu }: FlatTagRowProps) => {
+const FlatTagRow = ({ tag, amount, active, ariaLabel, onClick }: FlatTagRowProps) => {
   const { ref, title } = useOverflowTitle<HTMLSpanElement>(`#${tag}`);
   const state = active ? "checked" : "idle";
 
   return (
-    <div className="group flex items-center">
-      <button
-        type="button"
-        aria-label={ariaLabel}
-        aria-pressed={active || undefined}
-        title={title}
-        {...sidebarRowStateAttributes(state)}
-        className={cn(SIDEBAR_ROW_CLASSES, "min-w-0 flex-1", sidebarRowStateClasses(state))}
-        onClick={onClick}
-      >
-        {/* Same leading slot as the tree, so the # marks hold their line when switching modes. */}
-        <SidebarTagMarkSlot />
-        <TagPath ref={ref} tag={tag} />
-        <span className={SIDEBAR_ROW_COUNT_RAIL_CLASSES}>{amount}</span>
-      </button>
-      {menu}
-    </div>
+    <button
+      type="button"
+      aria-label={ariaLabel}
+      aria-pressed={active || undefined}
+      title={title}
+      {...sidebarRowStateAttributes(state)}
+      className={cn(SIDEBAR_ROW_CLASSES, sidebarRowStateClasses(state))}
+      onClick={onClick}
+    >
+      {/* Same leading slot as the tree, so the # marks hold their line when switching modes. */}
+      <SidebarTagMarkSlot />
+      <TagPath ref={ref} tag={tag} />
+      <span className={SIDEBAR_ROW_COUNT_RAIL_CLASSES}>{amount}</span>
+    </button>
   );
 };
 
@@ -124,34 +119,22 @@ const TagsSection = ({ tagCount, onSelect, scope }: Props) => {
         </Menu.Root>
       }
     >
-      <TagBlurMenu>
-        {(renderMenu) =>
-          treeMode ? (
-            <TagTree
-              renderMenu={renderMenu}
-              key={scope}
-              tagAmounts={tags}
-              activeTag={activeTag}
-              scope={scope}
-              onTagClick={handleTagClick}
+      {treeMode ? (
+        <TagTree key={scope} tagAmounts={tags} activeTag={activeTag} scope={scope} onTagClick={handleTagClick} />
+      ) : (
+        <>
+          {tags.map(([tag, amount]) => (
+            <FlatTagRow
+              key={tag}
+              tag={tag}
+              amount={amount}
+              active={activeTags.has(tag)}
+              ariaLabel={tagRowAriaLabel(t, tag, amount)}
+              onClick={() => handleTagClick(tag)}
             />
-          ) : (
-            <>
-              {tags.map(([tag, amount]) => (
-                <FlatTagRow
-                  key={tag}
-                  menu={renderMenu?.(tag)}
-                  tag={tag}
-                  amount={amount}
-                  active={activeTags.has(tag)}
-                  ariaLabel={tagRowAriaLabel(t, tag, amount)}
-                  onClick={() => handleTagClick(tag)}
-                />
-              ))}
-            </>
-          )
-        }
-      </TagBlurMenu>
+          ))}
+        </>
+      )}
     </SidebarSection>
   );
 };

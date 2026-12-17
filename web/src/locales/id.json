@@ -400,6 +400,7 @@
     "audience": {
       "heading": "Siapa yang dapat melihat?",
       "private": "Hanya saya",
+      "author-only": "Hanya penulis",
       "space": "Anggota ruang",
       "protected": "Pengguna yang sudah masuk",
       "public": "Semua orang"
@@ -1379,6 +1380,7 @@
     "tile-error": "Peta tidak dapat dimuat. Memo masih tersedia.",
     "empty": "Belum ada Memo dengan lokasi",
     "empty-hint": "Tambahkan lokasi ke Memo untuk melihatnya di sini.",
+    "locations-hidden": "Pengaturan pemburaman menyembunyikan lokasi ini",
     "no-results": "Tidak ada Memo yang cocok",
     "no-results-hint": "Coba hapus filter Anda.",
     "clear-filters": "Hapus filter",

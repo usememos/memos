@@ -1,3 +1,4 @@
+import { Code, ConnectError } from "@connectrpc/connect";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -119,12 +120,25 @@ describe("memo blur", () => {
     });
     expect(result.current.get(child.name)?.hidden).toBe(false);
   });
+  it.each([Code.PermissionDenied, Code.NotFound])("keeps readable replies independent of an unavailable parent (%s)", async (code) => {
+    const { wrapper } = setup();
+    api.listMemos.mockResolvedValue({ memos: [] });
+    api.getMemo.mockRejectedValue(new ConnectError("unavailable", code));
+    const { result } = renderHook(() => useMemoBlurs([child, journal, parent.name]), { wrapper });
+    expect(result.current.get(child.name)).toEqual({ hidden: true });
+    await waitFor(() => expect(result.current.get(child.name)?.hidden).toBe(false));
+    expect(result.current.get(parent.name)).toEqual({ hidden: true });
+    expect(result.current.get(journal.name)?.hidden).toBe(true);
+    act(() => result.current.get(journal.name)?.toggle?.());
+    expect(result.current.get(journal.name)?.hidden).toBe(false);
+  });
   it("leaves a failed preview covered and retries on a new visit", async () => {
     const { client, wrapper } = setup();
     api.listMemos.mockRejectedValue(new Error("offline"));
-    const { result, unmount } = renderHook(() => useMemoBlur(parent.name), { wrapper });
+    const { result, unmount } = renderHook(() => useMemoBlurs([parent.name, child]), { wrapper });
     await waitFor(() => expect(client.getQueryState(memoKeys.lookup(parent.name))?.status).toBe("error"), { timeout: 5000 });
-    expect(result.current).toEqual({ hidden: true });
+    expect(result.current.get(parent.name)).toEqual({ hidden: true });
+    expect(result.current.get(child.name)).toEqual({ hidden: true });
     unmount();
     api.listMemos.mockResolvedValue({ memos: [parent] });
     const next = renderHook(() => useMemoBlur(parent.name), { wrapper });

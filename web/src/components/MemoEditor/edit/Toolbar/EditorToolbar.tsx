@@ -14,6 +14,7 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
   onSave,
   onCancel,
   memoName,
+  creator,
   parentMemoName,
   space,
   canChooseSpace,
@@ -120,6 +121,7 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
         />
         <AudienceMenu
           value={visibility}
+          creator={creator}
           space={space}
           onChange={handleVisibilityChange}
           onSpaceChange={canChooseSpace ? handleSpaceChange : undefined}

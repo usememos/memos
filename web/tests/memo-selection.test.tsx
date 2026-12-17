@@ -60,6 +60,18 @@ it("selects only loaded, saved root memos by the current user and resets on filt
   expect(screen.queryByText(/memo.batch.selected/)).toBeNull();
 });
 
+it("leaves selection on Escape after the open menu has closed", async () => {
+  render(list(new QueryClient()));
+  click("memos/1");
+  click("memo.batch.selected 1");
+  fireEvent.keyDown(await screen.findByRole("menu"), { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  const button = screen.getByRole("button", { name: "memos/1" });
+  expect(button).toHaveAttribute("aria-pressed", "true");
+  fireEvent.keyDown(button, { key: "Escape" });
+  expect(screen.queryByText(/memo.batch.selected/)).toBeNull();
+});
+
 it("keeps failures selected and undoes only the successful archive", async () => {
   const client = new QueryClient();
   client.setQueryData(memoKeys.list({}), { memos });

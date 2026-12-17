@@ -472,6 +472,7 @@
     "audience": {
       "heading": "Qui ho pot veure?",
       "private": "Només jo",
+      "author-only": "Només l’autor",
       "space": "Membres de l’espai",
       "protected": "Usuaris amb sessió iniciada",
       "public": "Tothom"
@@ -1419,6 +1420,7 @@
     "tile-error": "No s'ha pogut carregar el mapa. Els Memos encara estan disponibles.",
     "empty": "Encara no hi ha Memos amb una ubicació",
     "empty-hint": "Afegeix una ubicació a un Memo per veure’l aquí.",
+    "locations-hidden": "La configuració de desenfocament amaga aquestes ubicacions",
     "no-results": "No hi ha Memos coincidents",
     "no-results-hint": "Prova d'esborrar els filtres.",
     "clear-filters": "Esborra els filtres",

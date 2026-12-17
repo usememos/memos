@@ -518,6 +518,7 @@
     "audience": {
       "heading": "Kas to var redzēt?",
       "private": "Tikai es",
+      "author-only": "Tikai autors",
       "space": "Telpas dalībnieki",
       "protected": "Lietotāji, kas ir pierakstījušies",
       "public": "Visi"
@@ -1419,6 +1420,7 @@
     "tile-error": "Karti nevarēja ielādēt. Memo joprojām ir pieejamas.",
     "empty": "Vēl nav Memo ar atrašanās vietu",
     "empty-hint": "Pievienojiet Memo atrašanās vietu, lai to šeit redzētu.",
+    "locations-hidden": "Aizmiglošanas iestatījumi slēpj šīs atrašanās vietas",
     "no-results": "Nav atbilstošu Memo",
     "no-results-hint": "Mēģiniet notīrīt filtrus.",
     "clear-filters": "Notīrīt filtrus",

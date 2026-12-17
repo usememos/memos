@@ -518,6 +518,7 @@
     "audience": {
       "heading": "Cine poate vedea?",
       "private": "Doar eu",
+      "author-only": "Doar autorul",
       "space": "Membrii spațiului",
       "protected": "Utilizatori autentificați",
       "public": "Toată lumea"
@@ -1419,6 +1420,7 @@
     "tile-error": "Harta nu s-a putut încărca. Memo-uri sunt încă disponibile.",
     "empty": "Nu există Memo-uri cu o locație încă",
     "empty-hint": "Adăugați o locație la un Memo pentru a o vedea aici.",
+    "locations-hidden": "Setările de estompare ascund aceste locații",
     "no-results": "Nu există Memo-uri potrivite",
     "no-results-hint": "Încercați să ștergeți filtrele.",
     "clear-filters": "Ștergeți filtrele",

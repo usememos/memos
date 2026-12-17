@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Menu, Separator, Tooltip } from "@usememos/ui";
 import { ArchiveIcon, ArchiveRestoreIcon, ChevronDownIcon, SquareCheckBigIcon, SquareIcon, Trash2Icon, XIcon } from "lucide-react";
-import { type ReactElement, type ReactNode, useCallback, useMemo, useState } from "react";
+import { type ReactElement, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { applyMemoBatch, type MemoBatchAction } from "@/hooks/useMemoQueries";
 import { useReachability } from "@/hooks/useReachability";
@@ -105,6 +105,18 @@ function SelectionBar({ owner, archived, names, eligible, onChange, pending, set
   const action = archived ? "restore" : "archive";
   const label = t(archived ? "common.restore" : "common.archive");
   const Icon = archived ? ArchiveRestoreIcon : ArchiveIcon;
+
+  useEffect(() => {
+    if (busy || deleting) return;
+    const exit = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+      if (event.target instanceof Element && event.target.closest('[role="menu"], [role="dialog"], input, textarea, [contenteditable]'))
+        return;
+      onChange(null);
+    };
+    window.addEventListener("keydown", exit);
+    return () => window.removeEventListener("keydown", exit);
+  }, [busy, deleting, onChange]);
 
   const run = async (operation: MemoBatchAction) => {
     if (disabled) return;

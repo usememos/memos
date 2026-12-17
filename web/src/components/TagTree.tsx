@@ -1,5 +1,5 @@
 import { ChevronRightIcon } from "lucide-react";
-import { type ReactNode, useEffect, useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import {
   SIDEBAR_ROW_BOX_CLASSES,
   SIDEBAR_ROW_COUNT_RAIL_CLASSES,
@@ -31,7 +31,6 @@ interface Props {
   /** Identifies whose tags these are, so expansion persists per tenant rather than per browser. */
   scope: string;
   onTagClick: (tag: string) => void;
-  renderMenu?: (tag: string) => ReactNode;
 }
 
 /** Persisted per scope: which branches are open, and the selection already revealed. */
@@ -107,11 +106,10 @@ interface TagItemProps {
   activeTag?: string;
   expanded: ReadonlySet<string>;
   onTagClick: (tag: string) => void;
-  renderMenu?: (tag: string) => ReactNode;
   onToggle: (path: string) => void;
 }
 
-const TagItem = ({ tag, depth, activeTag, expanded, onTagClick, onToggle, renderMenu }: TagItemProps) => {
+const TagItem = ({ tag, depth, activeTag, expanded, onTagClick, onToggle }: TagItemProps) => {
   const t = useTranslate();
   const isTag = tag.amount !== undefined;
   const isActive = activeTag === tag.text;
@@ -189,7 +187,6 @@ const TagItem = ({ tag, depth, activeTag, expanded, onTagClick, onToggle, render
             <span aria-hidden="true" className={SIDEBAR_ROW_COUNT_RAIL_CLASSES} />
           </button>
         )}
-        {renderMenu?.(tag.text)}
       </div>
 
       {open && (
@@ -201,7 +198,6 @@ const TagItem = ({ tag, depth, activeTag, expanded, onTagClick, onToggle, render
               depth={depth + 1}
               activeTag={activeTag}
               expanded={expanded}
-              renderMenu={renderMenu}
               onTagClick={onTagClick}
               onToggle={onToggle}
             />
@@ -212,7 +208,7 @@ const TagItem = ({ tag, depth, activeTag, expanded, onTagClick, onToggle, render
   );
 };
 
-const TagTree = ({ tagAmounts, activeTag, scope, onTagClick, renderMenu }: Props) => {
+const TagTree = ({ tagAmounts, activeTag, scope, onTagClick }: Props) => {
   const t = useTranslate();
   const tags = useMemo(() => buildTagTree(tagAmounts), [tagAmounts]);
   // Scoped per tenant: the paths are one account's tag names, so another user's profile tree
@@ -252,7 +248,6 @@ const TagTree = ({ tagAmounts, activeTag, scope, onTagClick, renderMenu }: Props
           depth={0}
           activeTag={activeTag}
           expanded={expanded}
-          renderMenu={renderMenu}
           onTagClick={onTagClick}
           onToggle={handleToggle}
         />

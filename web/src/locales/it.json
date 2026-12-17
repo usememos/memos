@@ -472,6 +472,7 @@
     "audience": {
       "heading": "Chi può vedere questa nota?",
       "private": "Solo io",
+      "author-only": "Solo l’autore",
       "space": "Membri dello spazio",
       "protected": "Utenti che hanno effettuato l’accesso",
       "public": "Tutti"
@@ -1419,6 +1420,7 @@
     "tile-error": "Impossibile caricare la mappa. I Memo sono ancora disponibili.",
     "empty": "Nessun Memo con una posizione al momento",
     "empty-hint": "Aggiungi una posizione a un Memo per visualizzarlo qui.",
+    "locations-hidden": "Le impostazioni di sfocatura nascondono queste posizioni",
     "no-results": "Nessun Memo corrispondente",
     "no-results-hint": "Prova a cancellare i filtri.",
     "clear-filters": "Cancella filtri",

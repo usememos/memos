@@ -471,6 +471,7 @@
     "audience": {
       "heading": "Quen pode velo?",
       "private": "Só eu",
+      "author-only": "Só o autor",
       "space": "Membros do espazo",
       "protected": "Persoas coa sesión iniciada",
       "public": "Todas as persoas"
@@ -1415,6 +1416,7 @@
     "tile-error": "Non se puido cargar o mapa. Os Memos aínda están dispoñibles.",
     "empty": "Aínda non hai Memos cunha localización",
     "empty-hint": "Engade unha localización a un Memo para vela aquí.",
+    "locations-hidden": "A configuración de desenfoque agocha estas localizacións",
     "no-results": "Non hai Memos coincidentes",
     "no-results-hint": "Tenta borrar os filtros.",
     "clear-filters": "Borrar filtros",

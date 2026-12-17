@@ -471,6 +471,7 @@
     "audience": {
       "heading": "Wie kan dit zien?",
       "private": "Alleen ik",
+      "author-only": "Alleen de auteur",
       "space": "Leden van de ruimte",
       "protected": "Ingelogde gebruikers",
       "public": "Iedereen"
@@ -1415,6 +1416,7 @@
     "tile-error": "De kaart kon niet worden geladen. De Memo’s zijn nog beschikbaar.",
     "empty": "Nog geen Memo’s met een locatie",
     "empty-hint": "Voeg een locatie toe aan een Memo om deze hier te zien.",
+    "locations-hidden": "De vervagingsinstellingen verbergen deze locaties",
     "no-results": "Geen overeenkomende Memo’s",
     "no-results-hint": "Probeer uw filters te wissen.",
     "clear-filters": "Filters wissen",

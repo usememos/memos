@@ -34,6 +34,7 @@ export function MapView() {
   const user = useCurrentUser();
   const { filters, removeFilter } = useMemoFilterContext();
   const query = useMapMemos();
+  const allLocationsHidden = query.loadedCount > 0 && query.memos.length === 0;
   const pins = useMapPins(query.memos, !creatorUsername);
   const mapRef = useRef<L.Map | null>(null);
   const [panelSize, setPanelSize] = useState<MemoPanelSize>({ width: 0, height: 0 });
@@ -271,9 +272,11 @@ export function MapView() {
       {query.complete && query.memos.length === 0 && !open && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-8">
           <div className={cn("pointer-events-auto max-w-sm rounded-mu-xl p-5 text-center", surfaceClass)}>
-            <h2 className="font-medium">{t(filters.length ? "map.no-results" : "map.empty")}</h2>
+            <h2 className="font-medium">
+              {t(allLocationsHidden ? "map.locations-hidden" : filters.length ? "map.no-results" : "map.empty")}
+            </h2>
             {/* Guests cannot add a location, so only filters get a hint for them. */}
-            {(filters.length > 0 || user) && (
+            {!allLocationsHidden && (filters.length > 0 || user) && (
               <p className="mt-2 mu-body text-mu-text-secondary">{t(filters.length ? "map.no-results-hint" : "map.empty-hint")}</p>
             )}
             {filters.length > 0 && (

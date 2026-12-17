@@ -480,6 +480,7 @@
     "audience": {
       "heading": "誰が閲覧できますか？",
       "private": "自分のみ",
+      "author-only": "作成者のみ",
       "space": "スペースのメンバー",
       "protected": "サインイン中のユーザー",
       "public": "すべての人"
@@ -1415,6 +1416,7 @@
     "tile-error": "地図を読み込めませんでした。Memoは引き続きご利用いただけます。",
     "empty": "位置情報が登録されたMemoはありません",
     "empty-hint": "Memoに位置情報を追加すると、ここに表示されます。",
+    "locations-hidden": "ぼかし設定により、これらの位置情報は非表示です",
     "no-results": "一致するMemoはありません",
     "no-results-hint": "フィルターをクリアしてみてください。",
     "clear-filters": "フィルターをクリア",

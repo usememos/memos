@@ -400,6 +400,7 @@
     "audience": {
       "heading": "Ai có thể xem?",
       "private": "Chỉ mình tôi",
+      "author-only": "Chỉ tác giả",
       "space": "Thành viên không gian",
       "protected": "Người dùng đã đăng nhập",
       "public": "Mọi người"
@@ -1379,6 +1380,7 @@
     "tile-error": "Không thể tải bản đồ. Các Memo vẫn còn.",
     "empty": "Chưa có Memo nào có vị trí",
     "empty-hint": "Thêm vị trí vào Memo để xem tại đây.",
+    "locations-hidden": "Cài đặt làm mờ ẩn các vị trí này",
     "no-results": "Không có Memo phù hợp",
     "no-results-hint": "Hãy thử xóa bộ lọc của bạn.",
     "clear-filters": "Xóa bộ lọc",

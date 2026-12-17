@@ -9,6 +9,7 @@
     "tile-error": "Xəritə yüklənmədi. Memo hələ də əlçatandır.",
     "empty": "Hələ məkanı olan Memo yoxdur",
     "empty-hint": "Memo burada görmək üçün ona məkan əlavə edin.",
+    "locations-hidden": "Bulanıqlıq parametrləri bu məkanları gizlədir",
     "no-results": "Uyğun Memo yoxdur",
     "no-results-hint": "Filtrləri təmizləməyi sınayın.",
     "clear-filters": "Filtrləri təmizlə",
@@ -599,6 +600,7 @@
     "audience": {
       "heading": "Kim görə bilər?",
       "private": "Yalnız mən",
+      "author-only": "Yalnız müəllif",
       "space": "Sahə üzvləri",
       "protected": "Daxil olmuş istifadəçilər",
       "public": "Hər kəs"

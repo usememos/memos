@@ -9,6 +9,7 @@
     "tile-error": "地图加载失败，你仍可以阅读 Memo。",
     "empty": "还没有带位置的 Memo",
     "empty-hint": "给 Memo 添加位置后，它就会显示在这里。",
+    "locations-hidden": "模糊设置已隐藏这些位置",
     "no-results": "没有符合条件的 Memo",
     "no-results-hint": "试试清除筛选条件。",
     "clear-filters": "清除筛选",
@@ -451,6 +452,7 @@
     "audience": {
       "heading": "谁可以看",
       "private": "仅自己",
+      "author-only": "仅作者",
       "space": "空间成员",
       "protected": "本站已登录用户",
       "public": "所有人"

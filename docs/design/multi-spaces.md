@@ -314,3 +314,9 @@ the last committed order. A personal reorder sends no global `space.changed` eve
 `SpaceService.ListSpaces` sorts by `space_member.sort_order` descending before pagination, breaking ties by descending
 Space ID. Zero keeps the previous default order until the first reorder and places newly joined Spaces after ranked
 ones. Internal lookups keep their original order so a personal preference cannot change memo import destinations.
+
+### 2026-12-17 (Unreleased) — Editing another author's audience
+
+When editing another author's memo, the private option reads **Only the author**. If a Space admin loses
+access after saving, the detail page returns to the originating view or Home for a direct visit. Opening
+an inaccessible memo by URL still leads to the not-found page.

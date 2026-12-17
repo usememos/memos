@@ -471,6 +471,7 @@
     "audience": {
       "heading": "Wer kann das sehen?",
       "private": "Nur ich",
+      "author-only": "Nur der Autor",
       "space": "Mitglieder des Bereichs",
       "protected": "Angemeldete Nutzer",
       "public": "Alle"
@@ -1415,6 +1416,7 @@
     "tile-error": "Die Karte konnte nicht geladen werden. Die Memos sind weiterhin verfügbar.",
     "empty": "Noch keine Memos mit Ortsangabe",
     "empty-hint": "Fügen Sie einem Memo einen Ort hinzu, um es hier zu sehen.",
+    "locations-hidden": "Die Einstellungen zum Weichzeichnen blenden diese Orte aus",
     "no-results": "Keine passenden Memos",
     "no-results-hint": "Versuchen Sie, Ihre Filter zu löschen.",
     "clear-filters": "Filter löschen",

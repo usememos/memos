@@ -263,6 +263,34 @@ it("tries the saved settings in each feature's playground", async () => {
   transcribe.mockRestore();
 });
 
+it("keeps unsaved transcription fields across a DeepSeek round trip without sending them to DeepSeek", async () => {
+  aiSetting = create(InstanceSetting_AISettingSchema, {
+    providers: [
+      { id: "ds", title: "DeepSeek", type: ProviderType.DEEPSEEK, apiKeySet: true },
+      { id: "p", title: "Voice", type: ProviderType.OPENAI, apiKeySet: true },
+    ],
+    transcription: { providerId: "p", model: "saved" },
+  });
+  render(<AISection />);
+  const panel = form("Transcription");
+  const model = () => panel.getByRole("combobox", { name: "Model" });
+  const language = () => panel.getByPlaceholderText("auto-detect");
+  const prompt = () => panel.getByPlaceholderText(/Alice, Bob/);
+  fireEvent.change(model(), { target: { value: "draft" } });
+  fireEvent.change(language(), { target: { value: "de" } });
+  fireEvent.change(prompt(), { target: { value: "Memos" } });
+  await chooseProvider("Transcription", "DeepSeek");
+  await chooseProvider("Transcription", "Voice");
+  expect(model()).toHaveValue("draft");
+  expect(language()).toHaveValue("de");
+  expect(prompt()).toHaveValue("Memos");
+  await chooseProvider("Transcription", "DeepSeek");
+  fireEvent.click(panel.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(lastSavedAISetting().transcription).toMatchObject({ providerId: "ds", model: "asr", language: "", prompt: "" }),
+  );
+});
+
 it("uses the saved DeepSeek upload limits even when the transcription draft selects another provider", async () => {
   aiSetting = create(InstanceSetting_AISettingSchema, {
     providers: [
@@ -273,6 +301,7 @@ it("uses the saved DeepSeek upload limits even when the transcription draft sele
   });
   render(<AISection />);
   await chooseProvider("Transcription", "Voice");
+  expect(form("Transcription").getByRole("combobox", { name: "Model" })).toHaveValue("");
   fireEvent.click(form("Transcription").getByRole("button", { name: "Try it" }));
   const dialog = await screen.findByRole("dialog", { name: "Try transcription" });
   expect(within(dialog).getByText(/120 s.*8 MiB.*Ogg Opus.*PCM WAV.*WebM Opus/)).toBeVisible();

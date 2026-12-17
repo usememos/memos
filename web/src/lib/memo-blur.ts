@@ -28,7 +28,7 @@ export function toggleReveal(previous: Reveals, name: string, ancestors: readonl
 
 interface BlurPolicy {
   rules: readonly string[];
-  lookup: (name: string) => BlurSource | null | undefined;
+  lookup: (name: string) => BlurSource | null | undefined | "error";
   reveals: Reveals;
   toggle: (name: string, ancestors: string[]) => void;
 }
@@ -47,7 +47,7 @@ export function resolveMemoBlur(
   { thread, item }: BlurOptions = {},
 ): MemoBlur {
   const memo = typeof source === "string" ? lookup(source) : source;
-  if (!memo) return obscured;
+  if (!memo || memo === "error") return obscured;
   const name = item ? `attachment:${item}` : memo.name;
   const ancestors: string[] = [];
   const matches = (record: BlurSource) => record.tags.some((tag) => rules.some((rule) => matchesBlurRule(tag, rule)));
@@ -62,7 +62,10 @@ export function resolveMemoBlur(
       break;
     }
     const record = lookup(parent);
-    if (!record) return obscured;
+    // A reply has its own audience. A confirmed inaccessible parent ends inheritance.
+    // While the lookup is pending or failed, keep the preview covered.
+    if (record === null) break;
+    if (!record || record === "error") return obscured;
     if (matches(record)) {
       if (thread && ancestors.includes(thread)) return obscured;
       affected = true;

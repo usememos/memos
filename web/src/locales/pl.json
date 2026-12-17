@@ -474,6 +474,7 @@
     "audience": {
       "heading": "Kto może to zobaczyć?",
       "private": "Tylko ja",
+      "author-only": "Tylko autor",
       "space": "Członkowie przestrzeni",
       "protected": "Zalogowani użytkownicy",
       "public": "Wszyscy"
@@ -1423,6 +1424,7 @@
     "tile-error": "Nie można załadować mapy. Memo są nadal dostępne.",
     "empty": "Brak Memo z lokalizacją",
     "empty-hint": "Dodaj lokalizację do Memo, aby ją tutaj zobaczyć.",
+    "locations-hidden": "Ustawienia rozmycia ukrywają te lokalizacje",
     "no-results": "Brak pasujących Memo",
     "no-results-hint": "Spróbuj wyczyścić filtry.",
     "clear-filters": "Wyczyść filtry",

@@ -473,6 +473,7 @@
     "audience": {
       "heading": "Kdo to uvidí?",
       "private": "Jen já",
+      "author-only": "Pouze autor",
       "space": "Členové prostoru",
       "protected": "Přihlášení uživatelé",
       "public": "Všichni"
@@ -1423,6 +1424,7 @@
     "tile-error": "Mapa se nepodařilo načíst. Memo jsou stále k dispozici.",
     "empty": "Zatím žádné Memo s polohou",
     "empty-hint": "Přidejte k Memo polohu, aby se zde zobrazilo.",
+    "locations-hidden": "Nastavení rozmazání skrývá tato místa",
     "no-results": "Žádné odpovídající Memo",
     "no-results-hint": "Zkuste vymazat filtry.",
     "clear-filters": "Vymazat filtry",

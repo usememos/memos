@@ -517,6 +517,7 @@
     "audience": {
       "heading": "Kes seda näevad?",
       "private": "Ainult mina",
+      "author-only": "Ainult autor",
       "space": "Ruumi liikmed",
       "protected": "Sisselogitud kasutajad",
       "public": "Kõik"
@@ -1415,6 +1416,7 @@
     "tile-error": "Kaarti ei saanud laadida. Memo on endiselt saadaval.",
     "empty": "Asukohaga Memo pole veel olemas",
     "empty-hint": "Lisage Memo asukoht, et seda siin näha.",
+    "locations-hidden": "Hägustamise seaded peidavad need asukohad",
     "no-results": "Vastavaid Memo pole",
     "no-results-hint": "Proovige filtrid tühjendada.",
     "clear-filters": "Tühjenda filtrid",

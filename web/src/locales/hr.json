@@ -472,6 +472,7 @@
     "audience": {
       "heading": "Tko ovo može vidjeti?",
       "private": "Samo ja",
+      "author-only": "Samo autor",
       "space": "Članovi prostora",
       "protected": "Prijavljeni korisnici",
       "public": "Svi"
@@ -1419,6 +1420,7 @@
     "tile-error": "Karta se nije mogla učitati. Memo su još uvijek dostupni.",
     "empty": "Još nema Memo s lokacijom",
     "empty-hint": "Dodajte lokaciju Memo da biste ga vidjeli ovdje.",
+    "locations-hidden": "Postavke zamućivanja skrivaju ove lokacije",
     "no-results": "Nema odgovarajućih Memo",
     "no-results-hint": "Pokušajte izbrisati filtere.",
     "clear-filters": "Obriši filtere",

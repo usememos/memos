@@ -471,6 +471,7 @@
     "audience": {
       "heading": "Hvem kan se dette?",
       "private": "Bare jeg",
+      "author-only": "Bare forfatteren",
       "space": "Medlemmer av rommet",
       "protected": "Innloggede brukere",
       "public": "Alle"
@@ -1415,6 +1416,7 @@
     "tile-error": "Kartet kunne ikke lastes inn. Memo er fortsatt tilgjengelige.",
     "empty": "Ingen Memo med en plassering ennå",
     "empty-hint": "Legg til en plassering i et Memo for å se det her.",
+    "locations-hidden": "Innstillingene for uskarphet skjuler disse stedene",
     "no-results": "Ingen samsvarende Memo",
     "no-results-hint": "Prøv å tømme filtrene dine.",
     "clear-filters": "Tøm filtre",

@@ -40,9 +40,8 @@ original. This design adds no authentication, encryption, author-defined content
 
 ### Tag rules
 
-A reader can turn **Blur content** on or off in **Settings → Tags** or from a tag's menu. Both edit the same account
-setting. Changes cover existing and future memos by any author across the reader's devices. Sidebar tag names stay
-visible so readers can find and manage their rules.
+Readers manage blur rules in **Settings → Tags**. Changes cover existing and future memos by any author across
+the reader's devices. Sidebar tags stay visible so readers can filter memos.
 
 Settings shows two lists of saved preferences, **Blurred memos** and **Tag colors**. Each has its own **Add tag**
 action. Readers can pick an existing tag or enter a new name. The picker treats every name literally, including
@@ -63,8 +62,7 @@ name contains punctuation. Exact colors take precedence over pattern colors. Blu
 | Blur `work` | `#workshop` | Visible |
 | Blur pattern `work/.*` | `#work` | Visible because the pattern requires a slash |
 
-A child cannot cancel inherited blur. When a parent rule applies, identify that rule in the tag menu so the reader
-knows where to change it.
+A child cannot cancel inherited blur. The tag picker in Settings identifies the parent rule.
 
 ### Cards and conversations
 
@@ -77,7 +75,7 @@ particles outside the viewport or on hidden tabs and keep them still for readers
 Use a clipped CSS blur when the particle layer is unavailable.
 
 Only affected cards have a header toggle. Use the eye icon for **Show content** and eye-off for **Blur content**.
-The button changes the current view. Only the tag menu and Settings change the saved rule.
+The button changes the current view. Only Settings changes the saved rule.
 Use the action as both the tooltip and accessible name. Keep focus on the button. Make the blurred body inert so
 pointer, keyboard and screen reader users all reach the same reveal control.
 
@@ -105,6 +103,9 @@ so readers can reveal it without opening the parent or revealing siblings.
 | Editor | Show the content being edited. On save or cancel, restore the prior reveal state and evaluate the resulting tags. |
 | Share as image | Match the on-screen state in the preview, download and native share. Cover inline and attached media. Omit the native share title while blurred. |
 
+When blur hides every matching location, the map explains why there are no pins. It only suggests adding a
+location when the reader has no geotagged memos in the current scope.
+
 ## Web app design
 
 ### Resolving blur
@@ -113,7 +114,9 @@ Keep tag matching in [`lib/tag.ts`](../../web/src/lib/tag.ts). Evaluate enabled 
 `findTagMetadata`, which still selects the color. Check literal ancestor keys at slash boundaries. Run patterns
 against the complete tag only.
 
-Resolve a memo's own rule and any inherited rule before rendering its content. A reply inherits from its parent.
+Resolve a memo's own rule and any inherited rule before rendering its content. A reply inherits from readable
+ancestors. When the server confirms a parent is missing or inaccessible, stop there and apply the rules for the
+readable part of the conversation. Keep the parent itself hidden.
 An attachment uses its linked memo. A reference checks the target for its preview without transferring the target's
 rule to the referring memo.
 

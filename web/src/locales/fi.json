@@ -517,6 +517,7 @@
     "audience": {
       "heading": "Kuka näkee tämän?",
       "private": "Vain minä",
+      "author-only": "Vain tekijä",
       "space": "Tilan jäsenet",
       "protected": "Kirjautuneet käyttäjät",
       "public": "Kaikki"
@@ -1415,6 +1416,7 @@
     "tile-error": "Karttaa ei voitu ladata. Memot ovat edelleen saatavilla.",
     "empty": "Ei vielä Memot, joilla on sijainti.",
     "empty-hint": "Lisää sijainti Memo nähdäksesi sen tässä.",
+    "locations-hidden": "Sumennusasetukset piilottavat nämä sijainnit",
     "no-results": "Ei vastaavia Memot.",
     "no-results-hint": "Kokeile tyhjentää suodattimet.",
     "clear-filters": "Tyhjennä suodattimet",

@@ -472,6 +472,7 @@
     "audience": {
       "heading": "¿Quién puede verlo?",
       "private": "Solo yo",
+      "author-only": "Solo el autor",
       "space": "Miembros del espacio",
       "protected": "Usuarios con sesión iniciada",
       "public": "Todos"
@@ -1419,6 +1420,7 @@
     "tile-error": "No se pudo cargar el mapa. Los Memos siguen disponibles.",
     "empty": "Aún no hay Memos con ubicación",
     "empty-hint": "Agrega una ubicación a un Memo para verlo aquí.",
+    "locations-hidden": "Los ajustes de desenfoque ocultan estas ubicaciones",
     "no-results": "No hay Memos coincidentes",
     "no-results-hint": "Intenta borrar los filtros.",
     "clear-filters": "Borrar filtros",

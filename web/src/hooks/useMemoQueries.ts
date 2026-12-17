@@ -284,13 +284,14 @@ export function createMemoLookupStore(client: QueryClient) {
   const listeners = new Set<() => void>();
   let unsubscribe: (() => void) | undefined;
   function snapshot() {
-    const records = new Map<string, Memo | null | undefined>();
+    const records = new Map<string, Memo | null | undefined | "error">();
     return (name: string) => {
       if (!records.has(name)) {
-        let memo = findMemoRecord(client, name);
+        let memo: Memo | null | undefined | "error" = findMemoRecord(client, name);
         if (memo === undefined) {
           const state = client.getQueryState(memoKeys.lookup(name));
-          if (state?.data === null || state?.status === "error") memo = null;
+          if (state?.status === "error") memo = "error";
+          else if (state?.data === null) memo = null;
         }
         records.set(name, memo);
       }

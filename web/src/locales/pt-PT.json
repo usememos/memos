@@ -472,6 +472,7 @@
     "audience": {
       "heading": "Quem pode ver?",
       "private": "Só eu",
+      "author-only": "Apenas o autor",
       "space": "Membros do espaço",
       "protected": "Utilizadores com sessão iniciada",
       "public": "Todos"
@@ -1419,6 +1420,7 @@
     "tile-error": "O mapa não pôde ser carregado. Os Memos ainda estão disponíveis.",
     "empty": "Nenhum Memo com localização ainda",
     "empty-hint": "Adicione uma localização a um Memo para o ver aqui.",
+    "locations-hidden": "As definições de desfocagem ocultam estes locais",
     "no-results": "Nenhum Memo correspondente",
     "no-results-hint": "Tente limpar os seus filtros.",
     "clear-filters": "Limpar filtros",

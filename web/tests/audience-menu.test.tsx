@@ -54,6 +54,14 @@ beforeEach(() => {
 });
 
 describe("AudienceMenu visibility", () => {
+  it("names the author as the private audience when editing someone else's memo", async () => {
+    render(<AudienceMenu creator="users/other" value={Visibility.PRIVATE} space="spaces/work" onChange={vi.fn()} />);
+    expect(screen.getByRole("button")).toHaveAccessibleName("memo.audience.author-only");
+    await openMenu();
+    expect(screen.getByRole("menuitemradio", { name: "memo.audience.author-only", checked: true })).toBeInTheDocument();
+    expect(visibilityRows()).not.toContain("memo.audience.private");
+  });
+
   it("omits the Members audience when the memo has no Space", async () => {
     render(<AudienceMenu value={Visibility.PRIVATE} onChange={vi.fn()} />);
     await openMenu();

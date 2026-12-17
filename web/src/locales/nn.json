@@ -480,6 +480,7 @@
     "clear-filters": "Tøm filter",
     "empty": "Ingen stadfeste Memo enno",
     "empty-hint": "Legg til ein stad i eit Memo for å sjå det her.",
+    "locations-hidden": "Innstillingane for sladding skjuler desse stadene",
     "fit-all": "Vis alle treff",
     "load-error": "Klarte diverre ikkje å laste alle Memo.",
     "loaded": "{{count}} lasta",
@@ -599,6 +600,7 @@
     "audience": {
       "heading": "Kven kan sjå dette?",
       "private": "Berre eg",
+      "author-only": "Berre forfattaren",
       "space": "Medlemmer av rommet",
       "protected": "Innlogga brukarar",
       "public": "Alle"

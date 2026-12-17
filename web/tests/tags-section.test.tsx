@@ -7,44 +7,9 @@ import { MemoFilterProvider } from "@/contexts/MemoFilterContext";
 
 vi.mock("@/utils/i18n", () => ({ useTranslate: () => (key: string) => key }));
 
-const settings = vi.hoisted(() => ({
-  userName: "",
-  save: vi.fn(),
-  userTagsSetting: {
-    tags: {
-      work: { blurContent: true },
-      other: { blurContent: false, backgroundColor: { red: 1 } },
-    },
-  },
-}));
-vi.mock("@/hooks/useTagSettings", () => ({ useTagSettings: () => settings }));
-
 describe("TagsSection", () => {
   beforeEach(() => {
     localStorage.clear();
-    settings.save.mockReset();
-    settings.userName = "";
-  });
-
-  it("identifies an inherited rule and changes only the selected tag, preserving its color", async () => {
-    settings.userName = "users/a";
-    render(
-      <MemoryRouter>
-        <MemoFilterProvider>
-          <TagsSection tagCount={{ work: 1, "work/project": 1, other: 1 }} scope="home" />
-        </MemoFilterProvider>
-      </MemoryRouter>,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "common.more #work/project" }));
-    const inherited = await screen.findByRole("menuitemcheckbox", { name: "setting.tags.blur-content" });
-    expect(inherited).toHaveAttribute("aria-checked", "true");
-    expect(inherited).toHaveAttribute("aria-disabled", "true");
-    expect(screen.getByRole("menu")).toHaveTextContent("#work");
-    fireEvent.keyDown(inherited, { key: "Escape" });
-    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-    fireEvent.click(screen.getByRole("button", { name: "common.more #other" }));
-    fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "setting.tags.blur-content" }));
-    expect(settings.save).toHaveBeenCalledWith("other", { blurContent: true });
   });
 
   it("keeps the title count-free and uses the shared section action grammar", () => {
@@ -77,12 +42,14 @@ describe("TagsSection", () => {
     );
 
     const trigger = screen.getByRole("button", { name: "common.tags: common.more" });
+    expect(screen.getAllByRole("button", { name: /common\.more/ })).toEqual([trigger]);
     fireEvent.click(trigger);
     const treeMode = await screen.findByRole("menuitemcheckbox", { name: "common.tree-mode" });
     expect(treeMode).toHaveAttribute("aria-checked", "false");
     fireEvent.click(treeMode);
 
     expect(screen.getByRole("tree")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /common\.more/ })).toEqual([trigger]);
     expect(localStorage.getItem("tag-view-as-tree")).toBe("true");
     await waitFor(() => expect(screen.queryByRole("menuitemcheckbox")).not.toBeInTheDocument());
     await waitFor(() => expect(trigger).toHaveFocus());

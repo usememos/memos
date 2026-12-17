@@ -472,6 +472,7 @@
     "audience": {
       "heading": "Qui peut voir ce mémo ?",
       "private": "Moi uniquement",
+      "author-only": "L’auteur uniquement",
       "space": "Membres de l’espace",
       "protected": "Utilisateurs connectés",
       "public": "Tout le monde"
@@ -1419,6 +1420,7 @@
     "tile-error": "La carte n’a pas pu être chargée. Les Memos sont toujours disponibles.",
     "empty": "Aucun Memo géolocalisé pour le moment.",
     "empty-hint": "Ajoutez une localisation à un Memo pour l’afficher ici.",
+    "locations-hidden": "Les paramètres de floutage masquent ces lieux",
     "no-results": "Aucun Memo correspondant.",
     "no-results-hint": "Essayez d'effacer vos filtres.",
     "clear-filters": "Effacer les filtres",

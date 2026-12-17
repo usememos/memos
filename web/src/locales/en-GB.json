@@ -471,6 +471,7 @@
     "audience": {
       "heading": "Who can see this?",
       "private": "Only me",
+      "author-only": "Only the author",
       "space": "Space members",
       "protected": "Signed-in users",
       "public": "Everyone"
@@ -1351,6 +1352,7 @@
     "tile-error": "The map could not load. The memos are still available.",
     "empty": "No memos with a location yet",
     "empty-hint": "Add a location to a memo to see it here.",
+    "locations-hidden": "Blur settings hide these locations",
     "no-results": "No matching memos",
     "no-results-hint": "Try clearing your filters.",
     "clear-filters": "Clear filters",

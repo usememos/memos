@@ -471,6 +471,7 @@
     "audience": {
       "heading": "Ki láthatja?",
       "private": "Csak én",
+      "author-only": "Csak a szerző",
       "space": "A tér tagjai",
       "protected": "Bejelentkezett felhasználók",
       "public": "Mindenki"
@@ -1415,6 +1416,7 @@
     "tile-error": "A térkép nem tölthető be. A Memo továbbra is elérhetők.",
     "empty": "Még nincsenek helyszínnel ellátott Memo.",
     "empty-hint": "Adjon hozzá egy helyszínt egy Memo, hogy itt láthassa.",
+    "locations-hidden": "Az elmosási beállítások elrejtik ezeket a helyeket",
     "no-results": "Nincsenek egyező Memo.",
     "no-results-hint": "Próbálja meg törölni a szűrőket.",
     "clear-filters": "Szűrők törlése",

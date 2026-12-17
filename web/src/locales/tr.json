@@ -9,6 +9,7 @@
     "tile-error": "Harita yüklenemedi, ancak Memo’lar yine de erişebilirsin.",
     "empty": "Henüz konumlu bir Memo’lar yok",
     "empty-hint": "Burada görmek için bir Memo konum ekle.",
+    "locations-hidden": "Bulanıklaştırma ayarları bu konumları gizliyor",
     "no-results": "Eşleşen Memo’lar yok",
     "no-results-hint": "Filtreleri temizlemeyi dene.",
     "clear-filters": "Filtreleri temizle",
@@ -519,6 +520,7 @@
     "audience": {
       "heading": "Kimler görebilir?",
       "private": "Yalnızca ben",
+      "author-only": "Yalnızca yazar",
       "space": "Alan üyeleri",
       "protected": "Oturum açmış kullanıcılar",
       "public": "Herkes"

@@ -400,6 +400,7 @@
     "audience": {
       "heading": "누가 볼 수 있나요?",
       "private": "나만",
+      "author-only": "작성자만",
       "space": "공간 구성원",
       "protected": "로그인한 사용자",
       "public": "모든 사람"
@@ -1379,6 +1380,7 @@
     "tile-error": "지도를 로드할 수 없습니다. Memo는 여전히 사용 가능합니다.",
     "empty": "아직 위치 정보가 있는 Memo가 없습니다.",
     "empty-hint": "Memo에 위치를 추가하면 여기에 표시됩니다.",
+    "locations-hidden": "흐리게 표시 설정으로 인해 이 위치가 숨겨졌습니다",
     "no-results": "일치하는 Memo가 없습니다.",
     "no-results-hint": "필터를 지워보세요.",
     "clear-filters": "필터 지우기",

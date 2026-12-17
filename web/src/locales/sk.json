@@ -519,6 +519,7 @@
     "audience": {
       "heading": "Kto to môže vidieť?",
       "private": "Iba ja",
+      "author-only": "Iba autor",
       "space": "Členovia priestoru",
       "protected": "Prihlásení používatelia",
       "public": "Všetci"
@@ -1423,6 +1424,7 @@
     "tile-error": "Mapa sa nepodarilo načítať. Memo sú stále k dispozícii.",
     "empty": "Zatiaľ žiadne Memo s polohou",
     "empty-hint": "Pridajte polohu k Memo, aby sa tu zobrazila.",
+    "locations-hidden": "Nastavenia rozmazania skrývajú tieto miesta",
     "no-results": "Žiadne zodpovedajúce Memo",
     "no-results-hint": "Skúste vymazať filtre.",
     "clear-filters": "Vymazať filtre",
