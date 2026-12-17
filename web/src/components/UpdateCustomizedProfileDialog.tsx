@@ -1,6 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { Button, Dialog, Field, Input, Textarea } from "@usememos/ui";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useInstance } from "@/contexts/InstanceContext";
 import { useFieldErrors } from "@/hooks/useFieldErrors";
 import { handleError } from "@/lib/error";
@@ -18,10 +18,9 @@ import { useTranslate } from "@/utils/i18n";
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSuccess?: () => void;
 }
 
-function UpdateCustomizedProfileDialog({ open, onOpenChange, onSuccess }: Props) {
+function UpdateCustomizedProfileDialog({ open, onOpenChange }: Props) {
   const t = useTranslate();
   const fieldErrors = useFieldErrors<"title">();
   const { generalSetting: instanceGeneralSetting, updateSetting } = useInstance();
@@ -30,6 +29,15 @@ function UpdateCustomizedProfileDialog({ open, onOpenChange, onSuccess }: Props)
   );
 
   const [isLoading, setIsLoading] = useState(false);
+
+  // The dialog stays mounted while closed, so each opening starts again from the saved profile;
+  // otherwise a cancelled edit is still in the fields the next time. Only opening resets it: a
+  // settings refresh while the dialog is open must not discard what is being typed.
+  useEffect(() => {
+    if (!open) return;
+    fieldErrors.clear("title");
+    setCustomProfile(create(InstanceSetting_GeneralSetting_CustomProfileSchema, instanceGeneralSetting.customProfile || {}));
+  }, [open]);
 
   const setPartialState = (partialState: Partial<InstanceSetting_GeneralSetting_CustomProfile>) => {
     setCustomProfile((state) => ({
@@ -71,7 +79,7 @@ function UpdateCustomizedProfileDialog({ open, onOpenChange, onSuccess }: Props)
 
   const handleSaveButtonClick = async () => {
     if (customProfile.title === "") {
-      fieldErrors.set("title", "Title cannot be empty.");
+      fieldErrors.set("title", t("message.fill-all-required-fields"));
       return;
     }
 
@@ -90,7 +98,6 @@ function UpdateCustomizedProfileDialog({ open, onOpenChange, onSuccess }: Props)
         }),
       );
       toast.add({ title: t("message.update-succeed"), type: "success" });
-      onSuccess?.();
       onOpenChange(false);
     } catch (error) {
       handleError(error, showErrorToast, {
@@ -135,7 +142,7 @@ function UpdateCustomizedProfileDialog({ open, onOpenChange, onSuccess }: Props)
               {t("common.cancel")}
             </Button>
             <Button variant="primary" onClick={handleSaveButtonClick} disabled={isLoading} className="flex-1 sm:flex-initial">
-              {isLoading ? "Saving..." : t("common.save")}
+              {isLoading ? t("editor.saving") : t("common.save")}
             </Button>
           </div>
         </Dialog.Footer>

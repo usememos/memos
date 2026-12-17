@@ -6,7 +6,6 @@ import { identityProviderServiceClient } from "@/connect";
 import { useInstance } from "@/contexts/InstanceContext";
 import { isFieldManaged, useManagedResource } from "@/hooks/useConfigurationQueries";
 import useDialog from "@/hooks/useDialog";
-import { toast } from "@/lib/toast";
 import { IdentityProvider } from "@/types/proto/api/idp_service_pb";
 import {
   InstanceAccessMode,
@@ -280,13 +279,7 @@ const InstanceSection = () => {
         confirmVariant="danger"
       />
 
-      <UpdateCustomizedProfileDialog
-        open={customizeDialog.isOpen}
-        onOpenChange={customizeDialog.setOpen}
-        onSuccess={() => {
-          toast.add({ title: t("message.update-succeed"), type: "success" });
-        }}
-      />
+      <UpdateCustomizedProfileDialog open={customizeDialog.isOpen} onOpenChange={customizeDialog.setOpen} />
     </SettingSection>
   );
 };
