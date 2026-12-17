@@ -7,6 +7,7 @@ import (
 	"context"
 	"mime"
 	"mime/multipart"
+	"net/http"
 	"strings"
 
 	"github.com/openai/openai-go/v3/option"
@@ -20,6 +21,7 @@ import (
 
 const maxAudioBytes = 8 << 20
 
+var errTooLong = errors.Wrap(audiollm.ErrUnsupportedAudio, "DeepSeek accepts recordings up to 120 seconds; shorten the recording")
 var errTooLarge = errors.Wrap(audiollm.ErrUnsupportedAudio, "DeepSeek accepts up to 8 MiB after conversion")
 
 // Transcribe sends one recording. DeepSeek detects the language and accepts
@@ -32,9 +34,9 @@ func Transcribe(ctx context.Context, cfg ai.ProviderConfig, data []byte, content
 	}
 	switch mediaType {
 	case "audio/webm", "video/webm":
-		wav, err := audio.WebMOpusToWAVWithLimit(data, maxAudioBytes)
+		wav, err := audio.WebMOpusToSpeechWAV(data, 120)
 		if errors.Is(err, audio.ErrWAVTooLarge) {
-			return "", errTooLarge
+			return "", errTooLong
 		}
 		if err != nil {
 			return "", errors.Wrap(audiollm.ErrUnsupportedAudio, "expected WebM/Opus")
@@ -75,6 +77,12 @@ func Transcribe(ctx context.Context, cfg ai.ProviderConfig, data []byte, content
 	}
 	err = client.Post(ctx, "v1/tools/asr", nil, &result, option.WithRequestBody(form.FormDataContentType(), body.Bytes()), option.WithMaxRetries(0))
 	if err != nil {
+		switch ai.ClassifyFailure(err).Status {
+		case http.StatusRequestEntityTooLarge:
+			return "", errTooLarge
+		case http.StatusBadRequest:
+			return "", errors.Wrap(audiollm.ErrUnsupportedAudio, "DeepSeek could not read this recording; use 16-bit PCM WAV or Ogg Opus up to 120 seconds")
+		}
 		return "", err
 	}
 	if result.Text == nil {

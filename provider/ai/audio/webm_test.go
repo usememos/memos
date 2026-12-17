@@ -51,7 +51,7 @@ func TestWebMOpusToWAV_RejectsInvalidInput(t *testing.T) {
 	})
 }
 
-func TestWebMOpusToWAVWithLimit(t *testing.T) {
+func TestWebMOpusToSpeechWAV(t *testing.T) {
 	// Each Opus silence packet produces 960 samples per channel at 48 kHz.
 	head := make([]byte, 19)
 	copy(head, "OpusHead")
@@ -66,12 +66,14 @@ func TestWebMOpusToWAVWithLimit(t *testing.T) {
 	var input bytes.Buffer
 	require.NoError(t, ebml.Marshal(&doc, &input))
 	const size = 44 + (2*960-1000)*2*2
-	wav, err := WebMOpusToWAVWithLimit(input.Bytes(), size)
+	wav, err := WebMOpusToSpeechWAV(input.Bytes(), 1)
 	require.NoError(t, err)
-	require.Len(t, wav, size)
+	require.Len(t, wav, 44+(2*320-333)*2)
+	require.Equal(t, uint16(1), binary.LittleEndian.Uint16(wav[22:]))
+	require.Equal(t, uint32(16000), binary.LittleEndian.Uint32(wav[24:]))
 	original, err := WebMOpusToWAV(input.Bytes())
 	require.NoError(t, err)
-	require.Equal(t, original, wav)
+	require.Len(t, original, size)
 
 	// An invalid trailing packet must never be decoded after the limit trips.
 	doc.Segment.Cluster[0].SimpleBlock = append(doc.Segment.Cluster[0].SimpleBlock, ebml.Block{TrackNumber: 1, Data: [][]byte{{0xff}}})
@@ -79,7 +81,38 @@ func TestWebMOpusToWAVWithLimit(t *testing.T) {
 	require.NoError(t, ebml.Marshal(&doc, &input))
 	_, err = WebMOpusToWAV(input.Bytes())
 	require.ErrorContains(t, err, "decode opus packet")
-	wav, err = WebMOpusToWAVWithLimit(input.Bytes(), size-1)
+	wav, err = decodeWebM(input.Bytes(), 16000, 306)
 	require.ErrorIs(t, err, ErrWAVTooLarge)
 	require.Nil(t, wav)
+}
+
+func TestSpeechWAVEndPadding(t *testing.T) {
+	type group struct {
+		Block          ebml.Block
+		DiscardPadding int64
+	}
+	var doc struct {
+		Segment struct {
+			Tracks  webm.Tracks
+			Cluster struct{ BlockGroup []group }
+		}
+	}
+	doc.Segment.Tracks.TrackEntry = []webm.TrackEntry{{
+		TrackNumber: 1, TrackType: 2, CodecID: "A_OPUS",
+		CodecPrivate: []byte("OpusHead\x01\x01\x00\x00\x80\xbb\x00\x00\x00\x00\x00"),
+		Audio:        &webm.Audio{Channels: 1, SamplingFrequency: 48000},
+	}}
+	// Only the first 15 ms of the 20 ms packet belong to the recording.
+	last := group{Block: ebml.Block{TrackNumber: 1, Data: [][]byte{{0xf8, 0xff, 0xfe}}}, DiscardPadding: 5_000_000}
+	doc.Segment.Cluster.BlockGroup = []group{last}
+	var input bytes.Buffer
+	require.NoError(t, ebml.Marshal(&doc, &input))
+	wav, err := decodeWebM(input.Bytes(), 16000, 240)
+	require.NoError(t, err)
+	require.Len(t, wav, 44+240*2)
+	doc.Segment.Cluster.BlockGroup = []group{last, last}
+	input.Reset()
+	require.NoError(t, ebml.Marshal(&doc, &input))
+	_, err = WebMOpusToSpeechWAV(input.Bytes(), 120)
+	require.ErrorContains(t, err, "after Opus end padding")
 }

@@ -30,6 +30,12 @@ const text = (suggestedModel = "") => ({ kind: AICapabilityKind.TEXT_GENERATION,
 const speech = (suggestedModel = "") => ({ kind: AICapabilityKind.TRANSCRIPTION, suggestedModel });
 const catalog = [
   create(AIProviderTypeInfoSchema, {
+    type: ProviderType.DEEPSEEK,
+    defaultEndpoint: "https://api.deepseek.com",
+    apiKeyRequired: true,
+    capabilities: [text("deepseek-flash"), speech("asr")],
+  }),
+  create(AIProviderTypeInfoSchema, {
     type: ProviderType.OPENAI,
     defaultEndpoint: "https://api.openai.com/v1",
     apiKeyRequired: true,
@@ -448,4 +454,21 @@ it("shows the request URL the server makes of a service's address", async () => 
   expect(dialog.queryByText(/Requests go to/)).toBeNull();
   typeEndpoint("");
   expect(dialog.getByText("Leave empty to use the official provider endpoint.")).toBeVisible();
+});
+
+it("shows DeepSeek audio limits and saves ASR without model or language inputs", async () => {
+  aiSetting = create(InstanceSetting_AISettingSchema, {
+    providers: [{ id: "ds", title: "DeepSeek", type: ProviderType.DEEPSEEK, apiKeySet: true }],
+  });
+  render(<AISection />);
+  const panel = form("Transcription");
+  fireEvent.click(panel.getByRole("combobox", { name: "Provider" }));
+  const option = await screen.findByRole("option", { name: "DeepSeek" });
+  fireEvent.pointerDown(option, { pointerType: "mouse" });
+  fireEvent.click(option);
+  expect(panel.getByText(/120 s.*8 MiB.*Ogg Opus.*PCM WAV.*WebM Opus/)).toBeVisible();
+  expect(panel.queryByRole("combobox", { name: "Model" })).toBeNull();
+  expect(panel.queryByLabelText("Default language")).toBeNull();
+  fireEvent.click(panel.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(lastSavedAISetting().transcription).toMatchObject({ providerId: "ds", model: "asr" }));
 });

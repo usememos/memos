@@ -1036,7 +1036,13 @@ const TranscriptionForm = ({
         }}
       />
 
-      {/* The options belong to a provider, so they appear with one instead of sitting disabled. */}
+      {referencedProvider?.type === InstanceSetting_AIProviderType.DEEPSEEK && (
+        <p className="mu-caption text-mu-text-secondary">
+          DeepSeek ASR · ≤ 120 s · ≤ 8 MiB
+          <br />
+          Ogg Opus · PCM WAV (16-bit) · WebM Opus → WAV (16 kHz, 1 ch)
+        </p>
+      )}
       {transcription.providerId && referencedProvider?.type !== InstanceSetting_AIProviderType.DEEPSEEK && (
         <>
           <ModelField

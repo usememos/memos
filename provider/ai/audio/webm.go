@@ -43,18 +43,34 @@ var ErrWAVTooLarge = errors.New("decoded WAV exceeds size limit")
 // The function reads the entire WebM document into memory; callers should
 // enforce their own size limits before invoking it.
 func WebMOpusToWAV(input []byte) ([]byte, error) {
-	return WebMOpusToWAVWithLimit(input, 0)
+	return decodeWebM(input, opusOutputSampleRate, 0)
 }
 
-// WebMOpusToWAVWithLimit stops decoding when the next packet would exceed
-// maxBytes, including the WAV header. Zero means no output limit.
-func WebMOpusToWAVWithLimit(input []byte, maxBytes int) ([]byte, error) {
-	if maxBytes != 0 && maxBytes < wavHeaderSize {
+// WebMOpusToSpeechWAV decodes directly to 16 kHz mono PCM. The Opus
+// decoder handles resampling and stereo downmixing. Cap output during
+// decoding, before growing the PCM buffer or constructing the WAV.
+func WebMOpusToSpeechWAV(input []byte, maxSeconds int) ([]byte, error) {
+	const speechRate = 16000
+	if maxSeconds <= 0 {
 		return nil, ErrWAVTooLarge
 	}
+	return decodeWebM(input, speechRate, maxSeconds*speechRate)
+}
+
+func decodeWebM(input []byte, rate, maxSamples int) ([]byte, error) {
+	// webm.BlockGroup omits DiscardPadding. Encoders can pad the final
+	// packet past the duration limit even for an exact-length recording.
 	var doc struct {
-		Header  webm.EBMLHeader `ebml:"EBML"`
-		Segment webm.Segment    `ebml:"Segment"`
+		Segment struct {
+			Tracks  webm.Tracks
+			Cluster []struct {
+				SimpleBlock []ebml.Block
+				BlockGroup  []struct {
+					Block          ebml.Block
+					DiscardPadding int64
+				}
+			}
+		}
 	}
 	if err := ebml.Unmarshal(bytes.NewReader(input), &doc); err != nil && !errors.Is(err, io.EOF) {
 		return nil, errors.Wrap(err, "parse webm")
@@ -74,23 +90,33 @@ func WebMOpusToWAVWithLimit(input []byte, maxBytes int) ([]byte, error) {
 	}
 	preSkip := int(binary.LittleEndian.Uint16(track.CodecPrivate[10:12]))
 
+	speech := rate != opusOutputSampleRate
+	if speech {
+		channels = 1
+		// OpusHead expresses pre-skip in 48 kHz samples at every output rate.
+		preSkip = (preSkip*rate + opusOutputSampleRate/2) / opusOutputSampleRate
+	}
 	decoder := opus.NewDecoder()
-	if err := decoder.Init(opusOutputSampleRate, channels); err != nil {
+	if err := decoder.Init(rate, channels); err != nil {
 		return nil, errors.Wrap(err, "init opus decoder")
 	}
 
 	skip := preSkip * channels
-	maxSamples := (maxBytes - wavHeaderSize) / wavBytesPerSample
 	pcm := make([]int16, 0, 1<<16)
 	frame := make([]int16, maxOpusPacketSamples*channels)
 
-	decodeBlock := func(block ebml.Block) error {
+	var trimmedEnd bool
+	decodeBlock := func(block ebml.Block, paddingNS int64) error {
 		if block.TrackNumber != track.TrackNumber {
 			return nil
 		}
-		for _, packet := range block.Data {
+		for i, packet := range block.Data {
 			if len(packet) == 0 {
 				continue
+			}
+			// Honor end padding only once, so repeated padding cannot bypass the decode limit.
+			if trimmedEnd {
+				return errors.New("unexpected audio after Opus end padding")
 			}
 			n, err := decoder.DecodeToInt16(packet, frame)
 			if err != nil {
@@ -100,7 +126,18 @@ func WebMOpusToWAVWithLimit(input []byte, maxBytes int) ([]byte, error) {
 			discarded := min(skip, len(samples))
 			skip -= discarded
 			samples = samples[discarded:]
-			if maxBytes != 0 && len(samples) > maxSamples-len(pcm) {
+			if speech && paddingNS > 0 && i == len(block.Data)-1 {
+				if paddingNS > 120_000_000 {
+					return errors.New("invalid Opus discard padding")
+				}
+				trim := int((paddingNS*int64(rate) + 500_000_000) / 1_000_000_000)
+				if trim > len(samples) {
+					return errors.New("invalid Opus discard padding")
+				}
+				samples = samples[:len(samples)-trim]
+				trimmedEnd = true
+			}
+			if maxSamples != 0 && len(samples) > maxSamples-len(pcm) {
 				return ErrWAVTooLarge
 			}
 			pcm = append(pcm, samples...)
@@ -110,18 +147,18 @@ func WebMOpusToWAVWithLimit(input []byte, maxBytes int) ([]byte, error) {
 
 	for _, cluster := range doc.Segment.Cluster {
 		for _, sb := range cluster.SimpleBlock {
-			if err := decodeBlock(sb); err != nil {
+			if err := decodeBlock(sb, 0); err != nil {
 				return nil, err
 			}
 		}
 		for _, bg := range cluster.BlockGroup {
-			if err := decodeBlock(bg.Block); err != nil {
+			if err := decodeBlock(bg.Block, bg.DiscardPadding); err != nil {
 				return nil, err
 			}
 		}
 	}
 
-	return encodeWAV(pcm, opusOutputSampleRate, channels), nil
+	return encodeWAV(pcm, rate, channels), nil
 }
 
 // IsWebMContentType reports whether the MIME type is WebM audio.
