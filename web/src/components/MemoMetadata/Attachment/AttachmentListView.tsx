@@ -299,7 +299,7 @@ export const AttachmentGallery = ({ visual, onImagePreview, drawings }: Attachme
 
   if (layout.mode === "single") {
     return (
-      <div className="w-full">
+      <div data-slot="attachment-gallery" className="w-full">
         <SingleVisualItem item={layout.item} onPreview={() => openItem(layout.item)} />
         {drawingViewer}
       </div>
@@ -307,7 +307,7 @@ export const AttachmentGallery = ({ visual, onImagePreview, drawings }: Attachme
   }
 
   return (
-    <div className={cn("w-full", layout.containerClassName)}>
+    <div data-slot="attachment-gallery" className={cn("w-full", layout.containerClassName)}>
       {layout.cells.map(({ item, className, overlayLabel }) => (
         <CollageVisualItem key={item.id} item={item} className={className} overlayLabel={overlayLabel} onPreview={() => openItem(item)} />
       ))}

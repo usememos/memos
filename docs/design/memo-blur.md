@@ -71,6 +71,11 @@ knows where to change it.
 Keep the header, visibility, reactions and actions available. Blur the body, including the title, inline tags, media,
 files, references and location. Preserve the card's height and its **Show more** state.
 
+On memo cards, replace visible text and metadata with particles that follow the line breaks. Cover blurred inline
+media and gallery tiles with white particles, keeping the gaps clear. Switch instantly in both directions. Pause
+particles outside the viewport or on hidden tabs and keep them still for readers who prefer reduced motion.
+Use a clipped CSS blur when the particle layer is unavailable.
+
 Only affected cards have a header toggle. Use the eye icon for **Show content** and eye-off for **Blur content**.
 The button changes the current view. Only the tag menu and Settings change the saved rule.
 Use the action as both the tooltip and accessible name. Keep focus on the button. Make the blurred body inert so

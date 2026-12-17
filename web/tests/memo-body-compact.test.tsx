@@ -1,14 +1,16 @@
+import { create } from "@bufbuild/protobuf";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CLAMP_PREVIEW_HEIGHT_PX, CLAMP_TRIGGER_HEIGHT_PX } from "@/components/ClampedSection";
 import MemoBody from "@/components/MemoView/components/MemoBody";
+import { type Attachment, AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
 
 const mockState = vi.hoisted(() => ({
   memo: {
     name: "memos/1",
     content: "",
     relations: [],
-    attachments: [],
+    attachments: [] as Attachment[],
     reactions: [] as Array<{ reactionType: string; creator: string }>,
   },
   blurred: false,
@@ -32,8 +34,8 @@ vi.mock("@/hooks/useMemoQueries", () => ({
   useUpdateMemo: () => ({ mutate: vi.fn() }),
 }));
 
-vi.mock("@/components/MemoMetadata", () => ({
-  AttachmentGallery: () => null,
+vi.mock("@/components/MemoMetadata", async () => ({
+  AttachmentGallery: (await import("@/components/MemoMetadata/Attachment/AttachmentListView")).AttachmentGallery,
   MemoMetadataRows: () => null,
 }));
 
@@ -120,18 +122,24 @@ describe("<MemoBody /> compact body clamp", () => {
     expect(screen.queryByRole("button", { name: /memo\.show-more/ })).toBeNull();
   });
 
-  it("keeps the same body mounted and makes it inert only while blurred", () => {
+  it("keeps text and gallery tiles mounted and inert together until revealed", () => {
     mockState.blurred = true;
     mockState.memo = createMemo("sensitive content");
+    mockState.memo.attachments = [create(AttachmentSchema, { name: "attachments/photo", filename: "photo.png", type: "image/png" })];
     const { rerender } = render(<MemoBody compact />);
-    const body = screen.getByText("sensitive content").closest("[data-slot=memo-body]");
+    const text = screen.getByTestId("memo-text");
+    const image = screen.getByAltText("photo.png");
+    const body = text.closest("[data-slot=memo-body]");
     expect(body).toHaveAttribute("inert");
-    expect(body).toHaveClass("blur-lg");
+    expect(body?.querySelector('[data-slot="spoiler"]')).toHaveAttribute("aria-hidden", "true");
+    expect(body?.querySelector('[data-slot="clamped-content"] > [data-slot="attachment-gallery"]')).toContainElement(image);
+
     mockState.blurred = false;
     rerender(<MemoBody compact />);
-    expect(body).toContainElement(screen.getByText("sensitive content"));
+    expect(screen.getByTestId("memo-text")).toBe(text);
+    expect(screen.getByAltText("photo.png")).toBe(image);
     expect(body).not.toHaveAttribute("inert");
-    expect(body).not.toHaveClass("blur-lg");
+    expect(body?.querySelector('[data-slot="spoiler"]')).toBeNull();
   });
 
   it("keeps reactions interactive while sensitive content is blurred", () => {
@@ -141,7 +149,7 @@ describe("<MemoBody /> compact body clamp", () => {
     render(<MemoBody compact={false} />);
 
     const reaction = screen.getByRole("button", { name: "memo-reaction" });
-    const blurredContent = screen.getByText("sensitive content").closest(".blur-lg");
+    const blurredContent = screen.getByText("sensitive content").closest("[inert]");
 
     expect(blurredContent).not.toBeNull();
     expect(blurredContent).not.toContainElement(reaction);

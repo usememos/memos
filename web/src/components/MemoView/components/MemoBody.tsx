@@ -4,7 +4,6 @@ import { MemoEditor } from "@/components/MemoEditor/MemoEditor";
 import { AttachmentGallery, MemoMetadataRows } from "@/components/MemoMetadata";
 import { separateAttachments } from "@/components/MemoMetadata/Attachment/attachmentHelpers";
 import { isReferenceRelation } from "@/components/MemoMetadata/Relation/relationHelpers";
-import { cn } from "@/lib/utils";
 import { filterInlineManagedAttachments } from "@/utils/managed-attachment";
 import { isCreatorOrInstanceAdmin } from "@/utils/user";
 import { MemoReactionListView } from "../../MemoReactionListView";
@@ -12,6 +11,8 @@ import { useMemoHandlers } from "../hooks";
 import { useMemoViewContext } from "../MemoViewContext";
 import type { MemoBodyProps } from "../types";
 import { CreatorDisplay } from "./MemoHeader";
+import SpoilerOverlay from "./SpoilerOverlay";
+import "./MemoBody.css";
 
 const MemoBody: React.FC<MemoBodyProps> = ({ compact, showCreator }) => {
   const {
@@ -66,11 +67,7 @@ const MemoBody: React.FC<MemoBodyProps> = ({ compact, showCreator }) => {
 
   return (
     <div className="w-full flex flex-col justify-start items-start gap-2">
-      <div
-        data-slot="memo-body"
-        inert={blur.hidden}
-        className={cn("w-full flex flex-col justify-start items-start gap-2", blur.hidden && "blur-lg")}
-      >
+      <div data-slot="memo-body" inert={blur.hidden} className="w-full flex flex-col justify-start items-start gap-2">
         {/* Compact bounds the whole body — attachments included — behind one Show more.
               Reactions stay outside so they never hide under the fade. */}
         <ClampedSection enabled={Boolean(compact)}>
@@ -97,6 +94,7 @@ const MemoBody: React.FC<MemoBodyProps> = ({ compact, showCreator }) => {
             parentPage={parentPage}
             location={memo.location}
           />
+          {blur.hidden && <SpoilerOverlay />}
         </ClampedSection>
       </div>
 
