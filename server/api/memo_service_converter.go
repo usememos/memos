@@ -411,22 +411,11 @@ func convertLocationToStore(location *apipb.Location) *storepb.MemoPayload_Locat
 	}
 }
 
-func isValidMemoLocation(latitude, longitude float64) bool {
-	return isFinite(latitude) && latitude >= -90 && latitude <= 90 &&
-		isFinite(longitude) && longitude >= -180 && longitude <= 180
-}
-
 func validateMemoLocation(location *apipb.Location) error {
 	if location == nil {
 		return nil
 	}
-	if !isFinite(location.Latitude) || location.Latitude < -90 || location.Latitude > 90 {
-		return status.Errorf(codes.InvalidArgument, "location latitude must be between -90 and 90")
-	}
-	if !isFinite(location.Longitude) || location.Longitude < -180 || location.Longitude > 180 {
-		return status.Errorf(codes.InvalidArgument, "location longitude must be between -180 and 180")
-	}
-	return nil
+	return validateLocationCoordinates(location.Latitude, location.Longitude)
 }
 
 func convertVisibilityFromStore(visibility store.Visibility) apipb.Visibility {
