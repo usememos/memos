@@ -456,6 +456,24 @@ it("shows the request URL the server makes of a service's address", async () => 
   expect(dialog.getByText("Leave empty to use the official provider endpoint.")).toBeVisible();
 });
 
+it.each([
+  { type: ProviderType.DEEPSEEK, saved: true, target: "OpenAI" },
+  { type: ProviderType.OPENAI, saved: false, target: "DeepSeek" },
+])("prevents an in-place switch to $target while the provider is selected for transcription", async ({ type, saved, target }) => {
+  aiSetting = create(InstanceSetting_AISettingSchema, {
+    providers: [{ id: "p", title: "Voice", type, apiKeySet: true }],
+    transcription: saved ? { providerId: "p", model: "asr" } : undefined,
+  });
+  render(<AISection />);
+  if (!saved) await chooseProvider("Transcription", "Voice");
+
+  fireEvent.click(screen.getByRole("button", { name: /More: Voice/ }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Edit" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  fireEvent.click(dialog.getByRole("combobox", { name: "Provider type" }));
+  expect(await screen.findByRole("option", { name: target })).toHaveAttribute("aria-disabled", "true");
+});
+
 it("shows DeepSeek audio limits and saves ASR without model or language inputs", async () => {
   aiSetting = create(InstanceSetting_AISettingSchema, {
     providers: [{ id: "ds", title: "DeepSeek", type: ProviderType.DEEPSEEK, apiKeySet: true }],
