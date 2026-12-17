@@ -2,6 +2,7 @@ import { DirectionProvider } from "@base-ui/react/direction-provider";
 import { useEffect } from "react";
 import { Outlet, ScrollRestoration } from "react-router-dom";
 import { useInstance } from "./contexts/InstanceContext";
+import { MemoBlurProvider } from "./contexts/MemoBlurContext";
 import { TimelineViewProvider } from "./contexts/ViewContext";
 import useNavigateTo from "./hooks/useNavigateTo";
 import { useUserLocale } from "./hooks/useUserLocale";
@@ -72,7 +73,9 @@ const App = () => {
   return (
     <DirectionProvider direction={direction}>
       <TimelineViewProvider>
-        <Outlet />
+        <MemoBlurProvider>
+          <Outlet />
+        </MemoBlurProvider>
       </TimelineViewProvider>
       <ScrollRestoration />
     </DirectionProvider>

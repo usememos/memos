@@ -6,11 +6,10 @@ import {
   METADATA_ROW_LIST_CLASSES,
   METADATA_ROW_TEXT_CLASSES,
 } from "@/components/MemoMetadata/MetadataSection";
-import { useAuth } from "@/contexts/AuthContext";
+import { useMemoBlur } from "@/contexts/MemoBlurContext";
 import { useMemoLookup } from "@/hooks/useMemoQueries";
 import { useNearViewport } from "@/hooks/useNearViewport";
 import { extractMemoIdFromName } from "@/lib/resource-names";
-import { isMemoBlurred } from "@/lib/tag";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "@/utils/i18n";
 import { useMemoViewContext } from "../MemoViewContext";
@@ -37,31 +36,30 @@ const parentLine = (title: string | undefined, text: string): string => title?.t
 const MemoParentStripView: React.FC = () => {
   const t = useTranslate();
   const { memo, parentPage } = useMemoViewContext();
-  const { userTagsSetting } = useAuth();
   const { ref: viewportRef, isNearViewport } = useNearViewport<HTMLElement>();
   const parentName = memo.parent ?? "";
   const { data: parent, isUnavailable, error } = useMemoLookup(parentName, { enabled: isNearViewport && parentName !== "" });
 
+  const { hidden } = useMemoBlur(parent);
   const label = t("memo.parent-memo");
   let row: React.ReactNode;
   if (parent) {
-    // A parent whose tags blur it is named, not quoted.
-    const text = isMemoBlurred(parent, userTagsSetting)
-      ? label
-      : parentLine(parent.property?.title, parent.snippet || parent.content) || label;
+    const text = parentLine(parent.property?.title, parent.snippet || parent.content) || label;
     row = (
       <Link
         to={`/${parent.name}#${extractMemoIdFromName(memo.name)}`}
         state={createMemoNavigationState(parentPage)}
         viewTransition
-        title={text}
-        aria-label={text === label ? label : `${label}: ${text}`}
+        title={hidden ? undefined : text}
+        aria-label={hidden || text === label ? label : `${label}: ${text}`}
         className={METADATA_COMPACT_ROW_CLASSES}
       >
         <span className={GLYPH_SLOT_CLASSES} aria-hidden="true">
           <CornerUpLeftIcon className="mu-icon-sm rtl:-scale-x-100" />
         </span>
-        <span className={METADATA_ROW_TEXT_CLASSES}>{text}</span>
+        <span inert={hidden} className={cn(METADATA_ROW_TEXT_CLASSES, hidden && "blur-sm")}>
+          {text}
+        </span>
       </Link>
     );
   } else if (isUnavailable || error) {

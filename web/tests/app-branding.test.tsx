@@ -8,6 +8,7 @@ const instance = vi.hoisted(() => ({
   generalSetting: { customProfile: undefined as { title: string; logoUrl: string } | undefined },
 }));
 
+vi.mock("@/contexts/MemoBlurContext", () => ({ MemoBlurProvider: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock("@/contexts/InstanceContext", () => ({ useInstance: () => instance }));
 vi.mock("@/contexts/ViewContext", () => ({ TimelineViewProvider: ({ children }: { children: ReactNode }) => children }));
 vi.mock("@/hooks/useNavigateTo", () => ({ default: () => vi.fn() }));

@@ -2,6 +2,7 @@ import { Button, Popover, popoverClasses } from "@usememos/ui";
 import { CircleAlertIcon, CircleArrowUpIcon, CloudOffIcon, CloudUploadIcon, type LucideIcon, RotateCwIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import MemoSnippet from "@/components/MemoSnippet";
 import OutboxDiscardDialog from "@/components/OutboxDiscardDialog";
 import RelativeTime from "@/components/RelativeTime";
 import { useAppSidebar } from "@/contexts/AppSidebarContext";
@@ -71,7 +72,9 @@ const SyncRow = ({ item, onNavigate, onDiscard }: RowProps) => {
         onClick={onNavigate}
         className="flex min-w-0 flex-1 flex-col rounded-mu-sm border border-transparent mu-focus focus-visible:border-mu-focus"
       >
-        <span className="truncate mu-body text-mu-text">{excerptOf(item)}</span>
+        <span className="truncate mu-body text-mu-text">
+          <MemoSnippet memo={item.memo}>{excerptOf(item)}</MemoSnippet>
+        </span>
         {failed ? (
           // The reason is the point of the row, so it wraps and is never cut off.
           <span className="mu-caption text-mu-danger">{syncFailureSentence(item, t("offline.sync-failed-unknown"))}</span>

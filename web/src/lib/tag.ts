@@ -1,4 +1,9 @@
-import type { UserSetting_TagMetadata, UserSetting_TagsSetting } from "@/types/proto/api/user_service_pb";
+import { create } from "@bufbuild/protobuf";
+import {
+  type UserSetting_TagMetadata,
+  UserSetting_TagMetadataSchema,
+  type UserSetting_TagsSetting,
+} from "@/types/proto/api/user_service_pb";
 
 // Cache compiled regexes to avoid re-compiling on every tag render.
 const compiledPatternCache = new Map<string, RegExp | null>();
@@ -26,88 +31,70 @@ const getCompiledPattern = (pattern: string): RegExp | null => {
   return re;
 };
 
-/**
- * Finds the first matching TagMetadata for a given tag name by treating each
- * key in tagsSetting.tags as an anchored regex pattern (^pattern$).
- *
- * Lookup order:
- * 1. Exact key match (O(1) fast path, backward-compatible).
- * 2. Iterate all keys and test as anchored regex — first match wins.
- */
-export const findTagMetadata = (tag: string, tagsSetting: UserSetting_TagsSetting): UserSetting_TagMetadata | undefined => {
-  // Fast path: exact match.
-  if (Object.hasOwn(tagsSetting.tags, tag)) {
-    return tagsSetting.tags[tag];
+/** Blur-only entries must not mask a matching color. Prefer exact names before legacy patterns. */
+export function findTagMetadata(tag: string, { tags }: UserSetting_TagsSetting): UserSetting_TagMetadata | undefined {
+  if (Object.hasOwn(tags, tag) && tags[tag].backgroundColor) return tags[tag];
+  const literal = tagColorKey(tag);
+  if (Object.hasOwn(tags, literal) && tags[literal].backgroundColor) return tags[literal];
+  for (const [pattern, metadata] of Object.entries(tags)) {
+    if (metadata.backgroundColor && getCompiledPattern(pattern)?.test(tag)) return metadata;
   }
-
-  // Regex path: treat each key as an anchored pattern.
-  for (const [pattern, metadata] of Object.entries(tagsSetting.tags)) {
-    const re = getCompiledPattern(pattern);
-    if (re?.test(tag)) {
-      return metadata;
-    }
-  }
-
   return undefined;
-};
-
-// Keep in sync with maxFilterExpressionSize in filter/engine.go (Unicode code points).
-const MAX_FILTER_LENGTH = 8192;
-const regexSyntax = /[.*+?^${}()|[\]\\]/;
-
-interface TagRuleUsage {
-  count?: number;
-  filter?: string;
 }
 
-/** Resolve an exact memo count locally, or build one filter that counts the union on the server. */
-export const getTagRuleUsage = (rule: string, tagCounts: Record<string, number>): TagRuleUsage => {
-  if (!regexSyntax.test(rule)) {
-    return { count: Object.hasOwn(tagCounts, rule) ? tagCounts[rule] : 0 };
-  }
+const patternSyntax = /[.*+?^${}()|[\]\\]/g;
+const isTagPattern = (rule: string) => rule.search(patternSyntax) !== -1;
+const descendantSuffix = "(/.*)?";
 
-  let filter: string;
-  const prefix = rule.slice(0, -2);
-  if (rule.endsWith(".*") && !regexSyntax.test(prefix)) {
-    filter = `tags.exists(t, t.startsWith(${JSON.stringify(prefix)}))`;
-  } else {
-    const pattern = getCompiledPattern(rule);
-    const tags = Object.keys(tagCounts).filter((tag) => tag === rule || pattern?.test(tag));
-    if (tags.length === 0) return { count: 0 };
-    if (tags.length === 1) return { count: tagCounts[tags[0]] };
+/** Color takes the first match. Blur applies if any enabled rule covers the tag. */
+export function blurRules(setting: UserSetting_TagsSetting | undefined): string[] {
+  return Object.entries(setting?.tags ?? {})
+    .filter(([, meta]) => meta.blurContent)
+    .map(([rule]) => rule);
+}
 
-    // Each list becomes an OR chain in SQL. Group shorter chains in the same query to stay below SQLite's expression depth limit.
-    tags.sort();
-    const groups: string[] = [];
-    for (let i = 0; i < tags.length; i += 500) {
-      groups.push(`tag in ${JSON.stringify(tags.slice(i, i + 500))}`);
-    }
-    filter = groups.join(" || ");
-  }
-  return Array.from(filter).length <= MAX_FILTER_LENGTH ? { filter } : {};
-};
+/** Both settings use the existing anchored pattern format. Only blur includes child tags. */
+export function tagColorKey(tag: string): string {
+  return tag.replace(patternSyntax, "\\$&");
+}
 
-/**
- * Returns true if the given string is a valid, ReDoS-safe JavaScript regex pattern.
- *
- * Rejects patterns with nested quantifiers (e.g. `(a+)+`) which can cause
- * catastrophic backtracking in JavaScript's regex engine.
- */
-export const isValidTagPattern = (pattern: string): boolean => {
-  if (!pattern) return false;
-  try {
-    new RegExp(pattern);
-  } catch {
-    return false;
-  }
-  // Reject nested quantifiers: a quantified group whose body itself contains
-  // a quantifier — the classic ReDoS shape e.g. (a+)+, (a*b?)+, (x|y+)+.
-  if (/\((?:[^()]*[*+?{][^()]*)\)[*+?{]/.test(pattern)) {
-    return false;
-  }
-  return true;
-};
+export function tagBlurKey(tag: string): string {
+  const literal = tagColorKey(tag);
+  return literal === tag ? tag : literal + descendantSuffix;
+}
 
-/** Whether any of the memo's tags is set to blur its content for this user. */
-export const isMemoBlurred = (memo: { tags: string[] }, tagsSetting: UserSetting_TagsSetting | undefined): boolean =>
-  tagsSetting !== undefined && memo.tags.some((tag) => findTagMetadata(tag, tagsSetting)?.blurContent === true);
+/** Only decode canonical literal keys. Other saved patterns stay editable as written. */
+export function tagRuleLabel(key: string): string {
+  if (!isTagPattern(key)) return `#${key}`;
+  const blur = key.endsWith(descendantSuffix);
+  const name = (blur ? key.slice(0, -descendantSuffix.length) : key).replace(/\\(.)/g, "$1");
+  return (blur ? tagBlurKey(name) : tagColorKey(name)) === key ? `#${name}` : key;
+}
+
+export function matchesBlurRule(tag: string, rule: string): boolean {
+  if (tag === rule) return true;
+  return isTagPattern(rule) ? !!getCompiledPattern(rule)?.test(tag) : tag.startsWith(`${rule}/`);
+}
+
+/** A direct rule can be removed even if another rule also covers this tag. */
+export function tagBlurSource(tag: string, tags: UserSetting_TagsSetting["tags"]) {
+  const key = tagBlurKey(tag);
+  if (Object.hasOwn(tags, key) && tags[key].blurContent) return key;
+  return Object.keys(tags).find((rule) => tags[rule].blurContent && matchesBlurRule(tag, rule));
+}
+
+export type TagRulePatch = Partial<Pick<UserSetting_TagMetadata, "backgroundColor" | "blurContent">>;
+
+/** The API replaces the whole map. Preserve unrelated rules and remove empty overrides. */
+export function updateTagRule(setting: UserSetting_TagsSetting | undefined, key: string, patch: TagRulePatch) {
+  const tags = setting?.tags ?? {};
+  const current = Object.hasOwn(tags, key) ? tags[key] : undefined;
+  const updated = create(UserSetting_TagMetadataSchema, {
+    backgroundColor: current?.backgroundColor,
+    blurContent: current?.blurContent,
+    ...patch,
+  });
+  const next = { ...tags, [key]: updated };
+  if (!updated.blurContent && !updated.backgroundColor) delete next[key];
+  return next;
+}

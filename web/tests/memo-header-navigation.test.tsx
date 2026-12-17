@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
   creator: undefined as { username: string; displayName: string; avatarUrl: string } | undefined,
   currentUser: undefined as { name: string } | undefined,
   isEditing: false,
+  blur: { hidden: false } as { hidden: boolean; toggle?: () => void },
   visibility: undefined as Visibility | undefined,
   spaces: [] as { name: string; title: string }[],
 }));
@@ -62,6 +63,7 @@ vi.mock("@/components/MemoView/MemoViewContext", () => ({
     readonly: false,
     pending: undefined,
     isEditing: state.isEditing,
+    blur: state.blur,
     openEditor: vi.fn(),
   }),
   useMemoViewDerived: () => ({
@@ -91,6 +93,31 @@ describe("MemoHeader navigation", () => {
     state.isEditing = false;
     state.visibility = Visibility.PRIVATE;
     state.spaces = [];
+    state.blur = { hidden: false };
+  });
+
+  it("keeps focus on the same toggle when the action changes", () => {
+    state.blur = {
+      hidden: true,
+      toggle: () => {
+        state.blur.hidden = !state.blur.hidden;
+      },
+    };
+    const header = () => (
+      <MemoryRouter>
+        <MemoHeader />
+      </MemoryRouter>
+    );
+    const { rerender } = render(header());
+    const button = screen.getByRole("button", { name: "Show content" });
+    button.focus();
+    fireEvent.click(button);
+    rerender(header());
+    expect(screen.getByRole("button", { name: "Blur content" })).toBe(button);
+    expect(button).toHaveFocus();
+    fireEvent.click(button);
+    rerender(header());
+    expect(button).toHaveAccessibleName("Show content");
   });
 
   it("shows the Space audience description only once the title is available", async () => {

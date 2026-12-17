@@ -2,6 +2,7 @@ import { Badge, Button, buttonClasses, Popover, Tooltip } from "@usememos/ui";
 import { CircleAlertIcon, CloudOffIcon, CloudUploadIcon, PencilLineIcon, RotateCwIcon, SmilePlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import BlurToggle from "@/components/BlurToggle";
 import OutboxDiscardDialog from "@/components/OutboxDiscardDialog";
 import { useMemoSelection } from "@/components/PagedMemoList/MemoSelectionContext";
 import RelativeTime from "@/components/RelativeTime";
@@ -99,7 +100,7 @@ const MemoHeader: React.FC<MemoHeaderProps> = ({ cardRef, timeDisplay = "relativ
 /** The trailing actions of a memo the server has: react, see its audience, and the action menu. */
 const SavedActions = ({ cardRef, showVisibility }: Pick<MemoHeaderProps, "cardRef" | "showVisibility">) => {
   const t = useTranslate();
-  const { memo, currentUser, isArchived, parentPage, readonly, openEditor } = useMemoViewContext();
+  const { memo, currentUser, isArchived, parentPage, readonly, openEditor, blur } = useMemoViewContext();
   const selection = useMemoSelection();
   const visibilityOption = getVisibilityOption(memo.visibility);
   const spaceTitle = useSpaceByName(memo.space)?.title.trim();
@@ -121,6 +122,7 @@ const SavedActions = ({ cardRef, showVisibility }: Pick<MemoHeaderProps, "cardRe
         </span>
       )}
 
+      <BlurToggle blur={blur} />
       {showAudience && (
         // The audience is information, not an action: a hover card that a click or tap also opens.
         <Popover.Root>
@@ -199,12 +201,13 @@ const SyncMark = ({ item }: { item: OutboxItem }) => {
 /** What can be done with a memo the server does not have: edit it, send it again once refused, or discard it. */
 const PendingActions = ({ item }: { item: OutboxItem }) => {
   const t = useTranslate();
-  const { openEditor } = useMemoViewContext();
+  const { openEditor, blur } = useMemoViewContext();
   const { retry } = useOutboxActions();
   const [discardOpen, setDiscardOpen] = useState(false);
 
   return (
     <div data-slot="memo-header-actions" className="flex shrink-0 select-none flex-row items-center justify-end gap-1">
+      <BlurToggle blur={blur} />
       {/* Trying again unchanged only helps when the server never gave a clear answer. */}
       {item.record.state === "rejected" && canRetryUnchanged(item.record.lastError) && (
         <Tooltip.Root>

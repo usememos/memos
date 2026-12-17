@@ -7,7 +7,8 @@ import { userKeys } from "@/hooks/useUserQueries";
 import { getDevicePreferences, subscribeDevicePreferences } from "@/lib/device-preferences";
 import { hasConnectCode } from "@/lib/error";
 import { isTransportFailure } from "@/lib/offline/reachability";
-import { clearReadingCopy, loadSnapshot, saveSnapshot, setReadingCopyUser } from "@/lib/offline/reading-copy";
+import { clearReadingCopy, loadSnapshot, saveSnapshot, setReadingCopyUser, updateSnapshotTags } from "@/lib/offline/reading-copy";
+import { showErrorToast } from "@/lib/toast";
 import type {
   User,
   UserSetting_EditorSetting,
@@ -15,6 +16,7 @@ import type {
   UserSetting_TagsSetting,
   UserSetting_WebhooksSetting,
 } from "@/types/proto/api/user_service_pb";
+import { translate } from "@/utils/i18n";
 
 interface AuthState {
   currentUser: User | undefined;
@@ -55,6 +57,7 @@ interface AuthContextValue extends AuthState {
   initialize: () => Promise<void>;
   logout: () => Promise<void>;
   refetchSettings: () => Promise<void>;
+  saveTagSettings: (write: () => Promise<UserSetting_TagsSetting>) => Promise<boolean>;
   setCurrentUser: (user: User | undefined) => void;
   /** Applies an editor setting locally, ahead of or instead of a refetch. */
   setUserEditorSetting: (setting: UserSetting_EditorSetting | undefined) => void;
@@ -108,12 +111,27 @@ const PENDING_STATE: AuthState = {
 /** Startup stopped because the server did not answer. The identity stays unsettled. */
 const UNREACHABLE_STATE: AuthState = { ...PENDING_STATE, isLoading: false, isServerUnreachable: true };
 
+async function fetchUserSettings(userName: string) {
+  const { userSettings: settings } = await userServiceClient.listUserSettings({ parent: userName });
+  const generalSetting = settings.find((s) => s.value.case === "generalSetting");
+  const webhooksSetting = settings.find((s) => s.value.case === "webhooksSetting");
+  const tagsSetting = settings.find((s) => s.value.case === "tagsSetting");
+  const editorSetting = settings.find((s) => s.value.case === "editorSetting");
+  return {
+    userGeneralSetting: generalSetting?.value.case === "generalSetting" ? generalSetting.value.value : undefined,
+    userWebhooksSetting: webhooksSetting?.value.case === "webhooksSetting" ? webhooksSetting.value.value : undefined,
+    userTagsSetting: tagsSetting?.value.case === "tagsSetting" ? tagsSetting.value.value : undefined,
+    userEditorSetting: editorSetting?.value.case === "editorSetting" ? editorSetting.value.value : undefined,
+  };
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [state, setState] = useState<AuthState>(PENDING_STATE);
   // Counts each start and each sign-out. A start that is still waiting on the server when
   // the user signs out, or when another start begins, must not publish what it then learns.
   const generationRef = useRef(0);
+  const settingsRequest = useRef(0);
   // Set from the moment a sign-out starts until its cleanup here has finished. No start
   // begins in between: it could read the account just before the server ends the session.
   const signingOutRef = useRef(false);
@@ -133,36 +151,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       stop();
     };
-  }, []);
-
-  // `overtaken` says the caller's start has been replaced by a later one or by a sign-out,
-  // whose settings must not be written over by this answer.
-  const fetchUserSettings = useCallback(async (userName: string, overtaken?: () => boolean) => {
-    const { userSettings: settings } = await userServiceClient.listUserSettings({ parent: userName });
-    const generalSetting = settings.find((s) => s.value.case === "generalSetting");
-    const webhooksSetting = settings.find((s) => s.value.case === "webhooksSetting");
-    const tagsSetting = settings.find((s) => s.value.case === "tagsSetting");
-    const editorSetting = settings.find((s) => s.value.case === "editorSetting");
-    const userSettings = {
-      userGeneralSetting: generalSetting?.value.case === "generalSetting" ? generalSetting.value.value : undefined,
-      userWebhooksSetting: webhooksSetting?.value.case === "webhooksSetting" ? webhooksSetting.value.value : undefined,
-      userTagsSetting: tagsSetting?.value.case === "tagsSetting" ? tagsSetting.value.value : undefined,
-      userEditorSetting: editorSetting?.value.case === "editorSetting" ? editorSetting.value.value : undefined,
-    };
-
-    // Tag settings control sensitive-content blurring. Publish them as soon as
-    // this request settles; memo views are managed separately by React Query.
-    setState((prev) =>
-      prev.currentUser?.name === userName && !overtaken?.()
-        ? {
-            ...prev,
-            ...userSettings,
-            isUserSettingsInitialized: true,
-          }
-        : prev,
-    );
-
-    return userSettings;
   }, []);
 
   const initialize = useCallback(async () => {
@@ -187,10 +175,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const startWithoutServer = async (verified?: string) => {
       const snapshot = await loadSnapshot<AccountSnapshot>("account");
       if (superseded()) return;
-      if (!snapshot || (verified !== undefined && snapshot.value.currentUser.name !== verified)) {
+      if (!snapshot || snapshot.user !== snapshot.value.currentUser.name || (verified !== undefined && snapshot.user !== verified)) {
         setState(UNREACHABLE_STATE);
         return;
       }
+      accountRef.current = snapshot.value;
       const { currentUser, ...settings } = snapshot.value;
       setReadingCopyUser(currentUser.name);
       queryClient.setQueryData(userKeys.currentUser(), currentUser);
@@ -265,7 +254,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queryClient.setQueryData(userKeys.currentUser(), currentUser);
       queryClient.setQueryData(userKeys.detail(currentUser.name), currentUser);
 
-      const settings = await fetchUserSettings(currentUser.name, superseded);
+      const settings = await fetchUserSettings(currentUser.name);
       if (superseded()) return;
 
       setState({
@@ -304,7 +293,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       accountRef.current = undefined;
       setState(UNAUTHENTICATED_STATE);
     }
-  }, [fetchUserSettings, queryClient]);
+  }, [queryClient]);
 
   const logout = useCallback(async () => {
     signingOutRef.current = true;
@@ -333,20 +322,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [queryClient]);
 
-  const refetchSettings = useCallback(async () => {
-    const currentUserName = state.currentUser?.name;
-    if (!currentUserName) {
-      return;
-    }
+  const keepTags = useCallback(async (user: string, userTagsSetting: UserSetting_TagsSetting | undefined) => {
+    const account = accountRef.current;
+    if (account?.currentUser.name !== user) return;
+    accountRef.current = { ...account, userTagsSetting };
+    if (!(await updateSnapshotTags(user, userTagsSetting))) showErrorToast(translate("offline.not-available"));
+  }, []);
 
-    const settings = await fetchUserSettings(currentUserName);
-    setState((prev) => {
-      if (prev.currentUser?.name !== currentUserName) {
-        return prev;
-      }
-      return { ...prev, ...settings };
-    });
-  }, [fetchUserSettings, state.currentUser?.name]);
+  const refetchSettings = useCallback(async () => {
+    const user = state.currentUser?.name;
+    if (!user) return;
+    const generation = generationRef.current;
+    const request = ++settingsRequest.current;
+    const account = accountRef.current;
+    const settings = await fetchUserSettings(user);
+    if (generation !== generationRef.current || request !== settingsRequest.current) return;
+    // A tag save can finish while a theme or locale refresh is in flight. Keep both changes.
+    const tagsChanged = account !== accountRef.current;
+    setState((prev) =>
+      prev.currentUser?.name === user
+        ? { ...prev, ...settings, userTagsSetting: tagsChanged ? prev.userTagsSetting : settings.userTagsSetting }
+        : prev,
+    );
+    if (!tagsChanged) await keepTags(user, settings.userTagsSetting);
+  }, [keepTags, state.currentUser?.name]);
+
+  const saveTagSettings = useCallback(
+    async (write: () => Promise<UserSetting_TagsSetting>) => {
+      const user = state.currentUser?.name;
+      if (!user || signingOutRef.current || accountRef.current?.currentUser.name !== user) return false;
+      const generation = generationRef.current;
+      const userTagsSetting = await write();
+      if (generation !== generationRef.current) return false;
+      setState((prev) => (prev.currentUser?.name === user ? { ...prev, userTagsSetting } : prev));
+      await keepTags(user, userTagsSetting);
+      return true;
+    },
+    [keepTags, state.currentUser?.name],
+  );
 
   // Sync the updated user to AuthContext and React Query cache after profile changes
   const setCurrentUser = useCallback(
@@ -377,10 +390,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       initialize,
       logout,
       refetchSettings,
+      saveTagSettings,
       setCurrentUser,
       setUserEditorSetting,
     }),
-    [state, initialize, logout, refetchSettings, setCurrentUser, setUserEditorSetting],
+    [state, initialize, logout, refetchSettings, saveTagSettings, setCurrentUser, setUserEditorSetting],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

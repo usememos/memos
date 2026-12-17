@@ -100,13 +100,14 @@ describe("useMemoRecord", () => {
     });
     expect(result.current.record?.content).toBe("refetched");
 
-    act(() => result.current.update.mutate({ update: { name: before.name, content: "edited" }, updateMask: ["content"] }));
+    act(() => result.current.update.mutate({ update: { name: before.name, content: "edited #work/client" }, updateMask: ["content"] }));
     // The optimistic patch, before the server answers.
-    await waitFor(() => expect(result.current.record?.content).toBe("edited"));
+    await waitFor(() => expect(result.current.record?.content).toBe("edited #work/client"));
+    expect(result.current.record?.tags).toEqual(["work", "work/client"]);
     expect(result.current.update.isSuccess).toBe(false);
-    await act(async () => resolve(memo("memos/x", "edited")));
+    await act(async () => resolve(memo("memos/x", "edited #work/client")));
     await waitFor(() => expect(result.current.update.isSuccess).toBe(true));
-    expect(result.current.record?.content).toBe("edited");
+    expect(result.current.record?.content).toBe("edited #work/client");
   });
 
   it("patches an edited comment inside its comment page", async () => {

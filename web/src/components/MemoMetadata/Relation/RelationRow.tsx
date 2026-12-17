@@ -2,6 +2,8 @@ import { LinkIcon, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { createMemoNavigationState } from "@/components/MemoView/navigation";
+import { useMemoBlur } from "@/contexts/MemoBlurContext";
+import { cn } from "@/lib/utils";
 import type { MemoRelation_MemoRef } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import { METADATA_ROW_CLASSES, METADATA_ROW_LABEL_CLASSES, METADATA_ROW_TEXT_CLASSES, MetadataRowIconSlot } from "../MetadataSection";
@@ -24,16 +26,18 @@ interface RelationRowProps {
 /** One related memo as a metadata row: a glyph in the leading slot and the snippet. */
 const RelationRow = ({ memo, parentPage, icon = LinkIcon, variant = "row", trailing, title }: RelationRowProps) => {
   const t = useTranslate();
+  const { hidden } = useMemoBlur(memo.name);
   return (
     <Link
       className={variant === "row" ? METADATA_ROW_CLASSES : METADATA_ROW_LABEL_CLASSES}
       to={`/${memo.name}`}
       title={title}
+      aria-label={hidden ? (title ?? t("common.memo")) : undefined}
       state={parentPage ? createMemoNavigationState(parentPage) : undefined}
       viewTransition
     >
       <MetadataRowIconSlot icon={icon} />
-      <span className={METADATA_ROW_TEXT_CLASSES}>
+      <span inert={hidden} className={cn(METADATA_ROW_TEXT_CLASSES, hidden && "blur-sm")}>
         {memo.snippet || <span className="italic text-mu-text-secondary/60">{t("common.no-content")}</span>}
       </span>
       {trailing}

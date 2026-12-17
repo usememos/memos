@@ -1,9 +1,30 @@
 import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
-import { findTagMetadata, mergeTagCounts } from "@/lib/tag";
+import { findTagMetadata, mergeTagCounts, tagBlurSource, tagColorKey, tagRuleLabel, updateTagRule } from "@/lib/tag";
 import { UserSetting_TagMetadataSchema, UserSetting_TagsSettingSchema, UserStatsSchema } from "@/types/proto/api/user_service_pb";
 
 describe("exact tag keys", () => {
+  it("prefers a direct blur rule and otherwise keeps the first inherited match", () => {
+    const rule = create(UserSetting_TagMetadataSchema, { blurContent: true });
+    const tags = { work: rule, "work/.*": rule };
+    expect(tagBlurSource("work/client", tags)).toBe("work");
+    expect(tagBlurSource("work/client", { ...tags, "work/client": rule })).toBe("work/client");
+  });
+
+  it("keeps a pattern color visible under a blur-only tag", () => {
+    const setting = create(UserSetting_TagsSettingSchema, { tags: { "work/.*": { backgroundColor: { blue: 1 } } } });
+    setting.tags = updateTagRule(setting, "work/client", { blurContent: true });
+    expect(findTagMetadata("work/client", setting)?.backgroundColor?.blue).toBe(1);
+  });
+
+  it("colors a literal tag with punctuation without coloring its descendants", () => {
+    const key = tagColorKey("C++");
+    const setting = create(UserSetting_TagsSettingSchema, { tags: { [key]: { backgroundColor: { blue: 1 } } } });
+    expect(tagRuleLabel(key)).toBe("#C++");
+    expect(findTagMetadata("C++", setting)?.backgroundColor?.blue).toBe(1);
+    expect(findTagMetadata("C++/api", setting)).toBeUndefined();
+  });
+
   it("aggregates names that collide with Object prototype properties", () => {
     const source = Object.fromEntries([
       ["toString", 1],
@@ -51,7 +72,7 @@ describe("exact tag keys", () => {
   });
 
   it("does not treat inherited properties as exact metadata", () => {
-    const metadata = create(UserSetting_TagMetadataSchema, { blurContent: true });
+    const metadata = create(UserSetting_TagMetadataSchema, { backgroundColor: { blue: 1 } });
     const setting = create(UserSetting_TagsSettingSchema, { tags: { ".*": metadata } });
 
     expect(findTagMetadata("toString", setting)).toBe(metadata);

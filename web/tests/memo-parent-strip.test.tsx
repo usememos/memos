@@ -1,7 +1,9 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import MemoParentStripView from "@/components/MemoView/components/MemoParentStripView";
+import { MemoBlurProvider } from "@/contexts/MemoBlurContext";
 
 const state = vi.hoisted(() => ({
   near: true,
@@ -16,13 +18,14 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/hooks/useMemoQueries", () => ({
+  createMemoLookupStore: () => ({}),
   useMemoLookup: (name: string, options: { enabled: boolean }) => {
     state.useMemoLookup(name, options);
     return state.lookup;
   },
 }));
 vi.mock("@/hooks/useNearViewport", () => ({ useNearViewport: () => ({ ref: { current: null }, isNearViewport: state.near }) }));
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ userTagsSetting: state.tagsSetting }) }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ isUserSettingsInitialized: true, userTagsSetting: state.tagsSetting }) }));
 vi.mock("@/utils/i18n", () => ({ useTranslate: () => (key: string) => key }));
 vi.mock("@/components/MemoView/MemoViewContext", () => ({
   useMemoViewContext: () => ({ memo: { name: "memos/child", parent: "memos/parent" }, parentPage: "/explore?filter=tagSearch%3Awork" }),
@@ -40,7 +43,11 @@ const parent = (overrides: Record<string, unknown> = {}) => ({
 const renderStrip = () =>
   render(
     <MemoryRouter>
-      <MemoParentStripView />
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoBlurProvider>
+          <MemoParentStripView />
+        </MemoBlurProvider>
+      </QueryClientProvider>
     </MemoryRouter>,
   );
 
@@ -82,8 +89,9 @@ describe("<MemoParentStripView>", () => {
     renderStrip();
 
     const link = screen.getByRole("link", { name: "memo.parent-memo" });
-    expect(link).toHaveTextContent("memo.parent-memo");
-    expect(link).not.toHaveTextContent("Roadmap");
+    expect(link).not.toHaveAttribute("title");
+    expect(screen.getByText("Roadmap")).toHaveAttribute("inert");
+    expect(screen.getByText("Roadmap")).toHaveClass("blur-sm");
   });
 
   it("holds the row with a placeholder while the parent loads, and waits for the card to come near", () => {

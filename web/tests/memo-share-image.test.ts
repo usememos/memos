@@ -138,11 +138,10 @@ describe("memo share image utilities", () => {
     const memo = buildMemo({ content: "# Confidential", property: { title: "Confidential" } });
     const blob = new Blob(["preview"], { type: "image/png" });
 
-    const hidden = buildMemoShareImageData(blob, { memo, blurred: true, showBlurredContent: false });
+    const hidden = buildMemoShareImageData(blob, { memo, blur: { hidden: true } });
     expect(hidden.files?.[0].name).toBe("memo-test.png");
     expect(hidden).not.toHaveProperty("title");
-    expect(buildMemoShareImageData(blob, { memo, blurred: true, showBlurredContent: true }).title).toBe("Confidential");
-    expect(buildMemoShareImageData(blob, { memo, blurred: false, showBlurredContent: false }).title).toBe("Confidential");
+    expect(buildMemoShareImageData(blob, { memo, blur: { hidden: false } }).title).toBe("Confidential");
   });
 
   it("clamps preview and dialog widths", () => {

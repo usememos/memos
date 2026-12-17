@@ -2,6 +2,7 @@ import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
 import { getDevicePreferences } from "@/lib/device-preferences";
 import { memosInQueryData, withoutMemo } from "@/lib/memo-collection";
 import { memoNamePrefix } from "@/lib/resource-names";
+import type { UserSetting_TagsSetting } from "@/types/proto/api/user_service_pb";
 import { SNAPSHOT_STORE, VIEWS_STORE, withStore, withTransaction } from "./db";
 import { getPendingMemo } from "./outbox";
 
@@ -218,6 +219,35 @@ export async function saveSnapshot(kind: SnapshotKind, user: string, value: unkn
     noteCopyChanged();
   } catch (error) {
     console.warn("Could not keep the reading copy snapshot:", error);
+  }
+}
+
+/** Only sign-in can change the owner. Check and patch the existing copy in one transaction. */
+export async function updateSnapshotTags(user: string, userTagsSetting: UserSetting_TagsSetting | undefined): Promise<boolean> {
+  if (!isReadingCopyEnabled()) return true;
+  const since = clearings;
+  const update = (discard: boolean) =>
+    withTransaction(SNAPSHOT_STORE, "readwrite", (transaction) => {
+      const store = transaction.objectStore(SNAPSHOT_STORE);
+      const request = store.get("account");
+      request.onsuccess = () => {
+        const snapshot: StoredSnapshot | undefined = request.result;
+        if (!isStill(since) || !snapshot || snapshot.user !== user || !isCurrent(snapshot)) return;
+        if (discard) store.delete("account");
+        else store.put({ ...snapshot, value: { ...(snapshot.value as object), userTagsSetting } });
+      };
+    });
+
+  try {
+    if (!(await copyIsUsable())) return false;
+    await update(false);
+    noteCopyChanged();
+    return true;
+  } catch (error) {
+    // If the new rules won't fit, don't start offline with stale rules. Leave views and drafts intact.
+    console.warn("Could not update offline tag settings:", error);
+    await update(true).catch((cause) => console.warn("Could not discard stale account snapshot:", cause));
+    return false;
   }
 }
 

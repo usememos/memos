@@ -10,6 +10,7 @@ import OfflineUnavailable from "@/components/OfflineUnavailable";
 import { useAppSidebar } from "@/contexts/AppSidebarContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
+import { useMemoBlur } from "@/contexts/MemoBlurContext";
 import { MentionResolutionProvider } from "@/contexts/MentionResolutionContext";
 import { useDevicePreferences } from "@/hooks/useDevicePreferences";
 import useMemoDetailError from "@/hooks/useMemoDetailError";
@@ -18,7 +19,6 @@ import { useSharedMemo, withShareAttachmentLinks } from "@/hooks/useMemoShareQue
 import { usePendingComments } from "@/hooks/useOutbox";
 import { LEGACY_MEMO_COMMENTS_ANCHOR_ID, MEMO_COMMENTS_ANCHOR_ID } from "@/lib/memo-comments";
 import { memoNamePrefix } from "@/lib/resource-names";
-import { isMemoBlurred } from "@/lib/tag";
 import { cn } from "@/lib/utils";
 import { ROUTES } from "@/router/routes";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
@@ -35,7 +35,6 @@ const MemoSidebarRegistration = ({
   from,
   commentCount,
   readonly,
-  contentHidden,
   onEdit,
   onCommentsOpen,
   onCommentCreate,
@@ -48,7 +47,6 @@ const MemoSidebarRegistration = ({
   from: string;
   commentCount?: number;
   readonly: boolean;
-  contentHidden: boolean;
   onEdit: () => void;
   onCommentsOpen: () => void;
   onCommentCreate: () => void;
@@ -65,7 +63,6 @@ const MemoSidebarRegistration = ({
       from,
       commentCount,
       readonly,
-      contentHidden,
       onEdit,
       onCommentsOpen,
       onCommentCreate,
@@ -73,7 +70,6 @@ const MemoSidebarRegistration = ({
     });
   }, [
     commentCount,
-    contentHidden,
     from,
     memo,
     onCommentCreate,
@@ -94,7 +90,7 @@ const MemoSidebarRegistration = ({
 
 const MemoDetail = () => {
   const t = useTranslate();
-  const { currentUser, isInitialized: authInitialized, userTagsSetting } = useAuth();
+  const { currentUser, isInitialized: authInitialized } = useAuth();
   const { isInitialized: instanceInitialized } = useInstance();
   const [shareImageDialogOpen, setShareImageDialogOpen] = useState(false);
   const params = useParams();
@@ -134,11 +130,6 @@ const MemoDetail = () => {
   const resolvedOrigin = resolveMemoDetailOrigin(locationState, { memoArchived: memo?.state === State.ARCHIVED });
   const parentPage = !hasExplicitOrigin && !currentUser && memo?.state !== State.ARCHIVED ? ROUTES.EXPLORE : resolvedOrigin;
   const memoName = memo?.name ?? memoNameFromParams;
-  // Keyed by memo so another memo never renders revealed; cleared on leave so returning blurs again.
-  const [blurRevealedMemoName, setBlurRevealedMemoName] = useState<string>();
-  const showBlurredContent = blurRevealedMemoName === memoName;
-  const handleShowBlurredContentChange = useCallback((show: boolean) => setBlurRevealedMemoName(show ? memoName : undefined), [memoName]);
-  useEffect(() => setBlurRevealedMemoName(undefined), [memoName]);
   const displayMemo = useReactMemo(() => {
     if (!memo) return undefined;
     if (!isShareMode) return memo;
@@ -173,6 +164,7 @@ const MemoDetail = () => {
             : undefined
       : undefined;
   const parentMemo = parentStatus ? undefined : fetchedParent;
+  const parentBlurred = useMemoBlur(parentMemo).hidden;
   const handleParentRetry = useCallback(() => {
     void refetchParent();
   }, [refetchParent]);
@@ -254,8 +246,6 @@ const MemoDetail = () => {
   if (isLoading || !memo || !displayMemo || !authInitialized || !instanceInitialized) {
     return null;
   }
-  const contentHidden = isMemoBlurred(displayMemo, userTagsSetting) && !showBlurredContent;
-  const parentBlurred = !!parentMemo && isMemoBlurred(parentMemo, userTagsSetting);
   const mentionResolutionContents = [displayMemo.content, ...comments.map((comment) => comment.content)];
   const userResolutionNames = Array.from(
     new Set([displayMemo, ...comments].flatMap((item) => [item.creator, ...(item.reactions ?? []).map((reaction) => reaction.creator)])),
@@ -271,7 +261,6 @@ const MemoDetail = () => {
           from={parentPage}
           commentCount={isShareMode ? undefined : commentCount}
           readonly={isShareMode}
-          contentHidden={contentHidden}
           onEdit={handleEdit}
           onCommentsOpen={handleCommentsOpen}
           onCommentCreate={handleCommentCreate}
@@ -302,8 +291,6 @@ const MemoDetail = () => {
           compact={false}
           parentPage={parentPage}
           shareImageDialogOpen={shareImageDialogOpen}
-          showBlurredContent={showBlurredContent}
-          onShowBlurredContentChange={handleShowBlurredContentChange}
           showCreator
           showVisibility
           showPinned

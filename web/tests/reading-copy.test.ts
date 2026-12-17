@@ -23,9 +23,11 @@ import {
   startViewStore,
   subscribeReadingCopy,
   trimViews,
+  updateSnapshotTags,
 } from "@/lib/offline/reading-copy";
 import { AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
 import { CreateMemoRequestSchema, ListMemosResponseSchema, MemoSchema } from "@/types/proto/api/memo_service_pb";
+import { UserSetting_TagsSettingSchema } from "@/types/proto/api/user_service_pb";
 
 const ALICE = "users/alice";
 const LIST_KEY = ["memos", "list", { filter: 'creator == "users/alice"', pageSize: 16 }];
@@ -331,6 +333,33 @@ describe("reading copy", () => {
   });
 
   describe("snapshots", () => {
+    it("patches only an existing snapshot owned by the same account", async () => {
+      const tags = create(UserSetting_TagsSettingSchema, { tags: { journal: { blurContent: true } } });
+      const account = { currentUser: { name: ALICE }, userGeneralSetting: { locale: "de" } };
+      await saveSnapshot("account", ALICE, account);
+      await updateSnapshotTags(ALICE, tags);
+      await updateSnapshotTags("users/bob", undefined);
+      expect(await loadSnapshot("account")).toEqual({ user: ALICE, value: { ...account, userTagsSetting: tags } });
+      await clearReadingCopy();
+      await updateSnapshotTags(ALICE, tags);
+      expect(await loadSnapshot("account")).toBeUndefined();
+    });
+
+    it("discards the stale account if saving new tags fails", async () => {
+      await saveSnapshot("account", ALICE, { currentUser: { name: ALICE } });
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const transaction = vi.spyOn(IDBDatabase.prototype, "transaction").mockImplementationOnce(() => {
+        throw new DOMException("No space", "QuotaExceededError");
+      });
+      try {
+        expect(await updateSnapshotTags(ALICE, create(UserSetting_TagsSettingSchema))).toBe(false);
+        expect(await loadSnapshot("account")).toBeUndefined();
+      } finally {
+        transaction.mockRestore();
+        warn.mockRestore();
+      }
+    });
+
     it("reads a compatible snapshot from a previous build and rejects a different schema", async () => {
       const snapshot = { kind: "account", user: ALICE, savedAt: Date.now(), build: "previous", schema: 1, value: { name: ALICE } };
       await withStore(SNAPSHOT_STORE, "readwrite", (store) => store.put(snapshot));

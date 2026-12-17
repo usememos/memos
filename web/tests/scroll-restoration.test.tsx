@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "@/App";
 import { useUserLocale } from "@/hooks/useUserLocale";
 
+vi.mock("@/contexts/MemoBlurContext", () => ({ MemoBlurProvider: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock("@/contexts/InstanceContext", () => ({
   useInstance: () => ({
     profile: { needsSetup: false },

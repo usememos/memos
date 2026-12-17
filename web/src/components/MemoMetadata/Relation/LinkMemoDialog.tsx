@@ -2,6 +2,7 @@ import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { Dialog, Input } from "@usememos/ui";
 import { LinkIcon } from "lucide-react";
 import { MemoPreview } from "@/components/MemoPreview";
+import { useMemoBlurs } from "@/contexts/MemoBlurContext";
 import i18n from "@/i18n";
 import { cn } from "@/lib/utils";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
@@ -29,6 +30,7 @@ export const LinkMemoDialog = ({
   isAlreadyLinked,
 }: LinkMemoDialogProps) => {
   const t = useTranslate();
+  const blurs = useMemoBlurs(filteredMemos);
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -68,7 +70,13 @@ export const LinkMemoDialog = ({
                         {alreadyLinked && <LinkIcon className="mu-icon-xs shrink-0" />}
                         <span>{memo.createTime && timestampDate(memo.createTime).toLocaleString(i18n.language)}</span>
                       </div>
-                      <MemoPreview name={memo.name} content={memo.content} attachments={memo.attachments} showMemoId />
+                      <MemoPreview
+                        blurred={blurs.get(memo.name)?.hidden}
+                        name={memo.name}
+                        content={memo.content}
+                        attachments={memo.attachments}
+                        showMemoId
+                      />
                     </div>
                   </div>
                 );
