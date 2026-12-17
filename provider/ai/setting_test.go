@@ -88,11 +88,11 @@ func TestValidateAIAgainstCatalog(t *testing.T) {
 
 	// A slot accepts only types that serve it.
 	require.NoError(t, validate(&storepb.AIProviderConfig{Type: storepb.AIProviderType_ANTHROPIC, ApiKey: "k"}, false))
-	for _, providerType := range []storepb.AIProviderType{storepb.AIProviderType_ANTHROPIC, storepb.AIProviderType_DEEPSEEK, storepb.AIProviderType_OLLAMA, storepb.AIProviderType_ANTHROPIC_COMPATIBLE} {
+	for _, providerType := range []storepb.AIProviderType{storepb.AIProviderType_ANTHROPIC, storepb.AIProviderType_OLLAMA, storepb.AIProviderType_ANTHROPIC_COMPATIBLE} {
 		err := validate(&storepb.AIProviderConfig{Type: providerType, Endpoint: "https://example.com", ApiKey: "k"}, true)
 		require.ErrorContains(t, err, "cannot be used for transcription", providerType.String())
 	}
-	for _, providerType := range []storepb.AIProviderType{storepb.AIProviderType_OPENAI, storepb.AIProviderType_GEMINI, storepb.AIProviderType_OPENROUTER} {
+	for _, providerType := range []storepb.AIProviderType{storepb.AIProviderType_OPENAI, storepb.AIProviderType_GEMINI, storepb.AIProviderType_DEEPSEEK, storepb.AIProviderType_OPENROUTER} {
 		require.NoError(t, validate(&storepb.AIProviderConfig{Type: providerType, ApiKey: "k"}, true), providerType.String())
 	}
 }
