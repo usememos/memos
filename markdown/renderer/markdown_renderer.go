@@ -30,30 +30,38 @@ func (r *MarkdownRenderer) Render(node gast.Node, source []byte) string {
 	return r.buf.String()
 }
 
-// renderCodeSpan renders a CommonMark code span using a backtick fence longer
-// than any contiguous backtick run in the content, adding single-space padding
-// when required to preserve boundary backticks or outer spaces.
+// renderCodeSpan renders a CommonMark code span using the shortest backtick
+// fence that does not appear as an exact run length in content, normalizing
+// internal line endings to spaces (per CommonMark section 6.1) so multiline
+// spans cannot be re-parsed as fenced code blocks, and adding single-space
+// padding when required to preserve boundary backticks or outer spaces.
 func (r *MarkdownRenderer) renderCodeSpan(node *gast.CodeSpan, source []byte, depth int) {
 	tempBuf := &bytes.Buffer{}
 	tempRenderer := &MarkdownRenderer{buf: tempBuf}
 	tempRenderer.renderChildren(node, source, depth)
-	content := tempBuf.String()
+	content := normalizeCodeSpanLineEndings(tempBuf.String())
 
-	maxRun, run := 0, 0
+	usedRuns := make(map[int]struct{})
+	run := 0
 	for i := 0; i < len(content); i++ {
 		if content[i] == '`' {
 			run++
-			if run > maxRun {
-				maxRun = run
-			}
-		} else {
+		} else if run > 0 {
+			usedRuns[run] = struct{}{}
 			run = 0
 		}
 	}
-	delimiter := strings.Repeat("`", maxRun+1)
+	if run > 0 {
+		usedRuns[run] = struct{}{}
+	}
+	fenceLen := 1
+	for _, exists := usedRuns[fenceLen]; exists; _, exists = usedRuns[fenceLen] {
+		fenceLen++
+	}
+	delimiter := strings.Repeat("`", fenceLen)
 
 	needsPadding := len(content) > 0 && (content[0] == '`' || content[len(content)-1] == '`' ||
-		(isCodeSpanPaddingEdge(content[0]) && isCodeSpanPaddingEdge(content[len(content)-1]) && !isAllCodeSpanSpaces(content)))
+		(content[0] == ' ' && content[len(content)-1] == ' ' && !isBlankCodeSpanContent(content)))
 
 	r.buf.WriteString(delimiter)
 	if needsPadding {
@@ -66,13 +74,18 @@ func (r *MarkdownRenderer) renderCodeSpan(node *gast.CodeSpan, source []byte, de
 	r.buf.WriteString(delimiter)
 }
 
-func isCodeSpanPaddingEdge(b byte) bool {
-	return b == ' ' || b == '\n' || b == '\r'
+func normalizeCodeSpanLineEndings(s string) string {
+	if !strings.ContainsAny(s, "\r\n") {
+		return s
+	}
+	s = strings.ReplaceAll(s, "\r\n", " ")
+	s = strings.ReplaceAll(s, "\r", " ")
+	return strings.ReplaceAll(s, "\n", " ")
 }
 
-func isAllCodeSpanSpaces(s string) bool {
+func isBlankCodeSpanContent(s string) bool {
 	for i := 0; i < len(s); i++ {
-		if s[i] != ' ' && s[i] != '\n' && s[i] != '\r' {
+		if s[i] != ' ' && s[i] != '\t' && s[i] != '\n' && s[i] != '\r' {
 			return false
 		}
 	}

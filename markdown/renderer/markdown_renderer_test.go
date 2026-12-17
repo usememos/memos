@@ -91,6 +91,21 @@ func TestMarkdownRenderer(t *testing.T) {
 			expected: "Use ` ` here",
 		},
 		{
+			name:     "code inline spaces and tab",
+			input:    "Use ` \t ` here",
+			expected: "Use ` \t ` here",
+		},
+		{
+			name:     "code inline keeps minimal delimiter around outer backticks",
+			input:    "x ```z `a``b`",
+			expected: "x ```z `a``b`",
+		},
+		{
+			name:     "code inline multiline with triple backticks stays inline",
+			input:    "``a\nb```c``",
+			expected: "`a b```c`",
+		},
+		{
 			name:     "code block fenced",
 			input:    "```go\nfunc main() {\n}\n```",
 			expected: "```go\nfunc main() {\n}\n```",
