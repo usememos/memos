@@ -71,6 +71,12 @@ func ParseTrustedProxies(values []string) (*Resolver, error) {
 			// Trust nothing; other entries still apply if listed.
 		default:
 			if prefix, err := netip.ParsePrefix(entry); err == nil {
+				if prefix.Addr().Is4In6() {
+					if prefix.Bits() < 96 {
+						return nil, errors.Errorf("invalid trusted proxy %q: IPv4-mapped IPv6 prefix must have at least 96 bits", entry)
+					}
+					prefix = netip.PrefixFrom(prefix.Addr().Unmap(), prefix.Bits()-96).Masked()
+				}
 				resolver.trusted = append(resolver.trusted, prefix)
 				continue
 			}
@@ -78,6 +84,7 @@ func ParseTrustedProxies(values []string) (*Resolver, error) {
 			if err != nil {
 				return nil, errors.Errorf("invalid trusted proxy %q: expected a CIDR, an IP address, %q, or %q", entry, KeywordPrivate, KeywordNone)
 			}
+			addr = addr.Unmap()
 			resolver.trusted = append(resolver.trusted, netip.PrefixFrom(addr, addr.BitLen()))
 		}
 	}
