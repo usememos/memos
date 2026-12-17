@@ -19,6 +19,8 @@ import (
 )
 
 const (
+	wavHeaderSize        = 44
+	wavBytesPerSample    = 2
 	opusOutputSampleRate = 48000
 	// maxOpusPacketSamples is Opus's spec maximum: 120 ms at 48 kHz.
 	maxOpusPacketSamples = 5760
@@ -29,6 +31,9 @@ const (
 	opusHeadMinLength = 19
 )
 
+// ErrWAVTooLarge indicates the decoded recording would exceed the output limit.
+var ErrWAVTooLarge = errors.New("decoded WAV exceeds size limit")
+
 // WebMOpusToWAV decodes a WebM/Opus file into 16-bit PCM WAV bytes.
 //
 // The output is mono or stereo at 48 kHz (Opus's native decode rate),
@@ -38,6 +43,15 @@ const (
 // The function reads the entire WebM document into memory; callers should
 // enforce their own size limits before invoking it.
 func WebMOpusToWAV(input []byte) ([]byte, error) {
+	return WebMOpusToWAVWithLimit(input, 0)
+}
+
+// WebMOpusToWAVWithLimit stops decoding when the next packet would exceed
+// maxBytes, including the WAV header. Zero means no output limit.
+func WebMOpusToWAVWithLimit(input []byte, maxBytes int) ([]byte, error) {
+	if maxBytes != 0 && maxBytes < wavHeaderSize {
+		return nil, ErrWAVTooLarge
+	}
 	var doc struct {
 		Header  webm.EBMLHeader `ebml:"EBML"`
 		Segment webm.Segment    `ebml:"Segment"`
@@ -65,6 +79,8 @@ func WebMOpusToWAV(input []byte) ([]byte, error) {
 		return nil, errors.Wrap(err, "init opus decoder")
 	}
 
+	skip := preSkip * channels
+	maxSamples := (maxBytes - wavHeaderSize) / wavBytesPerSample
 	pcm := make([]int16, 0, 1<<16)
 	frame := make([]int16, maxOpusPacketSamples*channels)
 
@@ -80,7 +96,14 @@ func WebMOpusToWAV(input []byte) ([]byte, error) {
 			if err != nil {
 				return errors.Wrap(err, "decode opus packet")
 			}
-			pcm = append(pcm, frame[:n*channels]...)
+			samples := frame[:n*channels]
+			discarded := min(skip, len(samples))
+			skip -= discarded
+			samples = samples[discarded:]
+			if maxBytes != 0 && len(samples) > maxSamples-len(pcm) {
+				return ErrWAVTooLarge
+			}
+			pcm = append(pcm, samples...)
 		}
 		return nil
 	}
@@ -97,9 +120,6 @@ func WebMOpusToWAV(input []byte) ([]byte, error) {
 			}
 		}
 	}
-
-	skip := min(preSkip*channels, len(pcm))
-	pcm = pcm[skip:]
 
 	return encodeWAV(pcm, opusOutputSampleRate, channels), nil
 }
@@ -130,13 +150,12 @@ func findOpusTrack(entries []webm.TrackEntry) *webm.TrackEntry {
 // encodeWAV writes a standard RIFF/WAVE container around 16-bit PCM samples.
 // Reference layout: http://soundfile.sapp.org/doc/WaveFormat/
 func encodeWAV(samples []int16, sampleRate, channels int) []byte {
-	const bitsPerSample = 16
-	const bytesPerSample = bitsPerSample / 8
-	blockAlign := channels * bytesPerSample
+	const bitsPerSample = wavBytesPerSample * 8
+	blockAlign := channels * wavBytesPerSample
 	byteRate := sampleRate * blockAlign
-	dataSize := len(samples) * bytesPerSample
+	dataSize := len(samples) * wavBytesPerSample
 
-	buf := bytes.NewBuffer(make([]byte, 0, 44+dataSize))
+	buf := bytes.NewBuffer(make([]byte, 0, wavHeaderSize+dataSize))
 	buf.WriteString("RIFF")
 	_ = binary.Write(buf, binary.LittleEndian, uint32(36+dataSize))
 	buf.WriteString("WAVE")

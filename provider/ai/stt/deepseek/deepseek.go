@@ -5,18 +5,22 @@ package deepseek
 import (
 	"bytes"
 	"context"
-	"fmt"
 	"mime"
 	"mime/multipart"
 	"strings"
 
 	"github.com/openai/openai-go/v3/option"
+	"github.com/pkg/errors"
 
 	"github.com/usememos/memos/provider/ai"
 	"github.com/usememos/memos/provider/ai/audio"
 	"github.com/usememos/memos/provider/ai/audiollm"
 	"github.com/usememos/memos/provider/ai/stt"
 )
+
+const maxAudioBytes = 8 << 20
+
+var errTooLarge = errors.Wrap(audiollm.ErrUnsupportedAudio, "DeepSeek accepts up to 8 MiB after conversion")
 
 // Transcribe sends one recording. DeepSeek detects the language and accepts
 // only a file, with no model, language or prompt fields.
@@ -28,19 +32,22 @@ func Transcribe(ctx context.Context, cfg ai.ProviderConfig, data []byte, content
 	}
 	switch mediaType {
 	case "audio/webm", "video/webm":
-		wav, err := audio.WebMOpusToWAV(data)
+		wav, err := audio.WebMOpusToWAVWithLimit(data, maxAudioBytes)
+		if errors.Is(err, audio.ErrWAVTooLarge) {
+			return "", errTooLarge
+		}
 		if err != nil {
-			return "", fmt.Errorf("%w: expected WebM/Opus", audiollm.ErrUnsupportedAudio)
+			return "", errors.Wrap(audiollm.ErrUnsupportedAudio, "expected WebM/Opus")
 		}
 		data = wav
 	case "audio/ogg":
 		filename = "audio.ogg"
 	case "audio/wav", "audio/x-wav":
 	default:
-		return "", fmt.Errorf("%w: DeepSeek requires PCM WAV, Ogg Opus or WebM Opus", audiollm.ErrUnsupportedAudio)
+		return "", errors.Wrap(audiollm.ErrUnsupportedAudio, "DeepSeek requires PCM WAV, Ogg Opus or WebM Opus")
 	}
-	if len(data) > 8<<20 {
-		return "", fmt.Errorf("%w: DeepSeek accepts up to 8 MiB after conversion", audiollm.ErrUnsupportedAudio)
+	if len(data) > maxAudioBytes {
+		return "", errTooLarge
 	}
 
 	var body bytes.Buffer
@@ -71,7 +78,7 @@ func Transcribe(ctx context.Context, cfg ai.ProviderConfig, data []byte, content
 		return "", err
 	}
 	if result.Text == nil {
-		return "", fmt.Errorf("DeepSeek ASR response missing text")
+		return "", errors.New("DeepSeek ASR response missing text")
 	}
 	return *result.Text, nil
 }
