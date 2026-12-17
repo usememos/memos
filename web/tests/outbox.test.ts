@@ -78,10 +78,10 @@ describe("outbox", () => {
 
   it("derives tags for local display without putting them in the request", async () => {
     const memo = await enqueueMemo(requestFor("#work/client and `#code`"), "users/alice");
-    expect(memo.tags).toEqual(["work/client"]);
+    expect(memo.tags).toEqual(["work", "work/client"]);
     expect(decodeOutboxRequest(getOutboxItems()[0].record).memo?.tags).toEqual([]);
     await reload();
-    expect(getPendingMemo(memo.name)?.tags).toEqual(["work/client"]);
+    expect(getPendingMemo(memo.name)?.tags).toEqual(["work", "work/client"]);
   });
 
   it("keeps a time the memo already had, such as a day chosen on the calendar", async () => {

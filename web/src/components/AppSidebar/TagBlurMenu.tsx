@@ -2,7 +2,7 @@ import { Button, Menu } from "@usememos/ui";
 import { EyeOffIcon, MoreHorizontalIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTagSettings } from "@/hooks/useTagSettings";
-import { tagBlurKey, tagBlurSource, tagRuleLabel, updateTagRule } from "@/lib/tag";
+import { tagBlurKey, tagBlurSource, tagRuleLabel } from "@/lib/tag";
 import { useTranslate } from "@/utils/i18n";
 
 type RenderTrigger = (tag: string) => ReactNode;
@@ -37,7 +37,7 @@ export function TagBlurMenu({ children }: { children: (trigger?: RenderTrigger) 
         <Menu.CheckboxItem
           checked={!!source}
           disabled={saving || (!!source && source !== key)}
-          onCheckedChange={(blurContent) => void save(updateTagRule(userTagsSetting, key, { blurContent }))}
+          onCheckedChange={(blurContent) => void save(key, { blurContent })}
           closeOnClick
           icon={<EyeOffIcon />}
         >

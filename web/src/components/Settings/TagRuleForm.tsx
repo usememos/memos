@@ -3,7 +3,7 @@ import { Badge, Button, Combobox, Field } from "@usememos/ui";
 import { CheckIcon, PaletteIcon, SlashIcon } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { colorToHex } from "@/lib/color";
-import { type TagRulePatch, tagBlurKey, tagBlurSource, tagRuleLabel } from "@/lib/tag";
+import { type TagRulePatch, tagBlurKey, tagBlurSource, tagColorKey, tagRuleLabel } from "@/lib/tag";
 import type { UserSetting_TagMetadata } from "@/types/proto/api/user_service_pb";
 import { ColorSchema } from "@/types/proto/google/type/color_pb";
 import { useTranslate } from "@/utils/i18n";
@@ -116,7 +116,8 @@ export default function TagRuleForm({ mode, editing, tags, names, saving, onSave
   const [open, setOpen] = useState(false);
   const [color, setColor] = useState(original);
   const name = input.trim().replace(/^#/, "");
-  const key = editing ?? tagBlurKey(name);
+  const ruleKey = blur ? tagBlurKey : tagColorKey;
+  const key = editing ?? ruleKey(name);
   const label = key ? tagRuleLabel(key) : "";
   const source = blur && name ? tagBlurSource(name, tags) : undefined;
   const field = blur ? "blurContent" : "backgroundColor";
@@ -125,10 +126,10 @@ export default function TagRuleForm({ mode, editing, tags, names, saving, onSave
   const available = useMemo(() => {
     if (editing) return [];
     return names.filter((tag) => {
-      const rule = tagBlurKey(tag);
+      const rule = ruleKey(tag);
       return !Object.hasOwn(tags, rule) || !tags[rule][field];
     });
-  }, [names, tags, field, editing]);
+  }, [names, tags, field, editing, ruleKey]);
 
   // A new name is valid. An empty popup would intercept the next tap in the dialog.
   const query = name.toLowerCase();

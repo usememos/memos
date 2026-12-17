@@ -1188,7 +1188,7 @@
       "inherited": "Jau aizmiglots pēc kārtulas {{rule}}",
       "includes-children": "Ietver apakštagus",
       "tag-name": "Taga nosaukums",
-      "description": "Savā kontā izvēlieties birku krāsas vai aizmiglojiet atbilstošos Memo.",
+      "description": "Šīs izmaiņas redzat tikai jūs.",
       "background-color": "Fona krāsa",
       "blur-content": "Aizmiglot saturu",
       "blur-inheritance": "Aizmiglošana attiecas arī uz apakšbirkām.",

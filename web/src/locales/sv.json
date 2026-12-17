@@ -1021,7 +1021,7 @@
       "inherited": "Redan suddigt genom regeln {{rule}}",
       "includes-children": "Inkluderar undertaggar",
       "tag-name": "Taggnamn",
-      "description": "Välj färger för taggar eller gör matchande Memo suddiga på ditt konto.",
+      "description": "Bara du ser de här ändringarna.",
       "background-color": "Bakgrundsfärg",
       "blur-content": "Oskärpa innehåll",
       "blur-inheritance": "Oskärpa gäller även för underordnade taggar.",

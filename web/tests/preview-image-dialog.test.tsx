@@ -457,6 +457,9 @@ describe("<PreviewImageDialog>", () => {
       </QueryClientProvider>,
     );
     expect(screen.queryByText("first.jpg")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Zoom in" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Show content" }));
     const image = screen.getByAltText("Preview image 1 of 2");
     fireEvent.pointerDown(image, { button: 0, pointerId: 1, clientX: 250, clientY: 300 });

@@ -1023,7 +1023,7 @@
       "inherited": "Ya se desenfoca por la regla {{rule}}",
       "includes-children": "Incluye subetiquetas",
       "tag-name": "Nombre de etiqueta",
-      "description": "Elige colores para las etiquetas o difumina los Memos que coincidan en tu cuenta.",
+      "description": "Solo tú ves estos cambios.",
       "background-color": "Color de fondo",
       "blur-content": "Contenido borroso",
       "blur-inheritance": "El desenfoque también se aplica a las subetiquetas.",

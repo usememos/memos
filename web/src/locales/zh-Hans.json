@@ -1104,7 +1104,7 @@
       "inherited": "已通过 {{rule}} 模糊显示",
       "includes-children": "包含子标签",
       "tag-name": "标签名",
-      "description": "为自己的账号设置标签颜色，或模糊显示匹配的 Memo。",
+      "description": "这些更改仅对你可见。",
       "background-color": "背景颜色",
       "blur-content": "模糊内容",
       "blur-inheritance": "模糊规则也适用于子标签。",

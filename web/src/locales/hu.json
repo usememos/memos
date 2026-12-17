@@ -1021,7 +1021,7 @@
       "inherited": "Már elhomályosítva a(z) {{rule}} szabállyal",
       "includes-children": "Az alcímkéket is tartalmazza",
       "tag-name": "Címke neve",
-      "description": "Állítsd be a címkék színét, vagy homályosítsd el a megfelelő Memo-bejegyzéseket a fiókodban.",
+      "description": "Ezeket a változtatásokat csak te látod.",
       "background-color": "Háttérszín",
       "blur-content": "Tartalom elhomályosítása",
       "blur-inheritance": "Az elmosás az alcímkékre is érvényes.",

@@ -1185,7 +1185,7 @@
       "inherited": "Hägustatud reegliga {{rule}}",
       "includes-children": "Hõlmab alamsilte",
       "tag-name": "Sildi nimi",
-      "description": "Vali oma konto siltide värvid või hägusta vastavate Memode sisu.",
+      "description": "Neid muudatusi näed ainult sina.",
       "background-color": "Taustavärv",
       "blur-content": "Sisu hägustamine",
       "blur-inheritance": "Hägustamine kehtib ka alamsiltidele.",

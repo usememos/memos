@@ -119,12 +119,16 @@ describe("memo blur", () => {
     });
     expect(result.current.get(child.name)?.hidden).toBe(false);
   });
-  it("leaves a failed preview covered", async () => {
+  it("leaves a failed preview covered and retries on a new visit", async () => {
     const { client, wrapper } = setup();
     api.listMemos.mockRejectedValue(new Error("offline"));
-    const { result } = renderHook(() => useMemoBlur(parent.name), { wrapper });
+    const { result, unmount } = renderHook(() => useMemoBlur(parent.name), { wrapper });
     await waitFor(() => expect(client.getQueryState(memoKeys.lookup(parent.name))?.status).toBe("error"), { timeout: 5000 });
     expect(result.current).toEqual({ hidden: true });
+    unmount();
+    api.listMemos.mockResolvedValue({ memos: [parent] });
+    const next = renderHook(() => useMemoBlur(parent.name), { wrapper });
+    await waitFor(() => expect(next.result.current.toggle).toBeDefined());
   });
   it("distinguishes pending settings from no rules without any lookups", () => {
     auth.isUserSettingsInitialized = false;

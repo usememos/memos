@@ -1021,7 +1021,7 @@
       "inherited": "Durch {{rule}} unscharf dargestellt",
       "includes-children": "Mit untergeordneten Schlagwörtern",
       "tag-name": "Schlagwort",
-      "description": "Legen Sie für Ihr Konto Tag-Farben fest oder lassen Sie passende Memos unscharf anzeigen.",
+      "description": "Nur Sie sehen diese Änderungen.",
       "background-color": "Hintergrundfarbe",
       "blur-content": "Inhalte verwischen",
       "blur-inheritance": "Untergeordnete Tags übernehmen die Unschärfe.",

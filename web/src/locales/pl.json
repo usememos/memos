@@ -1025,7 +1025,7 @@
       "inherited": "Już rozmyte przez regułę {{rule}}",
       "includes-children": "Obejmuje podtagi",
       "tag-name": "Nazwa tagu",
-      "description": "Ustaw kolory tagów lub rozmyj pasujące Memo na swoim koncie.",
+      "description": "Tylko Ty widzisz te zmiany.",
       "background-color": "Kolor tła",
       "blur-content": "Zamazanie treści",
       "blur-inheritance": "Rozmycie obejmuje też tagi podrzędne.",

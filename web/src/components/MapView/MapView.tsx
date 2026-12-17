@@ -194,7 +194,7 @@ export function MapView() {
             surfaceClass,
           )}
         >
-          {t("map.loaded", { count: query.memos.length })}
+          {t("map.loaded", { count: query.loadedCount })}
         </p>
       )}
       {/* Phones pinch and double-tap to zoom, so they get only the fit control, and none while reading a place. */}

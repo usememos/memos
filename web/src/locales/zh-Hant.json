@@ -1306,7 +1306,7 @@
       "inherited": "已透過 {{rule}} 模糊顯示",
       "includes-children": "包含子標籤",
       "tag-name": "標籤名稱",
-      "description": "為自己的帳號設定標籤顏色，或模糊顯示符合條件的 Memo。",
+      "description": "只有你看得到這些變更。",
       "background-color": "背景顏色",
       "blur-content": "模糊內容",
       "blur-inheritance": "模糊規則也適用於子標籤。",

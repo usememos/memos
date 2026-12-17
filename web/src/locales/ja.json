@@ -1021,7 +1021,7 @@
       "inherited": "{{rule}} によりぼかし適用済み",
       "includes-children": "子タグを含む",
       "tag-name": "タグ名",
-      "description": "自分のアカウントでタグの色を指定したり、該当するMemoにぼかしをかけたりできます。",
+      "description": "変更内容は自分にだけ表示されます。",
       "background-color": "背景色",
       "blur-content": "内容をぼかす",
       "blur-inheritance": "ぼかしは子タグにも適用されます。",

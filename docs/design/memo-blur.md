@@ -53,7 +53,8 @@ A tag can appear in both lists. **Remove blur** preserves the tag color. Resetti
 blur. Each change saves directly to the reader's account without a separate page-level save.
 
 Any matching blur rule is sufficient. Literal tag names include descendants at a slash boundary. Existing regular
-expressions continue to match the full tag name. Color selection keeps its current precedence.
+expressions continue to match the full tag name. A literal color applies only to the named tag, even when the
+name contains punctuation. Exact colors take precedence over pattern colors. Blur-only entries never mask a color.
 
 | Reader's rules | Memo tags | Result |
 | --- | --- | --- |
@@ -132,9 +133,15 @@ accounts clears it. A reveal never writes to the memo, user settings or offline 
 
 ### Local writes
 
-Derive tags from the same Markdown parser the editor uses for unsent memos and optimistic edits. Use the returned
-tags once the server answers. Refresh the saved account copy after a tag rule changes so the next offline start
-respects the new rules. Temporary reveals stay out of that copy.
+For pending memos and optimistic edits, use the editor’s Markdown parser and include slash ancestors as the
+server does. Use the returned tags once the server answers.
+
+Each edit reads the latest tag map, changes one property and publishes the server’s response. Serialize edits
+per account within the app and across tabs where Web Locks are available. The API still accepts full replacements,
+so simultaneous writes from separate devices can race.
+
+Update only the same account’s existing offline snapshot. If the new rules cannot be stored, discard the stale
+snapshot and report the offline failure. Temporary reveals stay out of the copy.
 
 ### Image sharing
 

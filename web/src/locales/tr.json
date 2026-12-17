@@ -1205,7 +1205,7 @@
       "inherited": "{{rule}} kuralıyla zaten bulanıklaştırıldı",
       "includes-children": "Alt etiketler dahil",
       "tag-name": "Etiket adı",
-      "description": "Hesabınızda etiket renklerini ayarlayın veya eşleşen Memo’ları bulanıklaştırın.",
+      "description": "Bu değişiklikleri yalnızca siz görürsünüz.",
       "background-color": "Arka plan rengi",
       "blur-content": "İçeriği bulanıklaştır",
       "blur-inheritance": "Bulanıklaştırma alt etiketler için de geçerlidir.",

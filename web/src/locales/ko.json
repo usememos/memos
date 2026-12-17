@@ -977,7 +977,7 @@
       "inherited": "{{rule}} 규칙으로 이미 흐리게 표시됩니다",
       "includes-children": "하위 태그 포함",
       "tag-name": "태그 이름",
-      "description": "내 계정에서 태그 색상을 지정하거나 일치하는 Memo를 흐리게 표시합니다.",
+      "description": "이 변경 사항은 나에게만 표시됩니다.",
       "background-color": "배경색",
       "blur-content": "콘텐츠를 흐리게 처리",
       "blur-inheritance": "흐림 처리는 하위 태그에도 적용됩니다.",

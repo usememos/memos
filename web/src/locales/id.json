@@ -977,7 +977,7 @@
       "inherited": "Sudah diburamkan oleh {{rule}}",
       "includes-children": "Termasuk subtag",
       "tag-name": "Nama tag",
-      "description": "Atur warna tag atau buramkan Memo yang cocok di akun Anda.",
+      "description": "Hanya Anda yang dapat melihat perubahan ini.",
       "background-color": "Warna latar belakang",
       "blur-content": "Mengaburkan konten",
       "blur-inheritance": "Pemburaman juga berlaku untuk subtag.",

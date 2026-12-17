@@ -1191,7 +1191,7 @@
       "inherited": "Už rozmazané pravidlom {{rule}}",
       "includes-children": "Vrátane podradených tagov",
       "tag-name": "Názov tagu",
-      "description": "Nastavte si farby značiek alebo rozmažte zodpovedajúce Memo vo svojom účte.",
+      "description": "Tieto zmeny vidíte iba vy.",
       "background-color": "Farba pozadia",
       "blur-content": "Rozmazanie obsahu",
       "blur-inheritance": "Rozmazanie sa vzťahuje aj na podradené štítky.",

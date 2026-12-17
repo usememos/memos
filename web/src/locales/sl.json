@@ -1025,7 +1025,7 @@
       "inherited": "Že zamegljeno s pravilom {{rule}}",
       "includes-children": "Vključuje podoznake",
       "tag-name": "Ime oznake",
-      "description": "V svojem računu nastavite barve oznak ali zameglite ustrezne vnose Memo.",
+      "description": "Te spremembe vidite samo vi.",
       "background-color": "Barva ozadja",
       "blur-content": "Zameglitev vsebine",
       "blur-inheritance": "Zameglitev velja tudi za podrejene oznake.",

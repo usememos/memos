@@ -1021,7 +1021,7 @@
       "inherited": "Al vervaagd door {{rule}}",
       "includes-children": "Inclusief sublabels",
       "tag-name": "Labelnaam",
-      "description": "Kies in je account kleuren voor tags of vervaag de bijbehorende Memo’s.",
+      "description": "Alleen jij ziet deze wijzigingen.",
       "background-color": "Achtergrondkleur",
       "blur-content": "Inhoud vervagen",
       "blur-inheritance": "Vervaging geldt ook voor onderliggende tags.",

@@ -44,10 +44,7 @@ describe("TagsSection", () => {
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     fireEvent.click(screen.getByRole("button", { name: "common.more #other" }));
     fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "setting.tags.blur-content" }));
-    expect(settings.save).toHaveBeenCalledWith({
-      work: settings.userTagsSetting.tags.work,
-      other: expect.objectContaining({ blurContent: true, backgroundColor: expect.objectContaining({ red: 1 }) }),
-    });
+    expect(settings.save).toHaveBeenCalledWith("other", { blurContent: true });
   });
 
   it("keeps the title count-free and uses the shared section action grammar", () => {

@@ -1185,7 +1185,7 @@
       "inherited": "Sumennettu säännöllä {{rule}}",
       "includes-children": "Sisältää alitunnisteet",
       "tag-name": "Tunnisteen nimi",
-      "description": "Valitse tililläsi tunnisteiden värit tai sumenna vastaavat Memo-merkinnät.",
+      "description": "Vain sinä näet nämä muutokset.",
       "background-color": "Taustaväri",
       "blur-content": "Sumentaa sisältöä",
       "blur-inheritance": "Sumennus koskee myös alitunnisteita.",

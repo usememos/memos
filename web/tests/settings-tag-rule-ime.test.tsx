@@ -47,7 +47,7 @@ it("does not submit during IME composition and keeps punctuation literal", async
   expect(save).not.toHaveBeenCalled();
   fireEvent.change(input, { target: { value: "회의/C++" } });
   fireEvent.submit(input.closest("form")!);
-  expect(save).toHaveBeenCalledExactlyOnceWith({ "회의/C\\+\\+(/.*)?": expect.objectContaining({ blurContent: true }) });
+  expect(save).toHaveBeenCalledExactlyOnceWith("회의/C\\+\\+(/.*)?", { blurContent: true });
 });
 
 it("lists only saved preferences, with no counts or extra requests for pattern matches", async () => {
@@ -73,10 +73,7 @@ it("adds blur to a colored tag without replacing its color or other entries", as
   const input = await openPicker();
   fireEvent.change(input, { target: { value: "#daily" } });
   fireEvent.submit(input.closest("form")!);
-  expect(save).toHaveBeenCalledExactlyOnceWith({
-    work: { blurContent: true },
-    daily: expect.objectContaining({ blurContent: true, backgroundColor: expect.objectContaining({ red: 1 }) }),
-  });
+  expect(save).toHaveBeenCalledExactlyOnceWith("daily", { blurContent: true });
 });
 
 it("keeps literal tag names after a failed save without changing existing patterns", async () => {
@@ -91,10 +88,7 @@ it("keeps literal tag names after a failed save without changing existing patter
   expect(input).toHaveValue("notes/.*");
   fireEvent.submit(input.closest("form")!);
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(save).toHaveBeenLastCalledWith({
-    "work/.*": { blurContent: true },
-    "notes/\\.\\*(/.*)?": expect.objectContaining({ blurContent: true }),
-  });
+  expect(save).toHaveBeenLastCalledWith("notes/\\.\\*(/.*)?", { blurContent: true });
 });
 
 it("adds a color to a literal tag even when a matching pattern is saved", async () => {
@@ -105,10 +99,7 @@ it("adds a color to a literal tag even when a matching pattern is saved", async 
   fireEvent.change(input, { target: { value: "a.b" } });
   fireEvent.click(screen.getByRole("button", { name: "editor.drawing.color-blue" }));
   fireEvent.submit(input.closest("form")!);
-  expect(save).toHaveBeenCalledExactlyOnceWith({
-    "a.b": { blurContent: true },
-    "a\\.b(/.*)?": expect.objectContaining({ backgroundColor: expect.anything() }),
-  });
+  expect(save).toHaveBeenCalledExactlyOnceWith("a\\.b", { backgroundColor: expect.anything() });
 });
 
 it("clears a color without removing the tag's blur rule", async () => {
@@ -118,6 +109,5 @@ it("clears a color without removing the tag's blur rule", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "setting.tags.default-color" }));
   expect(save).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "common.save" }));
-  await waitFor(() => expect(save).toHaveBeenCalledExactlyOnceWith({ daily: expect.objectContaining({ blurContent: true }) }));
-  expect(save.mock.calls[0][0].daily.backgroundColor).toBeUndefined();
+  await waitFor(() => expect(save).toHaveBeenCalledExactlyOnceWith("daily", { backgroundColor: undefined }));
 });

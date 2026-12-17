@@ -1185,7 +1185,7 @@
       "inherited": "Sløret af {{rule}}",
       "includes-children": "Inkluderer undertags",
       "tag-name": "Tagnavn",
-      "description": "Vælg farver til tags, eller slør matchende Memos på din konto.",
+      "description": "Kun du kan se disse ændringer.",
       "background-color": "Baggrundsfarve",
       "blur-content": "Slør indhold",
       "blur-inheritance": "Sløring gælder også for underordnede tags.",

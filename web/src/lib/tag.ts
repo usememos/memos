@@ -31,32 +31,19 @@ const getCompiledPattern = (pattern: string): RegExp | null => {
   return re;
 };
 
-/**
- * Finds the first matching TagMetadata for a given tag name by treating each
- * key in tagsSetting.tags as an anchored regex pattern (^pattern$).
- *
- * Lookup order:
- * 1. Exact key match (O(1) fast path, backward-compatible).
- * 2. Iterate all keys and test as anchored regex — first match wins.
- */
-export const findTagMetadata = (tag: string, tagsSetting: UserSetting_TagsSetting): UserSetting_TagMetadata | undefined => {
-  // Fast path: exact match.
-  if (Object.hasOwn(tagsSetting.tags, tag)) {
-    return tagsSetting.tags[tag];
+/** Blur-only entries must not mask a matching color. Prefer exact names before legacy patterns. */
+export function findTagMetadata(tag: string, { tags }: UserSetting_TagsSetting): UserSetting_TagMetadata | undefined {
+  if (Object.hasOwn(tags, tag) && tags[tag].backgroundColor) return tags[tag];
+  const literal = tagColorKey(tag);
+  if (Object.hasOwn(tags, literal) && tags[literal].backgroundColor) return tags[literal];
+  for (const [pattern, metadata] of Object.entries(tags)) {
+    if (metadata.backgroundColor && getCompiledPattern(pattern)?.test(tag)) return metadata;
   }
-
-  // Regex path: treat each key as an anchored pattern.
-  for (const [pattern, metadata] of Object.entries(tagsSetting.tags)) {
-    const re = getCompiledPattern(pattern);
-    if (re?.test(tag)) {
-      return metadata;
-    }
-  }
-
   return undefined;
-};
+}
 
-const isTagPattern = (rule: string) => /[.*+?^${}()|[\]\\]/.test(rule);
+const patternSyntax = /[.*+?^${}()|[\]\\]/g;
+const isTagPattern = (rule: string) => rule.search(patternSyntax) !== -1;
 const descendantSuffix = "(/.*)?";
 
 /** Color takes the first match. Blur applies if any enabled rule covers the tag. */
@@ -66,17 +53,22 @@ export function blurRules(setting: UserSetting_TagsSetting | undefined): string[
     .map(([rule]) => rule);
 }
 
-/** Store literal names like C++ in the existing pattern format, including their descendants. */
-export function tagBlurKey(tag: string): string {
-  return isTagPattern(tag) ? tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + descendantSuffix : tag;
+/** Both settings use the existing anchored pattern format. Only blur includes child tags. */
+export function tagColorKey(tag: string): string {
+  return tag.replace(patternSyntax, "\\$&");
 }
 
-/** Show a literal tag chosen in the UI in place of its escaped storage key. */
+export function tagBlurKey(tag: string): string {
+  const literal = tagColorKey(tag);
+  return literal === tag ? tag : literal + descendantSuffix;
+}
+
+/** Only decode canonical literal keys. Other saved patterns stay editable as written. */
 export function tagRuleLabel(key: string): string {
   if (!isTagPattern(key)) return `#${key}`;
-  if (!key.endsWith(descendantSuffix)) return key;
-  const name = key.slice(0, -descendantSuffix.length).replace(/\\(.)/g, "$1");
-  return tagBlurKey(name) === key ? `#${name}` : key;
+  const blur = key.endsWith(descendantSuffix);
+  const name = (blur ? key.slice(0, -descendantSuffix.length) : key).replace(/\\(.)/g, "$1");
+  return (blur ? tagBlurKey(name) : tagColorKey(name)) === key ? `#${name}` : key;
 }
 
 export function matchesBlurRule(tag: string, rule: string): boolean {

@@ -1,12 +1,16 @@
+import { create } from "@bufbuild/protobuf";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { UserSetting_TagsSettingSchema } from "@/types/proto/api/user_service_pb";
 
 const authState = vi.hoisted(() => ({ hasToken: false }));
 const clients = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
   listUserSettings: vi.fn(),
+  getUserSetting: vi.fn(),
+  updateUserSetting: vi.fn(),
   signOut: vi.fn(),
 }));
 
@@ -18,6 +22,7 @@ vi.mock("@/auth-state", () => ({
 const readingCopy = vi.hoisted(() => ({
   loadSnapshot: vi.fn(),
   saveSnapshot: vi.fn(),
+  updateSnapshotTags: vi.fn(),
   clearReadingCopy: vi.fn(),
   setReadingCopyUser: vi.fn(),
 }));
@@ -32,6 +37,8 @@ vi.mock("@/connect", () => ({
   refreshAccessToken: vi.fn(async () => undefined),
   userServiceClient: {
     listUserSettings: clients.listUserSettings,
+    getUserSetting: clients.getUserSetting,
+    updateUserSetting: clients.updateUserSetting,
   },
 }));
 
@@ -39,6 +46,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { clearAccessToken } from "@/auth-state";
 import { refreshAccessToken } from "@/connect";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { useTagSettings } from "@/hooks/useTagSettings";
 import { TransportError } from "@/lib/offline/reachability";
 
 const Probe = () => {
@@ -85,8 +93,11 @@ describe("AuthProvider initialization", () => {
     authState.hasToken = false;
     clients.getCurrentUser.mockReset();
     clients.listUserSettings.mockReset();
+    clients.getUserSetting.mockReset();
+    clients.updateUserSetting.mockReset();
     clients.signOut.mockReset();
     readingCopy.loadSnapshot.mockReset().mockResolvedValue(undefined);
+    readingCopy.updateSnapshotTags.mockReset().mockResolvedValue(true);
     readingCopy.saveSnapshot.mockReset().mockResolvedValue(undefined);
     readingCopy.clearReadingCopy.mockReset().mockResolvedValue(undefined);
     readingCopy.setReadingCopyUser.mockReset();
@@ -209,9 +220,72 @@ describe("AuthProvider initialization", () => {
     const userTagsSetting = { tags: { work: { blurContent: true } } };
     clients.listUserSettings.mockResolvedValue({ userSettings: [{ value: { case: "tagsSetting", value: userTagsSetting } }] });
     fireEvent.click(screen.getByRole("button", { name: "refresh settings" }));
-    await waitFor(() =>
-      expect(readingCopy.saveSnapshot).toHaveBeenLastCalledWith("account", "users/alice", expect.objectContaining({ userTagsSetting })),
-    );
+    await waitFor(() => expect(readingCopy.updateSnapshotTags).toHaveBeenLastCalledWith("users/alice", userTagsSetting));
+  });
+
+  it("rejects an older settings response after a newer refresh completes", async () => {
+    authState.hasToken = true;
+    clients.getCurrentUser.mockResolvedValue({ user: { name: "users/alice" } });
+    const old = Promise.withResolvers<{ userSettings: [] }>();
+    const tags = create(UserSetting_TagsSettingSchema, { tags: { journal: { blurContent: true } } });
+    clients.listUserSettings
+      .mockResolvedValueOnce({ userSettings: [] })
+      .mockReturnValueOnce(old.promise)
+      .mockResolvedValueOnce({ userSettings: [{ value: { case: "tagsSetting", value: tags } }] });
+    const { result } = renderHook(useAuth, { wrapper });
+    await act(() => result.current.initialize());
+    const first = result.current.refetchSettings();
+    await act(() => result.current.refetchSettings());
+    await act(async () => {
+      old.resolve({ userSettings: [] });
+      await first;
+    });
+    expect(result.current.userTagsSetting).toBe(tags);
+    expect(readingCopy.updateSnapshotTags).toHaveBeenCalledExactlyOnceWith("users/alice", tags);
+  });
+
+  it("serializes two tag edits against the server map and uses each write response without another list request", async () => {
+    authState.hasToken = true;
+    clients.getCurrentUser.mockResolvedValue({ user: { name: "users/alice" } });
+    clients.listUserSettings.mockResolvedValueOnce({ userSettings: [] }).mockRejectedValue(new Error("read failed"));
+    let saved = {
+      value: { case: "tagsSetting", value: create(UserSetting_TagsSettingSchema, { tags: { remote: { blurContent: true } } }) },
+    };
+    clients.getUserSetting.mockImplementation(async () => saved);
+    clients.updateUserSetting.mockImplementation(async ({ userSetting }) => {
+      saved = userSetting;
+      return saved;
+    });
+    const { result } = renderHook(() => ({ auth: useAuth(), sidebar: useTagSettings(), settings: useTagSettings() }), { wrapper });
+    await act(() => result.current.auth.initialize());
+    await act(async () => {
+      const first = result.current.sidebar.save("journal", { blurContent: true });
+      const second = result.current.settings.save("work", { blurContent: true });
+      expect(await Promise.all([first, second])).toEqual([true, true]);
+    });
+    expect(Object.keys(result.current.auth.userTagsSetting!.tags).sort()).toEqual(["journal", "remote", "work"]);
+    expect(clients.listUserSettings).toHaveBeenCalledOnce();
+    expect(readingCopy.updateSnapshotTags).toHaveBeenLastCalledWith("users/alice", saved.value.value);
+  });
+
+  it("applies the saved tags after offline startup and ignores a late settings read", async () => {
+    authState.hasToken = true;
+    clients.getCurrentUser.mockRejectedValue(new TransportError(new TypeError("offline")));
+    readingCopy.loadSnapshot.mockResolvedValue({ user: "users/alice", value: { currentUser: { name: "users/alice" } } });
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { result } = renderHook(useAuth, { wrapper });
+    await act(() => result.current.initialize());
+    const old = Promise.withResolvers<{ userSettings: [] }>();
+    clients.listUserSettings.mockReturnValueOnce(old.promise);
+    const read = result.current.refetchSettings();
+    const tags = create(UserSetting_TagsSettingSchema, { tags: { journal: { blurContent: true } } });
+    await act(async () => {
+      expect(await result.current.saveTagSettings(async () => tags)).toBe(true);
+      old.resolve({ userSettings: [] });
+      await read;
+    });
+    expect(result.current.userTagsSetting).toBe(tags);
+    expect(readingCopy.updateSnapshotTags).toHaveBeenCalledExactlyOnceWith("users/alice", tags);
   });
 
   it("signs out when the server refuses the session", async () => {

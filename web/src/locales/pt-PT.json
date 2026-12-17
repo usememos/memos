@@ -1023,7 +1023,7 @@
       "inherited": "Já desfocado pela regra {{rule}}",
       "includes-children": "Inclui subetiquetas",
       "tag-name": "Nome da etiqueta",
-      "description": "Escolha as cores das etiquetas ou desfoque os Memos correspondentes na sua conta.",
+      "description": "Só o utilizador vê as suas alterações.",
       "background-color": "Cor de fundo",
       "blur-content": "Desfocar conteúdo",
       "blur-inheritance": "A desfocagem também se aplica às etiquetas subordinadas.",

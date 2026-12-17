@@ -57,7 +57,7 @@ type Options = BlurOptions & {
 };
 
 /** Resolve one or many sources in a single render. Fetch only the missing links in their reply chains. */
-export function useMemoBlurs(sources: readonly (BlurSource | string)[], { thread, item, deferred }: Options = {}) {
+export function useMemoBlurBatch(sources: readonly (BlurSource | string)[], { thread, item, deferred }: Options = {}) {
   const context = useContext(MemoBlurContext);
   // A complete top-level memo never needs a cache subscription.
   const needsRecords =
@@ -90,7 +90,11 @@ export function useMemoBlurs(sources: readonly (BlurSource | string)[], { thread
   useEffect(() => {
     for (const name of result.missing) context?.records.load(name);
   }, [context, result.missing]);
-  return result.states;
+  return { states: result.states, pending: result.missing.size > 0 };
+}
+
+export function useMemoBlurs(sources: readonly (BlurSource | string)[], options?: Options) {
+  return useMemoBlurBatch(sources, options).states;
 }
 
 export function useMemoBlur(source: BlurSource | string | undefined, options?: Options): MemoBlur {

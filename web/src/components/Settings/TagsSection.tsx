@@ -5,7 +5,7 @@ import { useCommentScopeFilter } from "@/hooks/useMemoFilters";
 import { useTagSettings } from "@/hooks/useTagSettings";
 import { useTagCounts } from "@/hooks/useUserQueries";
 import { colorToHex } from "@/lib/color";
-import { type TagRulePatch, tagRuleLabel, updateTagRule } from "@/lib/tag";
+import { type TagRulePatch, tagRuleLabel } from "@/lib/tag";
 import { useTranslate } from "@/utils/i18n";
 import { SettingList } from "./SettingList";
 import SettingSection from "./SettingSection";
@@ -75,7 +75,7 @@ export default function TagsSection() {
   const colored = keys.filter((key) => tags[key].backgroundColor);
   const close = () => setDialog(undefined);
   const submit = async (key: string, patch: TagRulePatch) => {
-    if (await save(updateTagRule(userTagsSetting, key, patch))) close();
+    if (await save(key, patch)) close();
   };
 
   return (

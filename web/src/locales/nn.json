@@ -1387,7 +1387,7 @@
       "blur-content": "Gjer innhaldet uklårt",
       "blur-inheritance": "Sladding gjeld òg for underordna merkelappar.",
       "default-color": "Standard",
-      "description": "Vel fargar for emneknaggar eller gjer tilhøyrande Memo uklåre på kontoen din.",
+      "description": "Berre du kan sjå desse endringane.",
       "label": "Emneknaggar",
       "tag-already-exists": "Emneknaggen finst alt.",
       "blurred-memos": "Uklåre Memos",

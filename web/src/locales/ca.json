@@ -1023,7 +1023,7 @@
       "inherited": "Desenfocat per {{rule}}",
       "includes-children": "Inclou subetiquetes",
       "tag-name": "Nom de l'etiqueta",
-      "description": "Tria els colors de les etiquetes o difumina els Memos que hi coincideixin al teu compte.",
+      "description": "Només tu veus aquests canvis.",
       "background-color": "Color de fons",
       "blur-content": "Contingut desenfocat",
       "blur-inheritance": "El desenfocament també s’aplica a les subetiquetes.",

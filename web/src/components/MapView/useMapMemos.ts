@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useMemoBlurs } from "@/contexts/MemoBlurContext";
+import { useMemoBlurBatch } from "@/contexts/MemoBlurContext";
 import { useSpaceContext } from "@/contexts/SpaceContext";
 import { useView } from "@/contexts/ViewContext";
 import { useMemoFilters } from "@/hooks/useMemoFilters";
@@ -31,8 +31,14 @@ export function useMapMemos() {
     [query.data, timeBasis, isUserSettingsInitialized],
   );
   // A pin discloses the coordinates even without its photo or label.
-  const blurs = useMemoBlurs(allMemos);
+  const { states: blurs, pending } = useMemoBlurBatch(allMemos);
   const memos = useMemo(() => allMemos.filter((memo) => !blurs.get(memo.name)?.hidden), [allMemos, blurs]);
-  const complete = isUserSettingsInitialized && query.isSuccess && !query.hasNextPage && !query.isFetching;
-  return { ...query, memos, complete, retry: () => (query.isFetchNextPageError ? query.fetchNextPage() : query.refetch()) };
+  const complete = isUserSettingsInitialized && !pending && query.isSuccess && !query.hasNextPage && !query.isFetching;
+  return {
+    ...query,
+    memos,
+    loadedCount: allMemos.length,
+    complete,
+    retry: () => (query.isFetchNextPageError ? query.fetchNextPage() : query.refetch()),
+  };
 }

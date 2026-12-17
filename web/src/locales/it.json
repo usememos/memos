@@ -1023,7 +1023,7 @@
       "inherited": "Già sfocato dalla regola {{rule}}",
       "includes-children": "Include i tag secondari",
       "tag-name": "Nome del tag",
-      "description": "Scegli i colori dei tag o sfoca i Memo corrispondenti nel tuo account.",
+      "description": "Solo tu puoi vedere queste modifiche.",
       "background-color": "Colore di sfondo",
       "blur-content": "Sfoca il contenuto",
       "blur-inheritance": "La sfocatura si applica anche ai tag secondari.",

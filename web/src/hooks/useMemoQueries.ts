@@ -23,7 +23,7 @@ import { extractMemoTags } from "@/lib/memo-ast";
 import { isMemo, mapMemoCollection, memosInQueryData } from "@/lib/memo-collection";
 import { canQueueMemo, enqueueMemo, getOutboxUser, getPendingMemo, type QueuedFile, subscribeOutbox } from "@/lib/offline/outbox";
 import { requestOutboxDrain } from "@/lib/offline/outbox-drain";
-import { getReachability } from "@/lib/offline/reachability";
+import { getReachability, onReachable } from "@/lib/offline/reachability";
 import { forgetUnavailableMemo } from "@/lib/offline/reading-copy";
 import { shouldRetry } from "@/lib/query-client";
 import { State } from "@/types/proto/api/common_pb";
@@ -45,7 +45,8 @@ export const memoKeys = {
   details: () => [...memoKeys.all, "detail"] as const,
   detail: (name: string) => [...memoKeys.details(), name] as const,
   comments: (name: string) => [...memoKeys.all, "comments", name] as const,
-  lookup: (name: string) => [...memoKeys.all, "lookup", name] as const,
+  lookups: () => [...memoKeys.all, "lookup"] as const,
+  lookup: (name: string) => [...memoKeys.lookups(), name] as const,
   linkMetadata: (url: string) => [...memoKeys.all, "linkMetadata", url] as const,
 };
 
@@ -164,7 +165,10 @@ export function updateMemoReactions(queryClient: QueryClient, name: string, upda
 /** Observe changes to memo data without reacting to observer mounts or fetch status alone. */
 function subscribeMemoRecords(client: QueryClient, notify: () => void) {
   const unsubscribeCache = client.getQueryCache().subscribe((event) => {
-    if (event.type !== "removed" && !(event.type === "updated" && (event.action.type === "success" || event.action.type === "setState")))
+    if (
+      event.type !== "removed" &&
+      !(event.type === "updated" && (event.action.type === "success" || event.action.type === "setState" || event.action.type === "error"))
+    )
       return;
     if (MEMO_QUERY_ROOTS.some((key) => key[0] === event.query.queryKey[0])) notify();
   });
@@ -282,10 +286,24 @@ export function createMemoLookupStore(client: QueryClient) {
   function snapshot() {
     const records = new Map<string, Memo | null | undefined>();
     return (name: string) => {
-      if (!records.has(name)) records.set(name, findMemoRecord(client, name));
+      if (!records.has(name)) {
+        let memo = findMemoRecord(client, name);
+        if (memo === undefined) {
+          const state = client.getQueryState(memoKeys.lookup(name));
+          if (state?.data === null || state?.status === "error") memo = null;
+        }
+        records.set(name, memo);
+      }
       return records.get(name);
     };
   }
+  // Prefetches have no observer to retry them. Forget only failed lookups on a new visit or reconnect.
+  const retryFailed = () =>
+    client.removeQueries({
+      queryKey: memoKeys.lookups(),
+      type: "inactive",
+      predicate: (query) => query.state.status === "error",
+    });
   let read = snapshot();
   const refresh = () => {
     read = snapshot();
@@ -295,7 +313,13 @@ export function createMemoLookupStore(client: QueryClient) {
     getSnapshot: () => read,
     subscribe(listener: () => void) {
       if (!listeners.size) {
-        unsubscribe = subscribeMemoRecords(client, refresh);
+        retryFailed();
+        const stop = subscribeMemoRecords(client, refresh);
+        const stopRetry = onReachable(retryFailed);
+        unsubscribe = () => {
+          stop();
+          stopRetry();
+        };
         // Catch any changes between rendering the first subscriber and subscribing.
         read = snapshot();
       }
@@ -309,8 +333,6 @@ export function createMemoLookupStore(client: QueryClient) {
       };
     },
     load(name: string) {
-      const state = client.getQueryState(memoKeys.lookup(name));
-      if (state?.data === null || state?.status === "error") return;
       void client.prefetchQuery(memoLookupQueryOptions(name));
     },
   };

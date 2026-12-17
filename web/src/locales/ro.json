@@ -1188,7 +1188,7 @@
       "inherited": "Deja estompat de regula {{rule}}",
       "includes-children": "Include subetichetele",
       "tag-name": "Numele etichetei",
-      "description": "Alege culorile etichetelor sau estompează în contul tău conținutul Memo-urilor corespunzătoare.",
+      "description": "Doar tu vezi aceste modificări.",
       "background-color": "Culoare de fundal",
       "blur-content": "Încețoșează conținutul",
       "blur-inheritance": "Estomparea se aplică și etichetelor secundare.",

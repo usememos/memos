@@ -108,6 +108,13 @@ export const parseMemoMarkdown = (markdown: string): Doc => parseMarkdown(markdo
 export const extractMentionUsernames = (markdown: string): string[] =>
   markdown.includes("@") ? collectMatches(parseMemoMarkdown(markdown).blocks, scanMentions) : [];
 
-/** Local writes need tags before the server returns the saved memo. */
-export const extractMemoTags = (markdown: string): string[] =>
-  markdown.includes("#") ? collectTags(parseMemoMarkdown(markdown).blocks) : [];
+/** Match appendTagHierarchy on the server, including ancestors matched by legacy patterns. */
+export function extractMemoTags(markdown: string): string[] {
+  if (!markdown.includes("#")) return [];
+  const tags = new Set<string>();
+  for (const tag of collectTags(parseMemoMarkdown(markdown).blocks)) {
+    for (let i = tag.indexOf("/"); i !== -1; i = tag.indexOf("/", i + 1)) tags.add(tag.slice(0, i));
+    tags.add(tag);
+  }
+  return [...tags];
+}

@@ -1025,7 +1025,7 @@
       "inherited": "Rozmazáno pravidlem {{rule}}",
       "includes-children": "Včetně podřízených tagů",
       "tag-name": "Název tagu",
-      "description": "Nastavte si barvy štítků nebo rozmažte obsah odpovídajících Memo.",
+      "description": "Tyto změny vidíte jen vy.",
       "background-color": "Barva pozadí",
       "blur-content": "Rozmazání obsahu",
       "blur-inheritance": "Rozmazání platí i pro podřízené štítky.",

@@ -1023,7 +1023,7 @@
       "inherited": "Déjà flouté par la règle {{rule}}",
       "includes-children": "Inclut les sous-balises",
       "tag-name": "Nom de la balise",
-      "description": "Choisissez la couleur des tags ou floutez les Memos correspondants dans votre compte.",
+      "description": "Vous seul voyez ces changements.",
       "background-color": "Couleur de fond",
       "blur-content": "Flou du contenu",
       "blur-inheritance": "Le floutage s’applique aussi aux sous-étiquettes.",

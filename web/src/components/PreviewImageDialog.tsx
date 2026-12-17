@@ -533,7 +533,7 @@ function PreviewImageDialog({ open, onOpenChange, imgUrls = [], items, fromLibra
             </>
           )}
 
-          {hasMultiple && !sm && !isImagePreview && !showDetails && (
+          {hasMultiple && !sm && !canZoom && !showDetails && (
             <div className="absolute inset-x-0 bottom-0 z-20 px-3 pb-3 pt-6">
               <div
                 data-theme="dark"
