@@ -267,3 +267,21 @@ func TestEstimateDoesNotOverflowOnLargeLimits(t *testing.T) {
 	// One second into the window 86399/86400 of the previous count remains.
 	require.Equal(t, 109_998, e.estimate(rule, e.windowStart.Add(time.Second)))
 }
+
+func TestRetryAfterDoesNotOverflowOnLargeLimits(t *testing.T) {
+	c := &clock{now: time.Date(2026, 9, 12, 0, 0, 0, 0, time.UTC)}
+	rule := Rule{Limit: 110_000, Window: 24 * time.Hour}
+	l := NewMemoryLimiter(Policy{"test": rule}, WithClock(c.Now))
+	l.Hit("test", "k", 110_000)
+	c.Advance(24 * time.Hour)
+	l.Hit("test", "k", 109_999)
+
+	d := l.Allowed("test", "k", 1)
+	require.False(t, d.Allowed)
+	require.Equal(t, 24*time.Hour, d.RetryAfter)
+
+	c.Advance(d.RetryAfter - time.Second)
+	require.False(t, l.Allowed("test", "k", 1).Allowed)
+	c.Advance(time.Second)
+	require.True(t, l.Allowed("test", "k", 1).Allowed)
+}
