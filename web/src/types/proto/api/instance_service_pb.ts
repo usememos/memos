@@ -290,7 +290,7 @@ export type InstanceSetting_GeneralSetting = Message<"memos.api.InstanceSetting.
   disallowUserRegistration: boolean;
 
   /**
-   * Whether password authentication is disabled.
+   * Disable password sign-in, password account creation and password changes for everyone, including admins.
    *
    * @generated from field: bool disallow_password_auth = 3;
    */

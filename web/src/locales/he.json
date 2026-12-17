@@ -13,7 +13,6 @@
     "web-clipper": "Memos Web Clipper"
   },
   "auth": {
-    "admin-sign-in": "התחברות מנהל",
     "back-to-sign-in": "חזרה להתחברות",
     "callback-failed-title": "לא ניתן היה להשלים את הכניסה",
     "continue-with": "המשיכו עם {{provider}}",
@@ -26,6 +25,7 @@
     "new-password": "סיסמה חדשה",
     "repeat-new-password": "הקלידו שוב את הסיסמה החדשה",
     "setup-description": "צרו את חשבון המנהל עבור המופע הזה.",
+    "setup-sso-description": "הכניסה באמצעות סיסמה מושבתת. יש ליצור חשבון מנהל בתצורת המופע ולקשר אליו את זהות ה־SSO שלו.",
     "setup-title": "הגדירו את המופע שלכם",
     "show-password": "הצגת הסיסמה",
     "sign-in-tip": "כבר יש לכם חשבון?",
@@ -786,6 +786,8 @@
       "disallow-change-username-description": "מנעו ממשתמשים לשנות את שם המשתמש שלהם להתחברות.",
       "disallow-change-username": "אל תאפשר שינוי שם משתמש",
       "disallow-password-auth-description": "דרשו ממשתמשים להתחבר דרך ספק זהות במקום באמצעות סיסמה.",
+      "disallow-password-auth-title": "להשבית כניסה באמצעות סיסמה?",
+      "disallow-password-auth-warning": "כולם, כולל מנהלי המערכת, יצטרכו להיכנס דרך ספק זהות. כדי לא לאבד את הגישה, יש לוודא שהחשבון שלך מקושר לספק פעיל ותקין.",
       "disallow-password-auth": "אל תאפשר אימות באמצעות סיסמה",
       "disallow-user-registration-description": "מנעו ממשתמשים חדשים ליצור חשבונות מדף ההרשמה.",
       "disallow-user-registration": "אל תאפשר הרשמת משתמשים",

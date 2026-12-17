@@ -2,6 +2,7 @@ package configuration
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
@@ -17,7 +18,12 @@ import (
 
 func newTestStore(t *testing.T) *store.Store {
 	t.Helper()
-	instanceProfile := &profile.Profile{Data: t.TempDir(), Driver: "sqlite", Version: version.GetCurrentVersion()}
+	return newTestStoreAt(t, t.TempDir())
+}
+
+func newTestStoreAt(t *testing.T, data string) *store.Store {
+	t.Helper()
+	instanceProfile := &profile.Profile{Data: data, Driver: "sqlite", Version: version.GetCurrentVersion()}
 	require.NoError(t, instanceProfile.Validate())
 	driver, err := sqlite.NewDB(instanceProfile)
 	require.NoError(t, err)
@@ -100,6 +106,24 @@ func TestApplyLifecycle(t *testing.T) {
 		if resource.Name == "users/admin" {
 			require.Equal(t, int32(2), resource.WriteOnlyVersion)
 		}
+	}
+}
+
+func TestApplyPasswordPolicyAndRecovery(t *testing.T) {
+	ctx := context.Background()
+	// The CLI and the running server share a database but have separate caches.
+	cli := newTestStore(t)
+	server := newTestStoreAt(t, cli.GetDataDir())
+	files := instanceFiles("Company", "admin-password", "1")
+	for _, disabled := range []bool{true, false} {
+		files["general.json"] = fmt.Sprintf(`{"instanceSettings":[{"name":"instance/settings/GENERAL","generalSetting":{"disallowPasswordAuth":%t}}]}`, disabled)
+		plan, _ := applyFor(t, loadDesired(t, files), cli)
+		require.True(t, plan.Valid(), plan.Message.Errors)
+
+		general, err := server.GetInstanceGeneralSetting(ctx)
+		require.NoError(t, err)
+		require.Equal(t, disabled, general.DisallowPasswordAuth)
+		requirePassword(t, cli, "admin", "admin-password")
 	}
 }
 

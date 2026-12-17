@@ -36,7 +36,6 @@
     "web-clipper": "Memos Web Clipper"
   },
   "auth": {
-    "admin-sign-in": "Administrator girişi",
     "back-to-sign-in": "Girişə qayıt",
     "callback-failed-title": "Giriş tamamlana bilmədi",
     "continue-with": "{{provider}} ilə davam et",
@@ -49,6 +48,7 @@
     "new-password": "Yeni parol",
     "repeat-new-password": "Yeni parolu təkrarlayın",
     "setup-description": "Bu instans üçün administrator hesabı yaradın.",
+    "setup-sso-description": "Parolla giriş deaktivdir. İnstansiya konfiqurasiyasında inzibatçı hesabı yaradın və onu SSO kimliyinə bağlayın.",
     "setup-title": "İnstansınızı qurun",
     "show-password": "Şifrəni göstər",
     "sign-in-tip": "Artıq hesabınız var?",
@@ -848,6 +848,8 @@
       "disallow-change-username-description": "İstifadəçilərin giriş üçün istifadəçi adını dəyişməsinin qarşısını alır.",
       "disallow-change-username": "İstifadəçi adının dəyişdirilməsini qadağan et",
       "disallow-password-auth-description": "İstifadəçilərdən parolla giriş əvəzinə kimlik provayderi vasitəsilə daxil olmağı tələb edir.",
+      "disallow-password-auth-title": "Parolla giriş deaktiv edilsin?",
+      "disallow-password-auth-warning": "İnzibatçılar da daxil olmaqla hər kəs kimlik provayderi vasitəsilə daxil olmalıdır. Girişi itirməmək üçün hesabınızın işlək provayderə bağlı olduğundan əmin olun.",
       "disallow-password-auth": "Parolla doğrulamanı qadağan et",
       "disallow-user-registration-description": "Yeni istifadəçilərin qeydiyyat səhifəsindən hesab yaratmasının qarşısını alır.",
       "disallow-user-registration": "İstifadəçi qeydiyyatını qadağan et",

@@ -180,23 +180,17 @@ func (s *Store) GetInstanceBasicSetting(ctx context.Context) (*storepb.InstanceB
 	return instanceBasicSetting, nil
 }
 
+// GetInstanceGeneralSetting reads the current policy so sign-in and the login
+// form both reflect changes from other replicas or config apply.
 func (s *Store) GetInstanceGeneralSetting(ctx context.Context) (*storepb.InstanceGeneralSetting, error) {
-	instanceSetting, err := s.GetInstanceSetting(ctx, &FindInstanceSetting{
-		Name: storepb.InstanceSettingKey_GENERAL.String(),
-	})
+	instanceSetting, err := s.GetUncachedInstanceSetting(ctx, &FindInstanceSetting{Name: storepb.InstanceSettingKey_GENERAL.String()})
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to get instance general setting")
 	}
-
-	instanceGeneralSetting := &storepb.InstanceGeneralSetting{}
-	if instanceSetting != nil {
-		instanceGeneralSetting = instanceSetting.GetGeneralSetting()
+	if general := instanceSetting.GetGeneralSetting(); general != nil {
+		return general, nil
 	}
-	s.cacheInstanceSetting(ctx, &storepb.InstanceSetting{
-		Key:   storepb.InstanceSettingKey_GENERAL,
-		Value: &storepb.InstanceSetting_GeneralSetting{GeneralSetting: instanceGeneralSetting},
-	})
-	return instanceGeneralSetting, nil
+	return &storepb.InstanceGeneralSetting{}, nil
 }
 
 // GetInstanceAccessSetting gets the instance access policy, defaulting to private.

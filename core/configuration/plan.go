@@ -657,7 +657,7 @@ func (p *planner) planUndeclared() error {
 }
 
 // checkAuthentication fails a plan that ends with password sign-in disabled
-// for regular users and no identity provider, when the plan itself touches
+// and no identity provider, when the plan itself touches
 // either. An unrelated plan only warns about a stored state already like that.
 func (p *planner) checkAuthentication() error {
 	general := p.generalAfter
@@ -671,11 +671,11 @@ func (p *planner) checkAuthentication() error {
 	if !general.GetDisallowPasswordAuth() || len(p.providersAfter) > 0 {
 		return nil
 	}
-	const problem = "password sign-in is disabled for regular users and no identity provider would remain"
+	const problem = "password sign-in is disabled and no identity provider would remain"
 	if p.generalPlanned || p.providerDestroyed {
 		p.message.Errors = append(p.message.Errors, problem)
 	} else {
-		p.message.Warnings = append(p.message.Warnings, "the stored configuration already has "+problem+"; administrators can still sign in with a password")
+		p.message.Warnings = append(p.message.Warnings, "the stored configuration already has no sign-in method. Configure an identity provider or enable password sign-in")
 	}
 	return nil
 }

@@ -36,7 +36,6 @@
     "web-clipper": "Memos Web Clipper"
   },
   "auth": {
-    "admin-sign-in": "Yönetici girişi",
     "back-to-sign-in": "Giriş ekranına dön",
     "callback-failed-title": "Giriş tamamlanamadı",
     "continue-with": "{{provider}} ile devam et",
@@ -49,6 +48,7 @@
     "new-password": "Yeni şifre",
     "repeat-new-password": "Yeni şifreyi tekrar gir",
     "setup-description": "Bu sunucu için yönetici hesabını oluştur.",
+    "setup-sso-description": "Parolayla giriş devre dışı. Örnek yapılandırmasında bir yönetici hesabı oluşturun ve yöneticinin SSO kimliğini bu hesaba bağlayın.",
     "setup-title": "Sunucunu kur",
     "show-password": "Şifreyi göster",
     "sign-in-tip": "Zaten hesabın var mı?",
@@ -679,6 +679,8 @@
     "instance": {
       "disallow-change-nickname": "Görünen ad değiştirmeyi kapat",
       "disallow-change-username": "Kullanıcı adı değiştirmeyi kapat",
+      "disallow-password-auth-title": "Parolayla giriş devre dışı bırakılsın mı?",
+      "disallow-password-auth-warning": "Yöneticiler dahil herkesin bir kimlik sağlayıcısı üzerinden giriş yapması gerekecek. Erişiminizi kaybetmemek için hesabınızın çalışan bir sağlayıcıya bağlı olduğundan emin olun.",
       "disallow-password-auth": "Şifreyle girişi kapat",
       "disallow-user-registration": "Yeni kullanıcı kaydını kapat",
       "monday": "Pazartesi",

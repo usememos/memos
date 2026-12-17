@@ -13,7 +13,6 @@
     "web-clipper": "Memos Web Clipper"
   },
   "auth": {
-    "admin-sign-in": "管理者サインイン",
     "back-to-sign-in": "サインインに戻る",
     "callback-failed-title": "サインインを完了できませんでした",
     "continue-with": "{{provider}}で続行",
@@ -26,6 +25,7 @@
     "new-password": "新しいパスワード",
     "repeat-new-password": "新しいパスワードを再入力",
     "setup-description": "このインスタンスの管理者アカウントを作成します。",
+    "setup-sso-description": "パスワードでのサインインは無効です。インスタンスの構成ファイルで管理者アカウントを作成し、SSO ID を紐付けてください。",
     "setup-title": "インスタンスをセットアップ",
     "show-password": "パスワードを表示",
     "sign-in-tip": "すでにアカウントを持っていますか?",
@@ -617,6 +617,8 @@
     "instance": {
       "disallow-change-nickname": "ニックネーム変更を禁止",
       "disallow-change-username": "ユーザーネーム変更を禁止",
+      "disallow-password-auth-title": "パスワードでのサインインを無効にしますか？",
+      "disallow-password-auth-warning": "管理者を含むすべてのユーザーが ID プロバイダー経由でサインインする必要があります。アクセスできなくなるのを防ぐため、利用可能なプロバイダーにアカウントが連携されていることを確認してください。",
       "disallow-password-auth": "パスワード認証を禁止",
       "disallow-user-registration": "ユーザー登録を禁止",
       "monday": "月曜日",

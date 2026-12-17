@@ -221,6 +221,15 @@ func (s *APIService) CreateUser(ctx context.Context, request *apipb.CreateUserRe
 		return nil, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
 
+	// CreateUser always provisions a password, including for the first admin.
+	instanceGeneralSetting, err := s.Store.GetInstanceGeneralSetting(ctx)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to get instance general setting: %v", err)
+	}
+	if instanceGeneralSetting.DisallowPasswordAuth {
+		return nil, status.Error(codes.PermissionDenied, "password account creation is disabled")
+	}
+
 	roleToAssign := store.RoleUser
 	if currentUser != nil && currentUser.Role == store.RoleAdmin {
 		// Authenticated ADMIN user can create users with any role specified in request
@@ -257,18 +266,8 @@ func (s *APIService) CreateUser(ctx context.Context, request *apipb.CreateUserRe
 			}
 		}
 
-		// Only allow user registration if it is enabled in the settings, or if the user is a superuser
-		if roleToAssign != store.RoleAdmin {
-			instanceGeneralSetting, err := s.Store.GetInstanceGeneralSetting(ctx)
-			if err != nil {
-				return nil, status.Errorf(codes.Internal, "failed to get instance general setting, error: %v", err)
-			}
-			if instanceGeneralSetting.DisallowUserRegistration {
-				return nil, status.Errorf(codes.PermissionDenied, "user registration is not allowed")
-			}
-			if instanceGeneralSetting.DisallowPasswordAuth {
-				return nil, status.Errorf(codes.PermissionDenied, "password signup is not allowed")
-			}
+		if roleToAssign != store.RoleAdmin && instanceGeneralSetting.DisallowUserRegistration {
+			return nil, status.Error(codes.PermissionDenied, "user registration is not allowed")
 		}
 	}
 
@@ -436,6 +435,9 @@ func (s *APIService) UpdateUser(ctx context.Context, request *apipb.UpdateUserRe
 			role := convertUserRoleToStore(request.User.Role)
 			update.Role = &role
 		case "password":
+			if instanceGeneralSetting.DisallowPasswordAuth {
+				return nil, status.Error(codes.PermissionDenied, "password changes are disabled")
+			}
 			if err := coreuser.ValidatePassword(request.User.Password); err != nil {
 				return nil, status.Errorf(codes.InvalidArgument, "%v", err)
 			}

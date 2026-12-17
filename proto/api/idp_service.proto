@@ -49,7 +49,7 @@ service IdentityProviderService {
 
   // DeleteIdentityProvider deletes an identity provider.
   // Requires the admin role. Providers configured by the deployment cannot be deleted. Fails with
-  // FAILED_PRECONDITION when password sign-in is disabled for regular users and no other effective provider remains.
+  // FAILED_PRECONDITION when password sign-in is disabled and no other effective provider remains.
   rpc DeleteIdentityProvider(DeleteIdentityProviderRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {delete: "/api/{name=identity-providers/*}"};
     option (google.api.method_signature) = "name";

@@ -466,7 +466,7 @@ func TestPlanAuthenticationInvariant(t *testing.T) {
 	reader.state = &storepb.InstanceConfigurationState{}
 	unrelated := planFor(t, loadDesired(t, map[string]string{"a.json": `{"instanceSettings":[{"name":"instance/settings/ACCESS","accessSetting":{"accessMode":"INSTANCE_ACCESS_MODE_PRIVATE"}}]}`}), reader)
 	require.True(t, unrelated.Valid(), "an unrelated plan does not fail on an existing condition")
-	require.Contains(t, strings.Join(unrelated.Message.Warnings, ""), "already has")
+	require.Contains(t, strings.Join(unrelated.Message.Warnings, ""), "no sign-in method")
 }
 
 func TestPlanAuthenticationInvariantUsesIgnoredGeneralSetting(t *testing.T) {

@@ -143,12 +143,14 @@ type UserServiceClient interface {
 	// BatchGetUsers gets active users by username. Usernames that match no
 	// active user are omitted from the response.
 	BatchGetUsers(context.Context, *connect.Request[api.BatchGetUsersRequest]) (*connect.Response[api.BatchGetUsersResponse], error)
-	// CreateUser creates a user. The first user of an instance becomes an admin.
-	// Otherwise, unless an admin calls it, the instance must allow user
-	// registration and password sign-up, and the new user gets the USER role.
+	// CreateUser requires password authentication to be enabled, including for
+	// admin calls and first-time setup. The first user becomes an admin.
+	// After setup, only admins can create users when registration is closed.
+	// Self-registration always grants the USER role.
 	CreateUser(context.Context, *connect.Request[api.CreateUserRequest]) (*connect.Response[api.User], error)
 	// UpdateUser updates a user. Users may update themselves; admins may update
-	// anyone. Changing the password ends the user's other sessions.
+	// anyone. Password changes require password authentication to be enabled
+	// and end the user's other sessions.
 	UpdateUser(context.Context, *connect.Request[api.UpdateUserRequest]) (*connect.Response[api.User], error)
 	// DeleteUser deletes a user. Users may delete themselves; admins may delete
 	// anyone. A user who belongs to any space cannot be deleted.
@@ -694,12 +696,14 @@ type UserServiceHandler interface {
 	// BatchGetUsers gets active users by username. Usernames that match no
 	// active user are omitted from the response.
 	BatchGetUsers(context.Context, *connect.Request[api.BatchGetUsersRequest]) (*connect.Response[api.BatchGetUsersResponse], error)
-	// CreateUser creates a user. The first user of an instance becomes an admin.
-	// Otherwise, unless an admin calls it, the instance must allow user
-	// registration and password sign-up, and the new user gets the USER role.
+	// CreateUser requires password authentication to be enabled, including for
+	// admin calls and first-time setup. The first user becomes an admin.
+	// After setup, only admins can create users when registration is closed.
+	// Self-registration always grants the USER role.
 	CreateUser(context.Context, *connect.Request[api.CreateUserRequest]) (*connect.Response[api.User], error)
 	// UpdateUser updates a user. Users may update themselves; admins may update
-	// anyone. Changing the password ends the user's other sessions.
+	// anyone. Password changes require password authentication to be enabled
+	// and end the user's other sessions.
 	UpdateUser(context.Context, *connect.Request[api.UpdateUserRequest]) (*connect.Response[api.User], error)
 	// DeleteUser deletes a user. Users may delete themselves; admins may delete
 	// anyone. A user who belongs to any space cannot be deleted.

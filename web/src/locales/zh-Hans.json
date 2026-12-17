@@ -36,7 +36,6 @@
     "web-clipper": "Memos Web Clipper"
   },
   "auth": {
-    "admin-sign-in": "管理员登录",
     "back-to-sign-in": "返回登录",
     "callback-failed-title": "无法完成登录",
     "continue-with": "使用 {{provider}} 继续",
@@ -49,6 +48,7 @@
     "new-password": "新密码",
     "repeat-new-password": "重复新密码",
     "setup-description": "为此实例创建管理员账号。",
+    "setup-sso-description": "已禁用密码登录。请在实例配置中创建管理员账号并绑定其 SSO 身份。",
     "setup-title": "初始化实例",
     "show-password": "显示密码",
     "sign-in-tip": "已有账号？",
@@ -1055,6 +1055,8 @@
       "disallow-change-username-description": "阻止用户修改登录用户名。",
       "disallow-change-username": "禁止修改用户名",
       "disallow-password-auth-description": "要求用户通过身份提供商登录，而不是使用密码登录。",
+      "disallow-password-auth-title": "禁用密码登录？",
+      "disallow-password-auth-warning": "所有人（包括管理员）都需要通过身份提供商登录。请确认你的账号已绑定可用的身份提供商，否则可能无法再次登录。",
       "disallow-password-auth": "禁用密码登录",
       "disallow-user-registration-description": "阻止新用户从注册页面创建账号。",
       "disallow-user-registration": "禁用用户注册",

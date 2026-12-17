@@ -4,7 +4,6 @@ import { StrictMode } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import IdentityProviderButtons from "@/components/IdentityProviderButtons";
-import AdminSignIn from "@/pages/AdminSignIn";
 import SignIn from "@/pages/SignIn";
 import SignUp from "@/pages/SignUp";
 import { IdentityProvider_Type, IdentityProviderSchema } from "@/types/proto/api/idp_service_pb";
@@ -166,9 +165,11 @@ describe("automatic SSO auth pages", () => {
     await act(async () => {});
     expect(signInWithSSO).not.toHaveBeenCalled();
   });
-  it("keeps administrator sign-in out of automatic SSO", () => {
-    renderPage("/auth/admin", <AdminSignIn />);
-    expect(screen.getByText("Password form")).toBeInTheDocument();
+  it("directs empty SSO-only instances to configuration instead of creating a password admin", () => {
+    mocks.instance.profile.needsSetup = true;
+    renderAuthRoutes("/auth/signup");
+    expect(screen.getByText("auth.setup-sso-description")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "auth.create-admin-account" })).not.toBeInTheDocument();
     expect(signInWithSSO).not.toHaveBeenCalled();
   });
   it("honors the bypass while allowing an explicit manual attempt", () => {

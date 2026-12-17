@@ -79,7 +79,6 @@
     }
   },
   "auth": {
-    "admin-sign-in": "Administratorinnlogging",
     "back-to-sign-in": "Attende til innlogging",
     "callback-failed-title": "Kunne ikkje fullføre innlogginga",
     "continue-with": "Hald fram med {{provider}}",
@@ -92,6 +91,7 @@
     "new-password": "Nytt passord",
     "repeat-new-password": "Skriv det nye passordet ein gong til",
     "setup-description": "Opprett administratorkontoen for denne instansen.",
+    "setup-sso-description": "Innlogging med passord er slått av. Opprett ein administrator i instanskonfigurasjonen og knyt SSO-identiteten til administratoren til kontoen.",
     "setup-title": "Set opp instansen din",
     "show-password": "Vis passord",
     "sign-in-tip": "Har du alt ein konto?",
@@ -847,6 +847,8 @@
       "disallow-change-nickname-description": "Hindre brukarar i å endre visingsnamnet sitt.",
       "disallow-change-username": "Forby endring av brukarnamn",
       "disallow-change-username-description": "Hindre brukarar i å endre brukarnamnet dei loggar inn med.",
+      "disallow-password-auth-title": "Slå av innlogging med passord?",
+      "disallow-password-auth-warning": "Alle, også administratorar, må logge inn via ein identitetsleverandør. Sjekk at kontoen din er knytt til ein leverandør som fungerer, slik at du ikkje mistar tilgangen.",
       "disallow-password-auth": "Forby passordinnlogging",
       "disallow-password-auth-description": "Krev at brukarane loggar inn gjennom ein identitetstilbydar i staden for med passord.",
       "disallow-user-registration": "Forby brukarregistrering",

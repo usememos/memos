@@ -29,6 +29,11 @@ instead, and update `core/configuration/testdata/compat/` in the same change. Af
 
 ### Breaking
 
+- When `disallowPasswordAuth` is true, `AuthService.SignIn` rejects password sign-in for everyone, including admins.
+  `UserService.CreateUser` (including first-time setup) and `UserService.UpdateUser` with a password update also return
+  `PERMISSION_DENIED`. Before upgrading, verify that an admin can sign in through SSO. The `/auth/admin` page is gone.
+  Existing sessions and personal access tokens remain valid. For setup and recovery, see the
+  [configuration amendment](../../docs/design/declarative-configuration.md#amendments).
 - `MemoService.CreateMemo` and `MemoService.UpdateMemo` return HTTP 413 instead of 429 on the REST API when memo
   content exceeds the byte limit. The message includes the limit. Clients can still identify this refusal by
   `QUOTA_EXCEEDED` with metric `MEMO_CONTENT_BYTES`.

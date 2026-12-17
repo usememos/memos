@@ -10,7 +10,7 @@ import MemosLogo from "./MemosLogo";
 interface Props {
   title?: string;
   description?: string;
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }
 
 // "Don't have an account yet? Sign up" style prompt for hopping between auth pages.
@@ -23,7 +23,7 @@ export const AuthLinkPrompt = ({ prompt, to, label }: { prompt: string; to: stri
   </p>
 );
 
-// The way back from a page reached off the sign-in path, such as administrator sign-in or a failed SSO return.
+// The way back from a page reached off the sign-in path, such as a failed SSO return.
 export const AuthBackLink = ({ to = ROUTES.AUTH }: { to?: string }) => {
   const t = useTranslate();
   return (
@@ -50,7 +50,7 @@ const AuthPageLayout = ({ title, description, children }: Props) => (
         <MemosLogo size="lg" className="mb-8" />
         {title && <h1 className="mu-heading text-mu-text">{title}</h1>}
         {description && <p className="mt-1 mu-body text-mu-text-secondary">{description}</p>}
-        <div className={cn("w-full", title && "mt-6")}>{children}</div>
+        {children && <div className={cn("w-full", title && "mt-6")}>{children}</div>}
       </div>
       {/* Same side padding as the content above, so the footer's controls share its edges. */}
       <AuthFooter className="border-t border-mu-line px-5 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:rounded-b-mu-xl sm:bg-mu-canvas/60 sm:px-7 sm:pb-2" />

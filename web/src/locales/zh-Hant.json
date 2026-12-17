@@ -13,7 +13,6 @@
     "web-clipper": "Memos Web Clipper"
   },
   "auth": {
-    "admin-sign-in": "管理員登入",
     "back-to-sign-in": "返回登入",
     "callback-failed-title": "無法完成登入",
     "continue-with": "使用 {{provider}} 繼續",
@@ -26,6 +25,7 @@
     "new-password": "新密碼",
     "repeat-new-password": "再次輸入新密碼",
     "setup-description": "為此實例建立管理員帳號。",
+    "setup-sso-description": "已停用密碼登入。請在執行個體設定中建立管理員帳號，並連結其 SSO 身分。",
     "setup-title": "設定你的實例",
     "show-password": "顯示密碼",
     "sign-in-tip": "已經有帳號了嗎？",
@@ -794,6 +794,8 @@
       "disallow-change-username-description": "防止使用者變更其登入帳號。",
       "disallow-change-username": "禁止變更使用者名稱",
       "disallow-password-auth-description": "要求使用者透過身分識別提供者登入，而非使用密碼登入。",
+      "disallow-password-auth-title": "停用密碼登入？",
+      "disallow-password-auth-warning": "所有人（包括管理員）都必須透過身分識別提供者登入。請確認你的帳號已連結至可用的身分識別提供者，否則可能無法再次登入。",
       "disallow-password-auth": "禁止使用密碼登入",
       "disallow-user-registration-description": "防止新使用者從註冊頁面建立帳號。",
       "disallow-user-registration": "禁止使用者註冊",

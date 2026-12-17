@@ -71,7 +71,8 @@ describe("router configuration", () => {
   });
 
   it("wraps the remaining /auth children in RequireGuestRoute", () => {
-    for (const path of ["", "admin", "signup"]) {
+    expect(matchRoutes(routeConfig, "/auth/admin")?.at(-1)?.route.path).toBe("*");
+    for (const path of ["", "signup"]) {
       expect(hasAncestorOfType(routeConfig, path, RequireGuestRoute)).toBe(true);
       expect(hasAncestorOfType(routeConfig, path, RequireInstanceInitializationRoute)).toBe(true);
     }

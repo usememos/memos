@@ -542,7 +542,7 @@ paths:
             description: |-
                 DeleteIdentityProvider deletes an identity provider.
                  Requires the admin role. Providers configured by the deployment cannot be deleted. Fails with
-                 FAILED_PRECONDITION when password sign-in is disabled for regular users and no other effective provider remains.
+                 FAILED_PRECONDITION when password sign-in is disabled and no other effective provider remains.
             operationId: IdentityProviderService_DeleteIdentityProvider
             parameters:
                 - name: identity-provider
@@ -2082,9 +2082,10 @@ paths:
             tags:
                 - UserService
             description: |-
-                CreateUser creates a user. The first user of an instance becomes an admin.
-                 Otherwise, unless an admin calls it, the instance must allow user
-                 registration and password sign-up, and the new user gets the USER role.
+                CreateUser requires password authentication to be enabled, including for
+                 admin calls and first-time setup. The first user becomes an admin.
+                 After setup, only admins can create users when registration is closed.
+                 Self-registration always grants the USER role.
             operationId: UserService_CreateUser
             parameters:
                 - name: userId
@@ -2192,7 +2193,8 @@ paths:
                 - UserService
             description: |-
                 UpdateUser updates a user. Users may update themselves; admins may update
-                 anyone. Changing the password ends the user's other sessions.
+                 anyone. Password changes require password authentication to be enabled
+                 and end the user's other sessions.
             operationId: UserService_UpdateUser
             parameters:
                 - name: user
@@ -4318,7 +4320,7 @@ components:
                     description: Whether user self-registration is disabled.
                 disallowPasswordAuth:
                     type: boolean
-                    description: Whether password authentication is disabled.
+                    description: Disable password sign-in, password account creation and password changes for everyone, including admins.
                 disallowChangeUsername:
                     type: boolean
                     description: Whether users are prevented from changing their username.
@@ -5409,7 +5411,7 @@ components:
                     description: Required. The password to sign in with.
             description: |-
                 PasswordCredentials are a username and password.
-                 Regular users cannot use them when the instance disallows password sign-in.
+                 Disabling password sign-in applies to all users, including admins.
         SignInRequest_SsoCredentials:
             required:
                 - identityProvider

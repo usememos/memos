@@ -1290,7 +1290,7 @@ type InstanceSetting_GeneralSetting struct {
 	CustomProfile *InstanceSetting_GeneralSetting_CustomProfile `protobuf:"bytes,1,opt,name=custom_profile,json=customProfile,proto3" json:"custom_profile,omitempty"`
 	// Whether user self-registration is disabled.
 	DisallowUserRegistration bool `protobuf:"varint,2,opt,name=disallow_user_registration,json=disallowUserRegistration,proto3" json:"disallow_user_registration,omitempty"`
-	// Whether password authentication is disabled.
+	// Disable password sign-in, password account creation and password changes for everyone, including admins.
 	DisallowPasswordAuth bool `protobuf:"varint,3,opt,name=disallow_password_auth,json=disallowPasswordAuth,proto3" json:"disallow_password_auth,omitempty"`
 	// Whether users are prevented from changing their username.
 	DisallowChangeUsername bool `protobuf:"varint,4,opt,name=disallow_change_username,json=disallowChangeUsername,proto3" json:"disallow_change_username,omitempty"`

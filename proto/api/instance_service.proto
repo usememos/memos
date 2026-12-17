@@ -241,7 +241,7 @@ message InstanceSetting {
     // Whether user self-registration is disabled.
     bool disallow_user_registration = 2;
 
-    // Whether password authentication is disabled.
+    // Disable password sign-in, password account creation and password changes for everyone, including admins.
     bool disallow_password_auth = 3;
 
     // Whether users are prevented from changing their username.

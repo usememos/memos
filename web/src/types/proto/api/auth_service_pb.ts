@@ -58,7 +58,7 @@ export const SignInRequestSchema: GenMessage<SignInRequest> = /*@__PURE__*/
 
 /**
  * PasswordCredentials are a username and password.
- * Regular users cannot use them when the instance disallows password sign-in.
+ * Disabling password sign-in applies to all users, including admins.
  *
  * @generated from message memos.api.SignInRequest.PasswordCredentials
  */

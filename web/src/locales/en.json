@@ -36,7 +36,6 @@
     "web-clipper": "Memos Web Clipper"
   },
   "auth": {
-    "admin-sign-in": "Administrator sign-in",
     "back-to-sign-in": "Back to sign in",
     "callback-failed-title": "Couldn't finish signing in",
     "continue-with": "Continue with {{provider}}",
@@ -49,6 +48,7 @@
     "new-password": "New password",
     "repeat-new-password": "Repeat the new password",
     "setup-description": "Create the administrator account for this instance.",
+    "setup-sso-description": "Password sign-in is disabled. Use the instance configuration to create an administrator and link their SSO identity.",
     "setup-title": "Set up your instance",
     "show-password": "Show password",
     "sign-in-tip": "Already have an account?",
@@ -848,6 +848,8 @@
       "disallow-change-username-description": "Prevent users from changing their login username.",
       "disallow-change-username": "Lock usernames",
       "disallow-password-auth-description": "Require users to sign in through an identity provider instead of password login.",
+      "disallow-password-auth-title": "Disable password sign-in?",
+      "disallow-password-auth-warning": "Everyone, including administrators, will need to sign in through an identity provider. Make sure your account is linked to a working provider or you may lose access.",
       "disallow-password-auth": "Disable password sign-in",
       "disallow-user-registration-description": "Prevent new users from creating accounts from the sign-up page.",
       "disallow-user-registration": "Disable sign-ups",

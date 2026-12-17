@@ -39,9 +39,10 @@ service UserService {
     };
   }
 
-  // CreateUser creates a user. The first user of an instance becomes an admin.
-  // Otherwise, unless an admin calls it, the instance must allow user
-  // registration and password sign-up, and the new user gets the USER role.
+  // CreateUser requires password authentication to be enabled, including for
+  // admin calls and first-time setup. The first user becomes an admin.
+  // After setup, only admins can create users when registration is closed.
+  // Self-registration always grants the USER role.
   rpc CreateUser(CreateUserRequest) returns (User) {
     option (google.api.http) = {
       post: "/api/users"
@@ -51,7 +52,8 @@ service UserService {
   }
 
   // UpdateUser updates a user. Users may update themselves; admins may update
-  // anyone. Changing the password ends the user's other sessions.
+  // anyone. Password changes require password authentication to be enabled
+  // and end the user's other sessions.
   rpc UpdateUser(UpdateUserRequest) returns (User) {
     option (google.api.http) = {
       patch: "/api/{user.name=users/*}"
