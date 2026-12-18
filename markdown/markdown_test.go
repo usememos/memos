@@ -224,6 +224,12 @@ func TestGenerateSnippet(t *testing.T) {
 			expected:  "Check out https://usememos.com for more info.",
 		},
 		{
+			name:      "www autolink keeps its text as written",
+			content:   "Docs at www.usememos.com today",
+			maxLength: 100,
+			expected:  "Docs at www.usememos.com today",
+		},
+		{
 			name:      "backslash escapes",
 			content:   "Tom \\& Jerry \\*not emphasis\\*",
 			maxLength: 100,
