@@ -72,9 +72,10 @@ export function useBatchDeleteAttachments() {
       const token = await getRequestToken();
       let sends = 0;
       let transientFailures = 0;
-      // The failure the one retry is getting past. A send can delete the rows and then fail
-      // storage cleanup, and the retry's own NotFound says nothing about the cleanup: the caller
-      // keeps the failure that carries the diagnostic.
+      // The first failure of the cleanup is the one the caller hears. A send can delete the rows
+      // and then fail the storage cleanup, and everything that follows it is a consequence of that:
+      // the retry's own NotFound, a refusal of the batch, a session that changed. The caller keeps
+      // the failure that carries the diagnostic.
       let firstFailure: unknown;
       for (;;) {
         sends += 1;
@@ -99,12 +100,12 @@ export function useBatchDeleteAttachments() {
           }
           // One budget for the whole cleanup, over every attempt: a cleanup that is refused again
           // and again stops instead of starting the count over.
-          if (sends >= MAX_BATCH_DELETE_SENDS) throw error;
+          if (sends >= MAX_BATCH_DELETE_SENDS) throw firstFailure ?? error;
           await new Promise((resolve) => setTimeout(resolve, delayMs));
           // The retry belongs to the session that asked for the deletion. A different one (or
           // none) stops the retry, and so does a rotated token, which leaves the rest of the
           // cleanup to the next run.
-          if (getAccessToken() !== token) throw error;
+          if (getAccessToken() !== token) throw firstFailure ?? error;
         }
       }
     },
