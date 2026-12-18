@@ -411,7 +411,7 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 
 			// Add space before block elements (except first)
 			switch n.Kind() {
-			case gast.KindParagraph, gast.KindTextBlock, gast.KindHeading, gast.KindListItem, east.KindTableCell, east.KindTableRow, east.KindTableHeader:
+			case gast.KindParagraph, gast.KindTextBlock, gast.KindHeading, gast.KindListItem, east.KindTableCell, east.KindTableRow, east.KindTableHeader, mast.KindBlockMath:
 				if buf.Len() > 0 && lastNodeWasBlock {
 					writeByte(' ')
 				}
@@ -424,7 +424,7 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 		if !entering {
 			// Mark that we just exited a block element
 			switch n.Kind() {
-			case gast.KindParagraph, gast.KindTextBlock, gast.KindHeading, gast.KindListItem, east.KindTableCell, east.KindTableRow, east.KindTableHeader:
+			case gast.KindParagraph, gast.KindTextBlock, gast.KindHeading, gast.KindListItem, east.KindTableCell, east.KindTableRow, east.KindTableHeader, mast.KindBlockMath:
 				lastNodeWasBlock = true
 			default:
 				// Not a block element
@@ -478,7 +478,13 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 		case *mast.InlineMathNode:
 			writeBytes(node.Source)
 		case *mast.BlockMathNode:
-			writeBytes(node.Source)
+			// Show the math on one line, like the line endings of other text.
+			for i, line := range bytes.Split(bytes.TrimRight(node.Source, "\r\n"), []byte("\n")) {
+				if i > 0 {
+					writeByte(' ')
+				}
+				writeBytes(bytes.TrimSuffix(line, []byte("\r")))
+			}
 			skipChildren = true
 		default:
 			// Ignore other node types.
