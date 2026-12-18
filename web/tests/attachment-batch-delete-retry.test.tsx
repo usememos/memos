@@ -10,9 +10,13 @@ import { ERROR_REASON_RATE_LIMITED } from "@/lib/error";
 const mocks = vi.hoisted(() => ({
   batchDeleteAttachments: vi.fn(),
   getAccessToken: vi.fn(() => "token-a"),
+  getRequestToken: vi.fn(async () => "token-a"),
 }));
 
-vi.mock("@/connect", () => ({ attachmentServiceClient: { batchDeleteAttachments: mocks.batchDeleteAttachments } }));
+vi.mock("@/connect", () => ({
+  attachmentServiceClient: { batchDeleteAttachments: mocks.batchDeleteAttachments },
+  getRequestToken: mocks.getRequestToken,
+}));
 vi.mock("@/auth-state", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/auth-state")>()),
   getAccessToken: mocks.getAccessToken,
@@ -54,6 +58,8 @@ describe("useBatchDeleteAttachments", () => {
     mocks.batchDeleteAttachments.mockReset();
     mocks.getAccessToken.mockReset();
     mocks.getAccessToken.mockReturnValue("token-a");
+    mocks.getRequestToken.mockReset();
+    mocks.getRequestToken.mockResolvedValue("token-a");
     vi.useFakeTimers();
   });
 
@@ -111,8 +117,116 @@ describe("useBatchDeleteAttachments", () => {
     expect(settled).toMatchObject({ ok: false });
   });
 
+  it("does not send the batch again when the session changed while the request was pending", async () => {
+    mocks.batchDeleteAttachments.mockImplementationOnce(async () => {
+      // Another account signs in on the same browser while the request is still in flight, so the
+      // token the request carried names a session that is already gone when the refusal arrives.
+      mocks.getAccessToken.mockReturnValue("token-b");
+      throw rateLimitError("2");
+    });
+
+    const { result } = renderHook(() => useBatchDeleteAttachments(), { wrapper });
+
+    let settled: unknown;
+    await act(async () => {
+      const run = result.current.mutateAsync(["attachments/one.txt"]).then(
+        (value) => {
+          settled = { ok: true, value };
+        },
+        (error: unknown) => {
+          settled = { ok: false, error };
+        },
+      );
+      await vi.advanceTimersByTimeAsync(5000);
+      await run;
+    });
+
+    expect(mocks.batchDeleteAttachments).toHaveBeenCalledTimes(1);
+    expect(settled).toMatchObject({ ok: false });
+  });
+
+  it("does not send the batch again when the session changed while a failure was waited out", async () => {
+    // A failure that is not a refusal is retried by the app's own rule, and that retry waits too:
+    // the session check covers that path as well.
+    mocks.batchDeleteAttachments.mockRejectedValueOnce(new ConnectError("service unavailable", Code.Unavailable));
+
+    const { result } = renderHook(() => useBatchDeleteAttachments(), { wrapper });
+
+    let settled: unknown;
+    await act(async () => {
+      const run = result.current.mutateAsync(["attachments/one.txt"]).then(
+        (value) => {
+          settled = { ok: true, value };
+        },
+        (error: unknown) => {
+          settled = { ok: false, error };
+        },
+      );
+      // The failure arrives and the wait before the next attempt begins.
+      await vi.advanceTimersByTimeAsync(500);
+      // Another account signs in on the same browser while the failure is being waited out.
+      mocks.getAccessToken.mockReturnValue("token-b");
+      await vi.advanceTimersByTimeAsync(500);
+      await run;
+    });
+
+    expect(mocks.batchDeleteAttachments).toHaveBeenCalledTimes(1);
+    expect(settled).toMatchObject({ ok: false });
+  });
+
+  it("retries a failure that could succeed the second time", async () => {
+    mocks.batchDeleteAttachments.mockRejectedValueOnce(new ConnectError("service unavailable", Code.Unavailable)).mockResolvedValueOnce({});
+
+    const { result } = renderHook(() => useBatchDeleteAttachments(), { wrapper });
+
+    let settled: unknown;
+    await act(async () => {
+      const run = result.current.mutateAsync(["attachments/one.txt"]).then(
+        (value) => {
+          settled = { ok: true, value };
+        },
+        (error: unknown) => {
+          settled = { ok: false, error };
+        },
+      );
+      await vi.advanceTimersByTimeAsync(2000);
+      await run;
+    });
+
+    expect(mocks.batchDeleteAttachments).toHaveBeenCalledTimes(2);
+    expect(settled).toEqual({ ok: true, value: ["attachments/one.txt"] });
+  });
+
   it("gives up after three attempts and leaves the rest of the cleanup to the next run", async () => {
     mocks.batchDeleteAttachments.mockRejectedValue(rateLimitError("1"));
+
+    const { result } = renderHook(() => useBatchDeleteAttachments(), { wrapper });
+
+    let settled: unknown;
+    await act(async () => {
+      const run = result.current.mutateAsync(["attachments/one.txt"]).then(
+        (value) => {
+          settled = { ok: true, value };
+        },
+        (error: unknown) => {
+          settled = { ok: false, error };
+        },
+      );
+      await vi.advanceTimersByTimeAsync(10_000);
+      await run;
+    });
+
+    expect(mocks.batchDeleteAttachments).toHaveBeenCalledTimes(3);
+    expect(settled).toMatchObject({ ok: false });
+  });
+
+  it("keeps one budget for the cleanup when a refusal is followed by another failure", async () => {
+    // Two refusals and then a failure of another kind: the budget of the cleanup covers every
+    // attempt, so the count does not start over when the failure changes.
+    mocks.batchDeleteAttachments
+      .mockRejectedValueOnce(rateLimitError("1"))
+      .mockRejectedValueOnce(rateLimitError("1"))
+      .mockRejectedValueOnce(new ConnectError("service unavailable", Code.Unavailable));
 
     const { result } = renderHook(() => useBatchDeleteAttachments(), { wrapper });
 

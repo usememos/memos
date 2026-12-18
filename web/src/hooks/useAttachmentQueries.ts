@@ -1,7 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getAccessToken } from "@/auth-state";
-import { attachmentServiceClient } from "@/connect";
+import { attachmentServiceClient, getRequestToken } from "@/connect";
 import { userKeys } from "@/hooks/useUserQueries";
 import { getRetryAfterSeconds } from "@/lib/error";
 import { shouldRetry } from "@/lib/query-client";
@@ -51,35 +51,58 @@ export function useInfiniteAttachments(request: Partial<ListAttachmentsRequest> 
   });
 }
 
+// A batch of n attachments costs n of the caller's budget, so a bulk cleanup can outrun it. The
+// server refuses the batch before it deletes anything and says when to come back, so the same
+// batch is sent again then. One cleanup sends the batch at most this many times: the batches that
+// already went through are not sent again, and a cleanup that outran the budget stops.
+const MAX_BATCH_DELETE_SENDS = 3;
+
+// The delay the library's own retry waits before the next attempt.
+const retryDelayMs = (failureCount: number): number => Math.min(1000 * 2 ** failureCount, 30000);
+
 export function useBatchDeleteAttachments() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (names: string[]) => {
-      // A batch of n attachments costs n of the caller's budget, so a bulk cleanup can outrun it. The
-      // server refuses the batch before it deletes anything and says when to come back, so the same
-      // batch is sent again then. The batches that already went through are not sent again.
-      for (let attempt = 0; ; attempt++) {
+      // The token the request runs under names the session that asked for the deletion. It is read
+      // before the request goes out, because the transport refreshes an expiring token and sends
+      // the refreshed one: this is the token the request carries. A session that changes while the
+      // request is pending has to be seen, and only the token the request carried can tell.
+      const token = await getRequestToken();
+      let sends = 0;
+      let transientFailures = 0;
+      for (;;) {
+        sends += 1;
         try {
           await attachmentServiceClient.batchDeleteAttachments(create(BatchDeleteAttachmentsRequestSchema, { names }));
           return names;
         } catch (error) {
           const waitSeconds = getRetryAfterSeconds(error);
-          if (waitSeconds === undefined || attempt >= 2) throw error;
-          // The retry belongs to the session that asked for the deletion. The token this attempt ran
-          // under names that session; a different one (or none) stops the retry, and so does a
-          // rotated token, which leaves the rest of the cleanup to the next run.
-          const token = getAccessToken();
-          if (!token) throw error;
-          await new Promise((resolve) => setTimeout(resolve, waitSeconds * 1000));
+          let delayMs: number;
+          if (waitSeconds === undefined) {
+            // Not a refusal: the app's own rule says whether the failure is worth another attempt.
+            if (!shouldRetry(transientFailures, error)) throw error;
+            transientFailures += 1;
+            delayMs = retryDelayMs(transientFailures - 1);
+          } else {
+            // A refusal carries the delay to come back.
+            delayMs = waitSeconds * 1000;
+          }
+          // One budget for the whole cleanup, over every attempt: a cleanup that is refused again
+          // and again stops instead of starting the count over.
+          if (sends >= MAX_BATCH_DELETE_SENDS) throw error;
+          await new Promise((resolve) => setTimeout(resolve, delayMs));
+          // The retry belongs to the session that asked for the deletion. A different one (or
+          // none) stops the retry, and so does a rotated token, which leaves the rest of the
+          // cleanup to the next run.
           if (getAccessToken() !== token) throw error;
         }
       }
     },
-    // The app's own rule for everything else: one more attempt for a failure that could succeed the
-    // second time. A rate-limit refusal is handled inside the mutation, where the wait and the
-    // session check live.
-    retry: (failureCount, error) => getRetryAfterSeconds(error) === undefined && shouldRetry(failureCount, error),
+    // The retry is done in the mutation, where the wait and the session check sit between the
+    // failure and the next send, and where one budget covers every attempt.
+    retry: false,
     onSuccess: (names) => {
       for (const name of names) {
         queryClient.removeQueries({ queryKey: attachmentKeys.detail(name) });
