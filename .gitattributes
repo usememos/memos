@@ -1,2 +1,4 @@
 proto/gen/** linguist-generated
 web/src/types/proto/** linguist-generated
+
+web/tests/** -linguist-detectable
