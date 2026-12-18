@@ -3,11 +3,11 @@ import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import { Tooltip } from "@usememos/ui";
+import { BellIcon } from "lucide-react";
 import type { PropsWithChildren } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import MemoCommentMessage from "@/components/Inbox/MemoCommentMessage";
-import MemoMentionMessage from "@/components/Inbox/MemoMentionMessage";
-import SpaceInvitationMessage from "@/components/Inbox/SpaceInvitationMessage";
+import InboxRow from "@/components/Inbox/InboxRow";
 import MemoSharePanel from "@/components/MemoDetailSidebar/MemoSharePanel";
 import { LinkMemoDialog } from "@/components/MemoMetadata/Relation/LinkMemoDialog";
 import ConfigurationSection from "@/components/Settings/ConfigurationSection";
@@ -15,24 +15,11 @@ import { formatLimitValue } from "@/components/Settings/usageLimitValues";
 import i18n from "@/i18n";
 import { ConfigurationStatusSchema } from "@/types/proto/api/instance_service_pb";
 import { MemoSchema, MemoShareSchema } from "@/types/proto/api/memo_service_pb";
-import { SpaceMember_Role, SpaceSchema } from "@/types/proto/api/space_service_pb";
-import {
-  type UserNotification,
-  UserNotification_MemoCommentPayloadSchema,
-  UserNotification_MemoMentionPayloadSchema,
-  UserNotification_SpaceInvitationPayload_InvitationState,
-  UserNotification_SpaceInvitationPayloadSchema,
-  UserNotification_Status,
-  UserNotification_Type,
-  UserNotificationSchema,
-  UserSchema,
-} from "@/types/proto/api/user_service_pb";
+import { UserNotification_Status, UserNotificationSchema, UserSchema } from "@/types/proto/api/user_service_pb";
 
 // A fixed instant. Expected strings are computed from it with the same
 // toLocale* call, so the assertions hold in any container timezone.
 const STAMP = new Date(Date.UTC(2026, 11, 14, 9, 5));
-const DATE_OPTS = { month: "short", day: "numeric" } as const;
-const TIME_OPTS = { hour: "2-digit", minute: "2-digit" } as const;
 
 const clients = vi.hoisted(() => ({
   listMemoShares: vi.fn(),
@@ -45,16 +32,9 @@ const configurationStatus = vi.hoisted(() => ({ value: undefined as unknown }));
 vi.mock("@/connect", () => ({ memoServiceClient: clients }));
 vi.mock("@/lib/toast", () => ({ toast: { add: vi.fn(), close: vi.fn() }, showErrorToast: vi.fn() }));
 vi.mock("@/hooks/useUserQueries", () => ({
-  useArchiveNotification: () => ({ isPending: false, mutateAsync: vi.fn() }),
-  useDeleteNotification: () => ({ isPending: false, mutateAsync: vi.fn() }),
+  useArchiveNotification: () => ({ mutateAsync: vi.fn() }),
+  useDeleteNotification: () => ({ mutateAsync: vi.fn() }),
 }));
-vi.mock("@/hooks/useNavigateTo", () => ({ default: () => vi.fn() }));
-vi.mock("@/hooks/useCurrentUser", () => ({ default: () => ({ name: "users/alice" }) }));
-vi.mock("@/hooks/useSpaceQueries", () => ({
-  useAcceptSpaceInvitation: () => ({ isPending: false, mutateAsync: vi.fn() }),
-  useDeclineSpaceInvitation: () => ({ isPending: false, mutateAsync: vi.fn() }),
-}));
-vi.mock("@/contexts/SpaceContext", () => ({ useSpaceContext: () => ({ selectSpace: vi.fn() }) }));
 vi.mock("@/hooks/useConfigurationQueries", () => ({ useConfigurationStatus: () => configurationStatus.value }));
 vi.mock("@/components/UserAvatar", () => ({ default: () => null }));
 vi.mock("@/components/MemoPreview", () => ({ MemoPreview: () => null }));
@@ -65,17 +45,6 @@ const wrapper = ({ children }: PropsWithChildren) => (
   </QueryClientProvider>
 );
 
-const notification = (payload: UserNotification["payload"], type: UserNotification_Type): UserNotification =>
-  create(UserNotificationSchema, {
-    name: "users/alice/notifications/1",
-    sender: "users/bob",
-    senderUser: create(UserSchema, { name: "users/bob", username: "bob", displayName: "Bob" }),
-    status: UserNotification_Status.UNREAD,
-    type,
-    createTime: timestampFromDate(STAMP),
-    payload,
-  });
-
 // Dates, times and numbers must follow the app locale (i18n.language), not the
 // JavaScript runtime default locale. The environment default is en-US, so every
 // assertion below fails on code that formats without a locale argument.
@@ -84,53 +53,27 @@ describe("locale-aware date, time and number formatting", () => {
     await i18n.changeLanguage("en");
   });
 
-  it("formats inbox notification timestamps in the app locale", async () => {
+  it("hands inbox notification times to the relative-time element in the app locale", async () => {
     await i18n.changeLanguage("ja");
-    const expectedDate = STAMP.toLocaleDateString("ja", DATE_OPTS);
-    const expectedTime = STAMP.toLocaleTimeString("ja", TIME_OPTS);
+    const row = create(UserNotificationSchema, {
+      name: "users/alice/notifications/1",
+      senderUser: create(UserSchema, { name: "users/bob", username: "bob", displayName: "Bob" }),
+      status: UserNotification_Status.UNREAD,
+      createTime: timestampFromDate(STAMP),
+    });
 
-    const comment = notification(
-      {
-        case: "memoComment",
-        value: create(UserNotification_MemoCommentPayloadSchema, {
-          memo: "memos/2",
-          relatedMemo: "memos/1",
-          memoSnippet: "comment",
-          relatedMemoSnippet: "memo",
-        }),
-      },
-      UserNotification_Type.MEMO_COMMENT,
-    );
-    const mention = notification(
-      {
-        case: "memoMention",
-        value: create(UserNotification_MemoMentionPayloadSchema, { memo: "memos/2", memoSnippet: "mention" }),
-      },
-      UserNotification_Type.MEMO_MENTION,
-    );
-    const invitation = notification(
-      {
-        case: "spaceInvitation",
-        value: create(UserNotification_SpaceInvitationPayloadSchema, {
-          spaceInvitation: "spaces/design/invitations/alice",
-          space: create(SpaceSchema, { name: "spaces/design", title: "Design" }),
-          role: SpaceMember_Role.USER,
-          state: UserNotification_SpaceInvitationPayload_InvitationState.PENDING,
-        }),
-      },
-      UserNotification_Type.SPACE_INVITATION,
+    const { container } = render(
+      <MemoryRouter>
+        <ul>
+          <InboxRow notification={row} icon={BellIcon} headline="headline" />
+        </ul>
+      </MemoryRouter>,
+      { wrapper },
     );
 
-    for (const component of [
-      <MemoCommentMessage key="comment" notification={comment} />,
-      <MemoMentionMessage key="mention" notification={mention} />,
-      <SpaceInvitationMessage key="invitation" notification={invitation} />,
-    ]) {
-      const { container, unmount } = render(component, { wrapper });
-      expect(container.textContent).toContain(expectedDate);
-      expect(container.textContent).toContain(expectedTime);
-      unmount();
-    }
+    const time = container.querySelector("relative-time");
+    expect(time).toHaveAttribute("lang", "ja");
+    expect(time).toHaveAttribute("datetime", STAMP.toISOString());
   });
 
   it("formats the share-link expiry date in the app locale", async () => {
