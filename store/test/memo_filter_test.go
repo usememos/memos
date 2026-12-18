@@ -275,6 +275,32 @@ func TestMemoFilterContentEndsWith(t *testing.T) {
 	require.Equal(t, "memo-md", memos[0].UID)
 }
 
+func TestMemoFilterContentEndsWithIgnoresTrailingNewlines(t *testing.T) {
+	t.Parallel()
+	tc := NewMemoFilterTestContext(t)
+	defer tc.Close()
+
+	// The editor saves content with a trailing newline; API clients often do not.
+	tc.CreateMemo(NewMemoBuilder("memo-editor", tc.User.ID).Content("Pick up the dry cleaning on Friday\n"))
+	tc.CreateMemo(NewMemoBuilder("memo-api", tc.User.ID).Content("Water the plants on Friday"))
+	tc.CreateMemo(NewMemoBuilder("memo-blank-lines", tc.User.ID).Content("Call the dentist before Friday\n\n\n"))
+	tc.CreateMemo(NewMemoBuilder("memo-code", tc.User.ID).Content("Snippet:\n```go\nfmt.Println(\"hi\")\n```\n"))
+	tc.CreateMemo(NewMemoBuilder("memo-other", tc.User.ID).Content("Friday is busy\n"))
+
+	uids := func(filter string) []string {
+		var out []string
+		for _, memo := range tc.ListWithFilter(filter) {
+			out = append(out, memo.UID)
+		}
+		return out
+	}
+
+	require.ElementsMatch(t, []string{"memo-editor", "memo-api", "memo-blank-lines"}, uids(`content.endsWith("Friday")`))
+	require.ElementsMatch(t, []string{"memo-editor", "memo-api", "memo-blank-lines"}, uids(`content.endsWith("Friday\n")`))
+	require.ElementsMatch(t, []string{"memo-code"}, uids(`content.endsWith("`+"```"+`")`))
+	require.Len(t, uids(`content.endsWith("")`), 5)
+}
+
 func TestMemoFilterContentMatches(t *testing.T) {
 	t.Parallel()
 	tc := NewMemoFilterTestContext(t)
