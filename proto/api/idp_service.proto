@@ -124,7 +124,7 @@ message UpdateIdentityProviderRequest {
   // Required. The identity provider to update. Its name identifies the provider.
   IdentityProvider identity_provider = 1 [(google.api.field_behavior) = REQUIRED];
 
-  // Required. The fields to update. Supported paths: title, identifier_filter, config; other paths are ignored.
+  // Required. The fields to update. Supported paths: title, identifier_filter, config; any other path is rejected.
   // An empty OAuth2 client secret in config keeps the stored secret.
   google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = REQUIRED];
 }
