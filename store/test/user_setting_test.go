@@ -323,6 +323,111 @@ func TestUserSettingWebhooks(t *testing.T) {
 	ts.Close()
 }
 
+func TestUserSettingWebhooksConcurrentAdds(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	ts := NewTestingStore(ctx, t)
+	defer ts.Close()
+	user, err := createTestingHostUser(ctx, ts)
+	require.NoError(t, err)
+
+	const webhookCount = 16
+	start := make(chan struct{})
+	errCh := make(chan error, webhookCount)
+	var wg sync.WaitGroup
+	for i := range webhookCount {
+		id := "webhook-" + strconv.Itoa(i)
+		wg.Go(func() {
+			<-start
+			errCh <- ts.AddUserWebhook(ctx, user.ID, &storepb.WebhooksUserSetting_Webhook{
+				Id:    id,
+				Title: "Hook " + id,
+				Url:   "https://example.com/" + id,
+			})
+		})
+	}
+	close(start)
+	wg.Wait()
+	close(errCh)
+	for err := range errCh {
+		require.NoError(t, err)
+	}
+
+	webhooks, err := ts.GetUserWebhooks(ctx, user.ID)
+	require.NoError(t, err)
+	require.Len(t, webhooks, webhookCount)
+}
+
+func TestUserSettingWebhooksConcurrentReadAndUpdate(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	ts := NewTestingStore(ctx, t)
+	defer ts.Close()
+	user, err := createTestingHostUser(ctx, ts)
+	require.NoError(t, err)
+
+	err = ts.AddUserWebhook(ctx, user.ID, &storepb.WebhooksUserSetting_Webhook{
+		Id:    "webhook-1",
+		Title: "Initial",
+		Url:   "https://example.com/initial",
+	})
+	require.NoError(t, err)
+
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		<-start
+		for i := range 20 {
+			_ = ts.UpdateUserWebhook(ctx, user.ID, &storepb.WebhooksUserSetting_Webhook{
+				Id:    "webhook-1",
+				Title: "Title-" + strconv.Itoa(i),
+				Url:   "https://example.com/" + strconv.Itoa(i),
+			})
+		}
+	})
+	wg.Go(func() {
+		<-start
+		for range 40 {
+			hooks, getErr := ts.GetUserWebhooks(ctx, user.ID)
+			if getErr == nil && len(hooks) > 0 {
+				_ = hooks[0].Title
+			}
+		}
+	})
+	close(start)
+	wg.Wait()
+}
+
+func TestUserSettingWebhooksUpdateFailureDoesNotCorruptCache(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	ts := NewTestingStore(ctx, t)
+	defer ts.Close()
+	user, err := createTestingHostUser(ctx, ts)
+	require.NoError(t, err)
+
+	err = ts.AddUserWebhook(ctx, user.ID, &storepb.WebhooksUserSetting_Webhook{
+		Id:    "webhook-1",
+		Title: "Deploy Hook",
+		Url:   "https://example.com/webhook",
+	})
+	require.NoError(t, err)
+
+	canceledCtx, cancel := context.WithCancel(ctx)
+	cancel()
+	err = ts.UpdateUserWebhook(canceledCtx, user.ID, &storepb.WebhooksUserSetting_Webhook{
+		Id:    "webhook-1",
+		Title: "Unpersisted Hook",
+		Url:   "https://example.com/unpersisted",
+	})
+	require.Error(t, err)
+
+	webhooks, err := ts.GetUserWebhooks(ctx, user.ID)
+	require.NoError(t, err)
+	require.Len(t, webhooks, 1)
+	require.Equal(t, "Deploy Hook", webhooks[0].Title)
+}
+
 func TestUserSettingMemoViews(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
