@@ -359,20 +359,29 @@ export const MEMO_CLIPBOARD_MARKDOWN_MIME = "application/x-memos-markdown";
 
 const INTERNAL_MARKDOWN_HTML_RE = /data-mbe-markdown="([^"]*)"/;
 
+const stripMathDelimiters = (source: string): string => {
+  const leading = source.length - source.replace(/^\$+/, "").length;
+  if (leading === 0) {
+    return source;
+  }
+  const trailing = source.length - source.replace(/\$+$/, "").length;
+  if (leading !== trailing || source.length < leading * 2) {
+    return source;
+  }
+  return source.slice(leading, source.length - leading);
+};
+
+const mathBlockToPlainText = (source: string): string => source.replace(/^\$\$+[ \t]*\n/, "").replace(/\n[ \t]*\$\$+[ \t]*$/, "");
+
 const spanToPlainText = (span: Span): string => {
   if (span.image) {
     return span.image.alt;
   }
   if (span.token === "math") {
-    if (span.text.length >= 4 && span.text.startsWith("$$") && span.text.endsWith("$$")) {
-      return span.text.slice(2, -2);
-    }
-    if (span.text.length >= 2 && span.text.startsWith("$") && span.text.endsWith("$")) {
-      return span.text.slice(1, -1);
-    }
+    return stripMathDelimiters(span.text);
   }
   if (span.token === "footnote" && span.text.startsWith("[^") && span.text.endsWith("]")) {
-    return span.text.slice(2, -1);
+    return span.text.slice(2, -1).replace(/\\(.)/g, "$1");
   }
   return span.text;
 };
@@ -410,8 +419,11 @@ const blockToPlainText = (block: Block, counters: (ListCounter | undefined)[]): 
     case "listItem":
       return listItemToPlainText(block, counters);
     case "code":
-    case "raw":
       return inlineText(block.content);
+    case "raw": {
+      const source = inlineText(block.content);
+      return block.syntax === "math" ? mathBlockToPlainText(source) : source;
+    }
     case "table":
       return block.rows.map((row) => row.map(spansToPlainText).join("\t")).join("\n");
     case "divider":

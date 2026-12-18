@@ -118,6 +118,12 @@ describe("markdownToPlainText", () => {
       "Inline x+1 and x^2 with $y$ and <span>raw</span> alt",
     );
     expect(markdownToPlainText("Note[^a] and text[^1]")).toBe("Notea and text1");
+    expect(markdownToPlainText("Run $$$x+y$$$ and nested $$a$b$$ end")).toBe("Run x+y and nested a$b end");
+    expect(markdownToPlainText("Escaped note[^a\\]]")).toBe("Escaped notea]");
+  });
+
+  it("strips math block fences from copied plain text", () => {
+    expect(markdownToPlainText("Before\n\n$$\nx^2\n$$\n\nAfter")).toBe("Before\n\nx^2\n\nAfter");
   });
 });
 
