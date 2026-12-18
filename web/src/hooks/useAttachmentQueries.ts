@@ -1,8 +1,10 @@
 import { create } from "@bufbuild/protobuf";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getAccessToken } from "@/auth-state";
 import { attachmentServiceClient } from "@/connect";
 import { userKeys } from "@/hooks/useUserQueries";
 import { getRetryAfterSeconds } from "@/lib/error";
+import { shouldRetry } from "@/lib/query-client";
 import {
   BatchDeleteAttachmentsRequestSchema,
   type ListAttachmentsRequest,
@@ -54,14 +56,30 @@ export function useBatchDeleteAttachments() {
 
   return useMutation({
     mutationFn: async (names: string[]) => {
-      await attachmentServiceClient.batchDeleteAttachments(create(BatchDeleteAttachmentsRequestSchema, { names }));
-      return names;
+      // A batch of n attachments costs n of the caller's budget, so a bulk cleanup can outrun it. The
+      // server refuses the batch before it deletes anything and says when to come back, so the same
+      // batch is sent again then. The batches that already went through are not sent again.
+      for (let attempt = 0; ; attempt++) {
+        try {
+          await attachmentServiceClient.batchDeleteAttachments(create(BatchDeleteAttachmentsRequestSchema, { names }));
+          return names;
+        } catch (error) {
+          const waitSeconds = getRetryAfterSeconds(error);
+          if (waitSeconds === undefined || attempt >= 2) throw error;
+          // The retry belongs to the session that asked for the deletion. The token this attempt ran
+          // under names that session; a different one (or none) stops the retry, and so does a
+          // rotated token, which leaves the rest of the cleanup to the next run.
+          const token = getAccessToken();
+          if (!token) throw error;
+          await new Promise((resolve) => setTimeout(resolve, waitSeconds * 1000));
+          if (getAccessToken() !== token) throw error;
+        }
+      }
     },
-    // A batch of n attachments costs n of the caller's budget, so a bulk cleanup can outrun it. The
-    // server refuses the batch before it deletes anything and says when to come back, so the same
-    // batch is sent again then. The batches that already went through are not sent again.
-    retry: (failureCount, error) => failureCount < 3 && getRetryAfterSeconds(error) !== undefined,
-    retryDelay: (_failureCount, error) => (getRetryAfterSeconds(error) ?? 1) * 1000,
+    // The app's own rule for everything else: one more attempt for a failure that could succeed the
+    // second time. A rate-limit refusal is handled inside the mutation, where the wait and the
+    // session check live.
+    retry: (failureCount, error) => getRetryAfterSeconds(error) === undefined && shouldRetry(failureCount, error),
     onSuccess: (names) => {
       for (const name of names) {
         queryClient.removeQueries({ queryKey: attachmentKeys.detail(name) });
