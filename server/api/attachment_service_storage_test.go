@@ -107,3 +107,36 @@ func TestSaveAttachmentContentKeepsConcurrentSameNameLocalUploadsApart(t *testin
 		require.Equal(t, tc.content, string(stored), tc.attachment.UID)
 	}
 }
+
+func TestSaveAttachmentContentStoresRelativeReference(t *testing.T) {
+	ctx := context.Background()
+	dataDir := t.TempDir()
+	instanceProfile := &profile.Profile{Data: dataDir}
+
+	t.Run("relative template", func(t *testing.T) {
+		setting := &storepb.InstanceStorageSetting{
+			FilepathTemplate: "assets/{filename}",
+			Storages:         []*storepb.Storage{{Id: "local", Type: storepb.StorageType_STORAGE_TYPE_LOCAL}},
+			DefaultStorageId: "local",
+		}
+		first := &store.Attachment{UID: "first-uid", Filename: "image.png", Type: "image/png"}
+		require.NoError(t, saveAttachmentContent(ctx, instanceProfile, nil, first, setting, strings.NewReader("first")))
+		require.Equal(t, "assets/image.png", first.Reference)
+
+		second := &store.Attachment{UID: "second-uid", Filename: "image.png", Type: "image/png"}
+		require.NoError(t, saveAttachmentContent(ctx, instanceProfile, nil, second, setting, strings.NewReader("second")))
+		require.Equal(t, "assets/image_second-uid.png", second.Reference)
+	})
+
+	t.Run("absolute template", func(t *testing.T) {
+		externalDir := t.TempDir()
+		setting := &storepb.InstanceStorageSetting{
+			FilepathTemplate: filepath.Join(externalDir, "{filename}"),
+			Storages:         []*storepb.Storage{{Id: "local", Type: storepb.StorageType_STORAGE_TYPE_LOCAL}},
+			DefaultStorageId: "local",
+		}
+		att := &store.Attachment{UID: "abs-uid", Filename: "doc.txt", Type: "text/plain"}
+		require.NoError(t, saveAttachmentContent(ctx, instanceProfile, nil, att, setting, strings.NewReader("hello")))
+		require.Equal(t, filepath.ToSlash(filepath.Join(externalDir, "doc.txt")), att.Reference)
+	})
+}

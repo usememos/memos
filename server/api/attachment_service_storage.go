@@ -94,7 +94,8 @@ func saveAttachmentContent(
 
 		// Ensure the directory exists.
 		osPath := filepath.FromSlash(internalPath)
-		if !filepath.IsAbs(osPath) {
+		templateIsAbs := filepath.IsAbs(osPath)
+		if !templateIsAbs {
 			osPath = filepath.Join(profile.Data, osPath)
 		}
 		dir := filepath.Dir(osPath)
@@ -111,8 +112,9 @@ func saveAttachmentContent(
 				os.Remove(osPath)
 			}
 		}()
-		internalPath = filepath.ToSlash(osPath)
-		if !filepath.IsAbs(filepath.FromSlash(internalPath)) {
+		if templateIsAbs {
+			internalPath = filepath.ToSlash(osPath)
+		} else {
 			relativePath, err := filepath.Rel(profile.Data, osPath)
 			if err != nil {
 				return errors.Wrap(err, "Failed to get relative path")
