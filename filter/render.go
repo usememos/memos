@@ -589,7 +589,9 @@ func (r *renderer) trimTrailingNewlines(colExpr string) string {
 	case DialectPostgres:
 		return fmt.Sprintf("RTRIM(%s, chr(10))", colExpr)
 	default: // MySQL: TRIM removes repeated occurrences of the newline string.
-		return fmt.Sprintf("TRIM(TRAILING '\\n' FROM %s)", colExpr)
+		// CHAR(10) does not depend on NO_BACKSLASH_ESCAPES, and TRIM keeps the
+		// column's character set and collation, so LIKE still folds case.
+		return fmt.Sprintf("TRIM(TRAILING CHAR(10) FROM %s)", colExpr)
 	}
 }
 

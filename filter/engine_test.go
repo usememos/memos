@@ -591,7 +591,7 @@ func TestRenderEndsWithPerDialect(t *testing.T) {
 		fragment string
 	}{
 		{DialectSQLite, "RTRIM(`memo`.`content`, char(10))"},
-		{DialectMySQL, "TRIM(TRAILING '\\n' FROM `memo`.`content`)"},
+		{DialectMySQL, "TRIM(TRAILING CHAR(10) FROM `memo`.`content`)"},
 		{DialectPostgres, "RTRIM(memo.content, chr(10))"},
 	}
 	for _, tc := range cases {

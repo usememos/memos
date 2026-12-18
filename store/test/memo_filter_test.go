@@ -301,6 +301,30 @@ func TestMemoFilterContentEndsWithIgnoresTrailingNewlines(t *testing.T) {
 	require.Len(t, uids(`content.endsWith("")`), 5)
 }
 
+func TestMemoFilterContentEndsWithTrailingNewlineKeepsCaseFolding(t *testing.T) {
+	t.Parallel()
+	tc := NewMemoFilterTestContext(t)
+	defer tc.Close()
+
+	tc.CreateMemo(NewMemoBuilder("memo-upper", tc.User.ID).Content("Pick up the dry cleaning on FRIDAY\n"))
+	tc.CreateMemo(NewMemoBuilder("memo-accents", tc.User.ID).Content("Café ÉTÉ\n"))
+	tc.CreateMemo(NewMemoBuilder("memo-emoji", tc.User.ID).Content("Party 🎉🎉\n\n"))
+	// A backslash followed by "n" is text, not a newline.
+	tc.CreateMemo(NewMemoBuilder("memo-escaped", tc.User.ID).Content(`Water the plants on Friday\n`))
+
+	uids := func(filter string) []string {
+		var out []string
+		for _, memo := range tc.ListWithFilter(filter) {
+			out = append(out, memo.UID)
+		}
+		return out
+	}
+
+	require.ElementsMatch(t, []string{"memo-upper"}, uids(`content.endsWith("friday")`))
+	require.ElementsMatch(t, []string{"memo-accents"}, uids(`content.endsWith("été")`))
+	require.ElementsMatch(t, []string{"memo-emoji"}, uids(`content.endsWith("🎉")`))
+}
+
 func TestMemoFilterContentMatches(t *testing.T) {
 	t.Parallel()
 	tc := NewMemoFilterTestContext(t)
