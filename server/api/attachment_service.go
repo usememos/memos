@@ -494,6 +494,7 @@ func (s *APIService) BatchDeleteAttachments(ctx context.Context, request *apipb.
 	if len(request.Names) > maxBatchDeleteAttachments {
 		return nil, status.Errorf(codes.InvalidArgument, "too many attachment names; max %d", maxBatchDeleteAttachments)
 	}
+	s.chargeBatch(ctx, len(request.Names))
 
 	attachments := make([]*store.Attachment, 0, len(request.Names))
 	seen := make(map[string]bool, len(request.Names))

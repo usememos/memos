@@ -416,6 +416,22 @@ func TestBatchRequestsCostTheirItemCount(t *testing.T) {
 	require.NoError(t, err)
 	after := limiter.Allowed(ratelimit.ScopeAuthenticated, strconv.Itoa(int(user.ID)), 1).Remaining
 	require.Equal(t, 3, before-after, "the authorizer counts one; the handler adds the other three")
+
+	names := make([]string, 0, 3)
+	for _, filename := range []string{"one.txt", "two.txt", "three.txt"} {
+		attachment, err := ts.Service.CreateAttachment(userCtx, &apipb.CreateAttachmentRequest{Attachment: &apipb.Attachment{
+			Filename: filename,
+			Type:     "text/plain",
+			Content:  []byte(filename),
+		}})
+		require.NoError(t, err)
+		names = append(names, attachment.Name)
+	}
+	before = limiter.Allowed(ratelimit.ScopeAuthenticated, strconv.Itoa(int(user.ID)), 1).Remaining
+	_, err = ts.Service.BatchDeleteAttachments(userCtx, &apipb.BatchDeleteAttachmentsRequest{Names: names})
+	require.NoError(t, err)
+	after = limiter.Allowed(ratelimit.ScopeAuthenticated, strconv.Itoa(int(user.ID)), 1).Remaining
+	require.Equal(t, 2, before-after, "the authorizer counts one; the handler adds the other two")
 }
 
 // createPasswordUser creates a user who can sign in with the given password.
