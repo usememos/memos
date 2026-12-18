@@ -479,11 +479,14 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 			writeBytes(node.Source)
 		case *mast.BlockMathNode:
 			// Show the math on one line, like the line endings of other text.
-			for i, line := range bytes.Split(bytes.TrimRight(node.Source, "\r\n"), []byte("\n")) {
-				if i > 0 {
+			for line := range bytes.SplitSeq(bytes.TrimRight(node.Source, "\r\n"), []byte("\n")) {
+				if buf.Len() > textStart {
 					writeByte(' ')
 				}
 				writeBytes(bytes.TrimSuffix(line, []byte("\r")))
+				if runeCount > maxLength*2 {
+					break
+				}
 			}
 			skipChildren = true
 		default:

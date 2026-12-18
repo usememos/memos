@@ -1386,6 +1386,19 @@ func BenchmarkGenerateSnippetLongParagraph(b *testing.B) {
 	}
 }
 
+func BenchmarkGenerateSnippetLongBlockMath(b *testing.B) {
+	svc := NewService(WithTagExtension(), WithMentionExtension())
+	content := []byte("Intro\n\n$$\n" + strings.Repeat("α\n", 4096) + "$$")
+	want := truncateAtWord("Intro $$ "+strings.Repeat("α ", 4096)+"$$", 64)
+	b.ReportAllocs()
+	for b.Loop() {
+		got, err := svc.GenerateSnippet(content, 64)
+		if err != nil || got != want {
+			b.Fatalf("unexpected snippet %q (error: %v)", got, err)
+		}
+	}
+}
+
 func BenchmarkExtractProperties(b *testing.B) {
 	svc := NewService()
 	content := []byte("# Title\n\n[Link](url)\n\n`code`\n\n- [ ] Task\n- [x] Done")
