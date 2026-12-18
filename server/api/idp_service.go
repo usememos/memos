@@ -116,9 +116,10 @@ func (s *APIService) UpdateIdentityProvider(ctx context.Context, request *apipb.
 		return nil, status.Errorf(codes.NotFound, "identity provider not found")
 	}
 
+	existingAPIType := apipb.IdentityProvider_Type(apipb.IdentityProvider_Type_value[existing.Type.String()])
 	update := &store.UpdateIdentityProviderV1{
 		ID:   existing.Id,
-		Type: storepb.IdentityProvider_Type(storepb.IdentityProvider_Type_value[request.IdentityProvider.Type.String()]),
+		Type: existing.Type,
 	}
 	for _, field := range request.UpdateMask.Paths {
 		switch field {
@@ -127,9 +128,9 @@ func (s *APIService) UpdateIdentityProvider(ctx context.Context, request *apipb.
 		case "identifier_filter":
 			update.IdentifierFilter = &request.IdentityProvider.IdentifierFilter
 		case "config":
-			update.Config = identityprovider.ConfigToStore(request.IdentityProvider.Type, request.IdentityProvider.Config)
+			update.Config = identityprovider.ConfigToStore(existingAPIType, request.IdentityProvider.Config)
 		default:
-			// Ignore unsupported fields
+			return nil, status.Errorf(codes.InvalidArgument, "unsupported update mask path: %s", field)
 		}
 	}
 
