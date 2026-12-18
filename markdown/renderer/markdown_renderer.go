@@ -290,21 +290,30 @@ func (r *MarkdownRenderer) renderChildren(node gast.Node, source []byte, depth i
 // renderCodeBlock renders a code block.
 func (r *MarkdownRenderer) renderCodeBlock(node gast.Node, source []byte) {
 	if fenced, ok := node.(*gast.FencedCodeBlock); ok {
-		// Fenced code block with language
-		r.buf.WriteString("```")
+		// A closing fence can contain as many backticks as the opening fence or more.
+		lines := fenced.Lines()
+		fenceLen := 3
+		for i := 0; i < lines.Len(); i++ {
+			line := lines.At(i)
+			content := bytes.TrimSpace(line.Value(source))
+			if len(content) >= fenceLen && len(bytes.TrimLeft(content, "`")) == 0 {
+				fenceLen = len(content) + 1
+			}
+		}
+		fence := strings.Repeat("`", fenceLen)
+		r.buf.WriteString(fence)
 		if lang := fenced.Language(source); len(lang) > 0 {
 			r.buf.Write(lang)
 		}
 		r.buf.WriteByte('\n')
 
 		// Write all lines
-		lines := fenced.Lines()
 		for i := 0; i < lines.Len(); i++ {
 			line := lines.At(i)
 			r.buf.Write(line.Value(source))
 		}
 
-		r.buf.WriteString("```")
+		r.buf.WriteString(fence)
 		if node.NextSibling() != nil {
 			r.buf.WriteString("\n\n")
 		}

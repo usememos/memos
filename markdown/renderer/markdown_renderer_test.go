@@ -111,6 +111,16 @@ func TestMarkdownRenderer(t *testing.T) {
 			expected: "```go\nfunc main() {\n}\n```",
 		},
 		{
+			name:     "fenced example containing a code block",
+			input:    "````md\n```go\nexample\n```\nmore\n````",
+			expected: "````md\n```go\nexample\n```\nmore\n````",
+		},
+		{
+			name:     "tilde block with an indented backtick fence",
+			input:    "~~~\n  ````\n~~~",
+			expected: "`````\n  ````\n`````",
+		},
+		{
 			name:     "unordered list",
 			input:    "- Item 1\n- Item 2\n- Item 3",
 			expected: "- Item 1\n- Item 2\n- Item 3",
