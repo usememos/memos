@@ -142,21 +142,33 @@ const updateCachedNotifications = (queryClient: QueryClient, update: (notificati
   }
 };
 
+const archiveNotification = (name: string) =>
+  userServiceClient.updateUserNotification({
+    notification: { name, status: UserNotification_Status.ARCHIVED },
+    updateMask: create(FieldMaskSchema, { paths: ["status"] }),
+  });
+
 export function useArchiveNotification() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (name: string) =>
-      userServiceClient.updateUserNotification({
-        notification: { name, status: UserNotification_Status.ARCHIVED },
-        updateMask: create(FieldMaskSchema, { paths: ["status"] }),
-      }),
+    mutationFn: archiveNotification,
     onSuccess: (updated) => {
       updateCachedNotifications(queryClient, (notifications) =>
         notifications.map((notification) => (notification.name === updated.name ? updated : notification)),
       );
       void queryClient.invalidateQueries({ queryKey: userKeys.notifications() });
     },
+  });
+}
+
+/** Marks every given notification as read, then reads the list again so a partial failure still shows what changed. */
+export function useArchiveNotifications() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (names: string[]) => Promise.all(names.map(archiveNotification)),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: userKeys.notifications() }),
   });
 }
 
