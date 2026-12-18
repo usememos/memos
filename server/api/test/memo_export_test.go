@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -19,7 +20,9 @@ import (
 
 	"github.com/usememos/memos/core/memoexport"
 	"github.com/usememos/memos/internal/ratelimit"
+	"github.com/usememos/memos/internal/testutil/fakes3"
 	apipb "github.com/usememos/memos/proto/gen/api"
+	storepb "github.com/usememos/memos/proto/gen/store"
 	"github.com/usememos/memos/server/api"
 	"github.com/usememos/memos/store"
 )
@@ -904,6 +907,120 @@ func buildSingleMemoImportArchive(t *testing.T, username, memoUID, memoContent s
 	require.NoError(t, writer.WriteMemo(record, []byte(memoContent)))
 	require.NoError(t, writer.Close())
 	return buf.Bytes()
+}
+
+// A valid archive may carry attachment filenames accepted by older releases.
+// Import keeps the authoritative filename while mapping only the storage path
+// segment onto a safe name.
+func TestImportMemoExportLegacyAttachmentFilenames(t *testing.T) {
+	attachments := []struct {
+		uid, filename, mimeType, safeFilename string
+		content                               []byte
+	}{
+		{uid: "legacyatt001", filename: ".env", mimeType: "application/octet-stream", safeFilename: "env", content: []byte("ENV-BYTES")},
+		{uid: "legacyatt002", filename: "a/b.txt", mimeType: "text/plain", safeFilename: "a_b.txt", content: []byte("SLASH-BYTES")},
+	}
+
+	t.Run("local storage", func(t *testing.T) {
+		ts := NewTestService(t)
+		defer ts.Cleanup()
+		ctx := context.Background()
+		user, err := ts.CreateRegularUser(ctx, "legacy-names-local")
+		require.NoError(t, err)
+		userCtx := ts.CreateUserContext(ctx, user.ID)
+
+		specs := make([]importArchiveAttachment, 0, len(attachments))
+		for _, attachment := range attachments {
+			specs = append(specs, importArchiveAttachment{
+				uid: attachment.uid, filename: attachment.filename, mimeType: attachment.mimeType, content: attachment.content,
+			})
+		}
+		archiveBytes := buildSingleMemoImportArchive(t, user.Username, "legacymemo1", "Legacy attachments memo", specs)
+		report, err := ts.Service.ImportMemoExport(userCtx, user, readArchive(t, archiveBytes), apipb.ImportMemosRequest_SKIP)
+		require.NoError(t, err)
+		require.Equal(t, int32(1), report.Created)
+		require.Zero(t, report.Failed, "%v", report.Failures)
+
+		for _, tc := range attachments {
+			uid := tc.uid
+			stored, err := ts.Store.GetAttachment(ctx, &store.FindAttachment{UID: &uid})
+			require.NoError(t, err)
+			require.NotNil(t, stored)
+			require.Equal(t, tc.filename, stored.Filename)
+			require.Equal(t, storepb.AttachmentStorageType_LOCAL, stored.StorageType)
+			require.True(t, strings.HasPrefix(stored.Reference, "assets/"), stored.Reference)
+			require.Equal(t, 1, strings.Count(stored.Reference, "/"), stored.Reference)
+			require.NotContains(t, stored.Reference, "..")
+			require.True(t, strings.HasSuffix(stored.Reference, "_"+tc.safeFilename), stored.Reference)
+			blob, err := ts.Service.GetAttachmentBlob(ctx, stored)
+			require.NoError(t, err)
+			require.Equal(t, tc.content, blob)
+		}
+
+		exported := exportArchive(t, ts, user)
+		record := archiveMemosByUID(exported)["legacymemo1"]
+		require.NotNil(t, record)
+		require.Len(t, record.Attachments, len(attachments))
+		for index, tc := range attachments {
+			require.Equal(t, tc.uid, record.Attachments[index].UID)
+			require.Equal(t, tc.filename, record.Attachments[index].Filename)
+			require.Equal(t, memoexport.AttachmentPath(tc.uid, tc.filename), record.Attachments[index].Path)
+		}
+	})
+
+	t.Run("S3 storage", func(t *testing.T) {
+		ts := NewTestService(t)
+		defer ts.Cleanup()
+		ctx := context.Background()
+		fake := fakes3.New(t, "legacy-import")
+		storage := fakeStorage("legacy-s3", "Legacy", fake.Config("legacy-import"))
+		upsertS3StorageSetting(ctx, t, ts, storage.Id, storage)
+
+		user, err := ts.CreateRegularUser(ctx, "legacy-names-s3")
+		require.NoError(t, err)
+		userCtx := ts.CreateUserContext(ctx, user.ID)
+
+		specs := make([]importArchiveAttachment, 0, len(attachments))
+		for _, attachment := range attachments {
+			specs = append(specs, importArchiveAttachment{
+				uid: attachment.uid, filename: attachment.filename, mimeType: attachment.mimeType, content: attachment.content,
+			})
+		}
+		archiveBytes := buildSingleMemoImportArchive(t, user.Username, "legacymemo1", "Legacy attachments memo", specs)
+		report, err := ts.Service.ImportMemoExport(userCtx, user, readArchive(t, archiveBytes), apipb.ImportMemosRequest_SKIP)
+		require.NoError(t, err)
+		require.Equal(t, int32(1), report.Created)
+		require.Zero(t, report.Failed, "%v", report.Failures)
+
+		for _, tc := range attachments {
+			uid := tc.uid
+			stored, err := ts.Store.GetAttachment(ctx, &store.FindAttachment{UID: &uid})
+			require.NoError(t, err)
+			require.NotNil(t, stored)
+			require.Equal(t, tc.filename, stored.Filename)
+			require.Equal(t, storepb.AttachmentStorageType_S3, stored.StorageType)
+			key := stored.Payload.GetS3Object().GetKey()
+			require.True(t, strings.HasPrefix(key, "attachments/"), key)
+			require.Equal(t, 1, strings.Count(key, "/"), key)
+			require.NotContains(t, key, "..")
+			require.True(t, strings.HasSuffix(key, "_"+tc.safeFilename), key)
+			content, err := fake.GetObject("legacy-import", key)
+			require.NoError(t, err)
+			require.Equal(t, tc.content, content)
+		}
+	})
+
+	t.Run("upload validation is unchanged", func(t *testing.T) {
+		ts := NewTestService(t)
+		defer ts.Cleanup()
+		ctx := context.Background()
+		user, err := ts.CreateRegularUser(ctx, "legacy-names-upload")
+		require.NoError(t, err)
+		_, err = ts.Service.CreateAttachment(ts.CreateUserContext(ctx, user.ID), &apipb.CreateAttachmentRequest{
+			Attachment: &apipb.Attachment{Filename: ".env", Type: "application/octet-stream", Content: []byte("ENV-BYTES")},
+		})
+		require.Equal(t, codes.InvalidArgument, status.Code(err))
+	})
 }
 
 func TestImportMemoExportReplaceValidatesNewManagedImageReferences(t *testing.T) {

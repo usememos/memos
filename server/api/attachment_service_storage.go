@@ -16,6 +16,7 @@ import (
 	"github.com/pkg/errors"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/usememos/memos/core/memoexport"
 	"github.com/usememos/memos/internal/profile"
 	"github.com/usememos/memos/internal/random"
 	apipb "github.com/usememos/memos/proto/gen/api"
@@ -89,7 +90,7 @@ func saveAttachmentContent(
 		if !strings.Contains(internalPath, "{filename}") {
 			internalPath = filepath.Join(internalPath, "{filename}")
 		}
-		internalPath = replaceFilenameWithPathTemplate(internalPath, create.Filename)
+		internalPath = replaceFilenameWithPathTemplate(internalPath, storagePathFilename(create.Filename))
 		internalPath = filepath.ToSlash(internalPath)
 
 		// Ensure the directory exists.
@@ -155,7 +156,7 @@ func saveAttachmentContent(
 		if !strings.Contains(filepathTemplate, "{filename}") {
 			filepathTemplate = filepath.Join(filepathTemplate, "{filename}")
 		}
-		objectKey := replaceFilenameWithPathTemplate(filepathTemplate, create.Filename)
+		objectKey := replaceFilenameWithPathTemplate(filepathTemplate, storagePathFilename(create.Filename))
 		if !strings.Contains(filepathTemplate, "{uuid}") {
 			// PutObject overwrites silently, and two users can pick the same
 			// filename in the same second, so a template without a random
@@ -370,6 +371,17 @@ func reserveLocalAttachmentPath(path, uid string) (string, error) {
 		return "", err
 	}
 	return path, nil
+}
+
+// storagePathFilename returns the single path segment used to build a storage
+// key for filename. Uploads already reject unsafe names; imported legacy
+// attachments keep their original filename in the database and map only the
+// stored path segment.
+func storagePathFilename(filename string) string {
+	if validateFilename(filename) {
+		return filename
+	}
+	return memoexport.SafeFilename(filename)
 }
 
 func validateFilename(filename string) bool {
