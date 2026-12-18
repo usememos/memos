@@ -2344,8 +2344,17 @@ type VoteMemoPollRequest struct {
 	// The option indexes to select, replacing the caller's previous selection.
 	// A single-choice poll takes at most one.
 	OptionIndexes []int32 `protobuf:"varint,2,rep,packed,name=option_indexes,json=optionIndexes,proto3" json:"option_indexes,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// Required. The poll's choice mode, "single" or "multiple", as the caller
+	// displayed it.
+	DisplayedType string `protobuf:"bytes,3,opt,name=displayed_type,json=displayedType,proto3" json:"displayed_type,omitempty"`
+	// Required. The poll's options, in order, as the caller displayed them.
+	// The server compares a fingerprint of displayed_type and displayed_options
+	// with the poll in the memo now, and rejects the vote with
+	// FAILED_PRECONDITION when they differ, so option_indexes never select
+	// options the caller did not see.
+	DisplayedOptions []string `protobuf:"bytes,4,rep,name=displayed_options,json=displayedOptions,proto3" json:"displayed_options,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *VoteMemoPollRequest) Reset() {
@@ -2388,6 +2397,20 @@ func (x *VoteMemoPollRequest) GetName() string {
 func (x *VoteMemoPollRequest) GetOptionIndexes() []int32 {
 	if x != nil {
 		return x.OptionIndexes
+	}
+	return nil
+}
+
+func (x *VoteMemoPollRequest) GetDisplayedType() string {
+	if x != nil {
+		return x.DisplayedType
+	}
+	return ""
+}
+
+func (x *VoteMemoPollRequest) GetDisplayedOptions() []string {
+	if x != nil {
+		return x.DisplayedOptions
 	}
 	return nil
 }
@@ -2732,11 +2755,13 @@ const file_api_memo_service_proto_rawDesc = "" +
 	"\x12memos.api/MemoPoll\x12\x19memos/{memo}/polls/{poll}*\tmemoPolls2\bmemoPoll\"D\n" +
 	"\x12GetMemoPollRequest\x12.\n" +
 	"\x04name\x18\x01 \x01(\tB\x1a\xe0A\x02\xfaA\x14\n" +
-	"\x12memos.api/MemoPollR\x04name\"q\n" +
+	"\x12memos.api/MemoPollR\x04name\"\xcf\x01\n" +
 	"\x13VoteMemoPollRequest\x12.\n" +
 	"\x04name\x18\x01 \x01(\tB\x1a\xe0A\x02\xfaA\x14\n" +
 	"\x12memos.api/MemoPollR\x04name\x12*\n" +
-	"\x0eoption_indexes\x18\x02 \x03(\x05B\x03\xe0A\x01R\roptionIndexes*[\n" +
+	"\x0eoption_indexes\x18\x02 \x03(\x05B\x03\xe0A\x01R\roptionIndexes\x12*\n" +
+	"\x0edisplayed_type\x18\x03 \x01(\tB\x03\xe0A\x02R\rdisplayedType\x120\n" +
+	"\x11displayed_options\x18\x04 \x03(\tB\x03\xe0A\x02R\x10displayedOptions*[\n" +
 	"\n" +
 	"Visibility\x12\x1a\n" +
 	"\x16VISIBILITY_UNSPECIFIED\x10\x00\x12\v\n" +

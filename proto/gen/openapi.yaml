@@ -6476,6 +6476,8 @@ components:
         VoteMemoPollRequest:
             required:
                 - name
+                - displayedType
+                - displayedOptions
             type: object
             properties:
                 name:
@@ -6489,6 +6491,21 @@ components:
                     description: |-
                         The option indexes to select, replacing the caller's previous selection.
                          A single-choice poll takes at most one.
+                displayedType:
+                    type: string
+                    description: |-
+                        Required. The poll's choice mode, "single" or "multiple", as the caller
+                         displayed it.
+                displayedOptions:
+                    type: array
+                    items:
+                        type: string
+                    description: |-
+                        Required. The poll's options, in order, as the caller displayed them.
+                         The server compares a fingerprint of displayed_type and displayed_options
+                         with the poll in the memo now, and rejects the vote with
+                         FAILED_PRECONDITION when they differ, so option_indexes never select
+                         options the caller did not see.
             description: Request message for MemoService.VoteMemoPoll.
 tags:
     - name: AIService

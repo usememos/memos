@@ -120,11 +120,9 @@ func (r *Runner) RunOnce(ctx context.Context) error {
 				failed++
 				continue
 			}
-			var dueTs *int64
-			if due, ok := markdown.ExtractDueTime(memo.Content); ok {
-				dueTs = &due
-			}
-			if err := r.Store.SetMemoDueTime(ctx, memo.ID, dueTs); err != nil {
+			// Recorded only while the content read above is current: an edit
+			// since then wrote its own due time, which this must not undo.
+			if err := r.Store.SetMemoDueTime(ctx, memo.ID, memo.Content, store.MemoDueTime(memo.Content)); err != nil {
 				if ctx.Err() != nil {
 					return ctx.Err()
 				}

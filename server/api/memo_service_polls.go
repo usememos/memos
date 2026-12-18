@@ -72,6 +72,10 @@ func (s *APIService) GetMemoPoll(ctx context.Context, request *apipb.GetMemoPoll
 	return s.buildMemoPoll(ctx, request.Name, resolved)
 }
 
+// errPollChangedMessage refuses a vote cast on options that are not the poll's
+// options now.
+const errPollChangedMessage = "the poll's options changed since you loaded it; reload the memo and vote again"
+
 // VoteMemoPoll replaces the caller's selection on a poll.
 func (s *APIService) VoteMemoPoll(ctx context.Context, request *apipb.VoteMemoPollRequest) (*apipb.MemoPoll, error) {
 	user, err := s.fetchCurrentUser(ctx)
@@ -98,10 +102,21 @@ func (s *APIService) VoteMemoPoll(ctx context.Context, request *apipb.VoteMemoPo
 	if resolved.memo.RowStatus != store.Normal {
 		return nil, status.Errorf(codes.FailedPrecondition, "an archived memo's poll is closed")
 	}
+	// The indexes refer to the options the caller displayed. When those are not
+	// the poll's options now, an index could select an option the caller never
+	// saw, so the vote is refused and the caller reloads the memo.
+	definitionHash := resolved.definition.Hash()
+	displayed := poll.Definition{Type: request.DisplayedType, Options: request.DisplayedOptions}
+	if displayed.Hash() != definitionHash {
+		return nil, status.Errorf(codes.FailedPrecondition, "%s", errPollChangedMessage)
+	}
 	if err := resolved.definition.ValidateSelection(request.OptionIndexes); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "invalid selection: %v", err)
 	}
-	if err := s.Store.SetPollVotes(ctx, resolved.definition.ID, resolved.memo.ID, user.ID, request.OptionIndexes); err != nil {
+	if err := s.Store.SetPollVotes(ctx, resolved.definition.ID, resolved.memo.ID, user.ID, definitionHash, request.OptionIndexes); err != nil {
+		if errors.Is(err, store.ErrPollDefinitionChanged) {
+			return nil, status.Errorf(codes.FailedPrecondition, "%s", errPollChangedMessage)
+		}
 		return nil, status.Errorf(codes.Internal, "failed to save vote: %v", err)
 	}
 	return s.buildMemoPoll(ctx, request.Name, resolved)

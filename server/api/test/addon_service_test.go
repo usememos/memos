@@ -146,6 +146,8 @@ func TestMemoPolls(t *testing.T) {
 	require.NoError(t, err)
 	adminCtx := ts.CreateUserContext(ctx, admin.ID)
 	voterCtx := ts.CreateUserContext(ctx, voter.ID)
+	// The poll's options as a client displays them.
+	lunchOptions := []string{"Office", "Park", "Cafe"}
 
 	memo, err := ts.Service.CreateMemo(adminCtx, &apipb.CreateMemoRequest{Memo: &apipb.Memo{
 		Content: pollContent("single", "Office", "Park", "Cafe"), Visibility: apipb.Visibility_PUBLIC,
@@ -158,21 +160,21 @@ func TestMemoPolls(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []int32{0, 0, 0}, tally.OptionCounts)
 	require.False(t, tally.CanVote)
-	_, err = ts.Service.VoteMemoPoll(voterCtx, &apipb.VoteMemoPollRequest{Name: pollName, OptionIndexes: []int32{1}})
+	_, err = ts.Service.VoteMemoPoll(voterCtx, &apipb.VoteMemoPollRequest{Name: pollName, DisplayedType: "single", DisplayedOptions: lunchOptions, OptionIndexes: []int32{1}})
 	require.Equal(t, codes.FailedPrecondition, status.Code(err))
 
 	setAddonForTest(adminCtx, t, ts, addon.PollsID, true)
-	_, err = ts.Service.VoteMemoPoll(ctx, &apipb.VoteMemoPollRequest{Name: pollName, OptionIndexes: []int32{1}})
+	_, err = ts.Service.VoteMemoPoll(ctx, &apipb.VoteMemoPollRequest{Name: pollName, DisplayedType: "single", DisplayedOptions: lunchOptions, OptionIndexes: []int32{1}})
 	require.Equal(t, codes.Unauthenticated, status.Code(err), "anonymous readers cannot vote")
 
-	tally, err = ts.Service.VoteMemoPoll(voterCtx, &apipb.VoteMemoPollRequest{Name: pollName, OptionIndexes: []int32{1}})
+	tally, err = ts.Service.VoteMemoPoll(voterCtx, &apipb.VoteMemoPollRequest{Name: pollName, DisplayedType: "single", DisplayedOptions: lunchOptions, OptionIndexes: []int32{1}})
 	require.NoError(t, err)
 	require.Equal(t, []int32{0, 1, 0}, tally.OptionCounts)
 	require.Equal(t, []int32{1}, tally.SelectedOptionIndexes)
 	require.Equal(t, int32(1), tally.VoterCount)
 	require.True(t, tally.CanVote)
 
-	tally, err = ts.Service.VoteMemoPoll(adminCtx, &apipb.VoteMemoPollRequest{Name: pollName, OptionIndexes: []int32{2}})
+	tally, err = ts.Service.VoteMemoPoll(adminCtx, &apipb.VoteMemoPollRequest{Name: pollName, DisplayedType: "single", DisplayedOptions: lunchOptions, OptionIndexes: []int32{2}})
 	require.NoError(t, err)
 	require.Equal(t, []int32{0, 1, 1}, tally.OptionCounts)
 	require.Equal(t, int32(2), tally.VoterCount)
@@ -182,28 +184,50 @@ func TestMemoPolls(t *testing.T) {
 		request *apipb.VoteMemoPollRequest
 		code    codes.Code
 	}{
-		{name: "two options on a single-choice poll", request: &apipb.VoteMemoPollRequest{Name: pollName, OptionIndexes: []int32{0, 1}}, code: codes.InvalidArgument},
-		{name: "out of range", request: &apipb.VoteMemoPollRequest{Name: pollName, OptionIndexes: []int32{3}}, code: codes.InvalidArgument},
-		{name: "negative", request: &apipb.VoteMemoPollRequest{Name: pollName, OptionIndexes: []int32{-1}}, code: codes.InvalidArgument},
-		{name: "bad poll id", request: &apipb.VoteMemoPollRequest{Name: memo.Name + "/polls/nope"}, code: codes.InvalidArgument},
-		{name: "unknown poll", request: &apipb.VoteMemoPollRequest{Name: memo.Name + "/polls/0d1f6c2e-8a1b-4c3d-9e8f-000000000000"}, code: codes.NotFound},
-		{name: "unknown memo", request: &apipb.VoteMemoPollRequest{Name: "memos/missing/polls/" + apiTestPollID}, code: codes.NotFound},
+		{name: "two options on a single-choice poll", request: &apipb.VoteMemoPollRequest{Name: pollName, DisplayedType: "single", DisplayedOptions: lunchOptions, OptionIndexes: []int32{0, 1}}, code: codes.InvalidArgument},
+		{name: "out of range", request: &apipb.VoteMemoPollRequest{Name: pollName, DisplayedType: "single", DisplayedOptions: lunchOptions, OptionIndexes: []int32{3}}, code: codes.InvalidArgument},
+		{name: "negative", request: &apipb.VoteMemoPollRequest{Name: pollName, DisplayedType: "single", DisplayedOptions: lunchOptions, OptionIndexes: []int32{-1}}, code: codes.InvalidArgument},
+		{name: "bad poll id", request: &apipb.VoteMemoPollRequest{Name: memo.Name + "/polls/nope", DisplayedType: "single", DisplayedOptions: lunchOptions}, code: codes.InvalidArgument},
+		{name: "unknown poll", request: &apipb.VoteMemoPollRequest{Name: memo.Name + "/polls/0d1f6c2e-8a1b-4c3d-9e8f-000000000000", DisplayedType: "single", DisplayedOptions: lunchOptions}, code: codes.NotFound},
+		{name: "unknown memo", request: &apipb.VoteMemoPollRequest{Name: "memos/missing/polls/" + apiTestPollID, DisplayedType: "single", DisplayedOptions: lunchOptions}, code: codes.NotFound},
 	} {
 		_, err := ts.Service.VoteMemoPoll(voterCtx, tc.request)
 		require.Equal(t, tc.code, status.Code(err), tc.name)
 	}
 
-	// Withdrawing a vote.
-	tally, err = ts.Service.VoteMemoPoll(voterCtx, &apipb.VoteMemoPollRequest{Name: pollName})
+	// A vote on options the voter saw before an edit is refused: its index
+	// would select a different option now.
+	reordered := pollContent("single", "Cafe", "Office", "Park")
+	_, err = ts.Service.UpdateMemo(adminCtx, &apipb.UpdateMemoRequest{
+		Memo:       &apipb.Memo{Name: memo.Name, Content: reordered},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"content"}},
+	})
 	require.NoError(t, err)
-	require.Equal(t, []int32{0, 0, 1}, tally.OptionCounts)
+	_, err = ts.Service.VoteMemoPoll(voterCtx, &apipb.VoteMemoPollRequest{Name: pollName, DisplayedType: "single", DisplayedOptions: lunchOptions, OptionIndexes: []int32{1}})
+	require.Equal(t, codes.FailedPrecondition, status.Code(err), "stale options")
+	_, err = ts.Service.VoteMemoPoll(voterCtx, &apipb.VoteMemoPollRequest{Name: pollName, DisplayedType: "multiple", DisplayedOptions: []string{"Cafe", "Office", "Park"}, OptionIndexes: []int32{1}})
+	require.Equal(t, codes.FailedPrecondition, status.Code(err), "stale choice mode")
+	tally, err = ts.Service.GetMemoPoll(voterCtx, &apipb.GetMemoPollRequest{Name: pollName})
+	require.NoError(t, err)
+	require.Equal(t, []int32{0, 0, 0}, tally.OptionCounts, "editing the options cleared the votes, and the stale vote added none")
+	lunchOptions = []string{"Cafe", "Office", "Park"}
+	_, err = ts.Service.VoteMemoPoll(adminCtx, &apipb.VoteMemoPollRequest{Name: pollName, DisplayedType: "single", DisplayedOptions: lunchOptions, OptionIndexes: []int32{0}})
+	require.NoError(t, err)
+	tally, err = ts.Service.VoteMemoPoll(voterCtx, &apipb.VoteMemoPollRequest{Name: pollName, DisplayedType: "single", DisplayedOptions: lunchOptions, OptionIndexes: []int32{2}})
+	require.NoError(t, err)
+	require.Equal(t, []int32{1, 0, 1}, tally.OptionCounts)
+
+	// Withdrawing a vote.
+	tally, err = ts.Service.VoteMemoPoll(voterCtx, &apipb.VoteMemoPollRequest{Name: pollName, DisplayedType: "single", DisplayedOptions: lunchOptions})
+	require.NoError(t, err)
+	require.Equal(t, []int32{1, 0, 0}, tally.OptionCounts)
 	require.Empty(t, tally.SelectedOptionIndexes)
 
 	// Turning polls off keeps the votes.
 	setAddonForTest(adminCtx, t, ts, addon.PollsID, false)
 	tally, err = ts.Service.GetMemoPoll(voterCtx, &apipb.GetMemoPollRequest{Name: pollName})
 	require.NoError(t, err)
-	require.Equal(t, []int32{0, 0, 1}, tally.OptionCounts)
+	require.Equal(t, []int32{1, 0, 0}, tally.OptionCounts)
 	require.False(t, tally.CanVote)
 
 	// A copy of the block in another memo does not share the votes.
@@ -231,9 +255,9 @@ func TestMemoPollFollowsMemoVisibility(t *testing.T) {
 	require.NoError(t, err)
 	pollName := memo.Name + "/polls/" + apiTestPollID
 
-	_, err = ts.Service.VoteMemoPoll(ts.CreateUserContext(ctx, other.ID), &apipb.VoteMemoPollRequest{Name: pollName, OptionIndexes: []int32{0}})
+	_, err = ts.Service.VoteMemoPoll(ts.CreateUserContext(ctx, other.ID), &apipb.VoteMemoPollRequest{Name: pollName, DisplayedType: "multiple", DisplayedOptions: []string{"A", "B"}, OptionIndexes: []int32{0}})
 	require.Equal(t, codes.PermissionDenied, status.Code(err))
-	tally, err := ts.Service.VoteMemoPoll(ownerCtx, &apipb.VoteMemoPollRequest{Name: pollName, OptionIndexes: []int32{0, 1}})
+	tally, err := ts.Service.VoteMemoPoll(ownerCtx, &apipb.VoteMemoPollRequest{Name: pollName, DisplayedType: "multiple", DisplayedOptions: []string{"A", "B"}, OptionIndexes: []int32{0, 1}})
 	require.NoError(t, err, "a multiple-choice poll takes several options")
 	require.Equal(t, []int32{1, 1}, tally.OptionCounts)
 }

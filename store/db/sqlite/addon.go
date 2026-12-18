@@ -2,6 +2,7 @@ package sqlite
 
 import (
 	"context"
+	"database/sql"
 
 	"github.com/pkg/errors"
 
@@ -67,14 +68,25 @@ func (d *DB) ListPollVotes(ctx context.Context, uid string) ([]*store.PollVote, 
 }
 
 // SetPollVotes replaces one voter's selections on a poll in one transaction.
-func (d *DB) SetPollVotes(ctx context.Context, uid string, memoID, voterID int32, optionIndexes []int32) error {
+func (d *DB) SetPollVotes(ctx context.Context, uid string, memoID, voterID int32, definitionHash string, optionIndexes []int32) error {
 	tx, err := d.db.BeginTx(ctx, nil)
 	if err != nil {
 		return errors.Wrap(err, "failed to begin poll vote transaction")
 	}
 	defer func() { _ = tx.Rollback() }()
+	// The delete takes SQLite's write lock, so the hash read next is current.
 	if _, err := tx.ExecContext(ctx, `DELETE FROM poll_vote WHERE poll_uid = ? AND voter_id = ?`, uid, voterID); err != nil {
 		return errors.Wrap(err, "failed to clear poll votes")
+	}
+	var current string
+	if err := tx.QueryRowContext(ctx, `SELECT definition_hash FROM poll WHERE uid = ? AND memo_id = ?`, uid, memoID).Scan(&current); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return store.ErrPollDefinitionChanged
+		}
+		return errors.Wrap(err, "failed to read poll binding")
+	}
+	if current != definitionHash {
+		return store.ErrPollDefinitionChanged
 	}
 	for _, optionIndex := range optionIndexes {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO poll_vote (poll_uid, memo_id, voter_id, option_index) VALUES (?, ?, ?, ?)`, uid, memoID, voterID, optionIndex); err != nil {
@@ -87,16 +99,34 @@ func (d *DB) SetPollVotes(ctx context.Context, uid string, memoID, voterID int32
 	return nil
 }
 
-// SetMemoDueTime records or removes a memo's reminder due time. The fired
-// time is kept, so the reminder fires again only for a new due time.
-func (d *DB) SetMemoDueTime(ctx context.Context, memoID int32, dueTs *int64) error {
+// writeMemoDueTime records memoID's reminder due time, or removes it when dueTs
+// is nil. The fired time is kept, so the reminder fires again only for a new
+// due time. Memo writes pass their transaction, so the due time commits with
+// the content it was parsed from.
+func writeMemoDueTime(ctx context.Context, executor memoUpdateExecer, memoID int32, dueTs *int64) error {
 	if dueTs == nil {
-		if _, err := d.db.ExecContext(ctx, `DELETE FROM memo_reminder WHERE memo_id = ?`, memoID); err != nil {
+		if _, err := executor.ExecContext(ctx, `DELETE FROM memo_reminder WHERE memo_id = ?`, memoID); err != nil {
 			return errors.Wrap(err, "failed to clear memo due time")
 		}
 		return nil
 	}
-	if _, err := d.db.ExecContext(ctx, `INSERT INTO memo_reminder (memo_id, due_ts) VALUES (?, ?) ON CONFLICT(memo_id) DO UPDATE SET due_ts = excluded.due_ts`, memoID, *dueTs); err != nil {
+	if _, err := executor.ExecContext(ctx, `INSERT INTO memo_reminder (memo_id, due_ts) VALUES (?, ?) ON CONFLICT(memo_id) DO UPDATE SET due_ts = excluded.due_ts`, memoID, *dueTs); err != nil {
+		return errors.Wrap(err, "failed to set memo due time")
+	}
+	return nil
+}
+
+// SetMemoDueTime records or removes a memo's due time while its content still
+// equals content. Each statement checks the content as it writes, and SQLite
+// runs one writer at a time, so no edit can land between the check and the write.
+func (d *DB) SetMemoDueTime(ctx context.Context, memoID int32, content string, dueTs *int64) error {
+	if dueTs == nil {
+		if _, err := d.db.ExecContext(ctx, `DELETE FROM memo_reminder WHERE memo_id = ? AND EXISTS (SELECT 1 FROM memo WHERE id = ? AND content = ?)`, memoID, memoID, content); err != nil {
+			return errors.Wrap(err, "failed to clear memo due time")
+		}
+		return nil
+	}
+	if _, err := d.db.ExecContext(ctx, `INSERT INTO memo_reminder (memo_id, due_ts) SELECT ?, ? WHERE EXISTS (SELECT 1 FROM memo WHERE id = ? AND content = ?) ON CONFLICT(memo_id) DO UPDATE SET due_ts = excluded.due_ts`, memoID, *dueTs, memoID, content); err != nil {
 		return errors.Wrap(err, "failed to set memo due time")
 	}
 	return nil

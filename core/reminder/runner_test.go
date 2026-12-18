@@ -38,7 +38,7 @@ func TestRunOnceDeliversDueRemindersOnlyWhileEnabled(t *testing.T) {
 
 	// Due one minute after the addon was turned on.
 	due := enabledAt + 60
-	require.NoError(t, st.SetMemoDueTime(ctx, memo.ID, &due))
+	require.NoError(t, st.SetMemoDueTime(ctx, memo.ID, memo.Content, &due))
 	now := time.Unix(due-1, 0)
 	runner := &reminder.Runner{Store: st, Interval: time.Minute, Now: func() time.Time { return now }}
 
@@ -57,7 +57,7 @@ func TestRunOnceDeliversDueRemindersOnlyWhileEnabled(t *testing.T) {
 
 	// While the addon is off nothing is delivered or consumed.
 	next := due + 60
-	require.NoError(t, st.SetMemoDueTime(ctx, memo.ID, &next))
+	require.NoError(t, st.SetMemoDueTime(ctx, memo.ID, memo.Content, &next))
 	_, err = st.SetInstanceAddonEnabled(ctx, addon.RemindersID, false)
 	require.NoError(t, err)
 	now = time.Unix(next+1, 0)
@@ -76,7 +76,7 @@ func TestRunOnceSkipsBacklogFromBeforeEnabling(t *testing.T) {
 	memo, err := st.CreateMemo(ctx, &store.Memo{UID: "old-due", CreatorID: user.ID, Content: "!due(2020-01-01)", Visibility: store.Private})
 	require.NoError(t, err)
 	old := time.Date(2020, 1, 1, 23, 59, 59, 0, time.UTC).Unix()
-	require.NoError(t, st.SetMemoDueTime(ctx, memo.ID, &old))
+	require.NoError(t, st.SetMemoDueTime(ctx, memo.ID, memo.Content, &old))
 	_, err = st.SetInstanceAddonEnabled(ctx, addon.RemindersID, true)
 	require.NoError(t, err)
 

@@ -3,6 +3,7 @@ package test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -66,14 +67,14 @@ func TestPollBindingAndVotes(t *testing.T) {
 	_, err = ts.EnsurePollBinding(ctx, testPollUID, other.ID, "hash-a")
 	require.ErrorIs(t, err, store.ErrPollMemoMismatch, "a copied poll block cannot reuse the votes")
 
-	require.NoError(t, ts.SetPollVotes(ctx, testPollUID, memo.ID, voter.ID, []int32{1, 1, 0}))
-	require.NoError(t, ts.SetPollVotes(ctx, testPollUID, memo.ID, user.ID, []int32{1}))
+	require.NoError(t, ts.SetPollVotes(ctx, testPollUID, memo.ID, voter.ID, "hash-a", []int32{1, 1, 0}))
+	require.NoError(t, ts.SetPollVotes(ctx, testPollUID, memo.ID, user.ID, "hash-a", []int32{1}))
 	votes, err := ts.ListPollVotes(ctx, testPollUID)
 	require.NoError(t, err)
 	require.Len(t, votes, 3, "duplicate indexes count once")
 
 	// Replacing a ballot keeps other voters' votes.
-	require.NoError(t, ts.SetPollVotes(ctx, testPollUID, memo.ID, voter.ID, nil))
+	require.NoError(t, ts.SetPollVotes(ctx, testPollUID, memo.ID, voter.ID, "hash-a", nil))
 	votes, err = ts.ListPollVotes(ctx, testPollUID)
 	require.NoError(t, err)
 	require.Len(t, votes, 1)
@@ -86,7 +87,12 @@ func TestPollBindingAndVotes(t *testing.T) {
 	require.Empty(t, votes)
 
 	// Deleting a voter removes their votes; deleting the memo removes the poll.
-	require.NoError(t, ts.SetPollVotes(ctx, testPollUID, memo.ID, voter.ID, []int32{0}))
+	require.ErrorIs(t, ts.SetPollVotes(ctx, testPollUID, memo.ID, voter.ID, "hash-a", []int32{0}), store.ErrPollDefinitionChanged,
+		"a vote on the old options is refused")
+	votes, err = ts.ListPollVotes(ctx, testPollUID)
+	require.NoError(t, err)
+	require.Empty(t, votes, "and records nothing")
+	require.NoError(t, ts.SetPollVotes(ctx, testPollUID, memo.ID, voter.ID, "hash-b", []int32{0}))
 	_, err = ts.DeleteUser(ctx, &store.DeleteUser{ID: voter.ID})
 	require.NoError(t, err)
 	votes, err = ts.ListPollVotes(ctx, testPollUID)
@@ -108,7 +114,7 @@ func TestMemoReminders(t *testing.T) {
 	require.NoError(t, err)
 
 	due := int64(1_000)
-	require.NoError(t, ts.SetMemoDueTime(ctx, memo.ID, &due))
+	require.NoError(t, ts.SetMemoDueTime(ctx, memo.ID, memo.Content, &due))
 	reminders, err := ts.ListDueMemoReminders(ctx, 999, 10)
 	require.NoError(t, err)
 	require.Empty(t, reminders, "not due yet")
@@ -123,12 +129,12 @@ func TestMemoReminders(t *testing.T) {
 	require.Empty(t, reminders, "fires once per due time")
 
 	// Saving the same due time keeps it fired; a new due time arms it again.
-	require.NoError(t, ts.SetMemoDueTime(ctx, memo.ID, &due))
+	require.NoError(t, ts.SetMemoDueTime(ctx, memo.ID, memo.Content, &due))
 	reminders, err = ts.ListDueMemoReminders(ctx, 2_000, 10)
 	require.NoError(t, err)
 	require.Empty(t, reminders)
 	next := int64(1_500)
-	require.NoError(t, ts.SetMemoDueTime(ctx, memo.ID, &next))
+	require.NoError(t, ts.SetMemoDueTime(ctx, memo.ID, memo.Content, &next))
 	reminders, err = ts.ListDueMemoReminders(ctx, 2_000, 10)
 	require.NoError(t, err)
 	require.Len(t, reminders, 1)
@@ -145,5 +151,51 @@ func TestMemoReminders(t *testing.T) {
 	reminders, err = ts.ListDueMemoReminders(ctx, 2_000, 10)
 	require.NoError(t, err)
 	require.Empty(t, reminders)
-	require.NoError(t, ts.SetMemoDueTime(ctx, memo.ID, nil))
+	require.NoError(t, ts.SetMemoDueTime(ctx, memo.ID, memo.Content, nil))
+}
+
+// TestMemoWritesRecordDueTimeWithContent checks that every memo write records
+// the due time of its content in the same write, and that a due time computed
+// from content that has since changed is not recorded.
+func TestMemoWritesRecordDueTimeWithContent(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	ts := NewTestingStore(ctx, t)
+	defer ts.Close()
+	user, err := createTestingHostUser(ctx, ts)
+	require.NoError(t, err)
+	dueAt := func(value string) int64 {
+		parsed, err := time.Parse(time.RFC3339, value)
+		require.NoError(t, err)
+		return parsed.Unix()
+	}
+	listDue := func() []*store.MemoReminder {
+		reminders, err := ts.ListDueMemoReminders(ctx, dueAt("2100-01-01T00:00:00Z"), 10)
+		require.NoError(t, err)
+		return reminders
+	}
+
+	memo, err := ts.CreateMemo(ctx, &store.Memo{UID: "due-on-create", CreatorID: user.ID, Content: "pay !due(2030-01-01)", Visibility: store.Private})
+	require.NoError(t, err)
+	reminders := listDue()
+	require.Len(t, reminders, 1, "creating a memo records its due time")
+	require.Equal(t, dueAt("2030-01-01T23:59:59Z"), reminders[0].DueTs)
+
+	edited := "pay !due(2031-06-01:08:00)"
+	require.NoError(t, ts.UpdateMemo(ctx, &store.UpdateMemo{ID: memo.ID, Content: &edited}))
+	reminders = listDue()
+	require.Len(t, reminders, 1)
+	require.Equal(t, dueAt("2031-06-01T08:00:00Z"), reminders[0].DueTs, "editing the content moves the due time")
+
+	// A due time read from the content before the edit is stale and is not recorded.
+	stale := dueAt("2030-01-01T23:59:59Z")
+	require.NoError(t, ts.SetMemoDueTime(ctx, memo.ID, memo.Content, &stale))
+	require.NoError(t, ts.SetMemoDueTime(ctx, memo.ID, memo.Content, nil))
+	reminders = listDue()
+	require.Len(t, reminders, 1)
+	require.Equal(t, dueAt("2031-06-01T08:00:00Z"), reminders[0].DueTs, "a stale snapshot does not overwrite the newer due time")
+
+	removed := "paid"
+	require.NoError(t, ts.UpdateMemo(ctx, &store.UpdateMemo{ID: memo.ID, Content: &removed}))
+	require.Empty(t, listDue(), "removing the token clears the reminder")
 }

@@ -18,7 +18,7 @@ var inlineCodePattern = regexp.MustCompile("(`+)[^`\n]*?(`+)")
 // `!due(...)` token in content, outside fenced code blocks and code spans.
 // Times are UTC: a date alone is due at 23:59:59 that day, and a date with a
 // time at that minute. A token that names no real date or time, such as
-// `!due(2026-02-30)`, is skipped. ok is false when no valid token is found.
+// `!due(2026-02-30)` or a date in year 0000, is skipped. ok is false when no valid token is found.
 func ExtractDueTime(content string) (dueTime int64, ok bool) {
 	if !strings.Contains(content, "!due(") {
 		return 0, false
@@ -80,6 +80,10 @@ func parseDueTimeMatch(match []string) (time.Time, bool) {
 		hour, _ = strconv.Atoi(match[4])
 		minute, _ = strconv.Atoi(match[5])
 		second = 0
+	}
+	// Year 0000 is before the earliest time a timestamp can hold.
+	if year < 1 {
+		return time.Time{}, false
 	}
 	t := time.Date(year, time.Month(month), day, hour, minute, second, 0, time.UTC)
 	// time.Date normalizes out-of-range values, such as February 30, so a

@@ -44,10 +44,10 @@ type Driver interface {
 	// Poll addon methods. Votes are keyed by the poll id written in memo content.
 	EnsurePollBinding(ctx context.Context, uid string, memoID int32, definitionHash string) (*Poll, error)
 	ListPollVotes(ctx context.Context, uid string) ([]*PollVote, error)
-	SetPollVotes(ctx context.Context, uid string, memoID, voterID int32, optionIndexes []int32) error
+	SetPollVotes(ctx context.Context, uid string, memoID, voterID int32, definitionHash string, optionIndexes []int32) error
 
 	// Reminder addon methods.
-	SetMemoDueTime(ctx context.Context, memoID int32, dueTs *int64) error
+	SetMemoDueTime(ctx context.Context, memoID int32, content string, dueTs *int64) error
 	ListDueMemoReminders(ctx context.Context, now int64, limit int) ([]*MemoReminder, error)
 	MarkMemoReminderFired(ctx context.Context, memoID int32, dueTs int64) error
 
