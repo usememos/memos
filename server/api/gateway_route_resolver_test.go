@@ -134,17 +134,25 @@ func TestGatewayRouteResolverResolvesFormPostFallback(t *testing.T) {
 	require.NoError(t, err)
 
 	t.Run("falls back to public GET binding", func(t *testing.T) {
-		procedure, ok := resolveThroughGateway(
-			t,
-			resolver,
-			http.MethodGet,
-			"/api/instance/profile",
-			http.MethodPost,
-			"/api/instance/profile",
+		for _, contentType := range []string{
 			"application/x-www-form-urlencoded",
-		)
-		require.True(t, ok)
-		require.Equal(t, "/memos.api.InstanceService/GetInstanceProfile", procedure)
+			"application/x-www-form-urlencoded; charset=utf-8",
+			"Application/X-WWW-Form-Urlencoded; charset=UTF-8",
+		} {
+			t.Run(contentType, func(t *testing.T) {
+				procedure, ok := resolveThroughGateway(
+					t,
+					resolver,
+					http.MethodGet,
+					"/api/instance/profile",
+					http.MethodPost,
+					"/api/instance/profile",
+					contentType,
+				)
+				require.True(t, ok)
+				require.Equal(t, "/memos.api.InstanceService/GetInstanceProfile", procedure)
+			})
+		}
 	})
 
 	t.Run("uses matching POST binding", func(t *testing.T) {
