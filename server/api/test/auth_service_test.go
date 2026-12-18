@@ -7,15 +7,18 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	apipb "github.com/usememos/memos/proto/gen/api"
 	storepb "github.com/usememos/memos/proto/gen/store"
 	"github.com/usememos/memos/server/api"
+	"github.com/usememos/memos/server/auth"
 	"github.com/usememos/memos/store"
 )
 
@@ -268,4 +271,92 @@ func newMockOAuthServer(t *testing.T, code, accessToken string, userInfo map[str
 	})
 
 	return httptest.NewServer(mux)
+}
+
+func TestSessionEndpointsHandleMultipleCookieHeaders(t *testing.T) {
+	t.Parallel()
+
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+
+	ctx := context.Background()
+	user, err := ts.CreateRegularUser(ctx, "multicookie")
+	require.NoError(t, err)
+
+	apiHandler, err := ts.Service.NewHandler(ctx)
+	require.NoError(t, err)
+
+	addSession := func(tokenID string) string {
+		t.Helper()
+		refreshToken, expiresAt, err := auth.GenerateRefreshToken(user.ID, tokenID, []byte(ts.Secret))
+		require.NoError(t, err)
+		require.NoError(t, ts.Store.AddUserRefreshToken(ctx, user.ID, &storepb.RefreshTokensUserSetting_RefreshToken{
+			TokenId:   tokenID,
+			ExpiresAt: timestamppb.New(expiresAt),
+			CreatedAt: timestamppb.Now(),
+		}))
+		return refreshToken
+	}
+
+	makeAccessToken := func() string {
+		t.Helper()
+		freshUser, err := ts.Store.GetUser(ctx, &store.FindUser{ID: &user.ID})
+		require.NoError(t, err)
+		accessToken, _, err := auth.GenerateAccessTokenV2(
+			freshUser.ID, freshUser.Username, string(freshUser.Role), string(freshUser.RowStatus), freshUser.PasswordHash, []byte(ts.Secret),
+		)
+		require.NoError(t, err)
+		return accessToken
+	}
+
+	// 1. RefreshToken succeeds when memos_refresh is in the second Cookie header.
+	refreshJWT := addSession("refresh-session")
+	req := httptest.NewRequest(http.MethodPost, "/memos.api.AuthService/RefreshToken", strings.NewReader(`{}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Add("Cookie", "theme=dark")
+	req.Header.Add("Cookie", auth.RefreshTokenCookieName+"="+refreshJWT)
+	rec := httptest.NewRecorder()
+	apiHandler.ServeHTTP(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var refreshResp struct {
+		AccessToken string `json:"accessToken"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &refreshResp))
+	require.NotEmpty(t, refreshResp.AccessToken)
+	oldStored, err := ts.Store.GetUserRefreshTokenByID(ctx, user.ID, "refresh-session")
+	require.NoError(t, err)
+	require.Nil(t, oldStored)
+
+	// 2. SignOut revokes the refresh token in the second Cookie header.
+	signOutJWT := addSession("signout-session")
+	req = httptest.NewRequest(http.MethodPost, "/memos.api.AuthService/SignOut", strings.NewReader(`{}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+makeAccessToken())
+	req.Header.Add("Cookie", "theme=dark")
+	req.Header.Add("Cookie", auth.RefreshTokenCookieName+"="+signOutJWT)
+	rec = httptest.NewRecorder()
+	apiHandler.ServeHTTP(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	revoked, err := ts.Store.GetUserRefreshTokenByID(ctx, user.ID, "signout-session")
+	require.NoError(t, err)
+	require.Nil(t, revoked, "SignOut must revoke refresh token from subsequent Cookie header")
+
+	// 3. Password update preserves the caller's session from the second Cookie header.
+	keepJWT := addSession("keep-session")
+	_ = addSession("other-session")
+	body := `{"user":{"name":"users/` + user.Username + `","password":"new-password-123"},"updateMask":"password"}`
+	req = httptest.NewRequest(http.MethodPost, "/memos.api.UserService/UpdateUser", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+makeAccessToken())
+	req.Header.Add("Cookie", "theme=dark")
+	req.Header.Add("Cookie", auth.RefreshTokenCookieName+"="+keepJWT)
+	rec = httptest.NewRecorder()
+	apiHandler.ServeHTTP(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	kept, err := ts.Store.GetUserRefreshTokenByID(ctx, user.ID, "keep-session")
+	require.NoError(t, err)
+	require.NotNil(t, kept, "caller's own session must be preserved on password change")
+	other, err := ts.Store.GetUserRefreshTokenByID(ctx, user.ID, "other-session")
+	require.NoError(t, err)
+	require.Nil(t, other, "other sessions must be revoked on password change")
 }
