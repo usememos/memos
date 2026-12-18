@@ -9,8 +9,8 @@ import { ERROR_REASON_RATE_LIMITED } from "@/lib/error";
 
 const mocks = vi.hoisted(() => ({
   batchDeleteAttachments: vi.fn(),
-  getAccessToken: vi.fn(() => "token-a"),
-  getRequestToken: vi.fn(async () => "token-a"),
+  getAccessToken: vi.fn((): string | null => "token-a"),
+  getRequestToken: vi.fn(async (): Promise<string | null> => "token-a"),
 }));
 
 vi.mock("@/connect", () => ({
@@ -195,6 +195,32 @@ describe("useBatchDeleteAttachments", () => {
 
     expect(mocks.batchDeleteAttachments).toHaveBeenCalledTimes(2);
     expect(settled).toEqual({ ok: true, value: ["attachments/one.txt"] });
+  });
+
+  it("does not send the batch again when the request carried no token", async () => {
+    // No token means no session: there is no session the batch could be sent again by.
+    mocks.getRequestToken.mockResolvedValue(null);
+    mocks.getAccessToken.mockReturnValue(null);
+    mocks.batchDeleteAttachments.mockRejectedValue(new ConnectError("service unavailable", Code.Unavailable));
+
+    const { result } = renderHook(() => useBatchDeleteAttachments(), { wrapper });
+
+    let settled: unknown;
+    await act(async () => {
+      const run = result.current.mutateAsync(["attachments/one.txt"]).then(
+        (value) => {
+          settled = { ok: true, value };
+        },
+        (error: unknown) => {
+          settled = { ok: false, error };
+        },
+      );
+      await vi.advanceTimersByTimeAsync(5000);
+      await run;
+    });
+
+    expect(mocks.batchDeleteAttachments).toHaveBeenCalledTimes(1);
+    expect(settled).toMatchObject({ ok: false });
   });
 
   it("gives up after three attempts and leaves the rest of the cleanup to the next run", async () => {

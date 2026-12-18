@@ -78,6 +78,9 @@ export function useBatchDeleteAttachments() {
           await attachmentServiceClient.batchDeleteAttachments(create(BatchDeleteAttachmentsRequestSchema, { names }));
           return names;
         } catch (error) {
+          // A request that ran without a token belongs to no session, so there is no session the
+          // batch could be sent again by.
+          if (!token) throw error;
           const waitSeconds = getRetryAfterSeconds(error);
           let delayMs: number;
           if (waitSeconds === undefined) {
