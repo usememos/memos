@@ -31,7 +31,7 @@ const PollCard = ({ poll, memoName }: PollCardProps) => {
   const pollsEnabled = useAddonEnabled(POLLS_ADDON_ID);
   const name = memoName ? pollResourceName(memoName, poll.id) : "";
   const { data, isLoading, error } = useMemoPoll(name, Boolean(memoName));
-  const vote = useVoteMemoPoll(name);
+  const vote = useVoteMemoPoll(name, poll);
   const saved = useMemo(() => data?.selectedOptionIndexes ?? [], [data]);
   const [selection, setSelection] = useState<number[]>([]);
   useEffect(() => setSelection(saved), [saved]);

@@ -235,5 +235,8 @@ func applyMemoUpdate(ctx context.Context, executor memoUpdateExecer, update *sto
 	if _, err := executor.ExecContext(ctx, "UPDATE memo SET "+strings.Join(set, ", ")+" WHERE id = "+placeholder(len(args)), args...); err != nil {
 		return errors.Wrap(err, "failed to update memo")
 	}
+	if update.Content != nil {
+		return writeMemoDueTime(ctx, executor, update.ID, store.MemoDueTime(*update.Content))
+	}
 	return nil
 }

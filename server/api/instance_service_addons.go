@@ -13,7 +13,6 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/usememos/memos/core/addon"
-	"github.com/usememos/memos/markdown"
 	apipb "github.com/usememos/memos/proto/gen/api"
 	"github.com/usememos/memos/store"
 )
@@ -124,21 +123,4 @@ func convertInstanceAddon(addonStatus addon.Status) *apipb.InstanceAddon {
 		result.UpdateTime = timestamppb.New(addonStatus.UpdateTime)
 	}
 	return result
-}
-
-// recordMemoDueTimeBestEffort stores the `!due(...)` time of a memo's content
-// for the reminder runner. Due times are recorded whether or not the reminders
-// addon is on, so turning it on needs no rebuild of existing memos. A failure
-// is logged: the memo is saved, and the next edit or payload rebuild repairs it.
-func (s *APIService) recordMemoDueTimeBestEffort(ctx context.Context, memo *store.Memo) {
-	if memo == nil {
-		return
-	}
-	var dueTs *int64
-	if due, ok := markdown.ExtractDueTime(memo.Content); ok {
-		dueTs = &due
-	}
-	if err := s.Store.SetMemoDueTime(ctx, memo.ID, dueTs); err != nil {
-		slog.Warn("failed to record memo due time", slog.Int("memoID", int(memo.ID)), slog.String("error", err.Error()))
-	}
 }

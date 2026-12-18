@@ -29,6 +29,8 @@ func TestExtractDueTime(t *testing.T) {
 		{name: "fenced code", content: "```\n!due(2026-03-01)\n```\nnothing"},
 		{name: "after fenced code", content: "~~~md\n!due(2026-03-01)\n~~~\n!due(2026-04-01:08:00)", want: unix("2026-04-01T08:00:00Z"), ok: true},
 		{name: "malformed", content: "!due(2026-3-1)"},
+		{name: "year zero skipped", content: "!due(0000-01-01) then !due(0001-01-01)", want: unix("0001-01-01T23:59:59Z"), ok: true},
+		{name: "year zero alone", content: "!due(0000-12-31:10:00)"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

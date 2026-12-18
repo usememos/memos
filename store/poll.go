@@ -13,6 +13,11 @@ import (
 // ```poll block into another memo cannot read or change the original's votes.
 var ErrPollMemoMismatch = stderrors.New("poll belongs to a different memo")
 
+// ErrPollDefinitionChanged is returned when a vote names options of a poll
+// whose options or choice mode have changed since, so its indexes would select
+// options the voter did not see.
+var ErrPollDefinitionChanged = stderrors.New("poll options changed")
+
 // PollUIDPattern is the shape of a poll id: a UUID, as the editor generates.
 // The id comes from memo content and reaches URLs and SQL, so its shape is
 // checked before either.
@@ -63,8 +68,10 @@ func (s *Store) ListPollVotes(ctx context.Context, uid string) ([]*PollVote, err
 
 // SetPollVotes replaces voterID's selections on poll uid with optionIndexes;
 // an empty list withdraws the vote. Duplicate indexes count once. The caller
-// must have checked the binding with EnsurePollBinding.
-func (s *Store) SetPollVotes(ctx context.Context, uid string, memoID, voterID int32, optionIndexes []int32) error {
+// must have checked the binding with EnsurePollBinding. definitionHash is the
+// hash of the options the indexes refer to: when the binding's hash differs,
+// nothing is written and ErrPollDefinitionChanged is returned.
+func (s *Store) SetPollVotes(ctx context.Context, uid string, memoID, voterID int32, definitionHash string, optionIndexes []int32) error {
 	if !PollUIDPattern.MatchString(uid) || memoID <= 0 || voterID <= 0 {
 		return errors.New("poll vote requires a poll, a memo and a voter")
 	}
@@ -83,5 +90,5 @@ func (s *Store) SetPollVotes(ctx context.Context, uid string, memoID, voterID in
 		seen[index] = struct{}{}
 		unique = append(unique, index)
 	}
-	return s.driver.SetPollVotes(ctx, uid, memoID, voterID, unique)
+	return s.driver.SetPollVotes(ctx, uid, memoID, voterID, definitionHash, unique)
 }

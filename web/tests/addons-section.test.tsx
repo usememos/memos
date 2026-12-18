@@ -1,4 +1,4 @@
-import { create } from "@bufbuild/protobuf";
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -39,7 +39,7 @@ vi.mock("@/utils/i18n", () => ({
   translate: (key: string) => key,
 }));
 
-const addon = (id: string, fields: Partial<InstanceAddon> = {}) =>
+const addon = (id: string, fields: MessageInitShape<typeof InstanceAddonSchema> = {}) =>
   create(InstanceAddonSchema, { name: `instance/addons/${id}`, title: id, compiledIn: true, ...fields });
 
 const response = (addons: InstanceAddon[]): ListInstanceAddonsResponse =>

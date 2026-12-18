@@ -65,7 +65,7 @@ func insertSQLiteMemo(ctx context.Context, tx dbExecutor, create *store.Memo) er
 	); err != nil {
 		return err
 	}
-	return nil
+	return writeMemoDueTime(ctx, tx, create.ID, store.MemoDueTime(create.Content))
 }
 
 func validateSQLiteMemoCreate(ctx context.Context, tx dbExecutor, create *store.Memo) error {
@@ -328,7 +328,7 @@ func (d *DB) ListMemoIDs(ctx context.Context, find *store.FindMemo) ([]int32, er
 }
 
 func (d *DB) UpdateMemo(ctx context.Context, update *store.UpdateMemo) error {
-	if update.Policy == nil {
+	if update.Policy == nil && update.Content == nil {
 		return applyMemoUpdate(ctx, d.db, update)
 	}
 	tx, err := d.db.BeginTx(ctx, nil)
@@ -336,8 +336,10 @@ func (d *DB) UpdateMemo(ctx context.Context, update *store.UpdateMemo) error {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, err := validateSQLiteMemoWritePolicy(ctx, tx, update.ID, update.Policy, update); err != nil {
-		return err
+	if update.Policy != nil {
+		if _, err := validateSQLiteMemoWritePolicy(ctx, tx, update.ID, update.Policy, update); err != nil {
+			return err
+		}
 	}
 	if err := applyMemoUpdate(ctx, tx, update); err != nil {
 		return err

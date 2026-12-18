@@ -128,7 +128,7 @@ func TestMigrationKeepsEarlierPollBranchVotes(t *testing.T) {
 
 	// The reminder table is new, and memos still save with the earlier branch's extra columns.
 	due := int64(1_900_000_000)
-	require.NoError(t, ts.SetMemoDueTime(ctx, memo.ID, &due))
+	require.NoError(t, ts.SetMemoDueTime(ctx, memo.ID, memo.Content, &due))
 	_, err = ts.CreateMemo(ctx, &store.Memo{UID: "after-upgrade", CreatorID: user.ID, Content: "still saves", Visibility: store.Private})
 	require.NoError(t, err)
 }

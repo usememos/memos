@@ -820,4 +820,15 @@ message VoteMemoPollRequest {
   // The option indexes to select, replacing the caller's previous selection.
   // A single-choice poll takes at most one.
   repeated int32 option_indexes = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Required. The poll's choice mode, "single" or "multiple", as the caller
+  // displayed it.
+  string displayed_type = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // Required. The poll's options, in order, as the caller displayed them.
+  // The server compares a fingerprint of displayed_type and displayed_options
+  // with the poll in the memo now, and rejects the vote with
+  // FAILED_PRECONDITION when they differ, so option_indexes never select
+  // options the caller did not see.
+  repeated string displayed_options = 4 [(google.api.field_behavior) = REQUIRED];
 }

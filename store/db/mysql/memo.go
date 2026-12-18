@@ -82,6 +82,9 @@ func insertMySQLMemo(ctx context.Context, tx *sql.Tx, create *store.Memo) (*stor
 	if err := protojsonUnmarshaler.Unmarshal(payloadBytes, memo.Payload); err != nil {
 		return nil, errors.Wrap(err, "failed to unmarshal payload")
 	}
+	if err := writeMemoDueTime(ctx, tx, memo.ID, store.MemoDueTime(memo.Content)); err != nil {
+		return nil, err
+	}
 	return memo, nil
 }
 
@@ -359,7 +362,7 @@ func (d *DB) ListMemoIDs(ctx context.Context, find *store.FindMemo) ([]int32, er
 }
 
 func (d *DB) UpdateMemo(ctx context.Context, update *store.UpdateMemo) error {
-	if update.Policy == nil {
+	if update.Policy == nil && update.Content == nil {
 		return applyMemoUpdate(ctx, d.db, update)
 	}
 	tx, err := d.db.BeginTx(ctx, nil)
@@ -367,8 +370,10 @@ func (d *DB) UpdateMemo(ctx context.Context, update *store.UpdateMemo) error {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, err := validateMySQLMemoWritePolicy(ctx, tx, update.ID, update.Policy, update); err != nil {
-		return err
+	if update.Policy != nil {
+		if _, err := validateMySQLMemoWritePolicy(ctx, tx, update.ID, update.Policy, update); err != nil {
+			return err
+		}
 	}
 	if err := applyMemoUpdate(ctx, tx, update); err != nil {
 		return err
