@@ -336,3 +336,16 @@ media types.
 When import creates an attachment, it validates and normalizes the recorded `type` and stores that value. It sniffs
 attachment bytes to decide whether to strip EXIF metadata, not to choose the stored type. An attachment exported as
 `application/octet-stream` therefore keeps that type when created on import.
+
+### 2026-12-18 (Unreleased): derived UIDs for memos imported into another account
+
+Import semantics step 3 created a memo whose UID another account holds under a random UID, and step 5 did the same for
+attachments. Nothing tied the new memo to its archive UID, so importing the same archive into that account again
+created every such memo a second time, and the plan reported them as `renamed` instead of `existing`. That broke the
+goal that importing an archive twice yields the same state as importing it once.
+
+Such a memo or attachment now gets a UID derived from the importing user's ID and the archive UID (a name-based UUID,
+base57 encoded). A later import looks up that UID too: when the importing user holds it, the record counts as `existing`
+and the conflict policy applies to that memo, also after the original was deleted. When a third account holds the
+derived UID, the importer falls back to a random UID as before. Importing into an instance where the UIDs are free is
+unchanged, and no schema or archive change is needed.
