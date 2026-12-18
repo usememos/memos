@@ -197,6 +197,35 @@ describe("useBatchDeleteAttachments", () => {
     expect(settled).toEqual({ ok: true, value: ["attachments/one.txt"] });
   });
 
+  it("reports the first failure when the retry finds the batch already gone", async () => {
+    // The first send deleted the rows and then failed storage cleanup. The retry meets the
+    // NotFound of the rows that are already gone, and the caller still hears about the cleanup
+    // failure, which is the error that carries the diagnostic.
+    const cleanupError = new ConnectError("attachments were deleted but storage cleanup failed", Code.Internal);
+    mocks.batchDeleteAttachments
+      .mockRejectedValueOnce(cleanupError)
+      .mockRejectedValueOnce(new ConnectError("attachment not found", Code.NotFound));
+
+    const { result } = renderHook(() => useBatchDeleteAttachments(), { wrapper });
+
+    let settled: unknown;
+    await act(async () => {
+      const run = result.current.mutateAsync(["attachments/one.txt"]).then(
+        (value) => {
+          settled = { ok: true, value };
+        },
+        (error: unknown) => {
+          settled = { ok: false, error };
+        },
+      );
+      await vi.advanceTimersByTimeAsync(2000);
+      await run;
+    });
+
+    expect(mocks.batchDeleteAttachments).toHaveBeenCalledTimes(2);
+    expect(settled).toEqual({ ok: false, error: cleanupError });
+  });
+
   it("does not send the batch again when the request carried no token", async () => {
     // No token means no session: there is no session the batch could be sent again by.
     mocks.getRequestToken.mockResolvedValue(null);

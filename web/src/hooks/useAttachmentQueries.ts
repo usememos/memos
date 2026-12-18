@@ -72,6 +72,10 @@ export function useBatchDeleteAttachments() {
       const token = await getRequestToken();
       let sends = 0;
       let transientFailures = 0;
+      // The failure the one retry is getting past. A send can delete the rows and then fail
+      // storage cleanup, and the retry's own NotFound says nothing about the cleanup: the caller
+      // keeps the failure that carries the diagnostic.
+      let firstFailure: unknown;
       for (;;) {
         sends += 1;
         try {
@@ -85,7 +89,8 @@ export function useBatchDeleteAttachments() {
           let delayMs: number;
           if (waitSeconds === undefined) {
             // Not a refusal: the app's own rule says whether the failure is worth another attempt.
-            if (!shouldRetry(transientFailures, error)) throw error;
+            if (!shouldRetry(transientFailures, error)) throw firstFailure ?? error;
+            firstFailure = error;
             transientFailures += 1;
             delayMs = retryDelayMs(transientFailures - 1);
           } else {
