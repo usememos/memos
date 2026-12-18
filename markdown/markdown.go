@@ -478,15 +478,20 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 		case *mast.InlineMathNode:
 			writeBytes(node.Source)
 		case *mast.BlockMathNode:
-			// Show the math on one line, like the line endings of other text.
-			for line := range bytes.SplitSeq(bytes.TrimRight(node.Source, "\r\n"), []byte("\n")) {
-				if buf.Len() > textStart {
-					writeByte(' ')
-				}
-				writeBytes(bytes.TrimSuffix(line, []byte("\r")))
-				if runeCount > maxLength*2 {
+			// Treat CRLF as one line ending and lone CR or LF as one space each.
+			src := bytes.TrimRight(node.Source, "\r\n")
+			for len(src) > 0 && runeCount <= maxLength*2 {
+				i := bytes.IndexAny(src, "\r\n")
+				if i < 0 {
+					writeBytes(src)
 					break
 				}
+				writeBytes(src[:i])
+				writeByte(' ')
+				if src[i] == '\r' && i+1 < len(src) && src[i+1] == '\n' {
+					i++
+				}
+				src = src[i+1:]
 			}
 			skipChildren = true
 		default:

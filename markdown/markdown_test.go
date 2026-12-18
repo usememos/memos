@@ -404,6 +404,8 @@ func TestGenerateSnippetSeparatesBlockMath(t *testing.T) {
 		{name: "between paragraphs", content: "Intro\n\n$$\nx^2\n$$\n\nafter", expected: "Intro $$ x^2 $$ after"},
 		{name: "at the end", content: "Intro\n\n$$\nx^2\n$$", expected: "Intro $$ x^2 $$"},
 		{name: "CRLF line endings", content: "Intro\r\n\r\n$$\r\nx^2\r\n$$\r\n\r\nafter", expected: "Intro $$ x^2 $$ after"},
+		{name: "lone CR", content: "$$\na\rb\n$$", expected: "$$ a b $$"},
+		{name: "mixed line endings", content: "Intro\n\n$$\r\nα\rβ\r\nγ\n$$\n\nafter", expected: "Intro $$ α β γ $$ after"},
 		{name: "in a list item", content: "- $$\n  x^2\n  $$\n- item", expected: "$$ x^2 $$ item"},
 	}
 	for _, tt := range tests {
