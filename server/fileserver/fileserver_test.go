@@ -789,7 +789,9 @@ func newShareAttachmentTestServices(ctx context.Context, t *testing.T) (*api.API
 		InstanceURL: "http://localhost:8080",
 		Driver:      "sqlite",
 		DSN:         ":memory:",
-		Data:        t.TempDir(),
+		// The store resolves relative attachment references against its own
+		// data directory, so the services share it, as in production.
+		Data: testStore.GetDataDir(),
 	}
 	secret := "test-secret"
 	markdownService := markdown.NewService(markdown.WithTagExtension())
