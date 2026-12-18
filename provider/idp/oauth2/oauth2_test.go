@@ -65,6 +65,35 @@ func TestNewIdentityProvider(t *testing.T) {
 			},
 			containsErr: `the field "fieldMapping.identifier" is empty but required`,
 		},
+		{
+			name:        "nil config",
+			config:      nil,
+			containsErr: "oauth2 config is required",
+		},
+		{
+			name: "nil field mapping",
+			config: &storepb.OAuth2Config{
+				ClientId:     "test-client-id",
+				ClientSecret: "test-client-secret",
+				TokenUrl:     "https://example.com/token",
+				UserInfoUrl:  "https://example.com/api/user",
+				FieldMapping: nil,
+			},
+			containsErr: `the field "fieldMapping.identifier" is empty but required`,
+		},
+		{
+			name: "multiple missing fields checked deterministically",
+			config: &storepb.OAuth2Config{
+				ClientId:     "",
+				ClientSecret: "",
+				TokenUrl:     "https://example.com/token",
+				UserInfoUrl:  "https://example.com/api/user",
+				FieldMapping: &storepb.FieldMapping{
+					Identifier: "login",
+				},
+			},
+			containsErr: `the field "clientId" is empty but required`,
+		},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(*testing.T) {
