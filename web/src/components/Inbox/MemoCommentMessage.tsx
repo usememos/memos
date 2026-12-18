@@ -55,7 +55,7 @@ function MemoCommentMessage({ notification }: Props) {
           </div>
           <button
             onClick={handleDeleteMessage}
-            className="p-1.5 hover:bg-mu-danger-soft rounded-mu-lg transition-all duration-150 opacity-0 group-hover:opacity-100"
+            className="p-1.5 hover:bg-mu-danger-soft rounded-mu-lg transition-all duration-150 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
             title={t("common.delete")}
           >
             <TrashIcon className="mu-icon text-mu-danger/70 hover:text-mu-danger transition-colors" />
@@ -119,7 +119,7 @@ function MemoCommentMessage({ notification }: Props) {
               {isUnread ? (
                 <button
                   onClick={() => handleArchiveMessage()}
-                  className="p-1.5 hover:bg-mu-primary/10 rounded-mu-lg transition-all duration-150 opacity-0 group-hover:opacity-100"
+                  className="p-1.5 hover:bg-mu-primary/10 rounded-mu-lg transition-all duration-150 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
                   title={t("common.archive")}
                 >
                   <CheckIcon className="mu-icon text-mu-text-secondary hover:text-mu-primary transition-colors" />
@@ -127,7 +127,7 @@ function MemoCommentMessage({ notification }: Props) {
               ) : (
                 <button
                   onClick={handleDeleteMessage}
-                  className="p-1.5 hover:bg-mu-danger-soft rounded-mu-lg transition-all duration-150 opacity-0 group-hover:opacity-100"
+                  className="p-1.5 hover:bg-mu-danger-soft rounded-mu-lg transition-all duration-150 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
                   title={t("common.delete")}
                 >
                   <TrashIcon className="mu-icon text-mu-text-secondary hover:text-mu-danger transition-colors" />
