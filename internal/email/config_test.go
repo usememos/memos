@@ -78,11 +78,13 @@ func TestConfigGetServerAddress(t *testing.T) {
 		host     string
 		port     int
 		expected string
+		dialHost string
 	}{
-		{name: "hostname", host: "smtp.gmail.com", port: 587, expected: "smtp.gmail.com:587"},
-		{name: "ipv4", host: "127.0.0.1", port: 25, expected: "127.0.0.1:25"},
-		{name: "ipv6 loopback", host: "::1", port: 587, expected: "[::1]:587"},
-		{name: "ipv6 address", host: "2001:db8::1", port: 465, expected: "[2001:db8::1]:465"},
+		{name: "hostname", host: "smtp.gmail.com", port: 587, expected: "smtp.gmail.com:587", dialHost: "smtp.gmail.com"},
+		{name: "ipv4", host: "127.0.0.1", port: 25, expected: "127.0.0.1:25", dialHost: "127.0.0.1"},
+		{name: "ipv6 loopback", host: "::1", port: 587, expected: "[::1]:587", dialHost: "::1"},
+		{name: "ipv6 address", host: "2001:db8::1", port: 465, expected: "[2001:db8::1]:465", dialHost: "2001:db8::1"},
+		{name: "bracketed ipv6", host: "[::1]", port: 587, expected: "[::1]:587", dialHost: "::1"},
 	}
 
 	for _, tt := range tests {
@@ -96,7 +98,7 @@ func TestConfigGetServerAddress(t *testing.T) {
 
 			host, port, err := net.SplitHostPort(got)
 			require.NoError(t, err)
-			assert.Equal(t, tt.host, host)
+			assert.Equal(t, tt.dialHost, host)
 			assert.Equal(t, strconv.Itoa(tt.port), port)
 		})
 	}

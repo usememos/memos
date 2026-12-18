@@ -3,6 +3,7 @@ package email
 import (
 	"net"
 	"strconv"
+	"strings"
 
 	"github.com/pkg/errors"
 )
@@ -43,6 +44,8 @@ func (c *Config) Validate() error {
 }
 
 // GetServerAddress returns the SMTP server address in the format "host:port".
+// An IPv6 host is bracketed once, whether or not it was configured with brackets.
 func (c *Config) GetServerAddress() string {
-	return net.JoinHostPort(c.SMTPHost, strconv.Itoa(c.SMTPPort))
+	host := strings.TrimSuffix(strings.TrimPrefix(c.SMTPHost, "["), "]")
+	return net.JoinHostPort(host, strconv.Itoa(c.SMTPPort))
 }
