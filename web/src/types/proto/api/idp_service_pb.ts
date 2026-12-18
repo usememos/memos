@@ -195,7 +195,7 @@ export type UpdateIdentityProviderRequest = Message<"memos.api.UpdateIdentityPro
   identityProvider?: IdentityProvider | undefined;
 
   /**
-   * Required. The fields to update. Supported paths: title, identifier_filter, config; other paths are ignored.
+   * Required. The fields to update. Supported paths: title, identifier_filter, config; any other path is rejected.
    * An empty OAuth2 client secret in config keeps the stored secret.
    *
    * @generated from field: google.protobuf.FieldMask update_mask = 2;

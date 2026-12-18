@@ -93,6 +93,8 @@ instead, and update `core/configuration/testdata/compat/` in the same change. Af
     `Memo.comment_count` for the number of comments on a memo.
   - The MCP tools `memo_list_memo_comments` and `memo_create_memo_comment` are removed; `memo_list_memos` and
     `memo_create_memo` cover them.
+- `IdentityProviderService.UpdateIdentityProvider` returns `INVALID_ARGUMENT` for an `update_mask` path other than
+  `title`, `identifier_filter` or `config`. Such paths were ignored before.
 
 ## 26.10.0
 

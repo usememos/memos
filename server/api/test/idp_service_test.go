@@ -472,6 +472,120 @@ func TestUpdateIdentityProvider(t *testing.T) {
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "invalid identity provider name")
 	})
+
+	t.Run("UpdateIdentityProvider config with omitted type", func(t *testing.T) {
+		ts := NewTestService(t)
+		defer ts.Cleanup()
+
+		hostUser, err := ts.CreateHostUser(ctx, "admin")
+		require.NoError(t, err)
+		userCtx := ts.CreateUserContext(ctx, hostUser.ID)
+
+		created, err := ts.Service.CreateIdentityProvider(userCtx, &apipb.CreateIdentityProviderRequest{
+			IdentityProvider: &apipb.IdentityProvider{
+				Title: "OAuth Provider",
+				Type:  apipb.IdentityProvider_OAUTH2,
+				Config: &apipb.IdentityProviderConfig{
+					Config: &apipb.IdentityProviderConfig_Oauth2Config{
+						Oauth2Config: &apipb.OAuth2Config{
+							ClientId:     "old-client",
+							ClientSecret: "initial-secret",
+							AuthUrl:      "https://example.com/auth",
+							TokenUrl:     "https://example.com/token",
+							UserInfoUrl:  "https://example.com/user",
+							FieldMapping: &apipb.FieldMapping{Identifier: "sub"},
+						},
+					},
+				},
+			},
+		})
+		require.NoError(t, err)
+
+		// Partial update with mask=["config"] and Type omitted must persist config.
+		updated, err := ts.Service.UpdateIdentityProvider(userCtx, &apipb.UpdateIdentityProviderRequest{
+			IdentityProvider: &apipb.IdentityProvider{
+				Name: created.Name,
+				Config: &apipb.IdentityProviderConfig{
+					Config: &apipb.IdentityProviderConfig_Oauth2Config{
+						Oauth2Config: &apipb.OAuth2Config{
+							ClientId:    "new-client",
+							AuthUrl:     "https://example.com/auth",
+							TokenUrl:    "https://example.com/token",
+							UserInfoUrl: "https://example.com/user",
+							FieldMapping: &apipb.FieldMapping{
+								Identifier: "sub",
+							},
+						},
+					},
+				},
+			},
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"config"}},
+		})
+		require.NoError(t, err)
+		require.Equal(t, apipb.IdentityProvider_OAUTH2, updated.Type)
+		require.Equal(t, "new-client", updated.Config.GetOauth2Config().ClientId)
+
+		// Partial update with mask=["title", "config"] and Type omitted must not silently drop config.
+		updated2, err := ts.Service.UpdateIdentityProvider(userCtx, &apipb.UpdateIdentityProviderRequest{
+			IdentityProvider: &apipb.IdentityProvider{
+				Name:  created.Name,
+				Title: "Renamed Provider",
+				Config: &apipb.IdentityProviderConfig{
+					Config: &apipb.IdentityProviderConfig_Oauth2Config{
+						Oauth2Config: &apipb.OAuth2Config{
+							ClientId:    "newer-client",
+							AuthUrl:     "https://example.com/auth",
+							TokenUrl:    "https://example.com/token",
+							UserInfoUrl: "https://example.com/user",
+							FieldMapping: &apipb.FieldMapping{
+								Identifier: "sub",
+							},
+						},
+					},
+				},
+			},
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"title", "config"}},
+		})
+		require.NoError(t, err)
+		require.Equal(t, "Renamed Provider", updated2.Title)
+		require.Equal(t, "newer-client", updated2.Config.GetOauth2Config().ClientId)
+	})
+
+	t.Run("UpdateIdentityProvider rejects unsupported update mask path", func(t *testing.T) {
+		ts := NewTestService(t)
+		defer ts.Cleanup()
+
+		hostUser, err := ts.CreateHostUser(ctx, "admin")
+		require.NoError(t, err)
+		userCtx := ts.CreateUserContext(ctx, hostUser.ID)
+
+		created, err := ts.Service.CreateIdentityProvider(userCtx, &apipb.CreateIdentityProviderRequest{
+			IdentityProvider: &apipb.IdentityProvider{
+				Title: "OAuth Provider",
+				Type:  apipb.IdentityProvider_OAUTH2,
+				Config: &apipb.IdentityProviderConfig{
+					Config: &apipb.IdentityProviderConfig_Oauth2Config{
+						Oauth2Config: &apipb.OAuth2Config{
+							ClientId:     "old-client",
+							ClientSecret: "initial-secret",
+							AuthUrl:      "https://example.com/auth",
+							TokenUrl:     "https://example.com/token",
+							UserInfoUrl:  "https://example.com/user",
+							FieldMapping: &apipb.FieldMapping{Identifier: "sub"},
+						},
+					},
+				},
+			},
+		})
+		require.NoError(t, err)
+
+		_, err = ts.Service.UpdateIdentityProvider(userCtx, &apipb.UpdateIdentityProviderRequest{
+			IdentityProvider: &apipb.IdentityProvider{Name: created.Name},
+			UpdateMask:       &fieldmaskpb.FieldMask{Paths: []string{"unknown_field"}},
+		})
+		require.Error(t, err)
+		require.Equal(t, codes.InvalidArgument, status.Code(err))
+	})
 }
 
 func TestDeleteIdentityProvider(t *testing.T) {
