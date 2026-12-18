@@ -112,6 +112,13 @@ describe("markdownToPlainText", () => {
       ].join("\n"),
     );
   });
+
+  it("strips math delimiters and emits footnote labels while keeping code and raw text literal", () => {
+    expect(markdownToPlainText("Inline $x+1$ and $$x^2$$ with `$y$` and <span>raw</span> ![alt](https://example.com/a.png)")).toBe(
+      "Inline x+1 and x^2 with $y$ and <span>raw</span> alt",
+    );
+    expect(markdownToPlainText("Note[^a] and text[^1]")).toBe("Notea and text1");
+  });
 });
 
 describe("memo plain-text clipboard", () => {

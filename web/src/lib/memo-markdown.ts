@@ -359,7 +359,25 @@ export const MEMO_CLIPBOARD_MARKDOWN_MIME = "application/x-memos-markdown";
 
 const INTERNAL_MARKDOWN_HTML_RE = /data-mbe-markdown="([^"]*)"/;
 
-const spansToPlainText = (spans: readonly Span[]): string => spans.map((span) => (span.image ? span.image.alt : span.text)).join("");
+const spanToPlainText = (span: Span): string => {
+  if (span.image) {
+    return span.image.alt;
+  }
+  if (span.token === "math") {
+    if (span.text.length >= 4 && span.text.startsWith("$$") && span.text.endsWith("$$")) {
+      return span.text.slice(2, -2);
+    }
+    if (span.text.length >= 2 && span.text.startsWith("$") && span.text.endsWith("$")) {
+      return span.text.slice(1, -1);
+    }
+  }
+  if (span.token === "footnote" && span.text.startsWith("[^") && span.text.endsWith("]")) {
+    return span.text.slice(2, -1);
+  }
+  return span.text;
+};
+
+const spansToPlainText = (spans: readonly Span[]): string => spans.map(spanToPlainText).join("");
 
 interface ListCounter {
   readonly type: ListItemBlock["listType"];
