@@ -1,5 +1,5 @@
 import { create } from "@bufbuild/protobuf";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Tooltip } from "@usememos/ui";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,15 +10,17 @@ const state = vi.hoisted(() => ({
   notifications: [] as unknown[],
   filter: "all",
   archiveAll: vi.fn(),
+  toastError: vi.fn(),
 }));
 
 vi.mock("@/contexts/AppSidebarContext", () => ({ useAppSidebar: () => ({ inboxFilter: state.filter }) }));
 vi.mock("@/hooks/useUserQueries", () => ({
   useNotifications: () => ({ data: state.notifications, isPending: false }),
-  useArchiveNotifications: () => ({ isPending: false, mutate: state.archiveAll }),
-  useArchiveNotification: () => ({ mutate: vi.fn() }),
-  useDeleteNotification: () => ({ mutate: vi.fn() }),
+  useArchiveNotifications: () => ({ isPending: false, mutateAsync: state.archiveAll }),
+  useArchiveNotification: () => ({ mutateAsync: vi.fn() }),
+  useDeleteNotification: () => ({ mutateAsync: vi.fn() }),
 }));
+vi.mock("@/lib/toast", () => ({ toast: { add: vi.fn(), close: vi.fn() }, showErrorToast: state.toastError }));
 vi.mock("@/utils/i18n", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/utils/i18n")>()),
   useTranslate: () => (key: string) => key,
@@ -40,6 +42,7 @@ const renderPage = () =>
 describe("Inbox page", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    state.archiveAll.mockResolvedValue(undefined);
     state.filter = "all";
     state.notifications = [
       notification(1, UserNotification_Status.UNREAD),
@@ -60,7 +63,16 @@ describe("Inbox page", () => {
     renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: "inbox.mark-all-read" }));
-    expect(state.archiveAll).toHaveBeenCalledWith(["users/alice/notifications/1", "users/alice/notifications/3"], expect.anything());
+    expect(state.archiveAll).toHaveBeenCalledWith(["users/alice/notifications/1", "users/alice/notifications/3"]);
+    expect(state.toastError).not.toHaveBeenCalled();
+  });
+
+  it("reports a failure to mark them all as read", async () => {
+    state.archiveAll.mockRejectedValueOnce(new Error("offline"));
+    renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "inbox.mark-all-read" }));
+    await waitFor(() => expect(state.toastError).toHaveBeenCalled());
   });
 
   it("keeps the action in place, disabled, when nothing is unread", () => {

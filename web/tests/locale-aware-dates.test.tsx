@@ -32,8 +32,8 @@ const configurationStatus = vi.hoisted(() => ({ value: undefined as unknown }));
 vi.mock("@/connect", () => ({ memoServiceClient: clients }));
 vi.mock("@/lib/toast", () => ({ toast: { add: vi.fn(), close: vi.fn() }, showErrorToast: vi.fn() }));
 vi.mock("@/hooks/useUserQueries", () => ({
-  useArchiveNotification: () => ({ mutate: vi.fn() }),
-  useDeleteNotification: () => ({ mutate: vi.fn() }),
+  useArchiveNotification: () => ({ mutateAsync: vi.fn() }),
+  useDeleteNotification: () => ({ mutateAsync: vi.fn() }),
 }));
 vi.mock("@/hooks/useConfigurationQueries", () => ({ useConfigurationStatus: () => configurationStatus.value }));
 vi.mock("@/components/UserAvatar", () => ({ default: () => null }));

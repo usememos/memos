@@ -162,12 +162,19 @@ export function useArchiveNotification() {
   });
 }
 
-/** Marks every given notification as read, then reads the list again so a partial failure still shows what changed. */
+/**
+ * Marks every given notification as read. It waits for all of the requests before failing, so
+ * the list is read again only once every write has landed and a partial failure shows what changed.
+ */
 export function useArchiveNotifications() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (names: string[]) => Promise.all(names.map(archiveNotification)),
+    mutationFn: async (names: string[]) => {
+      const results = await Promise.allSettled(names.map(archiveNotification));
+      const failure = results.find((result) => result.status === "rejected");
+      if (failure) throw failure.reason;
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: userKeys.notifications() }),
   });
 }

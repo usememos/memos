@@ -44,10 +44,9 @@ const Inboxes = () => {
         : allNotifications;
 
   const markAllRead = () => {
-    archiveNotifications.mutate(
-      unread.map((notification) => notification.name),
-      { onError: (error) => handleError(error, showErrorToast, { context: "Mark notifications as read" }) },
-    );
+    archiveNotifications
+      .mutateAsync(unread.map((notification) => notification.name))
+      .catch((error) => handleError(error, showErrorToast, { context: "Mark notifications as read" }));
   };
 
   return (

@@ -73,16 +73,18 @@ const InboxRow = ({ notification, icon: Icon, headline, body, quiet, actions, to
   const opens = Boolean(to || onOpen);
   const sender = notification.senderUser;
 
+  // Failures are caught on the promise, not in a per-call `onError`: opening a row unmounts it,
+  // and React Query drops per-call callbacks once their component is gone.
   const markRead = () => {
-    archiveNotification.mutate(notification.name, {
-      onError: (error) => handleError(error, showErrorToast, { context: "Mark notification as read" }),
-    });
+    archiveNotification
+      .mutateAsync(notification.name)
+      .catch((error) => handleError(error, showErrorToast, { context: "Mark notification as read" }));
   };
 
   const remove = () => {
-    deleteNotification.mutate(notification.name, {
-      onError: (error) => handleError(error, showErrorToast, { context: "Delete notification" }),
-    });
+    deleteNotification
+      .mutateAsync(notification.name)
+      .catch((error) => handleError(error, showErrorToast, { context: "Delete notification" }));
   };
 
   const open = () => {

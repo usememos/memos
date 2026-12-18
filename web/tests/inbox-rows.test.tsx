@@ -19,8 +19,6 @@ import {
   UserSchema,
 } from "@/types/proto/api/user_service_pb";
 
-type MutateOptions = { onError?: (error: unknown) => void };
-
 const state = vi.hoisted(() => ({
   acceptInvitation: vi.fn(),
   declineInvitation: vi.fn(),
@@ -42,8 +40,8 @@ vi.mock("@/hooks/useSpaceQueries", () => ({
 }));
 vi.mock("@/contexts/SpaceContext", () => ({ useSpaceContext: () => ({ selectSpace: state.selectSpace }) }));
 vi.mock("@/hooks/useUserQueries", () => ({
-  useArchiveNotification: () => ({ mutate: state.archiveNotification }),
-  useDeleteNotification: () => ({ mutate: state.deleteNotification }),
+  useArchiveNotification: () => ({ mutateAsync: state.archiveNotification }),
+  useDeleteNotification: () => ({ mutateAsync: state.deleteNotification }),
 }));
 vi.mock("@/components/UserAvatar", () => ({ default: () => <span aria-hidden data-testid="user-avatar" /> }));
 vi.mock("@/utils/i18n", async (importOriginal) => ({
@@ -91,6 +89,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.acceptInvitation.mockResolvedValue({ name: "spaces/design/members/alice" });
   state.declineInvitation.mockResolvedValue("spaces/design/invitations/alice");
+  state.archiveNotification.mockResolvedValue(undefined);
+  state.deleteNotification.mockResolvedValue("users/alice/notifications/7");
 });
 
 describe("SpaceInvitationRow", () => {
@@ -146,16 +146,35 @@ describe("SpaceInvitationRow", () => {
 });
 
 describe("InboxRow menu", () => {
-  it("marks an unread notification as read and reports a failure", async () => {
+  it("marks an unread notification as read without a toast", async () => {
     renderRow(<SpaceInvitationRow notification={createNotification()} payload={invitation(PENDING)} space={space} />);
 
     await openRowMenu();
     fireEvent.click(screen.getByRole("menuitem", { name: "inbox.mark-read" }));
-    expect(state.archiveNotification).toHaveBeenCalledWith("users/alice/notifications/7", expect.anything());
+    expect(state.archiveNotification).toHaveBeenCalledWith("users/alice/notifications/7");
     expect(state.toastSuccess).not.toHaveBeenCalled();
+    expect(state.toastError).not.toHaveBeenCalled();
+  });
 
-    (state.archiveNotification.mock.calls[0][1] as MutateOptions).onError?.(new Error("offline"));
-    expect(state.toastError).toHaveBeenCalled();
+  it("reports a failed mark-as-read even after the row is gone", async () => {
+    let fail: (error: Error) => void = () => {};
+    state.archiveNotification.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
+    const payload = create(UserNotification_MemoCommentPayloadSchema, { memo: "memos/2", relatedMemo: "memos/1", memoSnippet: "Hi" });
+    const { unmount } = renderRow(<MemoCommentRow notification={createNotification()} payload={payload} />);
+
+    fireEvent.click(screen.getByRole("link"));
+    unmount();
+    fail(new Error("offline"));
+    await waitFor(() => expect(state.toastError).toHaveBeenCalled());
+  });
+
+  it("reports a failed delete", async () => {
+    state.deleteNotification.mockRejectedValueOnce(new Error("offline"));
+    renderRow(<SpaceInvitationRow notification={createNotification()} payload={invitation(PENDING)} space={space} />);
+
+    await openRowMenu();
+    fireEvent.click(screen.getByRole("menuitem", { name: "common.delete" }));
+    await waitFor(() => expect(state.toastError).toHaveBeenCalled());
   });
 
   it("deletes a notification, and offers no mark-as-read once it is read", async () => {
@@ -170,7 +189,7 @@ describe("InboxRow menu", () => {
     await openRowMenu();
     expect(screen.queryByRole("menuitem", { name: "inbox.mark-read" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("menuitem", { name: "common.delete" }));
-    expect(state.deleteNotification).toHaveBeenCalledWith("users/alice/notifications/7", expect.anything());
+    expect(state.deleteNotification).toHaveBeenCalledWith("users/alice/notifications/7");
   });
 });
 
@@ -186,7 +205,7 @@ describe("MemoCommentRow", () => {
     expect(screen.getByText("Add Piranesi")).toBeInTheDocument();
 
     fireEvent.click(link);
-    expect(state.archiveNotification).toHaveBeenCalledWith("users/alice/notifications/7", expect.anything());
+    expect(state.archiveNotification).toHaveBeenCalledWith("users/alice/notifications/7");
   });
 
   it("says so when the comment or the memo has no text", () => {
