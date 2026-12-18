@@ -2,6 +2,7 @@ package motionphoto
 
 import (
 	"bytes"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -33,7 +34,7 @@ func TestFindEmbeddedMP4StartBacktrackBounds(t *testing.T) {
 		// The trailing "ftyp" at offset +8 fails looksLikeMP4 (< 12 remaining bytes),
 		// so backtracking must keep offset +4..+8 intact.
 		mp4 := []byte{0x00, 0x00, 0x00, 0x0c, 'f', 't', 'y', 'p', 'f', 't', 'y', 'p'}
-		blob := append(prefix, mp4...)
+		blob := slices.Concat(prefix, mp4)
 		require.Equal(t, len(prefix), findEmbeddedMP4Start(blob))
 	})
 
