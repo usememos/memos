@@ -26,6 +26,17 @@ describe("attachment filename URL paths", () => {
       expect([...url.searchParams.entries()]).toEqual(query);
     });
   }
+
+  for (const filename of [".", ".."]) {
+    it(`uses the UID-only route for the legacy filename ${filename}`, () => {
+      const attachment = { ...baseAttachment, filename } as Attachment;
+      const path = `${origin}/file/${attachment.name}`;
+
+      expect(getAttachmentUrl(attachment)).toBe(path);
+      expect(getAttachmentThumbnailUrl(attachment)).toBe(`${path}?thumbnail=true`);
+      expect(getAttachmentMotionClipUrl(attachment)).toBe(`${path}?motion=true`);
+    });
+  }
 });
 
 // Regression tests for #6128: share-mode thumbnails/motion clips must keep the share token on externalLink.
