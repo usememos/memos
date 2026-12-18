@@ -405,7 +405,11 @@ func TestBatchRequestsCostTheirItemCount(t *testing.T) {
 	ctx := withClientIP(context.Background(), "203.0.113.80")
 	ts := NewTestService(t)
 	defer ts.Cleanup()
-	limiter := ratelimit.NewMemoryLimiter(ratelimit.DefaultPolicy())
+	// The budget is a sliding-window estimate over one-minute buckets, so a clock that crosses a
+	// minute boundary between two readings changes the numbers. The clock stands still here, so
+	// every reading falls in the same window.
+	now := time.Now()
+	limiter := ratelimit.NewMemoryLimiter(ratelimit.DefaultPolicy(), ratelimit.WithClock(func() time.Time { return now }))
 	ts.Service.RateLimiter = limiter
 	user, err := ts.CreateRegularUser(ctx, "batcher")
 	require.NoError(t, err)
