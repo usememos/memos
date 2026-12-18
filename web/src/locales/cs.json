@@ -535,8 +535,7 @@
     "succeed-copy-content": "Obsah zkopírován",
     "succeed-copy-link": "Odkaz zkopírován",
     "update-succeed": "Aktualizováno",
-    "not-signed-in": "Nejste přihlášeni.",
-    "invalid-datetime": "Neplatné datum a čas. Použijte formát 2023-12-31 23:59:59."
+    "not-signed-in": "Nejste přihlášeni."
   },
   "reference": {
     "no-memos-found": "Žádné Memo nenalezeny",

@@ -489,8 +489,7 @@
     "succeed-copy-content": "Konten disalin",
     "succeed-copy-link": "Tautan disalin",
     "update-succeed": "Diperbarui",
-    "not-signed-in": "Anda belum masuk.",
-    "invalid-datetime": "Tanggal dan waktu tidak valid. Gunakan format 2023-12-31 23:59:59."
+    "not-signed-in": "Anda belum masuk."
   },
   "reference": {
     "no-memos-found": "Tidak ada Memo yang ditemukan",

@@ -533,8 +533,7 @@
     "succeed-copy-content": "კონტენტი კოპირებულია",
     "succeed-copy-link": "ბმული კოპირებულია",
     "update-succeed": "განახლებულია",
-    "not-signed-in": "სისტემაში არ ხართ შესული.",
-    "invalid-datetime": "თარიღი და დრო არასწორია. გამოიყენეთ ფორმატი 2023-12-31 23:59:59."
+    "not-signed-in": "სისტემაში არ ხართ შესული."
   },
   "reference": {
     "no-memos-found": "Memo-ები ვერ მოიძებნა",

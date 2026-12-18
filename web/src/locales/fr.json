@@ -534,8 +534,7 @@
     "succeed-copy-content": "Contenu copié",
     "succeed-copy-link": "Lien copié",
     "update-succeed": "Mis à jour",
-    "not-signed-in": "Vous n'êtes pas connecté.",
-    "invalid-datetime": "Date et heure non valides. Utilisez le format 2023-12-31 23:59:59."
+    "not-signed-in": "Vous n'êtes pas connecté."
   },
   "reference": {
     "no-memos-found": "Aucune Memos trouvée",

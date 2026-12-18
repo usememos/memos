@@ -535,8 +535,7 @@
     "succeed-copy-content": "Содержимое скопировано",
     "succeed-copy-link": "Ссылка скопирована",
     "update-succeed": "Обновлено",
-    "not-signed-in": "Вы не вошли в систему.",
-    "invalid-datetime": "Недопустимые дата и время. Используйте формат 2023-12-31 23:59:59."
+    "not-signed-in": "Вы не вошли в систему."
   },
   "reference": {
     "no-memos-found": "Memo не найдены",

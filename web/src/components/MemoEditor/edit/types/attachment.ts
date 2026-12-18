@@ -215,11 +215,6 @@ export function toAttachmentItems(attachments: Attachment[], localFiles: LocalFi
   return [...attachmentVisualItems, ...nonVisualAttachmentItems, ...toLocalMotionItems(localFiles)];
 }
 
-export function filterByCategory(items: AttachmentItem[], categories: FileCategory[]): AttachmentItem[] {
-  const categorySet = new Set(categories);
-  return items.filter((item) => categorySet.has(item.category));
-}
-
 /** Pictures and videos, shown in the gallery; everything else is a row. */
 export const isMediaItem = (item: AttachmentItem): boolean =>
   item.category === "image" || item.category === "video" || item.category === "motion";

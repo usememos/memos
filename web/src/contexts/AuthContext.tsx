@@ -407,9 +407,3 @@ export function useAuth() {
   }
   return context;
 }
-
-// Convenience hook for just the current user
-export function useCurrentUserFromAuth() {
-  const { currentUser } = useAuth();
-  return currentUser;
-}

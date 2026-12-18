@@ -572,8 +572,7 @@
     "succeed-copy-content": "Conținut copiat",
     "succeed-copy-link": "Link copiat",
     "update-succeed": "Actualizat",
-    "not-signed-in": "Nu sunteți conectat.",
-    "invalid-datetime": "Dată și oră nevalide. Folosiți formatul 2023-12-31 23:59:59."
+    "not-signed-in": "Nu sunteți conectat."
   },
   "reference": {
     "no-memos-found": "Nu au fost găsite Memo-uri",

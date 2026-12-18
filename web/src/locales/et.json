@@ -571,8 +571,7 @@
     "succeed-copy-content": "Sisu kopeeritud",
     "succeed-copy-link": "Link on kopeeritud",
     "update-succeed": "Uuendatud",
-    "not-signed-in": "Te pole sisse logitud.",
-    "invalid-datetime": "Vigane kuupäev ja kellaaeg. Kasutage vormingut 2023-12-31 23:59:59."
+    "not-signed-in": "Te pole sisse logitud."
   },
   "reference": {
     "no-memos-found": "Memo ei leitud",

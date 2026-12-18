@@ -573,8 +573,7 @@
     "succeed-copy-content": "Obsah bol skopírovaný",
     "succeed-copy-link": "Odkaz bol skopírovaný",
     "update-succeed": "Aktualizované",
-    "not-signed-in": "Nie ste prihlásený.",
-    "invalid-datetime": "Neplatný dátum a čas. Použite formát 2023-12-31 23:59:59."
+    "not-signed-in": "Nie ste prihlásený."
   },
   "reference": {
     "no-memos-found": "Nenašli sa žiadne Memo",

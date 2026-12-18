@@ -1,5 +1,5 @@
 import { create } from "@bufbuild/protobuf";
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { attachmentServiceClient } from "@/connect";
 import { userKeys } from "@/hooks/useUserQueries";
 import {
@@ -16,17 +16,6 @@ export const attachmentKeys = {
   details: () => [...attachmentKeys.all, "detail"] as const,
   detail: (name: string) => [...attachmentKeys.details(), name] as const,
 };
-
-// Hook to fetch attachments
-export function useAttachments() {
-  return useQuery({
-    queryKey: attachmentKeys.lists(),
-    queryFn: async () => {
-      const { attachments } = await attachmentServiceClient.listAttachments(create(ListAttachmentsRequestSchema, {}));
-      return attachments;
-    },
-  });
-}
 
 export function useInfiniteAttachments(request: Partial<ListAttachmentsRequest> = {}, options?: { enabled?: boolean }) {
   return useInfiniteQuery({

@@ -85,14 +85,6 @@ export function getShareUrl(share: MemoShare): string {
   return `${window.location.origin}/memos/shares/${token}`;
 }
 
-/**
- * Returns the token portion of a MemoShare resource name.
- * Format: memos/{memo}/shares/{token}
- */
-export function getShareToken(share: MemoShare): string {
-  return share.name.split("/").pop() ?? "";
-}
-
 /** Rewrites attachment URLs to include a share token for unauthenticated access. */
 export function withShareAttachmentLinks(attachments: Attachment[], token: string): Attachment[] {
   return attachments.map((a) => {

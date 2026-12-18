@@ -1,50 +1,3 @@
-// Utilities for manipulating markdown strings using AST parsing
-// Uses the editor's syntax tree for accurate task detection that properly handles code blocks
-
-import { visit } from "@usememos/editor";
-import { parseMemoAst } from "@/lib/memo-ast";
-
-interface TaskInfo {
-  lineNumber: number;
-  checked: boolean;
-}
-
-// Extract all task list items from markdown using AST parsing
-// This correctly ignores task-like patterns inside code blocks
-function extractTasksFromAst(markdown: string): TaskInfo[] {
-  const tasks: TaskInfo[] = [];
-
-  visit(parseMemoAst(markdown), (node) => {
-    // Only process actual task list items (those with a checkbox); a list item's first line holds its marker
-    if (node.type === "listItem" && node.task && node.lines) {
-      tasks.push({
-        lineNumber: node.lines.start - 1, // Convert to 0-based
-        checked: node.checked,
-      });
-    }
-  });
-
-  return tasks;
-}
-
-export function getTaskLineNumber(markdown: string, taskIndex: number): number {
-  const tasks = extractTasksFromAst(markdown);
-
-  if (taskIndex < 0 || taskIndex >= tasks.length) {
-    return -1;
-  }
-
-  return tasks[taskIndex].lineNumber;
-}
-
-export interface TaskItem {
-  lineNumber: number;
-  taskIndex: number;
-  checked: boolean;
-  content: string;
-  indentation: number;
-}
-
 /**
  * Slugify a string into a URL-friendly anchor ID. Keeps Unicode letters, digits and combining
  * marks, so non-Latin headings stay readable and scripts that write vowels as combining marks
@@ -127,35 +80,4 @@ export function createUniqueSlugGenerator(reservedSlugs: Iterable<string> = []):
     usedSlugs.add(slug);
     return slug;
   };
-}
-
-export function extractTasks(markdown: string): TaskItem[] {
-  const lines = markdown.split("\n");
-  const tasks: TaskItem[] = [];
-  let taskIndex = 0;
-
-  visit(parseMemoAst(markdown), (node) => {
-    if (node.type === "listItem" && node.task && node.lines) {
-      const lineNumber = node.lines.start - 1;
-      const line = lines[lineNumber];
-
-      // Extract indentation
-      const indentMatch = line.match(/^(\s*)/);
-      const indentation = indentMatch ? indentMatch[1].length : 0;
-
-      // Extract content (text after the checkbox)
-      const contentMatch = line.match(/^\s*[-*+]\s+\[[ xX]\]\s+(.*)/);
-      const content = contentMatch ? contentMatch[1] : "";
-
-      tasks.push({
-        lineNumber,
-        taskIndex: taskIndex++,
-        checked: node.checked,
-        content,
-        indentation,
-      });
-    }
-  });
-
-  return tasks;
 }

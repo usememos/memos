@@ -565,8 +565,7 @@
     "succeed-copy-content": "İçerik kopyalandı.",
     "succeed-copy-link": "Bağlantı kopyalandı.",
     "update-succeed": "Güncellendi",
-    "not-signed-in": "Henüz giriş yapmadın.",
-    "invalid-datetime": "Geçersiz tarih ve saat. Şu biçimi kullan: 2023-12-31 23:59:59."
+    "not-signed-in": "Henüz giriş yapmadın."
   },
   "reference": {
     "no-memos-found": "Memo’lar bulunamadı",

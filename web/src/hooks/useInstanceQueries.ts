@@ -5,10 +5,8 @@ import { InstanceSetting, InstanceSetting_AccessSetting, InstanceSetting_Key } f
 // Query keys factory
 export const instanceKeys = {
   all: ["instance"] as const,
-  profile: () => [...instanceKeys.all, "profile"] as const,
   settings: () => [...instanceKeys.all, "settings"] as const,
   setting: (key: InstanceSetting_Key) => [...instanceKeys.settings(), key] as const,
-  settingsBatch: (keys: InstanceSetting_Key[]) => [...instanceKeys.settings(), "batch", ...keys] as const,
   stats: () => [...instanceKeys.all, "stats"] as const,
 };
 
@@ -27,18 +25,6 @@ export function useInstanceStats() {
   });
 }
 
-// Hook to fetch instance profile
-export function useInstanceProfile() {
-  return useQuery({
-    queryKey: instanceKeys.profile(),
-    queryFn: async () => {
-      const profile = await instanceServiceClient.getInstanceProfile({});
-      return profile;
-    },
-    staleTime: 1000 * 60 * 10, // 10 minutes - instance profile rarely changes
-  });
-}
-
 // Hook to fetch a specific instance setting
 export function useInstanceSetting(key: InstanceSetting_Key) {
   return useQuery({
@@ -53,20 +39,6 @@ export function useInstanceSetting(key: InstanceSetting_Key) {
   });
 }
 
-// Hook to fetch multiple instance settings
-export function useInstanceSettings(keys: InstanceSetting_Key[]) {
-  return useQuery({
-    queryKey: instanceKeys.settingsBatch(keys),
-    queryFn: async () => {
-      const response = await instanceServiceClient.batchGetInstanceSettings({
-        names: keys.map(buildInstanceSettingName),
-      });
-      return response.instanceSettings;
-    },
-    staleTime: 1000 * 60 * 5, // 5 minutes
-  });
-}
-
 // Hook to update instance setting
 export function useUpdateInstanceSetting() {
   const queryClient = useQueryClient();
@@ -74,9 +46,9 @@ export function useUpdateInstanceSetting() {
   return useMutation({
     mutationFn: async (setting: InstanceSetting) => instanceServiceClient.updateInstanceSetting({ instanceSetting: setting }),
     onSuccess: async (setting) => {
-      // Update the exact setting cache from the server response. Batch caches
-      // are marked stale without refetching so an active setting query does not
-      // issue a duplicate request immediately after a successful mutation.
+      // Update the exact setting cache from the server response so an active
+      // setting query does not issue a duplicate request immediately after a
+      // successful mutation.
       const keyMatch = setting.name.match(/instance\/settings\/(\w+)/);
       if (keyMatch) {
         const keyName = keyMatch[1] as keyof typeof InstanceSetting_Key;
@@ -86,10 +58,6 @@ export function useUpdateInstanceSetting() {
           queryClient.setQueryData(instanceKeys.setting(key), setting);
         }
       }
-      void queryClient.invalidateQueries({
-        predicate: (query) => query.queryKey[0] === "instance" && query.queryKey[1] === "settings" && query.queryKey[2] === "batch",
-        refetchType: "none",
-      });
     },
   });
 }
@@ -100,10 +68,4 @@ export function useAccessSetting() {
   const accessSetting: InstanceSetting_AccessSetting | undefined =
     setting?.value.case === "accessSetting" ? setting.value.value : undefined;
   return { data: accessSetting, ...rest };
-}
-
-export function useGeneralSetting() {
-  const { data: setting, ...rest } = useInstanceSetting(InstanceSetting_Key.GENERAL);
-  const generalSetting = setting?.value.case === "generalSetting" ? setting.value.value : undefined;
-  return { data: generalSetting, ...rest };
 }

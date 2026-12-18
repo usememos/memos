@@ -489,8 +489,7 @@
     "succeed-copy-content": "محتوا کپی شد",
     "succeed-copy-link": "لینک کپی شد",
     "update-succeed": "به روز شد",
-    "not-signed-in": "وارد حساب نشده‌اید.",
-    "invalid-datetime": "تاریخ و زمان نامعتبر است. از قالب 2023-12-31 23:59:59 استفاده کنید."
+    "not-signed-in": "وارد حساب نشده‌اید."
   },
   "reference": {
     "no-memos-found": "Memo‌ها یافت نشد",

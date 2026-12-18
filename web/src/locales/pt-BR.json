@@ -490,8 +490,7 @@
     "succeed-copy-content": "Conteúdo copiado",
     "succeed-copy-link": "Link copiado",
     "update-succeed": "Atualizado",
-    "not-signed-in": "Você não está conectado.",
-    "invalid-datetime": "Data e hora inválidas. Use o formato 2023-12-31 23:59:59."
+    "not-signed-in": "Você não está conectado."
   },
   "reference": {
     "no-memos-found": "Nenhum Memo encontrado",

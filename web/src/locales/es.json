@@ -534,8 +534,7 @@
     "succeed-copy-content": "Contenido copiado",
     "succeed-copy-link": "Enlace copiado",
     "update-succeed": "Actualizado",
-    "not-signed-in": "No has iniciado sesión.",
-    "invalid-datetime": "Fecha y hora no válidas. Usa el formato 2023-12-31 23:59:59."
+    "not-signed-in": "No has iniciado sesión."
   },
   "reference": {
     "no-memos-found": "No se encontraron Memos",

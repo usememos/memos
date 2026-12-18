@@ -636,8 +636,7 @@
     "succeed-copy-content": "Content copied",
     "succeed-copy-link": "Link copied",
     "update-succeed": "Updated",
-    "not-signed-in": "You're not signed in.",
-    "invalid-datetime": "Invalid date and time. Use the format 2023-12-31 23:59:59."
+    "not-signed-in": "You're not signed in."
   },
   "reference": {
     "no-memos-found": "No memos found",

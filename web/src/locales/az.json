@@ -636,8 +636,7 @@
     "succeed-copy-content": "Məzmun kopyalandı",
     "succeed-copy-link": "Link kopyalandı",
     "update-succeed": "Yenilənib",
-    "not-signed-in": "Daxil olmamısınız.",
-    "invalid-datetime": "Tarix və vaxt etibarsızdır. 2023-12-31 23:59:59 formatından istifadə edin."
+    "not-signed-in": "Daxil olmamısınız."
   },
   "reference": {
     "no-memos-found": "Memo tapılmadı",

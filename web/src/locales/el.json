@@ -571,8 +571,7 @@
     "succeed-copy-content": "Το περιεχόμενο αντιγράφηκε",
     "succeed-copy-link": "Ο σύνδεσμος αντιγράφηκε",
     "update-succeed": "Ενημερώθηκε",
-    "not-signed-in": "Δεν έχετε συνδεθεί.",
-    "invalid-datetime": "Μη έγκυρη ημερομηνία και ώρα. Χρησιμοποιήστε τη μορφή 2023-12-31 23:59:59."
+    "not-signed-in": "Δεν έχετε συνδεθεί."
   },
   "reference": {
     "no-memos-found": "Δεν βρέθηκαν Memo",

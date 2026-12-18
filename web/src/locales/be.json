@@ -638,8 +638,7 @@
     "succeed-copy-content": "Змест скапіяваны",
     "succeed-copy-link": "Спасылка скапіявана",
     "update-succeed": "Абноўлена",
-    "not-signed-in": "Вы не ўвайшлі.",
-    "invalid-datetime": "Няправільныя дата і час. Выкарыстоўвайце фармат 2023-12-31 23:59:59."
+    "not-signed-in": "Вы не ўвайшлі."
   },
   "reference": {
     "no-memos-found": "Memo не знойдзены",

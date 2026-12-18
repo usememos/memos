@@ -111,26 +111,6 @@ export const StatStrip = ({ figures, busy }: { figures: StatFigure[]; busy?: boo
   );
 };
 
-interface SettingPanelProps {
-  children: ReactNode;
-  header?: ReactNode;
-  footer?: ReactNode;
-}
-
-/**
- * A box around a small form with an optional header and footer row. It is not a List: its rows are a
- * title, a form and a hint rather than settings or records. Padding matches a List row's.
- */
-export const SettingPanel = ({ children, header, footer }: SettingPanelProps) => {
-  return (
-    <div className="rounded-mu-lg border border-mu-line bg-mu-surface">
-      {header && <div className="border-b border-mu-line px-4 py-2">{header}</div>}
-      <div className="px-4 py-3">{children}</div>
-      {footer && <div className="border-t border-mu-line px-4 py-2">{footer}</div>}
-    </div>
-  );
-};
-
 interface SettingCodeEditorProps {
   label: string;
   description: string;

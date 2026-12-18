@@ -636,8 +636,7 @@
     "succeed-copy-content": "Innhaldet er kopiert",
     "succeed-copy-link": "Lenkja er kopiert",
     "update-succeed": "Oppdatert",
-    "not-signed-in": "Du er ikkje logga inn.",
-    "invalid-datetime": "Ugyldig dato og klokkeslett. Bruk formatet 2023-12-31 23:59:59."
+    "not-signed-in": "Du er ikkje logga inn."
   },
   "reference": {
     "no-memos-found": "Ingen Memo funne",

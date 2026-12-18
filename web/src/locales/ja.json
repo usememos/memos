@@ -533,8 +533,7 @@
     "succeed-copy-content": "コピーされたコンテンツ",
     "succeed-copy-link": "リンクのコピーに成功しました。",
     "update-succeed": "変更は保存されました",
-    "not-signed-in": "サインインしていません。",
-    "invalid-datetime": "日時が無効です。2023-12-31 23:59:59 の形式で入力してください。"
+    "not-signed-in": "サインインしていません。"
   },
   "reference": {
     "no-memos-found": "Memoが見つかりません",

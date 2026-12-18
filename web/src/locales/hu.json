@@ -533,8 +533,7 @@
     "succeed-copy-content": "Tartalom másolva",
     "succeed-copy-link": "Link másolva",
     "update-succeed": "Frissítve",
-    "not-signed-in": "Nem vagy bejelentkezve.",
-    "invalid-datetime": "Érvénytelen dátum és idő. Használd a 2023-12-31 23:59:59 formátumot."
+    "not-signed-in": "Nem vagy bejelentkezve."
   },
   "reference": {
     "no-memos-found": "Nem található Memo",

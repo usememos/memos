@@ -572,8 +572,7 @@
     "succeed-copy-content": "Садржај је копиран",
     "succeed-copy-link": "Линк је копиран",
     "update-succeed": "Ажурирано",
-    "not-signed-in": "Нисте пријављени.",
-    "invalid-datetime": "Неисправан датум и време. Користите формат 2023-12-31 23:59:59."
+    "not-signed-in": "Нисте пријављени."
   },
   "reference": {
     "no-memos-found": "Нису пронађене Memo",

@@ -534,8 +534,7 @@
     "succeed-copy-content": "Sadržaj kopiran",
     "succeed-copy-link": "Veza je kopirana",
     "update-succeed": "Ažurirano",
-    "not-signed-in": "Niste prijavljeni.",
-    "invalid-datetime": "Neispravan datum i vrijeme. Koristite format 2023-12-31 23:59:59."
+    "not-signed-in": "Niste prijavljeni."
   },
   "reference": {
     "no-memos-found": "Nema pronađenih Memo",

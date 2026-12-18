@@ -571,8 +571,7 @@
     "succeed-copy-content": "Sisältö kopioitu",
     "succeed-copy-link": "Linkki kopioitu",
     "update-succeed": "Päivitetty",
-    "not-signed-in": "Et ole kirjautunut sisään.",
-    "invalid-datetime": "Virheellinen päivämäärä ja aika. Käytä muotoa 2023-12-31 23:59:59."
+    "not-signed-in": "Et ole kirjautunut sisään."
   },
   "reference": {
     "no-memos-found": "Memot ei löytynyt",

@@ -489,8 +489,7 @@
     "succeed-copy-content": "Đã sao chép nội dung",
     "succeed-copy-link": "Đã sao chép liên kết",
     "update-succeed": "Đã cập nhật",
-    "not-signed-in": "Bạn chưa đăng nhập.",
-    "invalid-datetime": "Ngày giờ không hợp lệ. Hãy dùng định dạng 2023-12-31 23:59:59."
+    "not-signed-in": "Bạn chưa đăng nhập."
   },
   "reference": {
     "no-memos-found": "Không tìm thấy Memo",

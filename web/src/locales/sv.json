@@ -533,8 +533,7 @@
     "succeed-copy-content": "Innehållet har kopierats",
     "succeed-copy-link": "Länken har kopierats",
     "update-succeed": "Uppdaterad",
-    "not-signed-in": "Du är inte inloggad.",
-    "invalid-datetime": "Ogiltigt datum och tid. Använd formatet 2023-12-31 23:59:59."
+    "not-signed-in": "Du är inte inloggad."
   },
   "reference": {
     "no-memos-found": "Inga Memo hittades",

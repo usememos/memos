@@ -534,8 +534,7 @@
     "succeed-copy-content": "Contingut copiat",
     "succeed-copy-link": "S'ha copiat l'enllaç",
     "update-succeed": "Actualitzat",
-    "not-signed-in": "No has iniciat la sessió.",
-    "invalid-datetime": "Data i hora no vàlides. Fes servir el format 2023-12-31 23:59:59."
+    "not-signed-in": "No has iniciat la sessió."
   },
   "reference": {
     "no-memos-found": "No s'han trobat Memos",

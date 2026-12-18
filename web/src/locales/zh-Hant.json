@@ -612,8 +612,7 @@
     "succeed-copy-content": "內容已複製",
     "succeed-copy-link": "連結已複製",
     "update-succeed": "更新成功",
-    "not-signed-in": "你尚未登入。",
-    "invalid-datetime": "日期和時間無效。請使用 2023-12-31 23:59:59 格式。"
+    "not-signed-in": "你尚未登入。"
   },
   "reference": {
     "no-memos-found": "找不到 Memo",

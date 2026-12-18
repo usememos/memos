@@ -572,8 +572,7 @@
     "succeed-copy-content": "Saturs nokopēts",
     "succeed-copy-link": "Saite nokopēta",
     "update-succeed": "Atjaunināts",
-    "not-signed-in": "Jūs neesat pierakstījies.",
-    "invalid-datetime": "Nederīgs datums un laiks. Izmantojiet formātu 2023-12-31 23:59:59."
+    "not-signed-in": "Jūs neesat pierakstījies."
   },
   "reference": {
     "no-memos-found": "Nav atrasta neviena Memo",

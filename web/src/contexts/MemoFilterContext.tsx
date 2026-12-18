@@ -67,15 +67,11 @@ export const replaceFiltersByFactor = (filters: MemoFilter[], factor: FilterFact
 interface MemoFilterContextValue {
   filters: MemoFilter[];
   memoView: string | undefined;
-  hasActiveFilters: boolean;
   getFiltersByFactor: (factor: FilterFactor) => MemoFilter[];
   setFilters: (filters: MemoFilter[]) => void;
   addFilter: (filter: MemoFilter) => void;
   removeFilter: (predicate: (f: MemoFilter) => boolean) => void;
-  removeFiltersByFactor: (factor: FilterFactor) => void;
-  clearAllFilters: () => void;
   setMemoView: (memoView?: string) => void;
-  hasFilter: (filter: MemoFilter) => boolean;
 }
 
 const MemoFilterContext = createContext<MemoFilterContextValue | null>(null);
@@ -141,49 +137,21 @@ export function MemoFilterProvider({ children }: { children: ReactNode }) {
     setFiltersState((prev) => prev.filter((f) => !predicate(f)));
   }, []);
 
-  const removeFiltersByFactor = useCallback((factor: FilterFactor) => {
-    setFiltersState((prev) => prev.filter((f) => f.factor !== factor));
-  }, []);
-
-  const clearAllFilters = useCallback(() => {
-    setFiltersState([]);
-    setMemoViewState(undefined);
-  }, []);
-
   const setMemoView = useCallback((newMemoView?: string) => {
     setMemoViewState(newMemoView);
   }, []);
 
-  const hasFilter = useCallback((filter: MemoFilter) => filters.some((f) => getMemoFilterKey(f) === getMemoFilterKey(filter)), [filters]);
-
-  const hasActiveFilters = filters.length > 0 || memoView !== undefined;
   const value = useMemo(
     () => ({
       filters,
       memoView,
-      hasActiveFilters,
       getFiltersByFactor,
       setFilters,
       addFilter,
       removeFilter,
-      removeFiltersByFactor,
-      clearAllFilters,
       setMemoView,
-      hasFilter,
     }),
-    [
-      filters,
-      memoView,
-      hasActiveFilters,
-      getFiltersByFactor,
-      setFilters,
-      addFilter,
-      removeFilter,
-      removeFiltersByFactor,
-      clearAllFilters,
-      setMemoView,
-      hasFilter,
-    ],
+    [filters, memoView, getFiltersByFactor, setFilters, addFilter, removeFilter, setMemoView],
   );
 
   return <MemoFilterContext.Provider value={value}>{children}</MemoFilterContext.Provider>;
@@ -196,9 +164,6 @@ export function useMemoFilterContext() {
   }
   return context;
 }
-
-// Alias for backwards compatibility during migration
-export const useMemoFilter = useMemoFilterContext;
 
 const NO_TERMS: string[] = [];
 

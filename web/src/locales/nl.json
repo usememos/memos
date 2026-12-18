@@ -533,8 +533,7 @@
     "succeed-copy-content": "Inhoud gekopieerd",
     "succeed-copy-link": "Link gekopieerd",
     "update-succeed": "Bijgewerkt",
-    "not-signed-in": "Je bent niet ingelogd.",
-    "invalid-datetime": "Ongeldige datum en tijd. Gebruik de notatie 2023-12-31 23:59:59."
+    "not-signed-in": "Je bent niet ingelogd."
   },
   "reference": {
     "no-memos-found": "Geen Memo’s gevonden",

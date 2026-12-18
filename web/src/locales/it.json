@@ -534,8 +534,7 @@
     "succeed-copy-content": "Contenuto copiato",
     "succeed-copy-link": "Link copiato.",
     "update-succeed": "Aggiornato",
-    "not-signed-in": "Non hai effettuato l'accesso.",
-    "invalid-datetime": "Data e ora non valide. Usa il formato 2023-12-31 23:59:59."
+    "not-signed-in": "Non hai effettuato l'accesso."
   },
   "reference": {
     "no-memos-found": "Nessun Memo trovato",

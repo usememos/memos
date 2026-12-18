@@ -493,8 +493,7 @@
     "succeed-copy-content": "تم نسخ المحتوى",
     "succeed-copy-link": "تم نسخ الرابط",
     "update-succeed": "تم التحديث",
-    "not-signed-in": "لم تسجّل الدخول.",
-    "invalid-datetime": "التاريخ والوقت غير صالحين. استخدم التنسيق 2023-12-31 23:59:59."
+    "not-signed-in": "لم تسجّل الدخول."
   },
   "reference": {
     "no-memos-found": "لم يتم العثور على Memo",

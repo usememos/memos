@@ -636,8 +636,7 @@
     "succeed-copy-content": "কন্টেন্ট কপি করা হয়েছে",
     "succeed-copy-link": "লিঙ্ক কপি করা হয়েছে",
     "update-succeed": "আপডেট করা হয়েছে",
-    "not-signed-in": "আপনি সাইন ইন করেননি।",
-    "invalid-datetime": "তারিখ ও সময় সঠিক নয়। 2023-12-31 23:59:59 ফরম্যাট ব্যবহার করুন।"
+    "not-signed-in": "আপনি সাইন ইন করেননি।"
   },
   "reference": {
     "no-memos-found": "কোনো Memo পাওয়া যায়নি",

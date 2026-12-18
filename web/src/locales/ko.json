@@ -489,8 +489,7 @@
     "succeed-copy-content": "콘텐츠가 복사되었습니다.",
     "succeed-copy-link": "링크가 복사되었습니다",
     "update-succeed": "업데이트 성공",
-    "not-signed-in": "로그인하지 않았습니다.",
-    "invalid-datetime": "날짜와 시간이 올바르지 않습니다. 2023-12-31 23:59:59 형식을 사용하세요."
+    "not-signed-in": "로그인하지 않았습니다."
   },
   "reference": {
     "no-memos-found": "Memo를 찾을 수 없습니다",

@@ -489,8 +489,7 @@
     "succeed-copy-content": "คัดลอกเนื้อหาแล้ว",
     "succeed-copy-link": "คัดลอกลิงก์แล้ว",
     "update-succeed": "อัปเดตแล้ว",
-    "not-signed-in": "คุณยังไม่ได้เข้าระบบ",
-    "invalid-datetime": "วันที่และเวลาไม่ถูกต้อง ใช้รูปแบบ 2023-12-31 23:59:59"
+    "not-signed-in": "คุณยังไม่ได้เข้าระบบ"
   },
   "reference": {
     "no-memos-found": "ไม่พบ Memo",

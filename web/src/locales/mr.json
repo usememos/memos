@@ -489,8 +489,7 @@
     "succeed-copy-content": "सामग्री कॉपी केली",
     "succeed-copy-link": "लिंक कॉपी केली",
     "update-succeed": "अपडेट केले",
-    "not-signed-in": "तुम्ही साइन इन केलेले नाही.",
-    "invalid-datetime": "अवैध तारीख आणि वेळ. 2023-12-31 23:59:59 हे स्वरूप वापरा."
+    "not-signed-in": "तुम्ही साइन इन केलेले नाही."
   },
   "reference": {
     "no-memos-found": "कोणतेही Memo आढळले नाहीत",

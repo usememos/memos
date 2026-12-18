@@ -571,8 +571,7 @@
     "succeed-copy-content": "Съдържанието е копирано",
     "succeed-copy-link": "Връзката е копирана",
     "update-succeed": "Актуализиран",
-    "not-signed-in": "Не сте влезли в системата.",
-    "invalid-datetime": "Невалидни дата и час. Използвайте формата 2023-12-31 23:59:59."
+    "not-signed-in": "Не сте влезли в системата."
   },
   "reference": {
     "no-memos-found": "Няма намерени Memo",

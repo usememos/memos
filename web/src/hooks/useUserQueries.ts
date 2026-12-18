@@ -11,7 +11,6 @@ import {
   User,
   UserNotification,
   UserNotification_Status,
-  UserSetting,
   UserSetting_EditorSetting,
   UserSetting_GeneralSetting,
   UserSetting_Key,
@@ -242,37 +241,6 @@ export function useDeleteUser() {
     onSuccess: (name) => {
       queryClient.removeQueries({ queryKey: userKeys.detail(name) });
       queryClient.invalidateQueries({ queryKey: userKeys.all });
-    },
-  });
-}
-
-// Hook to fetch user settings
-export function useUserSettings(parent?: string) {
-  return useQuery({
-    queryKey: [...userKeys.all, "settings", parent],
-    queryFn: async () => {
-      if (!parent) return { settings: [] };
-      const { userSettings: settings } = await userServiceClient.listUserSettings({ parent });
-      return { settings };
-    },
-    enabled: !!parent,
-  });
-}
-
-// Hook to update user setting
-export function useUpdateUserSetting() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async ({ setting, updateMask }: { setting: UserSetting; updateMask: string[] }) => {
-      const updatedSetting = await userServiceClient.updateUserSetting({
-        userSetting: setting,
-        updateMask: create(FieldMaskSchema, { paths: updateMask }),
-      });
-      return updatedSetting;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [...userKeys.all, "settings"] });
     },
   });
 }

@@ -1,18 +1,14 @@
-import { create } from "@bufbuild/protobuf";
 import { FileIcon } from "lucide-react";
 import { useMemo } from "react";
 import { MemoContentView } from "@/components/MemoEditor/view/MemoContentView";
-import { visible } from "@/lib/memo-blur";
 import { extractMemoIdFromName } from "@/lib/resource-names";
 import { cn } from "@/lib/utils";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
-import { MemoSchema } from "@/types/proto/api/memo_service_pb";
 import type { User } from "@/types/proto/api/user_service_pb";
 import { getAttachmentType, isMotionAttachment } from "@/utils/attachment";
 import { useTranslate } from "@/utils/i18n";
 import { filterInlineManagedAttachments } from "@/utils/managed-attachment";
 import { buildAttachmentVisualItems, countLogicalAttachmentItems } from "@/utils/media-item";
-import { MemoViewContext, type MemoViewContextValue } from "../MemoView/MemoViewContext";
 
 interface MemoPreviewProps {
   content: string;
@@ -26,23 +22,6 @@ interface MemoPreviewProps {
   truncate?: boolean;
   blurred?: boolean;
 }
-
-const STUB_CONTEXT: MemoViewContextValue = {
-  memo: create(MemoSchema),
-  creator: undefined,
-  currentUser: undefined,
-  parentPage: "/",
-  cardWidth: 0,
-  isArchived: false,
-  readonly: true,
-  pending: undefined,
-  blur: visible,
-  isEditing: false,
-  openEditor: () => {},
-  closeEditor: () => {},
-  onEditorFocusModeChange: () => {},
-  openPreview: () => {},
-};
 
 const AttachmentThumbnails = ({ attachments }: { attachments: Attachment[] }) => {
   const t = useTranslate();
@@ -148,25 +127,23 @@ const MemoPreview = ({
   );
 
   return (
-    <MemoViewContext.Provider value={STUB_CONTEXT}>
-      <div
-        className={cn("pointer-events-none", truncate ? "flex items-center gap-2 min-w-0 leading-tight" : "flex flex-col gap-1", className)}
-      >
-        {showMeta && meta}
-        <div inert={blurred} className={cn(truncate ? "flex items-center gap-2 min-w-0" : "flex flex-col gap-1", blurred && "blur-sm")}>
-          {contentNode}
-          {hasAttachments &&
-            (truncate ? (
-              <div className="inline-flex shrink-0 items-center justify-center gap-0.5 text-mu-text-secondary/60">
-                <FileIcon className="mu-icon-xs inline-block" />
-                <span className="mu-caption tabular-nums">{countLogicalAttachmentItems(attachmentOnlyItems)}</span>
-              </div>
-            ) : (
-              <AttachmentThumbnails attachments={attachmentOnlyItems} />
-            ))}
-        </div>
+    <div
+      className={cn("pointer-events-none", truncate ? "flex items-center gap-2 min-w-0 leading-tight" : "flex flex-col gap-1", className)}
+    >
+      {showMeta && meta}
+      <div inert={blurred} className={cn(truncate ? "flex items-center gap-2 min-w-0" : "flex flex-col gap-1", blurred && "blur-sm")}>
+        {contentNode}
+        {hasAttachments &&
+          (truncate ? (
+            <div className="inline-flex shrink-0 items-center justify-center gap-0.5 text-mu-text-secondary/60">
+              <FileIcon className="mu-icon-xs inline-block" />
+              <span className="mu-caption tabular-nums">{countLogicalAttachmentItems(attachmentOnlyItems)}</span>
+            </div>
+          ) : (
+            <AttachmentThumbnails attachments={attachmentOnlyItems} />
+          ))}
       </div>
-    </MemoViewContext.Provider>
+    </div>
   );
 };
 
