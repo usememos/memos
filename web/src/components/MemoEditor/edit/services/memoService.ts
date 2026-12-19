@@ -42,10 +42,8 @@ function buildUpdateMask(
   allAttachments: typeof state.metadata.attachments,
 ): { mask: Set<string>; patch: Partial<Memo> } {
   const mask = new Set<string>();
-  const patch: Partial<Memo> = {
-    name: prevMemo.name,
-    content: state.content,
-  };
+  // Only the fields in the mask: the caches show the patch until the server replies.
+  const patch: Partial<Memo> = { name: prevMemo.name };
 
   if (!isEqual(state.content, prevMemo.content)) {
     mask.add("content");
@@ -231,6 +229,12 @@ export const memoService = {
       const prevMemo = await operations.getMemo(options.memoName);
       const base = options.baseMemo ?? prevMemo;
       const { mask, patch } = buildUpdateMask(base, state, allAttachments);
+      // The Space audience is the one of the Space this editor shows. If the memo was moved
+      // elsewhere meanwhile, the save names that Space, as a diff against the server's copy did.
+      if (patch.visibility === Visibility.SPACE && (state.metadata.space || undefined) !== (prevMemo.space || undefined)) {
+        mask.add("space");
+        patch.space = state.metadata.space ?? "";
+      }
 
       // A memo still in the outbox is rewritten there. It keeps each attachment's details,
       // which its card shows until the server has the memo.

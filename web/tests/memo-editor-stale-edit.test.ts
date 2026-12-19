@@ -142,6 +142,36 @@ describe("saving an edit after the memo was saved elsewhere", () => {
     expect(savedMask()).toEqual(new Set(["content", "update_time"]));
   });
 
+  it("states the Space this editor shows when it chooses the Space audience after a move elsewhere", async () => {
+    const inSpaceA = create(MemoSchema, { ...opened, space: "spaces/a" });
+    clients.getMemo.mockResolvedValue(savedElsewhere({ space: "spaces/b" }));
+
+    await memoService.save(
+      editing(inSpaceA, (state) => ({ ...state, metadata: { ...state.metadata, visibility: Visibility.SPACE } })),
+      { memoName: opened.name, baseMemo: inSpaceA },
+      ops,
+    );
+
+    expect(savedMask()).toEqual(new Set(["space", "visibility"]));
+    expect(savedMemo().space).toBe("spaces/a");
+  });
+
+  it("leaves text changed elsewhere out of a save that changes only the audience", async () => {
+    clients.getMemo.mockResolvedValue(savedElsewhere({ content: "Weekend trip plan, edited elsewhere" }));
+    const updateMemo = vi.spyOn(ops, "updateMemo");
+
+    await memoService.save(
+      editing(opened, (state) => ({ ...state, metadata: { ...state.metadata, visibility: Visibility.PROTECTED } })),
+      { memoName: opened.name, baseMemo: opened },
+      ops,
+    );
+
+    expect(savedMask()).toEqual(new Set(["visibility"]));
+    // The update is also the caches' optimistic copy, so it carries no text from before.
+    expect(updateMemo.mock.calls[0][0]).not.toHaveProperty("content");
+    updateMemo.mockRestore();
+  });
+
   it("creates a new memo with every field of the draft", async () => {
     const state = editing(create(MemoSchema, { content: "New plan", visibility: Visibility.PROTECTED, attachments: [file("map")] }));
 
