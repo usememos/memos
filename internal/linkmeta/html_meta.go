@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strings"
 	"sync"
@@ -88,10 +89,22 @@ func secureDialContext(ctx context.Context, network, address string) (net.Conn, 
 	return nil, dialErr
 }
 
+func parseHostAddr(host string) (netip.Addr, bool) {
+	addr, err := netip.ParseAddr(host)
+	if err != nil {
+		return netip.Addr{}, false
+	}
+	return addr, true
+}
+
 func resolveAllowedIPs(ctx context.Context, host string) ([]net.IP, error) {
-	if ip := net.ParseIP(host); ip != nil {
+	if addr, ok := parseHostAddr(host); ok {
+		ip := net.IP(addr.WithZone("").Unmap().AsSlice())
 		if isInternalIP(ip) {
-			return nil, errors.Wrap(ErrInternalIP, ip.String())
+			return nil, errors.Wrap(ErrInternalIP, addr.String())
+		}
+		if addr.Zone() != "" {
+			return nil, errors.New("scoped IP addresses are not allowed")
 		}
 		return []net.IP{ip}, nil
 	}
@@ -110,6 +123,9 @@ func resolveAllowedIPs(ctx context.Context, host string) ([]net.IP, error) {
 		if isInternalIP(ip) {
 			return nil, errors.Wrapf(ErrInternalIP, "host=%s, ip=%s", host, ip.String())
 		}
+		if addr.Zone != "" {
+			return nil, errors.Errorf("host=%s resolved to scoped IP address %s%%%s", host, ip.String(), addr.Zone)
+		}
 		ips = append(ips, ip)
 	}
 	if len(ips) == 0 {
@@ -120,18 +136,20 @@ func resolveAllowedIPs(ctx context.Context, host string) ([]net.IP, error) {
 }
 
 func isInternalIP(ip net.IP) bool {
-	if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsUnspecified() {
+	if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsInterfaceLocalMulticast() || ip.IsMulticast() || ip.IsUnspecified() {
 		return true
 	}
 	// IsUnspecified covers only 0.0.0.0, but the kernel dials the local host
 	// for all of "this network" (0.0.0.0/8). IsPrivate excludes RFC 6598
-	// shared address space (100.64.0.0/10). To4 also covers IPv4-mapped IPv6
-	// addresses.
+	// shared address space (100.64.0.0/10) and limited broadcast (255.255.255.255).
+	// To4 also covers IPv4-mapped IPv6 addresses.
 	ipv4 := ip.To4()
 	if ipv4 == nil {
 		return false
 	}
-	return ipv4[0] == 0 || (ipv4[0] == 100 && ipv4[1] >= 64 && ipv4[1] <= 127)
+	return ipv4[0] == 0 ||
+		(ipv4[0] == 100 && ipv4[1] >= 64 && ipv4[1] <= 127) ||
+		(ipv4[0] == 255 && ipv4[1] == 255 && ipv4[2] == 255 && ipv4[3] == 255)
 }
 
 func validateURL(urlStr string) error {
@@ -149,8 +167,13 @@ func validateURL(urlStr string) error {
 		return errors.New("empty hostname")
 	}
 
-	if ip := net.ParseIP(host); ip != nil && isInternalIP(ip) {
-		return errors.Wrap(ErrInternalIP, ip.String())
+	if addr, ok := parseHostAddr(host); ok {
+		if isInternalIP(net.IP(addr.WithZone("").Unmap().AsSlice())) {
+			return errors.Wrap(ErrInternalIP, addr.String())
+		}
+		if addr.Zone() != "" {
+			return errors.New("scoped IP addresses are not allowed")
+		}
 	}
 
 	return nil
@@ -458,11 +481,9 @@ func normalizeURL(urlStr string) (string, error) {
 	if parsed.Path == "" {
 		parsed.Path = "/"
 	}
-	if (parsed.Scheme == "http" && parsed.Port() == "80") || (parsed.Scheme == "https" && parsed.Port() == "443") {
-		parsed.Host = parsed.Hostname()
-		if strings.Contains(parsed.Host, ":") {
-			parsed.Host = "[" + parsed.Host + "]"
-		}
+	port := parsed.Port()
+	if (parsed.Scheme == "http" && port == "80") || (parsed.Scheme == "https" && port == "443") {
+		parsed.Host = strings.TrimSuffix(parsed.Host, ":"+port)
 	}
 	if err := validateURL(parsed.String()); err != nil {
 		return "", err
