@@ -82,6 +82,32 @@ func TestMemoFilterContentUnicodeCaseFold(t *testing.T) {
 	require.Len(t, memos, 1)
 }
 
+// The editor's Markdown serializer backslash-escapes literal punctuation, so
+// memo content can hold `\[urgent\]` for on-screen "[urgent]". content.contains
+// must still find those memos by the text the user sees.
+func TestMemoFilterContentContainsMarkdownEscaped(t *testing.T) {
+	t.Parallel()
+	tc := NewMemoFilterTestContext(t)
+	defer tc.Close()
+
+	tc.CreateMemo(NewMemoBuilder("memo-urgent", tc.User.ID).Content("Call the dentist \\[urgent\\] before Friday\n"))
+	tc.CreateMemo(NewMemoBuilder("memo-ticket", tc.User.ID).Content("ticket \\[ABC-12\\]\n"))
+	tc.CreateMemo(NewMemoBuilder("memo-angle", tc.User.ID).Content("use \\<tag\\> syntax\n"))
+	tc.CreateMemo(NewMemoBuilder("memo-strike", tc.User.ID).Content("mark \\~done\\~ items\n"))
+	// Content written without the editor (e.g. the API) keeps the literal
+	// spelling and must match through the unescaped variant.
+	tc.CreateMemo(NewMemoBuilder("memo-plain", tc.User.ID).Content("Call the dentist [urgent] before Friday"))
+	tc.CreateMemo(NewMemoBuilder("memo-unrelated", tc.User.ID).Content("nothing relevant here"))
+
+	require.ElementsMatch(t, []string{"memo-urgent", "memo-plain"}, uids(tc.ListWithFilter(`content.contains("[urgent]")`)))
+	require.Equal(t, []string{"memo-ticket"}, uids(tc.ListWithFilter(`content.contains("[ABC-12]")`)))
+	require.Equal(t, []string{"memo-angle"}, uids(tc.ListWithFilter(`content.contains("<tag>")`)))
+	require.Equal(t, []string{"memo-strike"}, uids(tc.ListWithFilter(`content.contains("~done~")`)))
+	require.Empty(t, tc.ListWithFilter(`content.contains("[missing]")`))
+	// Plain terms without punctuation still match unchanged.
+	require.ElementsMatch(t, []string{"memo-urgent", "memo-plain"}, uids(tc.ListWithFilter(`content.contains("dentist")`)))
+}
+
 func TestMemoFilterContentCaseSensitivity(t *testing.T) {
 	t.Parallel()
 	tc := NewMemoFilterTestContext(t)

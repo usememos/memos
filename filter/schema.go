@@ -66,16 +66,20 @@ type RelatedRows struct {
 
 // Field captures the schema metadata for an exposed CEL identifier.
 type Field struct {
-	Name                 string
-	Kind                 FieldKind
-	Type                 FieldType
-	Column               Column
-	JSONPath             []string
-	Related              *RelatedRows
-	AliasFor             string
-	SupportsContains     bool
-	Expressions          map[DialectName]string
-	AllowedComparisonOps map[ComparisonOperator]bool
+	Name             string
+	Kind             FieldKind
+	Type             FieldType
+	Column           Column
+	JSONPath         []string
+	Related          *RelatedRows
+	AliasFor         string
+	SupportsContains bool
+	// MatchesMarkdownEscapedText marks a column whose stored text carries the
+	// editor's Markdown backslash escapes ("\[x\]" for on-screen "[x]"), so a
+	// contains match must also try the column with backslashes stripped.
+	MatchesMarkdownEscapedText bool
+	Expressions                map[DialectName]string
+	AllowedComparisonOps       map[ComparisonOperator]bool
 	// Nullable marks a scalar whose SQL expression is NULL on some rows, such as
 	// a memo outside any Space or a top-level memo's parent. Comparisons with a
 	// value render NULL-safe, so that negating them keeps those rows.
@@ -115,12 +119,13 @@ func (s Schema) ResolveAlias(name string) (Field, bool) {
 func NewSchema() Schema {
 	fields := map[string]Field{
 		"content": {
-			Name:             "content",
-			Kind:             FieldKindScalar,
-			Type:             FieldTypeString,
-			Column:           Column{Table: "memo", Name: "content"},
-			SupportsContains: true,
-			Expressions:      map[DialectName]string{},
+			Name:                       "content",
+			Kind:                       FieldKindScalar,
+			Type:                       FieldTypeString,
+			Column:                     Column{Table: "memo", Name: "content"},
+			SupportsContains:           true,
+			MatchesMarkdownEscapedText: true,
+			Expressions:                map[DialectName]string{},
 		},
 		// The memo's own resource name, so a caller can fetch a known set of memos
 		// in one list call: name in ["memos/a", "memos/b"].

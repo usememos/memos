@@ -571,6 +571,18 @@ func (r *renderer) renderTextMatch(cond *TextMatchCondition) (renderResult, erro
 	}
 	column := field.columnExpr(r.dialect)
 	pattern := likePattern(cond.Mode, cond.Value)
+	// Memo content is stored as the editor's serialized Markdown, which
+	// backslash-escapes literal punctuation ("[x]" is stored "\[x\]"), so a
+	// contains term read off the rendered text can be broken up by those
+	// backslashes in the column. For terms that can be affected (any ASCII
+	// punctuation), also match the content with backslashes stripped — an
+	// additive second leg: every previous match still comes from the raw leg.
+	// Only contains widens: prefix/suffix keep raw-content semantics.
+	if cond.Mode == TextMatchContains && field.MatchesMarkdownEscapedText && hasASCIIPunctuation(cond.Value) {
+		return renderResult{sql: fmt.Sprintf("(%s OR %s)",
+			r.foldedLike(column, pattern),
+			r.foldedLike(stripBackslashesExpr(r.dialect, column), pattern))}, nil
+	}
 	return renderResult{sql: r.foldedLike(column, pattern)}, nil
 }
 
@@ -625,6 +637,41 @@ func likePattern(mode TextMatchMode, value string) string {
 // is matched literally. Backslash is the escape character on all three dialects.
 func escapeLikeLiteral(s string) string {
 	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
+}
+
+// stripBackslashesExpr removes backslashes from a text column expression so a
+// contains term also matches Markdown-escaped content (stored "\[x\]" for the
+// rendered "[x]"). A code-point function produces the backslash literal on all
+// three dialects — Postgres calls it CHR, SQLite and MySQL call it CHAR —
+// avoiding quoted-literal escapes like '\\' whose meaning varies by dialect.
+func stripBackslashesExpr(d DialectName, colExpr string) string {
+	if d == DialectPostgres {
+		return fmt.Sprintf("REPLACE(%s, CHR(92), '')", colExpr)
+	}
+	return fmt.Sprintf("REPLACE(%s, CHAR(92), '')", colExpr)
+}
+
+// hasASCIIPunctuation reports whether s contains a character the Markdown
+// serializer may backslash-escape, i.e. whether the escaped and unescaped
+// stored spellings of the term can differ.
+func hasASCIIPunctuation(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if isASCIIPunctuation(s[i]) {
+			return true
+		}
+	}
+	return false
+}
+
+func isASCIIPunctuation(c byte) bool {
+	switch {
+	case c >= '!' && c <= '/',
+		c >= ':' && c <= '@',
+		c >= '[' && c <= '`',
+		c >= '{' && c <= '~':
+		return true
+	}
+	return false
 }
 
 func (r *renderer) renderListComprehension(cond *ListComprehensionCondition) (renderResult, error) {
