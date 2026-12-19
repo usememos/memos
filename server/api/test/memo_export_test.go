@@ -519,6 +519,175 @@ func TestImportMemoExportCommentUnderAlreadyArchivedParent(t *testing.T) {
 	}
 }
 
+func TestImportMemoExportIntoAnotherAccountTwice(t *testing.T) {
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+	fixture := buildArchiveFixture(t, ts, "exporter")
+	data := exportArchiveBytes(t, ts, fixture.user)
+	openArchive := func() *memoexport.File { return readArchive(t, data) }
+
+	ctx := context.Background()
+	importer, err := ts.CreateRegularUser(ctx, "importer")
+	require.NoError(t, err)
+	importerCtx := ts.CreateUserContext(ctx, importer.ID)
+	ownMemos := func() map[string]*store.Memo {
+		memos, err := ts.Store.ListMemos(ctx, &store.FindMemo{CreatorID: &importer.ID})
+		require.NoError(t, err)
+		byContent := make(map[string]*store.Memo, len(memos))
+		for _, memo := range memos {
+			byContent[memo.Content] = memo
+		}
+		require.Len(t, byContent, len(memos), "no memo was imported twice")
+		return byContent
+	}
+
+	report, err := ts.Service.ImportMemoExport(importerCtx, importer, openArchive(), apipb.ImportMemosRequest_SKIP)
+	require.NoError(t, err)
+	require.Equal(t, int32(5), report.Created, "%v", report.Failures)
+	first := ownMemos()
+	require.Len(t, first, 5)
+
+	t.Run("plan counts earlier imports as existing", func(t *testing.T) {
+		plan, err := ts.Service.PlanMemoImport(importerCtx, importer, openArchive())
+		require.NoError(t, err)
+		require.Equal(t, int32(5), plan.Existing)
+		require.Zero(t, plan.Renamed)
+		require.Zero(t, plan.New)
+	})
+
+	t.Run("skip is idempotent", func(t *testing.T) {
+		report, err := ts.Service.ImportMemoExport(importerCtx, importer, openArchive(), apipb.ImportMemosRequest_SKIP)
+		require.NoError(t, err)
+		require.Equal(t, int32(5), report.Skipped)
+		require.Zero(t, report.Created+report.Updated+report.Failed, "%v", report.Failures)
+		require.Len(t, ownMemos(), 5)
+	})
+
+	t.Run("replace updates the earlier import", func(t *testing.T) {
+		parent := first["# Whiteboard\n\nSee the photo. No trailing newline"]
+		_, err := ts.Service.UpdateMemo(importerCtx, &apipb.UpdateMemoRequest{
+			Memo:       &apipb.Memo{Name: "memos/" + parent.UID, Content: "edited after import"},
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"content"}},
+		})
+		require.NoError(t, err)
+
+		report, err := ts.Service.ImportMemoExport(importerCtx, importer, openArchive(), apipb.ImportMemosRequest_REPLACE)
+		require.NoError(t, err)
+		require.Equal(t, int32(5), report.Updated, "%v", report.Failures)
+		require.Zero(t, report.Created+report.Failed)
+		for _, warning := range report.Warnings {
+			require.NotContains(t, warning.Message, "comment threading")
+		}
+
+		memos := ownMemos()
+		require.Len(t, memos, 5)
+		restored := memos["# Whiteboard\n\nSee the photo. No trailing newline"]
+		require.NotNil(t, restored)
+		require.Equal(t, parent.ID, restored.ID)
+		comment := memos["A comment"]
+		require.NotNil(t, comment.ParentUID)
+		require.Equal(t, parent.UID, *comment.ParentUID)
+		relations, err := ts.Store.ListMemoRelations(ctx, &store.FindMemoRelation{MemoID: &parent.ID, Type: new(store.MemoRelationReference)})
+		require.NoError(t, err)
+		require.Len(t, relations, 1)
+		require.Equal(t, memos["Referenced memo #work"].ID, relations[0].RelatedMemoID)
+		attachments, err := ts.Store.ListAttachments(ctx, &store.FindAttachment{MemoID: &parent.ID})
+		require.NoError(t, err)
+		require.Len(t, attachments, 1, "the bound attachment is kept, not duplicated")
+	})
+
+	t.Run("duplicate creates copies", func(t *testing.T) {
+		report, err := ts.Service.ImportMemoExport(importerCtx, importer, openArchive(), apipb.ImportMemosRequest_DUPLICATE)
+		require.NoError(t, err)
+		require.Equal(t, int32(5), report.Created, "%v", report.Failures)
+		require.Zero(t, report.Failed)
+		memos, err := ts.Store.ListMemos(ctx, &store.FindMemo{CreatorID: &importer.ID})
+		require.NoError(t, err)
+		require.Len(t, memos, 10)
+		// Undo the copies so later subtests see one import.
+		for _, memo := range memos {
+			if first[memo.Content] == nil || first[memo.Content].ID != memo.ID {
+				require.NoError(t, ts.Store.DeleteMemo(ctx, &store.DeleteMemo{ID: memo.ID}))
+			}
+		}
+		require.Len(t, ownMemos(), 5)
+	})
+
+	t.Run("earlier import is found after the source memo is deleted", func(t *testing.T) {
+		uid := "referenced1"
+		source, err := ts.Store.GetMemo(ctx, &store.FindMemo{UID: &uid})
+		require.NoError(t, err)
+		require.NoError(t, ts.Store.DeleteMemo(ctx, &store.DeleteMemo{ID: source.ID}))
+
+		report, err := ts.Service.ImportMemoExport(importerCtx, importer, openArchive(), apipb.ImportMemosRequest_SKIP)
+		require.NoError(t, err)
+		require.Equal(t, int32(5), report.Skipped)
+		require.Zero(t, report.Created+report.Failed, "%v", report.Failures)
+		require.Len(t, ownMemos(), 5)
+	})
+
+	t.Run("uid taken by a third account gets a fresh one", func(t *testing.T) {
+		// Free one imported memo's UID and let another account take it.
+		taken := first["Old note"]
+		require.NoError(t, ts.Store.DeleteMemo(ctx, &store.DeleteMemo{ID: taken.ID}))
+		stranger, err := ts.CreateRegularUser(ctx, "stranger")
+		require.NoError(t, err)
+		_, err = ts.Service.CreateMemo(ts.CreateUserContext(ctx, stranger.ID), &apipb.CreateMemoRequest{
+			MemoId: taken.UID, Memo: &apipb.Memo{Content: "took the uid", Visibility: apipb.Visibility_PRIVATE},
+		})
+		require.NoError(t, err)
+
+		plan, err := ts.Service.PlanMemoImport(importerCtx, importer, openArchive())
+		require.NoError(t, err)
+		require.Equal(t, int32(4), plan.Existing)
+		require.Equal(t, int32(1), plan.Renamed)
+
+		report, err := ts.Service.ImportMemoExport(importerCtx, importer, openArchive(), apipb.ImportMemosRequest_SKIP)
+		require.NoError(t, err)
+		require.Equal(t, int32(4), report.Skipped)
+		require.Equal(t, int32(1), report.Created, "%v", report.Failures)
+		memos := ownMemos()
+		require.Len(t, memos, 5)
+		require.NotEqual(t, taken.UID, memos["Old note"].UID)
+	})
+}
+
+func TestImportMemoExportIntoAnotherAccountKeepsReferenceToFailedRecord(t *testing.T) {
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+	fixture := buildArchiveFixture(t, ts, "exporter")
+	data := exportArchiveBytes(t, ts, fixture.user)
+
+	ctx := context.Background()
+	importer, err := ts.CreateRegularUser(ctx, "importer")
+	require.NoError(t, err)
+	importerCtx := ts.CreateUserContext(ctx, importer.ID)
+	report, err := ts.Service.ImportMemoExport(importerCtx, importer, readArchive(t, data), apipb.ImportMemosRequest_SKIP)
+	require.NoError(t, err)
+	require.Equal(t, int32(5), report.Created, "%v", report.Failures)
+	memos, err := ts.Store.ListMemos(ctx, &store.FindMemo{CreatorID: &importer.ID})
+	require.NoError(t, err)
+	byContent := make(map[string]*store.Memo, len(memos))
+	for _, memo := range memos {
+		byContent[memo.Content] = memo
+	}
+	parent := byContent["# Whiteboard\n\nSee the photo. No trailing newline"]
+	referenced := byContent["Referenced memo #work"]
+
+	// The referenced memo now fails validation; the memo referencing it must
+	// keep pointing at the importer's copy, not the exporter's public memo.
+	archive := readArchive(t, data)
+	archiveMemosByUID(archive)["referenced1"].CreateTime = "not a time"
+	report, err = ts.Service.ImportMemoExport(importerCtx, importer, archive, apipb.ImportMemosRequest_REPLACE)
+	require.NoError(t, err)
+	require.Equal(t, int32(1), report.Failed)
+	require.Equal(t, int32(4), report.Updated, "%v", report.Failures)
+	relations, err := ts.Store.ListMemoRelations(ctx, &store.FindMemoRelation{MemoID: &parent.ID, Type: new(store.MemoRelationReference)})
+	require.NoError(t, err)
+	require.Len(t, relations, 1)
+	require.Equal(t, referenced.ID, relations[0].RelatedMemoID)
+}
+
 func TestPlanMemoImport(t *testing.T) {
 	ts := NewTestService(t)
 	defer ts.Cleanup()
