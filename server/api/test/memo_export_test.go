@@ -649,6 +649,42 @@ func TestImportMemoExportIntoAnotherAccountTwice(t *testing.T) {
 	})
 }
 
+func TestImportMemoExportIntoAnotherAccountKeepsReferenceToFailedRecord(t *testing.T) {
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+	fixture := buildArchiveFixture(t, ts, "exporter")
+	data := exportArchiveBytes(t, ts, fixture.user)
+
+	ctx := context.Background()
+	importer, err := ts.CreateRegularUser(ctx, "importer")
+	require.NoError(t, err)
+	importerCtx := ts.CreateUserContext(ctx, importer.ID)
+	report, err := ts.Service.ImportMemoExport(importerCtx, importer, readArchive(t, data), apipb.ImportMemosRequest_SKIP)
+	require.NoError(t, err)
+	require.Equal(t, int32(5), report.Created, "%v", report.Failures)
+	memos, err := ts.Store.ListMemos(ctx, &store.FindMemo{CreatorID: &importer.ID})
+	require.NoError(t, err)
+	byContent := make(map[string]*store.Memo, len(memos))
+	for _, memo := range memos {
+		byContent[memo.Content] = memo
+	}
+	parent := byContent["# Whiteboard\n\nSee the photo. No trailing newline"]
+	referenced := byContent["Referenced memo #work"]
+
+	// The referenced memo now fails validation; the memo referencing it must
+	// keep pointing at the importer's copy, not the exporter's public memo.
+	archive := readArchive(t, data)
+	archiveMemosByUID(archive)["referenced1"].CreateTime = "not a time"
+	report, err = ts.Service.ImportMemoExport(importerCtx, importer, archive, apipb.ImportMemosRequest_REPLACE)
+	require.NoError(t, err)
+	require.Equal(t, int32(1), report.Failed)
+	require.Equal(t, int32(4), report.Updated, "%v", report.Failures)
+	relations, err := ts.Store.ListMemoRelations(ctx, &store.FindMemoRelation{MemoID: &parent.ID, Type: new(store.MemoRelationReference)})
+	require.NoError(t, err)
+	require.Len(t, relations, 1)
+	require.Equal(t, referenced.ID, relations[0].RelatedMemoID)
+}
+
 func TestPlanMemoImport(t *testing.T) {
 	ts := NewTestService(t)
 	defer ts.Cleanup()

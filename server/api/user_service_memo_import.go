@@ -436,9 +436,13 @@ func (i *memoImporter) resolveSpace(space *memoexport.Space) (*int32, error) {
 }
 
 // resolveMemo finds the instance memo an archive UID refers to: one this run
-// has already placed, or one on the instance the user may read.
+// has already placed, the user's earlier import of it, or one on the instance
+// the user may read.
 func (i *memoImporter) resolveMemo(uid string) (*store.Memo, error) {
 	if memo, ok := i.resolved[uid]; ok {
+		return memo, nil
+	}
+	if _, memo := importTarget(i.existing, i.user.ID, uid); memo != nil {
 		return memo, nil
 	}
 	memo, err := i.service.Store.GetMemo(i.ctx, &store.FindMemo{UID: &uid, Access: newMemoAccessScope(i.user, true)})
