@@ -345,11 +345,11 @@ created every such memo a second time, and the plan reported them as `renamed` i
 goal that importing an archive twice yields the same state as importing it once.
 
 Such a memo or attachment now gets a UID derived from the importing user's ID and the archive UID (a name-based UUID,
-base57 encoded). An attachment gets it on any collision that is not bound to the existing attachment, including one
-with the importer's own attachment. A later import looks up that UID too: when the importing user holds it, the record counts as `existing`
-and the conflict policy applies to that memo, also after the original was deleted. When a third account holds the
-derived UID, the importer falls back to a random UID as before. Importing into an instance where the UIDs are free is
-unchanged, and no schema or archive change is needed.
+base57 encoded). An attachment gets it on any collision that is not bound to the existing attachment, including one with
+the importer's own attachment. A later import looks up that UID too: when the importing user holds it, the record counts
+as `existing` and the conflict policy applies to that memo, also after the original was deleted. When a third account
+holds the derived UID, the importer falls back to a random UID as before. Importing into an instance where the UIDs are
+free is unchanged, and no schema or archive change is needed.
 
 ### 2026-12-19 (Unreleased): external attachment links must be http or https
 
