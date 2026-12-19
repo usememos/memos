@@ -400,8 +400,14 @@ func (r *renderer) renderScalarComparison(field Field, op ComparisonOperator, ri
 		return renderResult{}, errors.Errorf("unsupported data type %q for field %s", field.Type, field.Name)
 	}
 
+	predicate := fmt.Sprintf("%s %s %s", columnExpr, sqlOperator(op), placeholder)
+	if op == CompareNeq {
+		return renderResult{
+			sql: nullSafeDefault(field, predicate, "TRUE"),
+		}, nil
+	}
 	return renderResult{
-		sql: nullSafe(field, fmt.Sprintf("%s %s %s", columnExpr, sqlOperator(op), placeholder)),
+		sql: nullSafe(field, predicate),
 	}, nil
 }
 
@@ -409,10 +415,16 @@ func (r *renderer) renderScalarComparison(field Field, op ComparisonOperator, ri
 // is NULL, as CEL evaluates `null == "x"` to false. Left as SQL NULL, the
 // comparison would stay NULL under NOT and drop those rows from `!(...)`.
 func nullSafe(field Field, predicate string) string {
+	return nullSafeDefault(field, predicate, "FALSE")
+}
+
+// nullSafeDefault wraps predicate in COALESCE(..., fallback) for Nullable fields.
+// CEL evaluates `null != x` to true and `null == x` / `null in [...]` to false.
+func nullSafeDefault(field Field, predicate, fallback string) string {
 	if !field.Nullable {
 		return predicate
 	}
-	return fmt.Sprintf("COALESCE(%s, FALSE)", predicate)
+	return fmt.Sprintf("COALESCE(%s, %s)", predicate, fallback)
 }
 
 func (r *renderer) renderBoolColumnComparison(field Field, op ComparisonOperator, right ValueExpr) (renderResult, error) {
