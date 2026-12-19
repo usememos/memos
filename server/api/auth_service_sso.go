@@ -5,6 +5,8 @@ import (
 	"log/slog"
 	"net/url"
 	"regexp"
+	"strings"
+	"unicode"
 
 	"github.com/pkg/errors"
 	"google.golang.org/grpc/codes"
@@ -116,6 +118,7 @@ func (s *APIService) createSSOUser(
 	provider string,
 	externUID string,
 ) (*store.User, error) {
+	avatarURL := sanitizeSSOAvatarURL(userInfo.AvatarURL)
 	tryUsername := func(username string) (*store.User, error) {
 		create := func(email string) (*store.User, error) {
 			return s.Store.CreateUserWithIdentity(ctx, &store.User{
@@ -123,7 +126,7 @@ func (s *APIService) createSSOUser(
 				Role:         store.RoleUser,
 				Nickname:     userInfo.DisplayName,
 				Email:        email,
-				AvatarURL:    userInfo.AvatarURL,
+				AvatarURL:    avatarURL,
 				PasswordHash: passwordHash,
 			}, &store.UserIdentity{
 				Provider:  provider,
@@ -206,7 +209,8 @@ func (s *APIService) resolveSSOIdentity(ctx context.Context, idpName, code, redi
 	}
 
 	var userInfo *idp.IdentityProviderUserInfo
-	if identityProvider.Type == storepb.IdentityProvider_OAUTH2 {
+	switch identityProvider.Type {
+	case storepb.IdentityProvider_OAUTH2:
 		oauth2IdentityProvider, err := oauth2.NewIdentityProvider(identityProvider.Config.GetOauth2Config())
 		if err != nil {
 			return nil, nil, status.Errorf(codes.Internal, "failed to create oauth2 identity provider, error: %v", err)
@@ -220,6 +224,11 @@ func (s *APIService) resolveSSOIdentity(ctx context.Context, idpName, code, redi
 		if err != nil {
 			return nil, nil, status.Errorf(codes.Internal, "failed to get user info, error: %v", err)
 		}
+	default:
+		return nil, nil, status.Errorf(codes.Unimplemented, "unsupported identity provider type: %s", identityProvider.Type)
+	}
+	if userInfo == nil || userInfo.Identifier == "" {
+		return nil, nil, status.Errorf(codes.InvalidArgument, "identity provider returned an empty subject identifier")
 	}
 
 	identifierFilter := identityProvider.IdentifierFilter
@@ -234,6 +243,24 @@ func (s *APIService) resolveSSOIdentity(ctx context.Context, idpName, code, redi
 	}
 
 	return identityProvider, userInfo, nil
+}
+
+// sanitizeSSOAvatarURL keeps only absolute http(s) URLs from an identity provider.
+// Unsafe schemes (such as javascript: or data:) are dropped so an IdP claim cannot
+// store an executable URI on the provisioned user while still allowing sign-in.
+func sanitizeSSOAvatarURL(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" || strings.ContainsFunc(trimmed, unicode.IsControl) {
+		return ""
+	}
+	parsed, err := url.Parse(trimmed)
+	if err != nil {
+		return ""
+	}
+	if (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Hostname() == "" {
+		return ""
+	}
+	return trimmed
 }
 
 // ssoCallbackPath is the route an identity provider sends the browser back to.
