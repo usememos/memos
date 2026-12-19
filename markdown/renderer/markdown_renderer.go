@@ -13,7 +13,8 @@ import (
 
 // MarkdownRenderer renders goldmark AST back to markdown text.
 type MarkdownRenderer struct {
-	buf *bytes.Buffer
+	buf             *bytes.Buffer
+	listItemNumbers map[*gast.List]int
 }
 
 // NewMarkdownRenderer creates a new markdown renderer.
@@ -26,6 +27,7 @@ func NewMarkdownRenderer() *MarkdownRenderer {
 // Render renders the AST node to markdown and returns the result.
 func (r *MarkdownRenderer) Render(node gast.Node, source []byte) string {
 	r.buf.Reset()
+	clear(r.listItemNumbers)
 	r.renderNode(node, source, 0)
 	return r.buf.String()
 }
@@ -312,6 +314,13 @@ func (r *MarkdownRenderer) renderCodeBlock(node gast.Node, source []byte) {
 			line := lines.At(i)
 			r.buf.Write(line.Value(source))
 		}
+		if lines.Len() > 0 {
+			lastSeg := lines.At(lines.Len() - 1)
+			last := lastSeg.Value(source)
+			if len(last) == 0 || last[len(last)-1] != '\n' {
+				r.buf.WriteByte('\n')
+			}
+		}
 
 		r.buf.WriteString(fence)
 		if node.NextSibling() != nil {
@@ -367,8 +376,15 @@ func (r *MarkdownRenderer) renderListItem(node *gast.ListItem, source []byte, de
 
 	marker := "- "
 	if list.IsOrdered() {
-		marker = fmt.Sprintf("%d. ", list.Start)
-		list.Start++ // Increment for next item
+		if r.listItemNumbers == nil {
+			r.listItemNumbers = make(map[*gast.List]int)
+		}
+		num, ok := r.listItemNumbers[list]
+		if !ok {
+			num = list.Start
+		}
+		marker = fmt.Sprintf("%d. ", num)
+		r.listItemNumbers[list] = num + 1
 	}
 
 	contentBuffer := &bytes.Buffer{}

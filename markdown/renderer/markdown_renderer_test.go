@@ -1,6 +1,7 @@
 package renderer
 
 import (
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -109,6 +110,16 @@ func TestMarkdownRenderer(t *testing.T) {
 			name:     "code block fenced",
 			input:    "```go\nfunc main() {\n}\n```",
 			expected: "```go\nfunc main() {\n}\n```",
+		},
+		{
+			name:     "unclosed fenced code block without trailing newline",
+			input:    "```go\nfmt.Println(\"hi\")",
+			expected: "```go\nfmt.Println(\"hi\")\n```",
+		},
+		{
+			name:     "empty fenced code block",
+			input:    "```go\n```",
+			expected: "```go\n```",
 		},
 		{
 			name:     "fenced example containing a code block",
@@ -233,4 +244,28 @@ func TestMarkdownRendererPreservesStructure(t *testing.T) {
 			assert.NotEmpty(t, result)
 		})
 	}
+}
+
+func TestMarkdownRendererOrderedListDoesNotMutateAST(t *testing.T) {
+	md := goldmark.New(goldmark.WithExtensions(extension.GFM))
+	source := []byte("1. First\n2. Second\n3. Third")
+	doc := md.Parser().Parse(text.NewReader(source))
+	require.NotNil(t, doc)
+
+	const want = "1. First\n2. Second\n3. Third"
+	r := NewMarkdownRenderer()
+	assert.Equal(t, want, r.Render(doc, source))
+	assert.Equal(t, want, r.Render(doc, source))
+	assert.Equal(t, want, NewMarkdownRenderer().Render(doc, source))
+
+	// Concurrent renders against the same parsed AST must not race.
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(func() {
+			for range 10 {
+				assert.Equal(t, want, NewMarkdownRenderer().Render(doc, source))
+			}
+		})
+	}
+	wg.Wait()
 }
