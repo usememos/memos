@@ -400,8 +400,14 @@ func (r *renderer) renderScalarComparison(field Field, op ComparisonOperator, ri
 		return renderResult{}, errors.Errorf("unsupported data type %q for field %s", field.Type, field.Name)
 	}
 
+	predicate := fmt.Sprintf("%s %s %s", columnExpr, sqlOperator(op), placeholder)
+	if op == CompareNeq {
+		return renderResult{
+			sql: nullSafeDefault(field, predicate, "TRUE"),
+		}, nil
+	}
 	return renderResult{
-		sql: nullSafe(field, fmt.Sprintf("%s %s %s", columnExpr, sqlOperator(op), placeholder)),
+		sql: nullSafe(field, predicate),
 	}, nil
 }
 
@@ -409,10 +415,16 @@ func (r *renderer) renderScalarComparison(field Field, op ComparisonOperator, ri
 // is NULL, as CEL evaluates `null == "x"` to false. Left as SQL NULL, the
 // comparison would stay NULL under NOT and drop those rows from `!(...)`.
 func nullSafe(field Field, predicate string) string {
+	return nullSafeDefault(field, predicate, "FALSE")
+}
+
+// nullSafeDefault wraps predicate in COALESCE(..., fallback) for Nullable fields.
+// CEL evaluates `null != x` to true and `null == x` / `null in [...]` to false.
+func nullSafeDefault(field Field, predicate, fallback string) string {
 	if !field.Nullable {
 		return predicate
 	}
-	return fmt.Sprintf("COALESCE(%s, FALSE)", predicate)
+	return fmt.Sprintf("COALESCE(%s, %s)", predicate, fallback)
 }
 
 func (r *renderer) renderBoolColumnComparison(field Field, op ComparisonOperator, right ValueExpr) (renderResult, error) {
@@ -570,7 +582,14 @@ func (r *renderer) renderTextMatch(cond *TextMatchCondition) (renderResult, erro
 		return renderResult{}, errors.Errorf("unknown field %q", cond.Field)
 	}
 	column := field.columnExpr(r.dialect)
-	pattern := likePattern(cond.Mode, cond.Value)
+	value := cond.Value
+	if cond.Mode == TextMatchSuffix {
+		// The editor saves content with a trailing newline, so a suffix match
+		// ignores trailing newlines on both sides.
+		column = r.trimTrailingNewlines(column)
+		value = strings.TrimRight(value, "\n")
+	}
+	pattern := likePattern(cond.Mode, value)
 	// Memo content is stored as the editor's serialized Markdown, which
 	// backslash-escapes literal punctuation ("[x]" is stored "\[x\]"), so a
 	// contains term read off the rendered text can be broken up by those
@@ -592,6 +611,20 @@ func (r *renderer) renderTextMatch(cond *TextMatchCondition) (renderResult, erro
 			r.foldedLike(stripBackslashesExpr(r.dialect, column), likePattern(cond.Mode, stripped)))}, nil
 	}
 	return renderResult{sql: r.foldedLike(column, pattern)}, nil
+}
+
+// trimTrailingNewlines renders colExpr with its trailing newline characters removed.
+func (r *renderer) trimTrailingNewlines(colExpr string) string {
+	switch r.dialect {
+	case DialectSQLite:
+		return fmt.Sprintf("RTRIM(%s, char(10))", colExpr)
+	case DialectPostgres:
+		return fmt.Sprintf("RTRIM(%s, chr(10))", colExpr)
+	default: // MySQL: TRIM removes repeated occurrences of the newline string.
+		// CHAR(10) does not depend on NO_BACKSLASH_ESCAPES, and TRIM keeps the
+		// column's character set and collation, so LIKE still folds case.
+		return fmt.Sprintf("TRIM(TRAILING CHAR(10) FROM %s)", colExpr)
+	}
 }
 
 func (r *renderer) renderRegex(cond *RegexCondition) (renderResult, error) {

@@ -21,6 +21,8 @@ export interface EditSessionProps {
    * that was not finished, and keeps a draft while the edit differs from the memo.
    */
   memo?: Memo;
+  /** The copy of `memo` the session's first state was built from; saves diff the draft against it. Defaults to `memo`. */
+  initialMemo?: Memo;
   /** Drops a restored draft and starts the edit again from the memo as it is now. */
   onUseCurrentMemo?: (isFocusMode: boolean) => void;
   parentMemoName?: string;

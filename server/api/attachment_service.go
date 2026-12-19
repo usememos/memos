@@ -464,14 +464,16 @@ func (s *APIService) DeleteAttachment(ctx context.Context, request *apipb.Delete
 		return nil, status.Errorf(codes.Unauthenticated, "user not authenticated")
 	}
 	attachment, err := s.Store.GetAttachment(ctx, &store.FindAttachment{
-		UID:       &attachmentUID,
-		CreatorID: &user.ID,
+		UID: &attachmentUID,
 	})
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "failed to find attachment: %v", err)
 	}
 	if attachment == nil {
 		return nil, status.Errorf(codes.NotFound, "attachment not found")
+	}
+	if !access.CanManageAttachment(user, attachment) {
+		return nil, status.Errorf(codes.PermissionDenied, "permission denied")
 	}
 	attachments := []*store.Attachment{attachment}
 	if err := s.deleteAttachmentsAtomically(ctx, user, attachments); err != nil {

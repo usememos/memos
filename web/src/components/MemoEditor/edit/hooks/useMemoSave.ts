@@ -13,7 +13,7 @@ import { getReachability } from "@/lib/offline/reachability";
 import { extractMemoIdFromName } from "@/lib/resource-names";
 import { showErrorToast, toast } from "@/lib/toast";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
-import type { Visibility } from "@/types/proto/api/memo_service_pb";
+import type { Memo, Visibility } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import { errorService, memoService, validationService } from "../services";
 import { DrawingNotSavedError, DrawingSavedError, type MemoSaveOperations, mergeUploadedAttachments } from "../services/memoService";
@@ -23,6 +23,10 @@ import { restampDefaultCreateTime } from "../utils/deriveDefaultCreateTime";
 
 interface UseMemoSaveOptions {
   memoName?: string;
+  /** The memo as the edit began: a save sends only the fields the draft changed from it. */
+  baseMemo?: Memo;
+  /** Hears the memo a retry diffs against when a save landed but the session stays open. */
+  onBaseMemoChange?: (memo: Memo) => void;
   parentMemoName?: string;
   /** The parent's Space, where a comment shared with a Space is filed. */
   parentSpace?: string;
@@ -43,6 +47,8 @@ interface UseMemoSaveOptions {
  */
 export function useMemoSave({
   memoName,
+  baseMemo,
+  onBaseMemoChange,
   parentMemoName,
   parentSpace,
   defaultSpace,
@@ -146,6 +152,7 @@ export function useMemoSave({
         { ...state, timestamps },
         {
           memoName,
+          baseMemo,
           parentMemoName,
           parentSpace,
           space: defaultSpace,
@@ -208,6 +215,9 @@ export function useMemoSave({
         void queryClient.invalidateQueries({ queryKey: attachmentKeys.lists() });
         void queryClient.invalidateQueries({ queryKey: userKeys.stats() });
       }
+      if ((error instanceof DrawingSavedError || error instanceof DrawingNotSavedError) && error.base) {
+        onBaseMemoChange?.(error.base);
+      }
       if (error instanceof DrawingSavedError) {
         dispatch(actions.setDrawingSaveError("editor.drawing.saved-needs-update"));
         showErrorToast(t("editor.drawing.saved-needs-update"));
@@ -229,6 +239,8 @@ export function useMemoSave({
     }
   }, [
     actions,
+    baseMemo,
+    onBaseMemoChange,
     createMemo,
     defaultCreateTime,
     defaultSpace,

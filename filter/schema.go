@@ -450,6 +450,7 @@ func NewAttachmentSchema() Schema {
 				CompareEq:  true,
 				CompareNeq: true,
 			},
+			Nullable: true,
 		},
 		"space": {
 			Name:   "space",
