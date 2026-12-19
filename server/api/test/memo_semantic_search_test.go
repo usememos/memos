@@ -3,6 +3,7 @@ package test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -245,6 +246,55 @@ func TestSemanticSearchMemos(t *testing.T) {
 		require.NoError(t, err)
 		require.True(t, profile.GetAiFeatures().GetSemanticSearch())
 	})
+}
+
+func TestSemanticSearchMemosNegatedSpaceFilter(t *testing.T) {
+	ctx := context.Background()
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+	embedder := newFakeEmbedder(t)
+
+	admin, err := ts.CreateHostUser(ctx, "admin")
+	require.NoError(t, err)
+	adminCtx := ts.CreateUserContext(ctx, admin.ID)
+	alice, err := ts.CreateRegularUser(ctx, "negation-search-alice")
+	require.NoError(t, err)
+	aliceCtx := ts.CreateUserContext(ctx, alice.ID)
+	enableSemanticSearch(ctx, t, ts, embedder.server.URL)
+
+	targetSpace, err := ts.Store.CreateSpace(ctx, &store.Space{UID: "negation-search-target", Title: "Target"}, alice.ID)
+	require.NoError(t, err)
+	otherSpace, err := ts.Store.CreateSpace(ctx, &store.Space{UID: "negation-search-other", Title: "Other"}, alice.ID)
+	require.NoError(t, err)
+	targetName := "spaces/" + targetSpace.UID
+	otherName := "spaces/" + otherSpace.UID
+
+	for _, fixture := range []struct {
+		content    string
+		visibility apipb.Visibility
+		space      *string
+	}{
+		{content: "kyoto", visibility: apipb.Visibility_SPACE, space: &targetName},
+		{content: "kyoto other", visibility: apipb.Visibility_SPACE, space: &otherName},
+		{content: "kyoto ordinary", visibility: apipb.Visibility_PRIVATE},
+	} {
+		_, err := ts.Service.CreateMemo(aliceCtx, &apipb.CreateMemoRequest{Memo: &apipb.Memo{
+			Content:    fixture.content,
+			Visibility: fixture.visibility,
+			Space:      fixture.space,
+		}})
+		require.NoError(t, err)
+	}
+	runIndexer(adminCtx, t, ts)
+
+	response, err := ts.Service.SemanticSearchMemos(aliceCtx, &apipb.SemanticSearchMemosRequest{
+		Query:    "kyoto",
+		Filter:   fmt.Sprintf(`!(space == %q)`, targetName),
+		PageSize: 2,
+	})
+	require.NoError(t, err)
+	require.Len(t, response.Memos, 2, "the closest target memo must be excluded before ranking, not only when loading the page")
+	require.ElementsMatch(t, []string{"kyoto other", "kyoto ordinary"}, memoContents(response.Memos))
 }
 
 // cancelAfterFirstCheck is a context that reports itself canceled from its

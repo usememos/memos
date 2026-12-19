@@ -289,7 +289,8 @@ type ListAttachmentsRequest struct {
 	// `creator` is the linked memo's creator, or the uploader for an unlinked attachment. It supports equality with a
 	// User resource name.
 	// `space` is the linked memo's Space resource name, or null when the attachment is unlinked or its memo has no
-	// space. It supports only a non-negated `==` comparison with a Space resource name or null.
+	// space. It supports `==` with a Space resource name or null, and negating a non-null `==` (for example
+	// `!(space == "spaces/team")`). Direct `!=`, `in`, and `!(space == null)` are not supported.
 	Filter string `protobuf:"bytes,3,opt,name=filter,proto3" json:"filter,omitempty"`
 	// Optional. The order to sort results by, such as "create_time desc" or "filename asc". The service does not apply
 	// it yet.
