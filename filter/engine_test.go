@@ -586,10 +586,24 @@ func TestRenderEndsWithPerDialect(t *testing.T) {
 	engine, err := NewEngine(NewSchema())
 	require.NoError(t, err)
 
-	for _, dialect := range []DialectName{DialectSQLite, DialectPostgres, DialectMySQL} {
-		stmt, err := engine.CompileToStatement(context.Background(), `content.endsWith(".md")`, RenderOptions{Dialect: dialect})
-		require.NoError(t, err, dialect)
-		require.Equal(t, []any{"%.md"}, stmt.Args, "dialect %s", dialect)
+	cases := []struct {
+		dialect  DialectName
+		fragment string
+	}{
+		{DialectSQLite, "RTRIM(`memo`.`content`, char(10))"},
+		{DialectMySQL, "TRIM(TRAILING CHAR(10) FROM `memo`.`content`)"},
+		{DialectPostgres, "RTRIM(memo.content, chr(10))"},
+	}
+	for _, tc := range cases {
+		stmt, err := engine.CompileToStatement(context.Background(), `content.endsWith(".md")`, RenderOptions{Dialect: tc.dialect})
+		require.NoError(t, err, tc.dialect)
+		require.Contains(t, stmt.SQL, tc.fragment, "dialect %s", tc.dialect)
+		require.Equal(t, []any{"%.md"}, stmt.Args, "dialect %s", tc.dialect)
+
+		// A trailing newline in the suffix is ignored, like the one on the content.
+		stmt, err = engine.CompileToStatement(context.Background(), `content.endsWith(".md\n")`, RenderOptions{Dialect: tc.dialect})
+		require.NoError(t, err, tc.dialect)
+		require.Equal(t, []any{"%.md"}, stmt.Args, "dialect %s", tc.dialect)
 	}
 }
 
@@ -1033,4 +1047,80 @@ func TestCompileRejectsOversizedExpression(t *testing.T) {
 
 	_, err = engine.Compile(context.Background(), `content.contains("a") || content.contains("b")`)
 	require.NoError(t, err)
+}
+
+func TestAttachmentMemoIDNullSafe(t *testing.T) {
+	t.Parallel()
+
+	engine, err := NewEngine(NewAttachmentSchema())
+	require.NoError(t, err)
+
+	for _, dialect := range []DialectName{DialectSQLite, DialectMySQL, DialectPostgres} {
+		eqStmt, err := engine.CompileToStatement(context.Background(), `memo_id == 1`, RenderOptions{Dialect: dialect})
+		require.NoError(t, err, dialect)
+		require.True(t, strings.HasPrefix(eqStmt.SQL, "COALESCE("), dialect)
+		require.True(t, strings.HasSuffix(eqStmt.SQL, ", FALSE)"), dialect)
+
+		neqStmt, err := engine.CompileToStatement(context.Background(), `memo_id != 1`, RenderOptions{Dialect: dialect})
+		require.NoError(t, err, dialect)
+		require.True(t, strings.HasPrefix(neqStmt.SQL, "COALESCE("), dialect)
+		require.True(t, strings.HasSuffix(neqStmt.SQL, ", TRUE)"), dialect)
+
+		inStmt, err := engine.CompileToStatement(context.Background(), `memo_id in [1, 2]`, RenderOptions{Dialect: dialect})
+		require.NoError(t, err, dialect)
+		require.True(t, strings.HasPrefix(inStmt.SQL, "COALESCE("), dialect)
+		require.True(t, strings.HasSuffix(inStmt.SQL, ", FALSE)"), dialect)
+
+		isNullStmt, err := engine.CompileToStatement(context.Background(), `memo_id == null`, RenderOptions{Dialect: dialect})
+		require.NoError(t, err, dialect)
+		require.Contains(t, isNullStmt.SQL, "IS NULL", dialect)
+
+		isNotNullStmt, err := engine.CompileToStatement(context.Background(), `memo_id != null`, RenderOptions{Dialect: dialect})
+		require.NoError(t, err, dialect)
+		require.Contains(t, isNotNullStmt.SQL, "IS NOT NULL", dialect)
+	}
+
+	db, err := sql.Open("sqlite", ":memory:")
+	require.NoError(t, err)
+	db.SetMaxOpenConns(1)
+	t.Cleanup(func() { require.NoError(t, db.Close()) })
+
+	_, err = db.Exec(`CREATE TABLE attachment (id INTEGER PRIMARY KEY, memo_id INTEGER)`)
+	require.NoError(t, err)
+	for _, row := range []struct {
+		id     int
+		memoID any
+	}{
+		{1, 1},
+		{2, 2},
+		{3, nil},
+	} {
+		_, err = db.Exec(`INSERT INTO attachment (id, memo_id) VALUES (?, ?)`, row.id, row.memoID)
+		require.NoError(t, err)
+	}
+
+	queryIDs := func(expr string) []int {
+		t.Helper()
+		stmt, err := engine.CompileToStatement(context.Background(), expr, RenderOptions{Dialect: DialectSQLite})
+		require.NoError(t, err, expr)
+		rows, err := db.Query("SELECT id FROM attachment WHERE "+stmt.SQL+" ORDER BY id", stmt.Args...)
+		require.NoError(t, err, expr)
+		defer rows.Close()
+		var ids []int
+		for rows.Next() {
+			var id int
+			require.NoError(t, rows.Scan(&id))
+			ids = append(ids, id)
+		}
+		require.NoError(t, rows.Err())
+		return ids
+	}
+
+	require.Equal(t, []int{1}, queryIDs(`memo_id == 1`))
+	require.Equal(t, []int{2, 3}, queryIDs(`!(memo_id == 1)`))
+	require.Equal(t, []int{2, 3}, queryIDs(`memo_id != 1`))
+	require.Equal(t, []int{1}, queryIDs(`!(memo_id != 1)`))
+	require.Equal(t, []int{2, 3}, queryIDs(`!(memo_id in [1])`))
+	require.Equal(t, []int{3}, queryIDs(`memo_id == null`))
+	require.Equal(t, []int{1, 2}, queryIDs(`memo_id != null`))
 }

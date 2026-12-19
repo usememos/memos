@@ -244,7 +244,7 @@ paths:
         delete:
             tags:
                 - AttachmentService
-            description: DeleteAttachment deletes an attachment uploaded by the caller.
+            description: DeleteAttachment deletes an attachment. The caller must be the uploader or an admin.
             operationId: AttachmentService_DeleteAttachment
             parameters:
                 - name: attachment
@@ -578,7 +578,7 @@ paths:
                 - name: updateMask
                   in: query
                   description: |-
-                    Required. The fields to update. Supported paths: title, identifier_filter, config; other paths are ignored.
+                    Required. The fields to update. Supported paths: title, identifier_filter, config; any other path is rejected.
                      An empty OAuth2 client secret in config keeps the stored secret.
                   schema:
                     type: string

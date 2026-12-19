@@ -336,3 +336,13 @@ media types.
 When import creates an attachment, it validates and normalizes the recorded `type` and stores that value. It sniffs
 attachment bytes to decide whether to strip EXIF metadata, not to choose the stored type. An attachment exported as
 `application/octet-stream` therefore keeps that type when created on import.
+
+### 2026-12-19 (Unreleased): external attachment links must be http or https
+
+Import fails a record when an attachment entry's `externalLink` is not an absolute `http` or `https` URL with a host,
+or has leading or trailing whitespace. The rest of the archive continues, as for the other failures listed under
+Import semantics.
+
+Why: import is the only way to create an external attachment, and it stored the link as written. The file server
+redirects only to `http` and `https` links and answered any other with an error, while API clients received the link
+unchanged in `Attachment.external_link`.

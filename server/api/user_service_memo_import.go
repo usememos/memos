@@ -8,7 +8,9 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/url"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/lithammer/shortuuid/v4"
@@ -456,6 +458,11 @@ func (i *memoImporter) importAttachment(entry *memoexport.Attachment) (string, b
 	if !ok {
 		return "", false, errors.Errorf("invalid media type %q", entry.Type)
 	}
+	if entry.ExternalLink != "" {
+		if err := validateExternalAttachmentLink(entry.ExternalLink); err != nil {
+			return "", false, err
+		}
+	}
 	uid, err := i.resolveAttachmentUID(entry)
 	if err != nil {
 		return "", false, err
@@ -469,6 +476,19 @@ func (i *memoImporter) importAttachment(entry *memoexport.Attachment) (string, b
 		return "", false, err
 	}
 	return name, true, nil
+}
+
+// validateExternalAttachmentLink restricts imported external attachment links
+// to http/https URLs with a non-empty host, matching serveExternalAttachment.
+func validateExternalAttachmentLink(raw string) error {
+	if strings.TrimSpace(raw) != raw {
+		return errors.New("external link must not have leading or trailing whitespace")
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil || parsed.Hostname() == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+		return errors.New("external link must be a valid http or https URL")
+	}
+	return nil
 }
 
 // storeAttachment writes a new attachment for the entry under uid.

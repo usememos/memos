@@ -55,21 +55,25 @@ func newCORSMiddleware(profile *profile.Profile, mux *http.ServeMux) func(http.H
 }
 
 func isAllowedCORSOrigin(profile *profile.Profile, requestHost, origin string) bool {
+	if strings.ContainsAny(origin, "?#") {
+		return false
+	}
 	originURL, err := url.Parse(origin)
-	if err != nil || originURL.Scheme == "" || originURL.Host == "" {
+	if err != nil || originURL.Host == "" || originURL.Opaque != "" || originURL.User != nil ||
+		originURL.Path != "" || originURL.RawQuery != "" || originURL.Fragment != "" {
+		return false
+	}
+	if !strings.EqualFold(originURL.Scheme, "http") && !strings.EqualFold(originURL.Scheme, "https") {
 		return false
 	}
 
-	if strings.EqualFold(originURL.Host, requestHost) {
-		return true
+	if profile != nil && profile.InstanceURL != "" {
+		instanceURL, err := url.Parse(profile.InstanceURL)
+		if err == nil && instanceURL.Scheme != "" && instanceURL.Host != "" &&
+			strings.EqualFold(originURL.Host, instanceURL.Host) {
+			return strings.EqualFold(originURL.Scheme, instanceURL.Scheme)
+		}
 	}
 
-	if profile == nil || profile.InstanceURL == "" {
-		return false
-	}
-	instanceURL, err := url.Parse(profile.InstanceURL)
-	if err != nil || instanceURL.Scheme == "" || instanceURL.Host == "" {
-		return false
-	}
-	return strings.EqualFold(originURL.Scheme, instanceURL.Scheme) && strings.EqualFold(originURL.Host, instanceURL.Host)
+	return requestHost != "" && strings.EqualFold(originURL.Host, requestHost)
 }

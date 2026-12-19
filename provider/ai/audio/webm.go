@@ -43,7 +43,16 @@ var ErrWAVTooLarge = errors.New("decoded WAV exceeds size limit")
 // The function reads the entire WebM document into memory; callers should
 // enforce their own size limits before invoking it.
 func WebMOpusToWAV(input []byte) ([]byte, error) {
-	return decodeWebM(input, opusOutputSampleRate, 0)
+	return decodeWebM(input, opusOutputSampleRate, -1)
+}
+
+// WebMOpusToWAVWithMaxBytes decodes a WebM/Opus file into 16-bit PCM WAV bytes,
+// aborting with ErrWAVTooLarge as soon as the output would exceed maxBytes.
+func WebMOpusToWAVWithMaxBytes(input []byte, maxBytes int) ([]byte, error) {
+	if maxBytes < wavHeaderSize {
+		return nil, ErrWAVTooLarge
+	}
+	return decodeWebM(input, opusOutputSampleRate, (maxBytes-wavHeaderSize)/wavBytesPerSample)
 }
 
 // WebMOpusToSpeechWAV decodes directly to 16 kHz mono PCM. The Opus
@@ -166,7 +175,7 @@ func decodeWebM(input []byte, rate, maxSamples int) ([]byte, error) {
 				samples = samples[:len(samples)-trim]
 				trimmedEnd = true
 			}
-			if maxSamples != 0 && len(samples) > maxSamples-len(pcm) {
+			if maxSamples >= 0 && len(samples) > maxSamples-len(pcm) {
 				return nil, ErrWAVTooLarge
 			}
 			pcm = append(pcm, samples...)

@@ -10,17 +10,20 @@ import { createInitialState } from "@/components/MemoEditor/edit/state/types";
 import type { LocalFile } from "@/components/MemoEditor/edit/types/attachment";
 import { showErrorToast } from "@/lib/toast";
 import { type Attachment, AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
+import { type Memo, MemoSchema, Visibility } from "@/types/proto/api/memo_service_pb";
 import { clientSaveOperations as ops } from "./helpers/memo-save-operations";
 
 const mocks = vi.hoisted(() => ({
   createMemo: vi.fn(),
+  getMemo: vi.fn(),
+  updateMemo: vi.fn(),
   uploadAttachment: vi.fn(),
   save: vi.fn(),
   state: undefined as unknown as EditorState,
 }));
 
 vi.mock("@/connect", () => ({
-  memoServiceClient: { createMemo: mocks.createMemo },
+  memoServiceClient: { createMemo: mocks.createMemo, getMemo: mocks.getMemo, updateMemo: mocks.updateMemo },
   attachmentServiceClient: { uploadAttachment: mocks.uploadAttachment },
 }));
 
@@ -182,5 +185,56 @@ describe("useMemoSave after a failed save", () => {
 
     expect(showErrorToast).toHaveBeenCalledWith("editor.drawing.saved-without-drawing");
     expect(mocks.state.localFiles).toEqual([edit]);
+  });
+});
+
+describe("useMemoSave retrying after the memo saved but its drawing did not", () => {
+  const drawing = create(AttachmentSchema, { name: "attachments/drawing", filename: "drawing.canvas.png" });
+  const opened = create(MemoSchema, { name: "memos/m", content: "hello", visibility: Visibility.PRIVATE, attachments: [drawing] });
+
+  it.each([
+    ["the drawing upload fails", false],
+    ["the update after the drawing fails", true],
+  ])("sends text and audience set back to how they were after %s", async (_, drawingLands) => {
+    let server = opened;
+    mocks.getMemo.mockImplementation(async () => server);
+    mocks.updateMemo.mockImplementation(async ({ memo, updateMask }: { memo: Memo; updateMask: { paths: string[] } }) => {
+      if (updateMask.paths.join() === "update_time") throw new Error("offline");
+      server = create(MemoSchema, { ...server, content: memo.content, visibility: memo.visibility });
+      return server;
+    });
+    const edited = create(AttachmentSchema, { ...drawing, size: 5n });
+    mocks.uploadAttachment.mockImplementation(async (request: { upload: { case: string } }) => {
+      if (!drawingLands) throw new Error("offline");
+      return request.upload.case === "spec"
+        ? { uploadId: "u", committedSize: 0n, maxChunkSize: 1024 }
+        : { committedSize: 4n, attachment: edited };
+    });
+    const edit: LocalFile = { ...localFile("drawing.canvas.png"), replaces: drawing.name };
+    const state = editorState([edit], [drawing]);
+    mocks.state = { ...state, content: "hello there", metadata: { ...state.metadata, visibility: Visibility.PUBLIC } };
+
+    // The session keeps the memo its saves diff against, as EditSession does.
+    let base = opened;
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    const { result, rerender } = renderHook(
+      () => useMemoSave({ memoName: opened.name, baseMemo: base, onBaseMemoChange: (memo) => (base = memo), discardDraft: vi.fn() }),
+      { wrapper },
+    );
+    await act(async () => result.current());
+    expect(server.visibility).toBe(Visibility.PUBLIC);
+
+    // Another tab attaches a file; here the text and audience are set back, and saved again.
+    server = create(MemoSchema, { ...server, attachments: [...server.attachments, uploadedAttachment("packing-list.txt")] });
+    mocks.state = { ...mocks.state, content: "hello", metadata: { ...mocks.state.metadata, visibility: Visibility.PRIVATE } };
+    rerender();
+    await act(async () => result.current());
+
+    const [{ memo, updateMask }] = mocks.updateMemo.mock.lastCall as [{ memo: Memo; updateMask: { paths: string[] } }];
+    expect(updateMask.paths).toEqual(expect.arrayContaining(["content", "visibility"]));
+    expect(updateMask.paths).not.toContain("attachments");
+    expect(memo.content).toBe("hello");
+    expect(memo.visibility).toBe(Visibility.PRIVATE);
   });
 });

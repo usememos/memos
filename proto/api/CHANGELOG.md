@@ -93,6 +93,11 @@ instead, and update `core/configuration/testdata/compat/` in the same change. Af
     `Memo.comment_count` for the number of comments on a memo.
   - The MCP tools `memo_list_memo_comments` and `memo_create_memo_comment` are removed; `memo_list_memos` and
     `memo_create_memo` cover them.
+- `IdentityProviderService.UpdateIdentityProvider` returns `INVALID_ARGUMENT` for an `update_mask` path other than
+  `title`, `identifier_filter` or `config`. Such paths were ignored before.
+- `AttachmentService.DeleteAttachment` lets an instance admin delete another user's attachment, as
+  `BatchDeleteAttachments` does. A caller who is neither the uploader nor an admin gets `PERMISSION_DENIED` instead of
+  `NOT_FOUND`.
 
 ## 26.10.0
 
