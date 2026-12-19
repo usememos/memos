@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/usememos/memos/internal/email"
 	"github.com/usememos/memos/internal/profile"
 	storepb "github.com/usememos/memos/proto/gen/store"
 	"github.com/usememos/memos/store"
@@ -82,4 +83,93 @@ func TestEmailSpaceInvitationFailsClosedWithoutPendingOffer(t *testing.T) {
 	message, err = dispatcher.buildInboxEmailMessage(ctx, inbox, invitee, inviter, nil)
 	require.NoError(t, err)
 	require.Nil(t, message, "a declined invitation must not be emailed")
+}
+
+func TestDispatchInboxEmailSkipsArchivedReceiver(t *testing.T) {
+	ctx := context.Background()
+	st := teststore.NewTestingStore(ctx, t)
+	defer st.Close()
+
+	_, err := st.UpsertInstanceSetting(ctx, &storepb.InstanceSetting{
+		Key: storepb.InstanceSettingKey_NOTIFICATION,
+		Value: &storepb.InstanceSetting_NotificationSetting{
+			NotificationSetting: &storepb.InstanceNotificationSetting{
+				Email: &storepb.InstanceNotificationSetting_EmailSetting{
+					Enabled:   true,
+					SmtpHost:  "smtp.example.com",
+					SmtpPort:  587,
+					FromEmail: "noreply@example.com",
+				},
+			},
+		},
+	})
+	require.NoError(t, err)
+
+	var sent []*email.Message
+	dispatcher := NewEmailDispatcher(&profile.Profile{InstanceURL: "https://memos.example.com"}, st, func(_ *email.Config, msg *email.Message) {
+		sent = append(sent, msg)
+	})
+
+	sender, err := st.CreateUser(ctx, &store.User{Username: "email-sender", Nickname: "Alice", Role: store.RoleUser, PasswordHash: "hash"})
+	require.NoError(t, err)
+	receiver, err := st.CreateUser(ctx, &store.User{Username: "email-receiver", Email: "receiver@example.com", Role: store.RoleUser, PasswordHash: "hash"})
+	require.NoError(t, err)
+	publicMemo, err := st.CreateMemo(ctx, &store.Memo{
+		UID:        "email-archived-receiver-public-memo",
+		CreatorID:  sender.ID,
+		Content:    "hello @email-receiver",
+		Visibility: store.Public,
+	})
+	require.NoError(t, err)
+	commentMemo, err := st.CreateMemo(ctx, &store.Memo{
+		UID:        "email-archived-receiver-comment-memo",
+		CreatorID:  sender.ID,
+		Content:    "comment",
+		Visibility: store.Public,
+	})
+	require.NoError(t, err)
+
+	mentionInbox := &store.Inbox{
+		ID:         1,
+		SenderID:   sender.ID,
+		ReceiverID: receiver.ID,
+		Status:     store.UNREAD,
+		Message: &storepb.InboxMessage{
+			Type: storepb.InboxMessage_MEMO_MENTION,
+			Payload: &storepb.InboxMessage_MemoMention{
+				MemoMention: &storepb.InboxMessage_MemoMentionPayload{MemoId: publicMemo.ID},
+			},
+		},
+	}
+	commentInbox := &store.Inbox{
+		ID:         2,
+		SenderID:   sender.ID,
+		ReceiverID: receiver.ID,
+		Status:     store.UNREAD,
+		Message: &storepb.InboxMessage{
+			Type: storepb.InboxMessage_MEMO_COMMENT,
+			Payload: &storepb.InboxMessage_MemoComment{
+				MemoComment: &storepb.InboxMessage_MemoCommentPayload{MemoId: commentMemo.ID, RelatedMemoId: publicMemo.ID},
+			},
+		},
+	}
+
+	// Active receiver receives the email normally.
+	require.NoError(t, dispatcher.DispatchInboxEmail(ctx, mentionInbox))
+	require.Len(t, sent, 1)
+
+	// Archive receiver: subsequent dispatches, memo reads, and access checks must fail closed.
+	archived := store.Archived
+	archivedReceiver, err := st.UpdateUser(ctx, &store.UpdateUser{ID: receiver.ID, RowStatus: &archived})
+	require.NoError(t, err)
+
+	sent = nil
+	require.NoError(t, dispatcher.DispatchInboxEmail(ctx, mentionInbox))
+	require.NoError(t, dispatcher.DispatchInboxEmail(ctx, commentInbox))
+	require.Empty(t, sent, "archived receiver must not receive notification emails")
+
+	readable, err := dispatcher.listMemosByID(ctx, []int32{publicMemo.ID}, receiver.ID)
+	require.NoError(t, err)
+	require.Empty(t, readable, "listMemosByID must not return memos for an archived viewer")
+	require.False(t, canViewerAccessMemo(archivedReceiver, publicMemo))
 }
