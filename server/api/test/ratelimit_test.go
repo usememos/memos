@@ -438,6 +438,23 @@ func TestBatchRequestsCostTheirItemCount(t *testing.T) {
 	require.Equal(t, 2, before-after, "the authorizer counts one; the handler adds the other two")
 }
 
+// BatchGetInstanceSettings must cost its item count, like every other batch handler.
+func TestBatchGetInstanceSettingsCostsItsItemCount(t *testing.T) {
+	ctx := withClientIP(context.Background(), "203.0.113.81")
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+	now := time.Now()
+	limiter := ratelimit.NewMemoryLimiter(ratelimit.DefaultPolicy(), ratelimit.WithClock(func() time.Time { return now }))
+	ts.Service.RateLimiter = limiter
+
+	names := []string{"instance/settings/BASIC", "instance/settings/GENERAL", "instance/settings/TAGS", "instance/settings/ACCESS"}
+	before := limiter.Allowed(ratelimit.ScopeAnonymous, "203.0.113.81", 1).Remaining
+	_, err := ts.Service.BatchGetInstanceSettings(ctx, &apipb.BatchGetInstanceSettingsRequest{Names: names})
+	require.NoError(t, err)
+	after := limiter.Allowed(ratelimit.ScopeAnonymous, "203.0.113.81", 1).Remaining
+	require.Equal(t, len(names)-1, before-after, "the authorizer counts one; the handler adds the other three")
+}
+
 // createPasswordUser creates a user who can sign in with the given password.
 func createPasswordUser(ctx context.Context, t *testing.T, ts *TestService, username, password string) *store.User {
 	t.Helper()
