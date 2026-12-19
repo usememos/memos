@@ -58,8 +58,8 @@ func (s *Store) UpsertUserSetting(ctx context.Context, upsert *storepb.UserSetti
 	if userSetting == nil {
 		return nil, errors.New("unexpected nil user setting")
 	}
-	s.userSettingCache.Set(ctx, getUserSettingCacheKey(userSetting.UserId, userSetting.Key.String()), userSetting)
-	return userSetting, nil
+	s.cacheUserSetting(ctx, userSetting)
+	return proto.CloneOf(userSetting), nil
 }
 
 func (s *Store) ListUserSettings(ctx context.Context, find *FindUserSetting) ([]*storepb.UserSetting, error) {
@@ -77,8 +77,8 @@ func (s *Store) ListUserSettings(ctx context.Context, find *FindUserSetting) ([]
 		if userSetting == nil {
 			continue
 		}
-		s.userSettingCache.Set(ctx, getUserSettingCacheKey(userSetting.UserId, userSetting.Key.String()), userSetting)
-		userSettings = append(userSettings, userSetting)
+		s.cacheUserSetting(ctx, userSetting)
+		userSettings = append(userSettings, proto.CloneOf(userSetting))
 	}
 	return userSettings, nil
 }
@@ -88,7 +88,7 @@ func (s *Store) GetUserSetting(ctx context.Context, find *FindUserSetting) (*sto
 		if cache, ok := s.userSettingCache.Get(ctx, getUserSettingCacheKey(*find.UserID, find.Key.String())); ok {
 			userSetting, ok := cache.(*storepb.UserSetting)
 			if ok {
-				return userSetting, nil
+				return proto.CloneOf(userSetting), nil
 			}
 		}
 	}
@@ -105,8 +105,12 @@ func (s *Store) GetUserSetting(ctx context.Context, find *FindUserSetting) (*sto
 	}
 
 	userSetting := list[0]
-	s.userSettingCache.Set(ctx, getUserSettingCacheKey(userSetting.UserId, userSetting.Key.String()), userSetting)
-	return userSetting, nil
+	s.cacheUserSetting(ctx, userSetting)
+	return proto.CloneOf(userSetting), nil
+}
+
+func (s *Store) cacheUserSetting(ctx context.Context, userSetting *storepb.UserSetting) {
+	s.userSettingCache.Set(ctx, getUserSettingCacheKey(userSetting.UserId, userSetting.Key.String()), proto.CloneOf(userSetting))
 }
 
 func (s *Store) DeleteUserSettings(ctx context.Context, delete *DeleteUserSetting) error {
@@ -297,14 +301,16 @@ func (s *Store) AddUserPersonalAccessToken(ctx context.Context, userID int32, to
 		return err
 	}
 
-	tokens = append(tokens, token)
+	updated := make([]*storepb.PersonalAccessTokensUserSetting_PersonalAccessToken, 0, len(tokens)+1)
+	updated = append(updated, tokens...)
+	updated = append(updated, token)
 
 	_, err = s.UpsertUserSetting(ctx, &storepb.UserSetting{
 		UserId: userID,
 		Key:    storepb.UserSetting_PERSONAL_ACCESS_TOKENS,
 		Value: &storepb.UserSetting_PersonalAccessTokens{
 			PersonalAccessTokens: &storepb.PersonalAccessTokensUserSetting{
-				Tokens: tokens,
+				Tokens: updated,
 			},
 		},
 	})
