@@ -359,3 +359,12 @@ Import semantics.
 Why: import is the only way to create an external attachment, and it stored the link as written. The file server
 redirects only to `http` and `https` links and answered any other with an error, while API clients received the link
 unchanged in `Attachment.external_link`.
+
+### 2026-12-19 (Unreleased): attachment filenames from older releases
+
+Import no longer applies the upload filename rule to an attachment entry. Releases before that rule existed stored
+names such as `.env`, `notes.`, or `a/b.txt`; export writes them as they are, and import failed every memo that carried
+one. Import now stores the entry's `filename` unchanged. Upload, replace, and rename keep the rule.
+
+The storage location never takes such a name as written: when a filename would not pass the upload rule, the path
+segment built from it uses the same safe name as the archive's `attachments/{uid}/{safe_filename}` path.
