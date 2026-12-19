@@ -90,7 +90,12 @@ stmt, _ := engine.CompileToStatement(ctx, `has_task_list && visibility == "PUBLI
   `content.endsWith(x)` render as case-insensitive `LIKE`/`ILIKE` with LIKE
   metacharacters (`%`, `_`, `\`) escaped. Available on scalar string fields whose
   schema sets `SupportsContains` (memo `content`; attachment `filename`,
-  `mime_type`).
+  `mime_type`). Memo `content` holds the editor's Markdown, which
+  backslash-escapes literal punctuation (`\[x\]` for a typed `[x]`), so a
+  `content.contains` term with ASCII punctuation is compared with backslashes
+  removed from both the content (`REPLACE(content, CHAR(92), '')`; `CHR` on
+  Postgres) and the term. `startsWith`, `endsWith`, and `matches` do not
+  ignore backslashes.
 - **Regex** — `field.matches("pattern")` renders to `~` (Postgres) or `REGEXP`
   (MySQL/SQLite). SQLite uses a Go-backed `regexp` function registered in
   `store/db/sqlite/functions.go`. Patterns are validated at compile time against
