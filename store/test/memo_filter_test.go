@@ -98,12 +98,15 @@ func TestMemoFilterContentContainsMarkdownEscaped(t *testing.T) {
 	// spelling and must match through the unescaped variant.
 	tc.CreateMemo(NewMemoBuilder("memo-plain", tc.User.ID).Content("Call the dentist [urgent] before Friday"))
 	tc.CreateMemo(NewMemoBuilder("memo-unrelated", tc.User.ID).Content("nothing relevant here"))
+	tc.CreateMemo(NewMemoBuilder("memo-upper", tc.User.ID).Content("review \\[DRAFT\\] today\n"))
 
 	require.ElementsMatch(t, []string{"memo-urgent", "memo-plain"}, uids(tc.ListWithFilter(`content.contains("[urgent]")`)))
 	require.Equal(t, []string{"memo-ticket"}, uids(tc.ListWithFilter(`content.contains("[ABC-12]")`)))
 	require.Equal(t, []string{"memo-angle"}, uids(tc.ListWithFilter(`content.contains("<tag>")`)))
 	require.Equal(t, []string{"memo-strike"}, uids(tc.ListWithFilter(`content.contains("~done~")`)))
 	require.Empty(t, tc.ListWithFilter(`content.contains("[missing]")`))
+	// The backslash-stripped match folds case like the raw one.
+	require.Equal(t, []string{"memo-upper"}, uids(tc.ListWithFilter(`content.contains("[draft]")`)))
 	// Plain terms without punctuation still match unchanged.
 	require.ElementsMatch(t, []string{"memo-urgent", "memo-plain"}, uids(tc.ListWithFilter(`content.contains("dentist")`)))
 }
