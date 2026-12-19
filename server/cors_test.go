@@ -67,6 +67,54 @@ func TestAllowedCORSOrigin(t *testing.T) {
 			origin:      "https://evilusememos.com",
 			allowed:     false,
 		},
+		{
+			name:        "instance URL exact match",
+			requestHost: "memos.example",
+			origin:      "https://memos.example",
+			allowed:     true,
+		},
+		{
+			name:        "instance URL http downgrade",
+			requestHost: "memos.example",
+			origin:      "http://memos.example",
+			allowed:     false,
+		},
+		{
+			name:        "non-http javascript scheme",
+			requestHost: "localhost",
+			origin:      "javascript://localhost",
+			allowed:     false,
+		},
+		{
+			name:        "non-http ftp scheme",
+			requestHost: "localhost",
+			origin:      "ftp://localhost",
+			allowed:     false,
+		},
+		{
+			name:        "origin with userinfo",
+			requestHost: "localhost",
+			origin:      "https://attacker@localhost",
+			allowed:     false,
+		},
+		{
+			name:        "origin with path",
+			requestHost: "localhost",
+			origin:      "https://localhost/evil",
+			allowed:     false,
+		},
+		{
+			name:        "origin with query",
+			requestHost: "localhost",
+			origin:      "https://localhost?q=1",
+			allowed:     false,
+		},
+		{
+			name:        "origin with fragment",
+			requestHost: "localhost",
+			origin:      "https://localhost#frag",
+			allowed:     false,
+		},
 	}
 
 	for _, test := range tests {

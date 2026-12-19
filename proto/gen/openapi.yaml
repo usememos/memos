@@ -578,7 +578,7 @@ paths:
                 - name: updateMask
                   in: query
                   description: |-
-                    Required. The fields to update. Supported paths: title, identifier_filter, config; other paths are ignored.
+                    Required. The fields to update. Supported paths: title, identifier_filter, config; any other path is rejected.
                      An empty OAuth2 client secret in config keeps the stored secret.
                   schema:
                     type: string

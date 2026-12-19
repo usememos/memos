@@ -35,15 +35,23 @@ func (userAgentTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 
 // NewIdentityProvider initializes a new OAuth2 Identity Provider with the given configuration.
 func NewIdentityProvider(config *storepb.OAuth2Config) (*IdentityProvider, error) {
-	for v, field := range map[string]string{
-		config.ClientId:                "clientId",
-		config.ClientSecret:            "clientSecret",
-		config.TokenUrl:                "tokenUrl",
-		config.UserInfoUrl:             "userInfoUrl",
-		config.FieldMapping.Identifier: "fieldMapping.identifier",
-	} {
-		if v == "" {
-			return nil, errors.Errorf(`the field "%s" is empty but required`, field)
+	if config == nil {
+		return nil, errors.New("oauth2 config is required")
+	}
+
+	requiredFields := []struct {
+		field string
+		value string
+	}{
+		{"clientId", config.ClientId},
+		{"clientSecret", config.ClientSecret},
+		{"tokenUrl", config.TokenUrl},
+		{"userInfoUrl", config.UserInfoUrl},
+		{"fieldMapping.identifier", config.GetFieldMapping().GetIdentifier()},
+	}
+	for _, item := range requiredFields {
+		if item.value == "" {
+			return nil, errors.Errorf(`the field "%s" is empty but required`, item.field)
 		}
 	}
 
