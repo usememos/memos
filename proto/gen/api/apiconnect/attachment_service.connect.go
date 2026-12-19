@@ -69,7 +69,7 @@ type AttachmentServiceClient interface {
 	// UpdateAttachment updates an attachment. Only `filename` can be updated. The caller must be the uploader or an
 	// admin.
 	UpdateAttachment(context.Context, *connect.Request[api.UpdateAttachmentRequest]) (*connect.Response[api.Attachment], error)
-	// DeleteAttachment deletes an attachment uploaded by the caller.
+	// DeleteAttachment deletes an attachment. The caller must be the uploader or an admin.
 	DeleteAttachment(context.Context, *connect.Request[api.DeleteAttachmentRequest]) (*connect.Response[emptypb.Empty], error)
 	// BatchDeleteAttachments deletes up to 100 attachments in one atomic request. The caller must be the uploader of
 	// each attachment or an admin.
@@ -194,7 +194,7 @@ type AttachmentServiceHandler interface {
 	// UpdateAttachment updates an attachment. Only `filename` can be updated. The caller must be the uploader or an
 	// admin.
 	UpdateAttachment(context.Context, *connect.Request[api.UpdateAttachmentRequest]) (*connect.Response[api.Attachment], error)
-	// DeleteAttachment deletes an attachment uploaded by the caller.
+	// DeleteAttachment deletes an attachment. The caller must be the uploader or an admin.
 	DeleteAttachment(context.Context, *connect.Request[api.DeleteAttachmentRequest]) (*connect.Response[emptypb.Empty], error)
 	// BatchDeleteAttachments deletes up to 100 attachments in one atomic request. The caller must be the uploader of
 	// each attachment or an admin.

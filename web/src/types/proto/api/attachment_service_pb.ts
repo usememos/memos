@@ -858,7 +858,7 @@ export const AttachmentService: GenService<{
     output: typeof AttachmentSchema;
   },
   /**
-   * DeleteAttachment deletes an attachment uploaded by the caller.
+   * DeleteAttachment deletes an attachment. The caller must be the uploader or an admin.
    *
    * @generated from rpc memos.api.AttachmentService.DeleteAttachment
    */
