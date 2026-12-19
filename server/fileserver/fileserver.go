@@ -10,6 +10,7 @@ import (
 	"io"
 	"io/fs"
 	"log/slog"
+	"mime"
 	"net/http"
 	"net/url"
 	"os"
@@ -833,15 +834,31 @@ func identifierPathValue(r *http.Request) (string, error) {
 
 // sanitizeContentType converts potentially dangerous MIME types to safe alternatives.
 func sanitizeContentType(mimeType string) string {
-	contentType := mimeType
-	if strings.HasPrefix(contentType, "text/") {
-		contentType += "; charset=utf-8"
+	mediaType, params, err := mime.ParseMediaType(mimeType)
+	if err != nil {
+		base, _, _ := strings.Cut(mimeType, ";")
+		if xssUnsafeTypes[strings.ToLower(strings.TrimSpace(base))] {
+			return "application/octet-stream"
+		}
+		if strings.HasPrefix(strings.ToLower(strings.TrimSpace(mimeType)), "text/") {
+			return mimeType + "; charset=utf-8"
+		}
+		return mimeType
 	}
-	// Normalize for case-insensitive lookup.
-	if xssUnsafeTypes[strings.ToLower(mimeType)] {
+
+	if xssUnsafeTypes[mediaType] {
 		return "application/octet-stream"
 	}
-	return contentType
+	if strings.HasPrefix(mediaType, "text/") {
+		if _, ok := params["charset"]; !ok {
+			if params == nil {
+				params = make(map[string]string)
+			}
+			params["charset"] = "utf-8"
+		}
+		return mime.FormatMediaType(mediaType, params)
+	}
+	return mimeType
 }
 
 // parseDataURI extracts MIME type and decoded data from a data URI.

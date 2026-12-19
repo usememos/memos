@@ -1420,3 +1420,63 @@ func TestServeAttachmentFile_LocalIndexHTML(t *testing.T) {
 	require.Equal(t, "application/json", dirRec.Header().Get("Content-Type"))
 	require.JSONEq(t, `{"message":"attachment file not found"}`, dirRec.Body.String())
 }
+
+func TestSanitizeContentType(t *testing.T) {
+	tests := []struct {
+		name  string
+		input string
+		want  string
+	}{
+		{
+			name:  "html with charset parameter",
+			input: "text/html; charset=utf-8",
+			want:  "application/octet-stream",
+		},
+		{
+			name:  "uppercase html with parameter",
+			input: "TEXT/HTML; charset=ISO-8859-1",
+			want:  "application/octet-stream",
+		},
+		{
+			name:  "xhtml with parameter",
+			input: "application/xhtml+xml; charset=utf-8",
+			want:  "application/octet-stream",
+		},
+		{
+			name:  "javascript with surrounding whitespace",
+			input: " text/javascript ",
+			want:  "application/octet-stream",
+		},
+		{
+			name:  "malformed unsafe media type",
+			input: `text/html; charset="unterminated`,
+			want:  "application/octet-stream",
+		},
+		{
+			name:  "plain text gets default utf-8 charset",
+			input: "text/plain",
+			want:  "text/plain; charset=utf-8",
+		},
+		{
+			name:  "plain text with existing charset is not duplicated",
+			input: "text/plain; charset=utf-8",
+			want:  "text/plain; charset=utf-8",
+		},
+		{
+			name:  "plain text preserves custom charset",
+			input: "text/plain; charset=iso-8859-1",
+			want:  "text/plain; charset=iso-8859-1",
+		},
+		{
+			name:  "safe non-text mime type unchanged",
+			input: "image/png",
+			want:  "image/png",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, sanitizeContentType(tc.input))
+		})
+	}
+}
