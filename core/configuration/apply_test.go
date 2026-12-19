@@ -11,6 +11,7 @@ import (
 
 	"github.com/usememos/memos/internal/profile"
 	"github.com/usememos/memos/internal/version"
+	apipb "github.com/usememos/memos/proto/gen/api"
 	storepb "github.com/usememos/memos/proto/gen/store"
 	"github.com/usememos/memos/store"
 	"github.com/usememos/memos/store/db/sqlite"
@@ -159,6 +160,93 @@ func TestApplyKeepsIgnoredFields(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, general.DisallowUserRegistration, "managed fields are written")
 	require.Equal(t, "Chosen in the UI", general.GetCustomProfile().GetTitle(), "ignored fields keep their stored value")
+}
+
+func TestCopyFieldsUnsetPathsAndCloning(t *testing.T) {
+	t.Run("unset nested submessage is not materialized", func(t *testing.T) {
+		dst := &apipb.InstanceSetting{
+			Name: "instance/settings/AI",
+			Value: &apipb.InstanceSetting_AiSetting{
+				AiSetting: &apipb.InstanceSetting_AISetting{},
+			},
+		}
+		src := &apipb.InstanceSetting{
+			Name: "instance/settings/AI",
+			Value: &apipb.InstanceSetting_AiSetting{
+				AiSetting: &apipb.InstanceSetting_AISetting{},
+			},
+		}
+		copyFields(dst, src, []string{"aiSetting.transcription.prompt"})
+		require.Nil(t, dst.GetAiSetting().GetTranscription())
+	})
+
+	t.Run("mismatched oneof path does not clobber active oneof", func(t *testing.T) {
+		dst := &apipb.InstanceSetting{
+			Name: "instance/settings/STORAGE",
+			Value: &apipb.InstanceSetting_StorageSetting_{
+				StorageSetting: &apipb.InstanceSetting_StorageSetting{
+					DefaultStorageId: "local-1",
+				},
+			},
+		}
+		src := &apipb.InstanceSetting{
+			Name: "instance/settings/STORAGE",
+			Value: &apipb.InstanceSetting_StorageSetting_{
+				StorageSetting: &apipb.InstanceSetting_StorageSetting{
+					DefaultStorageId: "local-2",
+				},
+			},
+		}
+		copyFields(dst, src, []string{"generalSetting.customProfile.title"})
+		require.NotNil(t, dst.GetStorageSetting())
+		require.Equal(t, "local-1", dst.GetStorageSetting().GetDefaultStorageId())
+	})
+
+	t.Run("clears leaf when destination submessage exists and source lacks it", func(t *testing.T) {
+		dst := &apipb.InstanceSetting{
+			Name: "instance/settings/GENERAL",
+			Value: &apipb.InstanceSetting_GeneralSetting_{
+				GeneralSetting: &apipb.InstanceSetting_GeneralSetting{
+					CustomProfile: &apipb.InstanceSetting_GeneralSetting_CustomProfile{
+						Title:       "Desired",
+						Description: "Keep me",
+					},
+				},
+			},
+		}
+		src := &apipb.InstanceSetting{
+			Name: "instance/settings/GENERAL",
+			Value: &apipb.InstanceSetting_GeneralSetting_{
+				GeneralSetting: &apipb.InstanceSetting_GeneralSetting{},
+			},
+		}
+		copyFields(dst, src, []string{"generalSetting.customProfile.title"})
+		require.Empty(t, dst.GetGeneralSetting().GetCustomProfile().GetTitle())
+		require.Equal(t, "Keep me", dst.GetGeneralSetting().GetCustomProfile().GetDescription())
+	})
+
+	t.Run("repeated message field is deep-copied without aliasing src", func(t *testing.T) {
+		src := &apipb.InstanceSetting{
+			Name: "instance/settings/AI",
+			Value: &apipb.InstanceSetting_AiSetting{
+				AiSetting: &apipb.InstanceSetting_AISetting{
+					Providers: []*apipb.InstanceSetting_AIProviderConfig{
+						{Id: "p1", Title: "Provider 1"},
+					},
+				},
+			},
+		}
+		dst := &apipb.InstanceSetting{
+			Name: "instance/settings/AI",
+			Value: &apipb.InstanceSetting_AiSetting{
+				AiSetting: &apipb.InstanceSetting_AISetting{},
+			},
+		}
+		copyFields(dst, src, []string{"aiSetting.providers"})
+		require.Len(t, dst.GetAiSetting().GetProviders(), 1)
+		dst.GetAiSetting().GetProviders()[0].Title = "Mutated"
+		require.Equal(t, "Provider 1", src.GetAiSetting().GetProviders()[0].Title)
+	})
 }
 
 func TestApplyRemovals(t *testing.T) {

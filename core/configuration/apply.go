@@ -202,40 +202,95 @@ func applyUser(ctx context.Context, tx *store.ConfigurationTransaction, op *oper
 }
 
 // copyFields sets each JSON-name path of dst to its value in src, clearing it
-// where src has none. Paths name singular fields, as ignoreChanges must.
+// where src has none without materializing unset intermediate submessages.
 func copyFields(dst, src proto.Message, paths []string) {
 	for _, path := range paths {
 		segments := strings.Split(path, ".")
-		to, from := dst.ProtoReflect(), src.ProtoReflect()
-		fromSet := true
+
+		from := src.ProtoReflect()
+		fromHasLeaf := false
+		var leafValue protoreflect.Value
+		for i, segment := range segments {
+			field := from.Descriptor().Fields().ByJSONName(segment)
+			if field == nil {
+				break
+			}
+			if i == len(segments)-1 {
+				if from.Has(field) {
+					fromHasLeaf = true
+					leafValue = from.Get(field)
+				}
+				break
+			}
+			if field.Kind() != protoreflect.MessageKind || field.IsList() || field.IsMap() || !from.Has(field) {
+				break
+			}
+			from = from.Get(field).Message()
+		}
+
+		to := dst.ProtoReflect()
 		for i, segment := range segments {
 			field := to.Descriptor().Fields().ByJSONName(segment)
 			if field == nil {
 				break
 			}
 			if i == len(segments)-1 {
-				if fromSet && from.Has(field) {
-					to.Set(field, cloneValue(from.Get(field)))
+				if fromHasLeaf {
+					copyFieldValue(to, field, leafValue)
 				} else {
 					to.Clear(field)
 				}
 				break
 			}
-			if fromSet && from.Has(field) {
-				from = from.Get(field).Message()
-			} else {
-				fromSet = false
+			if field.Kind() != protoreflect.MessageKind || field.IsList() || field.IsMap() {
+				break
+			}
+			if !fromHasLeaf && !to.Has(field) {
+				break
 			}
 			to = to.Mutable(field).Message()
 		}
 	}
 }
 
-// cloneValue copies a message value so dst never shares it with src; scalars
-// and lists of scalars are immutable from here on and are shared as they are.
-func cloneValue(value protoreflect.Value) protoreflect.Value {
-	if message, ok := value.Interface().(protoreflect.Message); ok {
-		return protoreflect.ValueOfMessage(proto.Clone(message.Interface()).ProtoReflect())
+// copyFieldValue copies a protobuf field value into dst without sharing
+// mutable messages, lists, maps, or byte slices with src.
+func copyFieldValue(to protoreflect.Message, field protoreflect.FieldDescriptor, value protoreflect.Value) {
+	switch {
+	case field.IsList():
+		srcList := value.List()
+		dstList := to.Mutable(field).List()
+		dstList.Truncate(0)
+		for i := range srcList.Len() {
+			dstList.Append(cloneFieldElement(field, srcList.Get(i)))
+		}
+	case field.IsMap():
+		srcMap := value.Map()
+		dstMap := to.Mutable(field).Map()
+		var existing []protoreflect.MapKey
+		dstMap.Range(func(k protoreflect.MapKey, _ protoreflect.Value) bool {
+			existing = append(existing, k)
+			return true
+		})
+		for _, k := range existing {
+			dstMap.Clear(k)
+		}
+		srcMap.Range(func(k protoreflect.MapKey, v protoreflect.Value) bool {
+			dstMap.Set(k, cloneFieldElement(field.MapValue(), v))
+			return true
+		})
+	default:
+		to.Set(field, cloneFieldElement(field, value))
 	}
-	return value
+}
+
+func cloneFieldElement(field protoreflect.FieldDescriptor, value protoreflect.Value) protoreflect.Value {
+	switch field.Kind() {
+	case protoreflect.MessageKind, protoreflect.GroupKind:
+		return protoreflect.ValueOfMessage(proto.Clone(value.Message().Interface()).ProtoReflect())
+	case protoreflect.BytesKind:
+		return protoreflect.ValueOfBytes(append([]byte(nil), value.Bytes()...))
+	default:
+		return value
+	}
 }
