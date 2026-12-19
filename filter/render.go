@@ -579,9 +579,17 @@ func (r *renderer) renderTextMatch(cond *TextMatchCondition) (renderResult, erro
 	// additive second leg: every previous match still comes from the raw leg.
 	// Only contains widens: prefix/suffix keep raw-content semantics.
 	if cond.Mode == TextMatchContains && field.MatchesMarkdownEscapedText && hasASCIIPunctuation(cond.Value) {
+		// The stripped column has no backslashes left, so its leg must match
+		// the term with backslashes removed. A term that strips to empty
+		// (only backslashes) would render a match-everything pattern, so it
+		// keeps the raw leg alone.
+		stripped := strings.ReplaceAll(cond.Value, `\`, ``)
+		if stripped == "" {
+			return renderResult{sql: r.foldedLike(column, pattern)}, nil
+		}
 		return renderResult{sql: fmt.Sprintf("(%s OR %s)",
 			r.foldedLike(column, pattern),
-			r.foldedLike(stripBackslashesExpr(r.dialect, column), pattern))}, nil
+			r.foldedLike(stripBackslashesExpr(r.dialect, column), likePattern(cond.Mode, stripped)))}, nil
 	}
 	return renderResult{sql: r.foldedLike(column, pattern)}, nil
 }

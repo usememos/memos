@@ -693,6 +693,26 @@ func TestRenderTextMatchContainsMarkdownEscaped(t *testing.T) {
 	require.Equal(t, []any{`%[urgent]`}, stmt.Args)
 }
 
+// A term containing a literal backslash gives the stripped leg a different
+// pattern (the column side has no backslashes left); a term that is only
+// backslashes strips to empty and must not widen into a match-everything
+// pattern.
+func TestRenderTextMatchContainsMarkdownEscapedBackslashTerm(t *testing.T) {
+	t.Parallel()
+
+	engine, err := NewEngine(NewSchema())
+	require.NoError(t, err)
+
+	stmt, err := engine.CompileToStatement(context.Background(), `content.contains("a\\b[urgent]")`, RenderOptions{Dialect: DialectSQLite})
+	require.NoError(t, err)
+	require.Equal(t, []any{`%a\\b[urgent]%`, `%ab[urgent]%`}, stmt.Args)
+
+	stmt, err = engine.CompileToStatement(context.Background(), `content.contains("\\")`, RenderOptions{Dialect: DialectSQLite})
+	require.NoError(t, err)
+	require.NotContains(t, stmt.SQL, " OR ")
+	require.Equal(t, []any{`%\\%`}, stmt.Args)
+}
+
 // Attachment fields are not Markdown, so their contains match keeps a single
 // raw predicate even when the term carries punctuation.
 func TestRenderTextMatchContainsMarkdownEscapedOnlyOnContent(t *testing.T) {
