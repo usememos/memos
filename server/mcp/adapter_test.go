@@ -380,3 +380,99 @@ func TestExecuteOperationConvertsAPIErrorsToToolErrors(t *testing.T) {
 	require.Contains(t, text.Text, "404")
 	require.Contains(t, text.Text, "missing memo")
 }
+
+func TestBuildAPIRequestRejectsDotSegmentPathParameters(t *testing.T) {
+	tests := []struct {
+		name       string
+		path       string
+		parameters []string
+		arguments  map[string]any
+		wantParam  string
+	}{
+		{
+			name:       "bare double dot",
+			path:       "/api/memos/{memo}/attachments",
+			parameters: []string{"memo"},
+			arguments:  map[string]any{"memo": ".."},
+			wantParam:  "memo",
+		},
+		{
+			name:       "bare single dot",
+			path:       "/api/memos/{memo}",
+			parameters: []string{"memo"},
+			arguments:  map[string]any{"memo": "."},
+			wantParam:  "memo",
+		},
+		{
+			name:       "canonical resource name ending in double dot",
+			path:       "/api/memos/{memo}/attachments",
+			parameters: []string{"memo"},
+			arguments:  map[string]any{"memo": "memos/.."},
+			wantParam:  "memo",
+		},
+		{
+			name:       "nested canonical resource name ending in double dot",
+			path:       "/api/memos/{memo}/reactions/{reaction}",
+			parameters: []string{"memo", "reaction"},
+			arguments: map[string]any{
+				"memo":     "memos/abc123",
+				"reaction": "memos/abc123/reactions/..",
+			},
+			wantParam: "reaction",
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			parameters := make([]openAPIParameter, 0, len(test.parameters))
+			for _, name := range test.parameters {
+				parameters = append(parameters, openAPIParameter{Name: name, In: "path", Required: true, Schema: jsonSchema{"type": "string"}})
+			}
+			operation := &openAPIOperation{
+				Method:     http.MethodGet,
+				Path:       test.path,
+				Parameters: parameters,
+			}
+
+			_, err := buildAPIRequest(context.Background(), operation, test.arguments, "")
+			require.ErrorContains(t, err, `invalid path parameter "`+test.wantParam+`"`)
+		})
+	}
+}
+
+func TestExecuteOperationBlocksDotSegmentRouteTraversal(t *testing.T) {
+	called := false
+	mux := http.NewServeMux()
+	mux.Handle("GET /api/attachments", httphandler.Func(func(w http.ResponseWriter, _ *http.Request) error {
+		called = true
+		return httphandler.JSON(w, http.StatusOK, map[string]any{"attachments": []any{}})
+	}))
+	mux.Handle("GET /api/memos/{memo}/attachments", httphandler.Func(func(w http.ResponseWriter, _ *http.Request) error {
+		called = true
+		return httphandler.JSON(w, http.StatusOK, map[string]any{"attachments": []any{}})
+	}))
+
+	operation := &openAPIOperation{
+		Method:     http.MethodGet,
+		Path:       "/api/memos/{memo}/attachments",
+		Parameters: []openAPIParameter{{Name: "memo", In: "path", Required: true}},
+	}
+	adapter := newAPIAdapter(mux)
+
+	result, err := adapter.execute(context.Background(), operation, map[string]any{"memo": ".."}, "")
+	require.NoError(t, err)
+	require.True(t, result.IsError)
+	require.False(t, called)
+}
+
+func TestBuildAPIRequestEscapesColonInPathParameters(t *testing.T) {
+	operation := &openAPIOperation{
+		Method:     http.MethodGet,
+		Path:       "/api/users/{user}",
+		Parameters: []openAPIParameter{{Name: "user", In: "path", Required: true}},
+	}
+
+	req, err := buildAPIRequest(context.Background(), operation, map[string]any{"user": "alice:getStats"}, "")
+	require.NoError(t, err)
+	require.Equal(t, "/api/users/alice%3AgetStats", req.URL.EscapedPath())
+}

@@ -128,10 +128,20 @@ func substitutePathParameters(operation *openAPIOperation, arguments map[string]
 			continue
 		}
 		id := trimResourceNamePrefix(operation.Path, name, valueToString(value), resolved)
+		if id == "." || id == ".." {
+			return "", errors.Errorf(`invalid path parameter "%s": dot segments are not allowed`, name)
+		}
 		resolved[name] = id
-		path = strings.ReplaceAll(path, "{"+name+"}", url.PathEscape(id))
+		path = strings.ReplaceAll(path, "{"+name+"}", escapePathSegment(id))
 	}
 	return path, nil
+}
+
+// escapePathSegment percent-encodes a single path parameter segment.
+// url.PathEscape leaves ":" unescaped, which grpc-gateway interprets as a
+// custom HTTP verb delimiter (for example "/api/users/{user}:getStats").
+func escapePathSegment(segment string) string {
+	return strings.ReplaceAll(url.PathEscape(segment), ":", "%3A")
 }
 
 // pathPlaceholderNames returns the "{name}" placeholder names in the order they
