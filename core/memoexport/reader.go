@@ -27,6 +27,10 @@ const (
 	// maxContentBytes bounds one memo content file. Instances enforce their
 	// own, smaller content length limit on import.
 	maxContentBytes = 64 << 20
+	// maxEntryPreallocBytes caps upfront buffer preallocation from the
+	// untrusted ZIP central directory size so a tiny forged archive cannot
+	// force large heap allocations before any bytes are decompressed.
+	maxEntryPreallocBytes = 64 << 10
 	// maxExpansionRatio bounds the total declared uncompressed size relative
 	// to the container, with maxExpansionSlack of headroom for tiny archives.
 	// Memo text deflates around ten to one and media hardly at all, so a
@@ -252,6 +256,13 @@ func orderMemos(records map[string]*Memo) []*Memo {
 	return ordered
 }
 
+func entryPreallocCap(declared uint64, limit int64) int {
+	if limit <= 0 || declared == 0 {
+		return 0
+	}
+	return int(min(declared, uint64(limit), uint64(maxEntryPreallocBytes)))
+}
+
 func (a *File) readEntry(name string, limit int64) ([]byte, error) {
 	file, ok := a.entries[name]
 	if !ok {
@@ -266,7 +277,9 @@ func (a *File) readEntry(name string, limit int64) ([]byte, error) {
 	}
 	defer reader.Close()
 	var buffer bytes.Buffer
-	buffer.Grow(int(file.UncompressedSize64))
+	if initialCap := entryPreallocCap(file.UncompressedSize64, limit); initialCap > 0 {
+		buffer.Grow(initialCap)
+	}
 	// The central directory size is untrusted; stop one byte past the limit.
 	n, err := io.Copy(&buffer, io.LimitReader(reader, limit+1))
 	if err != nil {
