@@ -458,9 +458,6 @@ func (i *memoImporter) importAttachment(entry *memoexport.Attachment) (string, b
 	if !ok {
 		return "", false, errors.Errorf("invalid media type %q", entry.Type)
 	}
-	if !validateFilename(entry.Filename) {
-		return "", false, errors.New("filename contains invalid characters")
-	}
 	if entry.ExternalLink != "" {
 		if err := validateExternalAttachmentLink(entry.ExternalLink); err != nil {
 			return "", false, err
