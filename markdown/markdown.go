@@ -382,29 +382,29 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 
 	var buf strings.Builder
 	var runeCount int
-	var pendingBlockSpace bool
+	var pendingSpace bool
 	// The first line of a GitHub alert, such as "[!NOTE]", which renders as the callout's title.
 	var alertMarker text.Segment
 
-	// Wait for text before counting a separator. Empty cells and blocks
-	// without visible text should not use up the snippet's length limit.
-	writeBlockSpace := func() {
-		if pendingBlockSpace {
+	// Line breaks and block boundaries share one separator. Count it only
+	// when text follows so empty blocks never use up the snippet limit.
+	writePendingSpace := func() {
+		if pendingSpace {
 			buf.WriteByte(' ')
 			runeCount++
-			pendingBlockSpace = false
+			pendingSpace = false
 		}
 	}
 	writeBytes := func(b []byte) {
 		if len(b) == 0 {
 			return
 		}
-		writeBlockSpace()
+		writePendingSpace()
 		buf.Write(b)
 		runeCount += utf8.RuneCount(b)
 	}
 	writeByte := func(c byte) {
-		writeBlockSpace()
+		writePendingSpace()
 		buf.WriteByte(c)
 		runeCount++
 	}
@@ -425,7 +425,7 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 		} else {
 			switch n.Kind() {
 			case gast.KindParagraph, gast.KindTextBlock, gast.KindHeading, gast.KindListItem, east.KindTableCell, east.KindTableRow, east.KindTableHeader, mast.KindBlockMath:
-				pendingBlockSpace = buf.Len() > 0
+				pendingSpace = buf.Len() > 0
 			default:
 				// Not a block element
 			}
@@ -442,7 +442,7 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 			}
 			writeBytes(textValue(node, content))
 			if node.SoftLineBreak() || node.HardLineBreak() {
-				writeByte(' ')
+				pendingSpace = buf.Len() > 0
 			}
 		case *gast.CodeSpan:
 			writeBytes(codeSpanText(node, content))
