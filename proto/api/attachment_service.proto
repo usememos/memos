@@ -45,7 +45,7 @@ service AttachmentService {
     option (google.api.method_signature) = "attachment,update_mask";
   }
 
-  // DeleteAttachment deletes an attachment uploaded by the caller.
+  // DeleteAttachment deletes an attachment. The caller must be the uploader or an admin.
   rpc DeleteAttachment(DeleteAttachmentRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {delete: "/api/{name=attachments/*}"};
     option (google.api.method_signature) = "name";
