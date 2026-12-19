@@ -85,9 +85,16 @@ func (s *APIService) CreatePersonalAccessToken(ctx context.Context, request *api
 	token := auth.GeneratePersonalAccessToken()
 	tokenHash := auth.HashPersonalAccessToken(token)
 
+	if request.ExpiresInDays < 0 {
+		return nil, status.Errorf(codes.InvalidArgument, "expires_in_days must be non-negative")
+	}
+
 	var expiresAt *timestamppb.Timestamp
 	if request.ExpiresInDays > 0 {
 		expiresAt = timestamppb.New(time.Now().AddDate(0, 0, int(request.ExpiresInDays)))
+		if err := expiresAt.CheckValid(); err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "expires_in_days is out of range")
+		}
 	}
 
 	patRecord := &storepb.PersonalAccessTokensUserSetting_PersonalAccessToken{
