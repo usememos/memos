@@ -61,7 +61,7 @@ func (d *EmailDispatcher) DispatchInboxEmail(ctx context.Context, inbox *store.I
 	if err != nil {
 		return errors.Wrap(err, "failed to get notification receiver")
 	}
-	if receiver == nil || strings.TrimSpace(receiver.Email) == "" {
+	if receiver == nil || receiver.RowStatus != store.Normal || strings.TrimSpace(receiver.Email) == "" {
 		return nil
 	}
 
@@ -278,6 +278,14 @@ func (d *EmailDispatcher) listMemosByID(ctx context.Context, memoIDs []int32, vi
 		return map[int32]*store.Memo{}, nil
 	}
 
+	viewer, err := d.store.GetUser(ctx, &store.FindUser{ID: &viewerID})
+	if err != nil {
+		return nil, err
+	}
+	if viewer == nil || viewer.RowStatus != store.Normal {
+		return map[int32]*store.Memo{}, nil
+	}
+
 	uniqueMemoIDs := make([]int32, 0, len(memoIDs))
 	seenMemoIDs := make(map[int32]struct{}, len(memoIDs))
 	for _, memoID := range memoIDs {
@@ -378,11 +386,11 @@ func (d *EmailDispatcher) memoCommentURL(relatedMemo *store.Memo, commentMemo *s
 }
 
 func canViewerAccessMemo(viewer *store.User, memo *store.Memo) bool {
-	if memo == nil {
+	if memo == nil || viewer == nil || viewer.RowStatus != store.Normal {
 		return false
 	}
 	if memo.Visibility == store.Private {
-		return viewer != nil && viewer.ID == memo.CreatorID
+		return viewer.ID == memo.CreatorID
 	}
 	return true
 }
