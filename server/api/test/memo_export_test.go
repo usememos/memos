@@ -1250,3 +1250,63 @@ func TestImportMemosBindFailureKeepsPreexistingAttachment(t *testing.T) {
 		})
 	}
 }
+
+func TestImportMemoExportRejectsUnsafeExternalAttachmentLinks(t *testing.T) {
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+	ctx := context.Background()
+	user, err := ts.CreateRegularUser(ctx, "extlink")
+	require.NoError(t, err)
+	userCtx := ts.CreateUserContext(ctx, user.ID)
+
+	badLinks := []string{
+		"javascript:alert(1)",
+		"JAVASCRIPT:alert(1)",
+		"data:text/html,<script>alert(1)</script>",
+		"//evil.example/a.pdf",
+		"https:///no-host",
+		" https://files.example.com/spec.pdf",
+	}
+
+	var buf bytes.Buffer
+	writer := memoexport.NewWriter(&buf, mustTime(t, "2026-04-01T00:00:00Z"))
+	require.NoError(t, writer.WriteManifest(&memoexport.Manifest{
+		Format: memoexport.Format, FormatVersion: memoexport.FormatVersion,
+		Generator:  memoexport.Generator{Name: "test", Version: "1"},
+		ExportTime: "2026-04-01T00:00:00Z",
+		Scope:      memoexport.Scope{Kind: memoexport.ScopeKindUser, User: &memoexport.ScopeUser{Username: user.Username}},
+	}))
+
+	writeExtMemo := func(memoUID, attUID, link string) {
+		record := &memoexport.Memo{
+			UID: memoUID, Creator: user.Username,
+			CreateTime: "2026-04-01T00:00:00Z", UpdateTime: "2026-04-01T00:00:00Z",
+			State: "NORMAL", Visibility: "PRIVATE", ContentPath: memoexport.ContentPath(memoUID),
+			Attachments: []memoexport.Attachment{{
+				UID: attUID, Filename: "spec.pdf", Type: "application/pdf",
+				Size: 128, ExternalLink: link, CreateTime: "2026-04-01T00:00:00Z",
+			}},
+		}
+		require.NoError(t, writer.WriteMemo(record, []byte("memo with external attachment")))
+	}
+
+	for idx, link := range badLinks {
+		writeExtMemo("badextmemo"+strconv.Itoa(idx), "badextatt"+strconv.Itoa(idx), link)
+	}
+	writeExtMemo("goodextmemo", "goodextatt", "https://files.example.com/spec.pdf")
+	require.NoError(t, writer.Close())
+
+	report, err := ts.Service.ImportMemoExport(userCtx, user, readArchive(t, buf.Bytes()), apipb.ImportMemosRequest_SKIP)
+	require.NoError(t, err)
+	require.Equal(t, int32(1), report.Created)
+	require.Equal(t, int32(len(badLinks)), report.Failed)
+	require.Len(t, report.Failures, len(badLinks))
+	for _, failure := range report.Failures {
+		require.Contains(t, failure.Message, "external link")
+	}
+
+	attachments, err := ts.Store.ListAttachments(ctx, &store.FindAttachment{CreatorID: &user.ID})
+	require.NoError(t, err)
+	require.Len(t, attachments, 1)
+	require.Equal(t, "https://files.example.com/spec.pdf", attachments[0].Reference)
+}

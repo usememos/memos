@@ -349,3 +349,13 @@ base57 encoded). A later import looks up that UID too: when the importing user h
 and the conflict policy applies to that memo, also after the original was deleted. When a third account holds the
 derived UID, the importer falls back to a random UID as before. Importing into an instance where the UIDs are free is
 unchanged, and no schema or archive change is needed.
+
+### 2026-12-19 (Unreleased): external attachment links must be http or https
+
+Import fails a record when an attachment entry's `externalLink` is not an absolute `http` or `https` URL with a host,
+or has leading or trailing whitespace. The rest of the archive continues, as for the other failures listed under
+Import semantics.
+
+Why: import is the only way to create an external attachment, and it stored the link as written. The file server
+redirects only to `http` and `https` links and answered any other with an error, while API clients received the link
+unchanged in `Attachment.external_link`.
