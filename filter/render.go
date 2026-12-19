@@ -582,8 +582,29 @@ func (r *renderer) renderTextMatch(cond *TextMatchCondition) (renderResult, erro
 		return renderResult{}, errors.Errorf("unknown field %q", cond.Field)
 	}
 	column := field.columnExpr(r.dialect)
-	pattern := likePattern(cond.Mode, cond.Value)
+	value := cond.Value
+	if cond.Mode == TextMatchSuffix {
+		// The editor saves content with a trailing newline, so a suffix match
+		// ignores trailing newlines on both sides.
+		column = r.trimTrailingNewlines(column)
+		value = strings.TrimRight(value, "\n")
+	}
+	pattern := likePattern(cond.Mode, value)
 	return renderResult{sql: r.foldedLike(column, pattern)}, nil
+}
+
+// trimTrailingNewlines renders colExpr with its trailing newline characters removed.
+func (r *renderer) trimTrailingNewlines(colExpr string) string {
+	switch r.dialect {
+	case DialectSQLite:
+		return fmt.Sprintf("RTRIM(%s, char(10))", colExpr)
+	case DialectPostgres:
+		return fmt.Sprintf("RTRIM(%s, chr(10))", colExpr)
+	default: // MySQL: TRIM removes repeated occurrences of the newline string.
+		// CHAR(10) does not depend on NO_BACKSLASH_ESCAPES, and TRIM keeps the
+		// column's character set and collation, so LIKE still folds case.
+		return fmt.Sprintf("TRIM(TRAILING CHAR(10) FROM %s)", colExpr)
+	}
 }
 
 func (r *renderer) renderRegex(cond *RegexCondition) (renderResult, error) {
