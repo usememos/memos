@@ -240,7 +240,6 @@ func (s *Store) GetInstanceTagsSetting(ctx context.Context) (*storepb.InstanceTa
 	needCache := instanceSetting == nil || stored == nil
 	if instanceTagsSetting.Tags == nil {
 		instanceTagsSetting.Tags = map[string]*storepb.InstanceTagMetadata{}
-		needCache = true
 	}
 	if needCache {
 		s.cacheInstanceSetting(ctx, &storepb.InstanceSetting{
@@ -267,7 +266,6 @@ func (s *Store) GetInstanceNotificationSetting(ctx context.Context) (*storepb.In
 	needCache := instanceSetting == nil || stored == nil
 	if instanceNotificationSetting.Email == nil {
 		instanceNotificationSetting.Email = &storepb.InstanceNotificationSetting_EmailSetting{}
-		needCache = true
 	}
 	if needCache {
 		s.cacheInstanceSetting(ctx, &storepb.InstanceSetting{
