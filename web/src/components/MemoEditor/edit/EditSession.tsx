@@ -60,6 +60,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
   frameless,
   timestampLead,
   memo,
+  initialMemo = memo,
   parentMemoName,
   parentSpace,
   suggestions = [],
@@ -137,8 +138,14 @@ export const EditSession: React.FC<EditSessionProps> = ({
     const restored = getState().restoredEditDraft;
     return restored?.memoChanged ? { ...base, baseUpdateTime: restored.baseUpdateTime } : base;
   });
+  // A save diffs the draft against the memo as this edit began, not as the server has it
+  // now, so a field saved elsewhere while the session is open is not overwritten.
+  const [baseMemo, setBaseMemo] = useState(initialMemo);
   const keepRestoredDraft = () => {
-    if (memo) setEditDraftBase(editDraftBaseOf(memo));
+    if (memo) {
+      setEditDraftBase(editDraftBaseOf(memo));
+      setBaseMemo(memo);
+    }
     dispatch(actions.setRestoredEditDraft(undefined));
   };
   const restoredDraftConflicts = useEditorSelector((s) => Boolean(s.restoredEditDraft?.memoChanged));
@@ -342,6 +349,8 @@ export const EditSession: React.FC<EditSessionProps> = ({
   const handleSave = useMemoSave({
     spaceTitle: space?.title || (editorSpace ? extractSpaceUidFromName(editorSpace) : undefined),
     memoName,
+    baseMemo,
+    onBaseMemoChange: setBaseMemo,
     parentMemoName,
     parentSpace,
     defaultSpace,
