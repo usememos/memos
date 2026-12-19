@@ -92,6 +92,7 @@ func (s *APIService) BatchGetInstanceSettings(ctx context.Context, request *apip
 	if len(request.Names) > maxBatchGetInstanceSettings {
 		return nil, status.Errorf(codes.InvalidArgument, "too many instance setting names (max %d)", maxBatchGetInstanceSettings)
 	}
+	s.chargeBatch(ctx, len(request.Names))
 
 	caller := &instanceSettingCaller{}
 	settings := make([]*apipb.InstanceSetting, 0, len(request.Names))
