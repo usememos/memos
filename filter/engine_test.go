@@ -178,10 +178,9 @@ func TestCompileContainsEscapesLikeWildcards(t *testing.T) {
 	stmt, err := engine.CompileToStatement(context.Background(), `content.contains("50%_off")`, RenderOptions{Dialect: DialectSQLite})
 	require.NoError(t, err)
 	// The % and _ in the value must be escaped so they are matched literally,
-	// and SQLite needs an explicit ESCAPE clause. The second arg is the same
-	// pattern bound to the backslash-stripped column leg.
+	// and SQLite needs an explicit ESCAPE clause.
 	require.Contains(t, stmt.SQL, `ESCAPE '\'`)
-	require.Equal(t, []any{`%50\%\_off%`, `%50\%\_off%`}, stmt.Args)
+	require.Equal(t, []any{`%50\%\_off%`}, stmt.Args)
 }
 
 func TestRenderTagMembershipIsExactPerDialect(t *testing.T) {
@@ -663,11 +662,10 @@ func TestRenderTextMatchEscaping(t *testing.T) {
 	engine, err := NewEngine(NewSchema())
 	require.NoError(t, err)
 
-	// Both % and _ in the value must be escaped so they match literally. The
-	// second arg is the same pattern bound to the backslash-stripped column.
+	// Both % and _ in the value must be escaped so they match literally.
 	stmt, err := engine.CompileToStatement(context.Background(), `content.contains("a%b_c")`, RenderOptions{Dialect: DialectSQLite})
 	require.NoError(t, err)
-	require.Equal(t, []any{`%a\%b\_c%`, `%a\%b\_c%`}, stmt.Args)
+	require.Equal(t, []any{`%a\%b\_c%`}, stmt.Args)
 }
 
 // The editor stores literal punctuation backslash-escaped in memo content
@@ -682,35 +680,35 @@ func TestRenderTextMatchContainsMarkdownEscaped(t *testing.T) {
 	for _, dialect := range []DialectName{DialectSQLite, DialectMySQL, DialectPostgres} {
 		stmt, err := engine.CompileToStatement(context.Background(), `content.contains("[urgent]")`, RenderOptions{Dialect: dialect})
 		require.NoError(t, err, dialect)
-		require.Contains(t, stmt.SQL, " OR ", dialect)
+		require.NotContains(t, stmt.SQL, " OR ", dialect)
 		require.Contains(t, stmt.SQL, "REPLACE(", dialect)
-		require.Equal(t, []any{`%[urgent]%`, `%[urgent]%`}, stmt.Args, dialect)
-		require.Equal(t, expectedPlaceholders(dialect, 0, 2), placeholdersIn(dialect, stmt.SQL), dialect)
+		require.Equal(t, []any{`%[urgent]%`}, stmt.Args, dialect)
+		require.Equal(t, expectedPlaceholders(dialect, 0, 1), placeholdersIn(dialect, stmt.SQL), dialect)
 	}
 
 	// A term without ASCII punctuation has no distinct escaped spelling, so it
 	// still renders a single predicate.
 	stmt, err := engine.CompileToStatement(context.Background(), `content.contains("urgent")`, RenderOptions{Dialect: DialectSQLite})
 	require.NoError(t, err)
-	require.NotContains(t, stmt.SQL, " OR ")
+	require.NotContains(t, stmt.SQL, "REPLACE(")
 	require.Equal(t, []any{`%urgent%`}, stmt.Args)
 
 	// Only contains widens: prefix and suffix matches keep raw-content
 	// semantics.
 	stmt, err = engine.CompileToStatement(context.Background(), `content.startsWith("[urgent]")`, RenderOptions{Dialect: DialectSQLite})
 	require.NoError(t, err)
-	require.NotContains(t, stmt.SQL, " OR ")
+	require.NotContains(t, stmt.SQL, "REPLACE(")
 	require.Equal(t, []any{`[urgent]%`}, stmt.Args)
 	stmt, err = engine.CompileToStatement(context.Background(), `content.endsWith("[urgent]")`, RenderOptions{Dialect: DialectSQLite})
 	require.NoError(t, err)
-	require.NotContains(t, stmt.SQL, " OR ")
+	require.NotContains(t, stmt.SQL, "REPLACE(")
 	require.Equal(t, []any{`%[urgent]`}, stmt.Args)
 }
 
-// A term containing a literal backslash gives the stripped leg a different
-// pattern (the column side has no backslashes left); a term that is only
+// The stripped content has no backslashes left, so a term containing a literal
+// backslash is matched with its own backslashes removed; a term that is only
 // backslashes strips to empty and must not widen into a match-everything
-// pattern.
+// pattern, so it keeps the raw comparison.
 func TestRenderTextMatchContainsMarkdownEscapedBackslashTerm(t *testing.T) {
 	t.Parallel()
 
@@ -719,11 +717,12 @@ func TestRenderTextMatchContainsMarkdownEscapedBackslashTerm(t *testing.T) {
 
 	stmt, err := engine.CompileToStatement(context.Background(), `content.contains("a\\b[urgent]")`, RenderOptions{Dialect: DialectSQLite})
 	require.NoError(t, err)
-	require.Equal(t, []any{`%a\\b[urgent]%`, `%ab[urgent]%`}, stmt.Args)
+	require.Contains(t, stmt.SQL, "REPLACE(")
+	require.Equal(t, []any{`%ab[urgent]%`}, stmt.Args)
 
 	stmt, err = engine.CompileToStatement(context.Background(), `content.contains("\\")`, RenderOptions{Dialect: DialectSQLite})
 	require.NoError(t, err)
-	require.NotContains(t, stmt.SQL, " OR ")
+	require.NotContains(t, stmt.SQL, "REPLACE(")
 	require.Equal(t, []any{`%\\%`}, stmt.Args)
 }
 
@@ -738,7 +737,7 @@ func TestRenderTextMatchContainsMarkdownEscapedOnlyOnContent(t *testing.T) {
 	for _, filter := range []string{`filename.contains("[urgent]")`, `mime_type.contains("image/png")`} {
 		stmt, err := engine.CompileToStatement(context.Background(), filter, RenderOptions{Dialect: DialectSQLite})
 		require.NoError(t, err, filter)
-		require.NotContains(t, stmt.SQL, " OR ", filter)
+		require.NotContains(t, stmt.SQL, "REPLACE(", filter)
 		require.Len(t, stmt.Args, 1, filter)
 	}
 }

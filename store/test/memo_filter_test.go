@@ -99,6 +99,8 @@ func TestMemoFilterContentContainsMarkdownEscaped(t *testing.T) {
 	tc.CreateMemo(NewMemoBuilder("memo-plain", tc.User.ID).Content("Call the dentist [urgent] before Friday"))
 	tc.CreateMemo(NewMemoBuilder("memo-unrelated", tc.User.ID).Content("nothing relevant here"))
 	tc.CreateMemo(NewMemoBuilder("memo-upper", tc.User.ID).Content("review \\[DRAFT\\] today\n"))
+	// A typed "a\*b" is stored with both the backslash and the star escaped.
+	tc.CreateMemo(NewMemoBuilder("memo-backslash", tc.User.ID).Content("pattern a\\\\\\*b here\n"))
 
 	require.ElementsMatch(t, []string{"memo-urgent", "memo-plain"}, uids(tc.ListWithFilter(`content.contains("[urgent]")`)))
 	require.Equal(t, []string{"memo-ticket"}, uids(tc.ListWithFilter(`content.contains("[ABC-12]")`)))
@@ -107,6 +109,8 @@ func TestMemoFilterContentContainsMarkdownEscaped(t *testing.T) {
 	require.Empty(t, tc.ListWithFilter(`content.contains("[missing]")`))
 	// The backslash-stripped match folds case like the raw one.
 	require.Equal(t, []string{"memo-upper"}, uids(tc.ListWithFilter(`content.contains("[draft]")`)))
+	// A term with its own backslash is compared with backslashes removed on both sides.
+	require.Equal(t, []string{"memo-backslash"}, uids(tc.ListWithFilter(`content.contains("a\\*b")`)))
 	// Plain terms without punctuation still match unchanged.
 	require.ElementsMatch(t, []string{"memo-urgent", "memo-plain"}, uids(tc.ListWithFilter(`content.contains("dentist")`)))
 }

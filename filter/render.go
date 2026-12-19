@@ -593,22 +593,18 @@ func (r *renderer) renderTextMatch(cond *TextMatchCondition) (renderResult, erro
 	// Memo content is stored as the editor's serialized Markdown, which
 	// backslash-escapes literal punctuation ("[x]" is stored "\[x\]"), so a
 	// contains term read off the rendered text can be broken up by those
-	// backslashes in the column. For terms that can be affected (any ASCII
-	// punctuation), also match the content with backslashes stripped — an
-	// additive second leg: every previous match still comes from the raw leg.
-	// Only contains widens: prefix/suffix keep raw-content semantics.
+	// backslashes in the column. A term that can be affected (any ASCII
+	// punctuation) is matched with the backslashes removed from both the
+	// content and the term. Whatever matches the raw content also matches
+	// this way, so the comparison only adds matches. A term that strips to
+	// empty (only backslashes) would match everything and keeps the raw
+	// comparison. Only contains widens: prefix/suffix keep raw-content
+	// semantics.
 	if cond.Mode == TextMatchContains && field.MatchesMarkdownEscapedText && hasASCIIPunctuation(cond.Value) {
-		// The stripped column has no backslashes left, so its leg must match
-		// the term with backslashes removed. A term that strips to empty
-		// (only backslashes) would render a match-everything pattern, so it
-		// keeps the raw leg alone.
-		stripped := strings.ReplaceAll(cond.Value, `\`, ``)
-		if stripped == "" {
-			return renderResult{sql: r.foldedLike(column, pattern)}, nil
+		if stripped := strings.ReplaceAll(cond.Value, `\`, ``); stripped != "" {
+			column = stripBackslashesExpr(r.dialect, column)
+			pattern = likePattern(cond.Mode, stripped)
 		}
-		return renderResult{sql: fmt.Sprintf("(%s OR %s)",
-			r.foldedLike(column, pattern),
-			r.foldedLike(stripBackslashesExpr(r.dialect, column), likePattern(cond.Mode, stripped)))}, nil
 	}
 	return renderResult{sql: r.foldedLike(column, pattern)}, nil
 }
