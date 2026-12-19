@@ -79,7 +79,7 @@ func (s *Store) UpsertInstanceSetting(ctx context.Context, upsert *storepb.Insta
 	if upsert.Key == storepb.InstanceSettingKey_STORAGE {
 		s.resetStorageDriverCache()
 	}
-	return instanceSetting, nil
+	return proto.CloneOf(instanceSetting), nil
 }
 
 // DeleteInstanceSetting deletes a database-backed instance setting and clears
@@ -137,7 +137,7 @@ func (s *Store) GetInstanceSetting(ctx context.Context, find *FindInstanceSettin
 	if cache, ok := s.instanceSettingCache.Get(ctx, find.Name); ok {
 		instanceSetting, ok := cache.(*storepb.InstanceSetting)
 		if ok {
-			return instanceSetting, nil
+			return proto.CloneOf(instanceSetting), nil
 		}
 	}
 
@@ -158,7 +158,7 @@ func (s *Store) cacheInstanceSetting(ctx context.Context, setting *storepb.Insta
 	if setting == nil {
 		return
 	}
-	s.instanceSettingCache.Set(ctx, setting.Key.String(), setting)
+	s.instanceSettingCache.Set(ctx, setting.Key.String(), proto.CloneOf(setting))
 }
 
 func (s *Store) GetInstanceBasicSetting(ctx context.Context) (*storepb.InstanceBasicSetting, error) {
@@ -169,14 +169,17 @@ func (s *Store) GetInstanceBasicSetting(ctx context.Context) (*storepb.InstanceB
 		return nil, errors.Wrap(err, "failed to get instance basic setting")
 	}
 
+	stored := instanceSetting.GetBasicSetting()
 	instanceBasicSetting := &storepb.InstanceBasicSetting{}
-	if instanceSetting != nil {
-		instanceBasicSetting = instanceSetting.GetBasicSetting()
+	if stored != nil {
+		instanceBasicSetting = stored
 	}
-	s.cacheInstanceSetting(ctx, &storepb.InstanceSetting{
-		Key:   storepb.InstanceSettingKey_BASIC,
-		Value: &storepb.InstanceSetting_BasicSetting{BasicSetting: instanceBasicSetting},
-	})
+	if instanceSetting == nil || stored == nil {
+		s.cacheInstanceSetting(ctx, &storepb.InstanceSetting{
+			Key:   storepb.InstanceSettingKey_BASIC,
+			Value: &storepb.InstanceSetting_BasicSetting{BasicSetting: instanceBasicSetting},
+		})
+	}
 	return instanceBasicSetting, nil
 }
 
@@ -229,17 +232,21 @@ func (s *Store) GetInstanceTagsSetting(ctx context.Context) (*storepb.InstanceTa
 		return nil, errors.Wrap(err, "failed to get instance tags setting")
 	}
 
+	stored := instanceSetting.GetTagsSetting()
 	instanceTagsSetting := &storepb.InstanceTagsSetting{}
-	if instanceSetting != nil {
-		instanceTagsSetting = instanceSetting.GetTagsSetting()
+	if stored != nil {
+		instanceTagsSetting = stored
 	}
+	needCache := instanceSetting == nil || stored == nil
 	if instanceTagsSetting.Tags == nil {
 		instanceTagsSetting.Tags = map[string]*storepb.InstanceTagMetadata{}
 	}
-	s.cacheInstanceSetting(ctx, &storepb.InstanceSetting{
-		Key:   storepb.InstanceSettingKey_TAGS,
-		Value: &storepb.InstanceSetting_TagsSetting{TagsSetting: instanceTagsSetting},
-	})
+	if needCache {
+		s.cacheInstanceSetting(ctx, &storepb.InstanceSetting{
+			Key:   storepb.InstanceSettingKey_TAGS,
+			Value: &storepb.InstanceSetting_TagsSetting{TagsSetting: instanceTagsSetting},
+		})
+	}
 	return instanceTagsSetting, nil
 }
 
@@ -251,17 +258,21 @@ func (s *Store) GetInstanceNotificationSetting(ctx context.Context) (*storepb.In
 		return nil, errors.Wrap(err, "failed to get instance notification setting")
 	}
 
+	stored := instanceSetting.GetNotificationSetting()
 	instanceNotificationSetting := &storepb.InstanceNotificationSetting{}
-	if instanceSetting != nil {
-		instanceNotificationSetting = instanceSetting.GetNotificationSetting()
+	if stored != nil {
+		instanceNotificationSetting = stored
 	}
+	needCache := instanceSetting == nil || stored == nil
 	if instanceNotificationSetting.Email == nil {
 		instanceNotificationSetting.Email = &storepb.InstanceNotificationSetting_EmailSetting{}
 	}
-	s.cacheInstanceSetting(ctx, &storepb.InstanceSetting{
-		Key:   storepb.InstanceSettingKey_NOTIFICATION,
-		Value: &storepb.InstanceSetting_NotificationSetting{NotificationSetting: instanceNotificationSetting},
-	})
+	if needCache {
+		s.cacheInstanceSetting(ctx, &storepb.InstanceSetting{
+			Key:   storepb.InstanceSettingKey_NOTIFICATION,
+			Value: &storepb.InstanceSetting_NotificationSetting{NotificationSetting: instanceNotificationSetting},
+		})
+	}
 	return instanceNotificationSetting, nil
 }
 
@@ -274,14 +285,17 @@ func (s *Store) GetInstanceAISetting(ctx context.Context) (*storepb.InstanceAISe
 		return nil, errors.Wrap(err, "failed to get instance AI setting")
 	}
 
+	stored := instanceSetting.GetAiSetting()
 	instanceAISetting := &storepb.InstanceAISetting{}
-	if instanceSetting != nil {
-		instanceAISetting = instanceSetting.GetAiSetting()
+	if stored != nil {
+		instanceAISetting = stored
 	}
-	s.cacheInstanceSetting(ctx, &storepb.InstanceSetting{
-		Key:   storepb.InstanceSettingKey_AI,
-		Value: &storepb.InstanceSetting_AiSetting{AiSetting: instanceAISetting},
-	})
+	if instanceSetting == nil || stored == nil {
+		s.cacheInstanceSetting(ctx, &storepb.InstanceSetting{
+			Key:   storepb.InstanceSettingKey_AI,
+			Value: &storepb.InstanceSetting_AiSetting{AiSetting: instanceAISetting},
+		})
+	}
 	return instanceAISetting, nil
 }
 
