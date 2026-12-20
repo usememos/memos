@@ -84,7 +84,8 @@ func Transcribe(ctx context.Context, cfg ai.ProviderConfig, data []byte, content
 	var result struct {
 		Text *string `json:"text"`
 	}
-	err = client.Post(ctx, asrPath(cfg.Endpoint), nil, &result, option.WithRequestBody(form.FormDataContentType(), body.Bytes()), option.WithMaxRetries(0))
+	err = client.Post(ctx, asrPath(cfg.Endpoint), nil, &result,
+		append(ai.RequestOptions(ctx), option.WithRequestBody(form.FormDataContentType(), body.Bytes()))...)
 	if err != nil {
 		switch ai.ClassifyFailure(err).Status {
 		case http.StatusRequestEntityTooLarge:
