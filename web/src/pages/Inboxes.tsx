@@ -29,7 +29,7 @@ const NotificationRow = ({ notification }: { notification: UserNotification }) =
 const Inboxes = () => {
   const t = useTranslate();
   const { inboxFilter: filter } = useAppSidebar();
-  const { data: fetchedNotifications = [], isPending, isError, refetch } = useNotifications();
+  const { data: fetchedNotifications = [], isPending, isError, isFetching, refetch } = useNotifications();
   const archiveNotifications = useArchiveNotifications();
 
   const allNotifications = sortBy(fetchedNotifications, (notification) => {
@@ -73,7 +73,7 @@ const Inboxes = () => {
             <p role="alert" className="mu-body text-mu-text-secondary">
               {t("common.error-occurred")}
             </p>
-            <Button variant="neutral" className="mt-4" onClick={() => void refetch()}>
+            <Button variant="neutral" className="mt-4" disabled={isFetching} onClick={() => void refetch({ cancelRefetch: false })}>
               {t("common.retry")}
             </Button>
           </div>
