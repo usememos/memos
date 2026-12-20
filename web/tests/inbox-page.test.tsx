@@ -9,13 +9,15 @@ import { type UserNotification, UserNotification_Status, UserNotificationSchema 
 const state = vi.hoisted(() => ({
   notifications: [] as unknown[],
   filter: "all",
+  isError: false,
+  refetch: vi.fn(),
   archiveAll: vi.fn(),
   toastError: vi.fn(),
 }));
 
 vi.mock("@/contexts/AppSidebarContext", () => ({ useAppSidebar: () => ({ inboxFilter: state.filter }) }));
 vi.mock("@/hooks/useUserQueries", () => ({
-  useNotifications: () => ({ data: state.notifications, isPending: false }),
+  useNotifications: () => ({ data: state.notifications, isPending: false, isError: state.isError, refetch: state.refetch }),
   useArchiveNotifications: () => ({ isPending: false, mutateAsync: state.archiveAll }),
   useArchiveNotification: () => ({ mutateAsync: vi.fn() }),
   useDeleteNotification: () => ({ mutateAsync: vi.fn() }),
@@ -44,6 +46,7 @@ describe("Inbox page", () => {
     vi.clearAllMocks();
     state.archiveAll.mockResolvedValue(undefined);
     state.filter = "all";
+    state.isError = false;
     state.notifications = [
       notification(1, UserNotification_Status.UNREAD),
       notification(2, UserNotification_Status.ARCHIVED),
@@ -57,6 +60,23 @@ describe("Inbox page", () => {
     expect(screen.getByRole("heading", { level: 1, name: "common.inbox" })).toBeInTheDocument();
     expect(screen.getAllByRole("listitem")).toHaveLength(3);
     expect(screen.getAllByText("inbox.failed-to-load")).toHaveLength(3);
+  });
+
+  it("offers a retry instead of an empty inbox when loading fails", () => {
+    state.notifications = [];
+    state.isError = true;
+    renderPage();
+
+    expect(screen.queryByText("inbox.no-notifications")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "common.retry" }));
+    expect(state.refetch).toHaveBeenCalledOnce();
+  });
+
+  it("keeps cached notifications visible after a failed refresh", () => {
+    state.isError = true;
+    renderPage();
+
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
   });
 
   it("marks every unread notification as read at once", () => {
