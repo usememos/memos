@@ -496,7 +496,6 @@ func (s *APIService) BatchDeleteAttachments(ctx context.Context, request *apipb.
 	if len(request.Names) > maxBatchDeleteAttachments {
 		return nil, status.Errorf(codes.InvalidArgument, "too many attachment names; max %d", maxBatchDeleteAttachments)
 	}
-	s.chargeBatch(ctx, len(request.Names))
 
 	attachments := make([]*store.Attachment, 0, len(request.Names))
 	seen := make(map[string]bool, len(request.Names))
@@ -525,7 +524,12 @@ func (s *APIService) BatchDeleteAttachments(ctx context.Context, request *apipb.
 		}
 		attachments = append(attachments, attachment)
 	}
-	if err := s.deleteAttachmentsAtomically(ctx, user, attachments); err != nil {
+	expectedMemoContents, err := s.validateAttachmentDeletionPreflight(ctx, user, attachments)
+	if err != nil {
+		return nil, err
+	}
+	s.chargeBatch(ctx, len(attachments))
+	if err := s.deleteAttachmentsAfterPreflight(ctx, user, attachments, expectedMemoContents); err != nil {
 		return nil, err
 	}
 
@@ -623,6 +627,10 @@ func (s *APIService) deleteAttachmentsAtomically(ctx context.Context, user *stor
 	if err != nil {
 		return err
 	}
+	return s.deleteAttachmentsAfterPreflight(ctx, user, attachments, expectedMemoContents)
+}
+
+func (s *APIService) deleteAttachmentsAfterPreflight(ctx context.Context, user *store.User, attachments []*store.Attachment, expectedMemoContents map[int32]string) error {
 	attachmentIDs := make([]int32, 0, len(attachments))
 	for _, attachment := range attachments {
 		attachmentIDs = append(attachmentIDs, attachment.ID)

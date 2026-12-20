@@ -436,6 +436,57 @@ func TestBatchRequestsCostTheirItemCount(t *testing.T) {
 	require.NoError(t, err)
 	after = limiter.Allowed(ratelimit.ScopeAuthenticated, strconv.Itoa(int(user.ID)), 1).Remaining
 	require.Equal(t, 2, before-after, "the authorizer counts one; the handler adds the other two")
+
+	duplicate, err := ts.Service.CreateAttachment(userCtx, &apipb.CreateAttachmentRequest{Attachment: &apipb.Attachment{
+		Filename: "duplicate.txt",
+		Type:     "text/plain",
+		Content:  []byte("duplicate"),
+	}})
+	require.NoError(t, err)
+	before = limiter.Allowed(ratelimit.ScopeAuthenticated, strconv.Itoa(int(user.ID)), 1).Remaining
+	_, err = ts.Service.BatchDeleteAttachments(userCtx, &apipb.BatchDeleteAttachmentsRequest{Names: []string{duplicate.Name, duplicate.Name, duplicate.Name}})
+	require.NoError(t, err)
+	after = limiter.Allowed(ratelimit.ScopeAuthenticated, strconv.Itoa(int(user.ID)), 1).Remaining
+	require.Equal(t, 0, before-after, "duplicate names are ignored, so the one-item batch costs only the request")
+	duplicateUID, err := api.ExtractAttachmentUIDFromName(duplicate.Name)
+	require.NoError(t, err)
+	storedDuplicate, err := ts.Store.GetAttachment(ctx, &store.FindAttachment{UID: &duplicateUID})
+	require.NoError(t, err)
+	require.Nil(t, storedDuplicate)
+
+	before = limiter.Allowed(ratelimit.ScopeAuthenticated, strconv.Itoa(int(user.ID)), 1).Remaining
+	_, err = ts.Service.BatchDeleteAttachments(userCtx, &apipb.BatchDeleteAttachmentsRequest{Names: []string{"", "", ""}})
+	require.Equal(t, codes.InvalidArgument, status.Code(err))
+	after = limiter.Allowed(ratelimit.ScopeAuthenticated, strconv.Itoa(int(user.ID)), 1).Remaining
+	require.Equal(t, 0, before-after, "a rejected batch costs only the request")
+
+	still, err := ts.Service.CreateAttachment(userCtx, &apipb.CreateAttachmentRequest{Attachment: &apipb.Attachment{
+		Filename: "live.jpg",
+		Type:     "image/jpeg",
+		Content:  []byte("still"),
+		MotionMedia: &apipb.MotionMedia{
+			Family:  apipb.MotionMediaFamily_APPLE_LIVE_PHOTO,
+			Role:    apipb.MotionMediaRole_STILL,
+			GroupId: "rate-limit-live-group",
+		},
+	}})
+	require.NoError(t, err)
+	_, err = ts.Service.CreateAttachment(userCtx, &apipb.CreateAttachmentRequest{Attachment: &apipb.Attachment{
+		Filename: "live.mov",
+		Type:     "video/quicktime",
+		Content:  []byte("video"),
+		MotionMedia: &apipb.MotionMedia{
+			Family:  apipb.MotionMediaFamily_APPLE_LIVE_PHOTO,
+			Role:    apipb.MotionMediaRole_VIDEO,
+			GroupId: "rate-limit-live-group",
+		},
+	}})
+	require.NoError(t, err)
+	before = limiter.Allowed(ratelimit.ScopeAuthenticated, strconv.Itoa(int(user.ID)), 1).Remaining
+	_, err = ts.Service.BatchDeleteAttachments(userCtx, &apipb.BatchDeleteAttachmentsRequest{Names: []string{still.Name}})
+	require.Equal(t, codes.FailedPrecondition, status.Code(err))
+	after = limiter.Allowed(ratelimit.ScopeAuthenticated, strconv.Itoa(int(user.ID)), 1).Remaining
+	require.Equal(t, 0, before-after, "a batch refused by preflight validation costs only the request")
 }
 
 // createPasswordUser creates a user who can sign in with the given password.
