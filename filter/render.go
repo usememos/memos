@@ -653,8 +653,10 @@ func (r *renderer) foldedLike(colExpr, pattern string) string {
 	case DialectPostgres:
 		// ILIKE is case-insensitive; backslash is the default escape character.
 		return fmt.Sprintf("%s ILIKE %s", colExpr, r.addArg(pattern))
-	default: // MySQL: default collation is case-insensitive; backslash is the default escape.
-		return fmt.Sprintf("%s LIKE %s", colExpr, r.addArg(pattern))
+	default:
+		// MySQL disables the default LIKE escape under NO_BACKSLASH_ESCAPES.
+		// X'5C' names the backslash used by escapeLikeLiteral in either mode.
+		return fmt.Sprintf("%s LIKE %s ESCAPE X'5C'", colExpr, r.addArg(pattern))
 	}
 }
 

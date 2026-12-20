@@ -592,7 +592,7 @@ func TestRenderEndsWithPerDialect(t *testing.T) {
 		args     []any
 	}{
 		{DialectSQLite, "RTRIM(`memo`.`content`, char(13, 10))", []any{"%.md"}},
-		{DialectMySQL, "REGEXP_REPLACE(`memo`.`content`, ?, '')", []any{`(?<![\r\n])[\r\n]+\z`, "%.md"}},
+		{DialectMySQL, "REGEXP_REPLACE(`memo`.`content`, ?, '') LIKE ? ESCAPE X'5C'", []any{`(?<![\r\n])[\r\n]+\z`, "%.md"}},
 		{DialectPostgres, "RTRIM(memo.content, chr(13) || chr(10))", []any{"%.md"}},
 	}
 	for _, tc := range cases {
