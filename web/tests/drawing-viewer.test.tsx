@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   uploadFile: vi.fn(),
   updateMemo: vi.fn(),
   getMemo: vi.fn(),
+  showErrorToast: vi.fn(),
   currentUser: undefined as unknown,
 }));
 
@@ -46,6 +47,7 @@ vi.mock("@usememos/canvas/react", () => ({
   }),
 }));
 vi.mock("@/components/MemoEditor/edit/services/uploadService", () => ({ uploadService: { uploadFile: mocks.uploadFile } }));
+vi.mock("@/lib/toast", () => ({ showErrorToast: mocks.showErrorToast }));
 vi.mock("@/hooks/useMemoQueries", () => ({ useUpdateMemo: () => ({ mutateAsync: mocks.updateMemo }) }));
 vi.mock("@/connect", () => ({ memoServiceClient: { getMemo: mocks.getMemo } }));
 vi.mock("@/hooks/useCurrentUser", () => ({ default: () => mocks.currentUser }));
@@ -219,7 +221,7 @@ describe("DrawingViewer", () => {
     await startEditing();
     fireEvent.click(await screen.findByRole("button", { name: "common.save" }));
 
-    await waitFor(() => expect(mocks.getMemo).toHaveBeenCalled());
+    await waitFor(() => expect(mocks.showErrorToast).toHaveBeenCalledWith("editor.drawing.unavailable"));
     expect(mocks.uploadFile).not.toHaveBeenCalled();
     expect(mocks.updateMemo).not.toHaveBeenCalled();
   });
