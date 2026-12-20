@@ -587,7 +587,7 @@ func (r *renderer) renderTextMatch(cond *TextMatchCondition) (renderResult, erro
 		// The editor saves content with a trailing newline, so a suffix match
 		// ignores trailing newlines on both sides.
 		column = r.trimTrailingNewlines(column)
-		value = strings.TrimRight(value, "\n")
+		value = strings.TrimRight(value, "\r\n")
 	}
 	pattern := likePattern(cond.Mode, value)
 	// Memo content is stored as the editor's serialized Markdown, which
@@ -613,13 +613,14 @@ func (r *renderer) renderTextMatch(cond *TextMatchCondition) (renderResult, erro
 func (r *renderer) trimTrailingNewlines(colExpr string) string {
 	switch r.dialect {
 	case DialectSQLite:
-		return fmt.Sprintf("RTRIM(%s, char(10))", colExpr)
+		return fmt.Sprintf("RTRIM(%s, char(13, 10))", colExpr)
 	case DialectPostgres:
-		return fmt.Sprintf("RTRIM(%s, chr(10))", colExpr)
-	default: // MySQL: TRIM removes repeated occurrences of the newline string.
-		// CHAR(10) does not depend on NO_BACKSLASH_ESCAPES, and TRIM keeps the
-		// column's character set and collation, so LIKE still folds case.
-		return fmt.Sprintf("TRIM(TRAILING CHAR(10) FROM %s)", colExpr)
+		return fmt.Sprintf("RTRIM(%s, chr(13) || chr(10))", colExpr)
+	default:
+		// MySQL and MariaDB TRIM can only remove one repeated string.
+		// Only try the start of each run so long interior runs take linear time.
+		// Bind the pattern to keep its escapes independent of NO_BACKSLASH_ESCAPES.
+		return fmt.Sprintf("REGEXP_REPLACE(%s, %s, '')", colExpr, r.addArg(`(?<![\r\n])[\r\n]+\z`))
 	}
 }
 
