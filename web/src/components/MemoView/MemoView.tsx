@@ -60,7 +60,7 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
   // The outbox offers a local edit by its own action while the memo is waiting.
   const pending = usePendingMemo(memoData.name);
   const readonly = !useCanManageMemo(pending ? undefined : memoData, currentUser);
-  const canOpenEditor = (!readonly && !isArchived) || Boolean(pending);
+  const canOpenEditor = !isArchived && (!readonly || Boolean(pending));
   const isEditing = editorOpen && canOpenEditor;
   const selection = useMemoSelection();
   const selecting = selection?.selecting;

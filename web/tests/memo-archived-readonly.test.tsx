@@ -13,6 +13,7 @@ import { MemoSchema, Visibility } from "@/types/proto/api/memo_service_pb";
 const state = vi.hoisted(() => ({
   memo: undefined as ReturnType<typeof currentMemo> | undefined,
   onTaskToggle: undefined as ((content: string) => void) | undefined,
+  pending: undefined as unknown,
   handlerReadonly: [] as boolean[],
   drawingCanEdit: undefined as boolean | undefined,
 }));
@@ -33,7 +34,7 @@ vi.mock("@/utils/i18n", () => ({
 }));
 vi.mock("@/hooks/useCurrentUser", () => ({ default: () => ({ name: "users/alice" }) }));
 vi.mock("@/hooks/useCanManageMemo", () => ({ useCanManageMemo: () => true }));
-vi.mock("@/hooks/useOutbox", () => ({ usePendingMemo: () => undefined }));
+vi.mock("@/hooks/useOutbox", () => ({ usePendingMemo: () => state.pending }));
 vi.mock("@/hooks/useMemoQueries", () => ({
   useMemoByName: () => ({ data: state.memo }),
   useMemoRecord: () => undefined,
@@ -118,6 +119,31 @@ describe("archived memos are read-only in the card body", () => {
     );
     expect(state.handlerReadonly.at(-1)).toBe(true);
     expect(state.drawingCanEdit).toBe(false);
+  });
+
+  it("keeps an archived memo closed while a queued offline edit exists but still opens pending new memos", () => {
+    const ref = createRef<{ openEditor: () => void }>();
+    state.pending = { name: "memos/1" };
+    const archived = currentMemo(State.ARCHIVED);
+    state.memo = archived;
+    render(
+      <MemoryRouter>
+        <MemoView ref={ref} memo={archived} />
+      </MemoryRouter>,
+    );
+    act(() => ref.current?.openEditor());
+    expect(screen.getByTestId("memo-body")).toHaveTextContent("body");
+
+    state.pending = { name: "memos/new" };
+    state.memo = currentMemo(State.NORMAL);
+    render(
+      <MemoryRouter>
+        <MemoView ref={ref} memo={state.memo} />
+      </MemoryRouter>,
+    );
+    act(() => ref.current?.openEditor());
+    expect(screen.getAllByTestId("memo-body").at(-1)).toHaveTextContent("editing");
+    state.pending = undefined;
   });
 
   it("keeps the inline editor closed for an archived memo the user can manage", () => {
