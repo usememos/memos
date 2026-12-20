@@ -8,6 +8,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import DrawingViewer from "@/components/DrawingSheet/DrawingViewer";
 import { AttachmentGallery } from "@/components/MemoMetadata/Attachment/AttachmentListView";
 import { AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
+import { State } from "@/types/proto/api/common_pb";
 import { MemoSchema } from "@/types/proto/api/memo_service_pb";
 import { User_Role, UserSchema } from "@/types/proto/api/user_service_pb";
 
@@ -208,6 +209,19 @@ describe("DrawingViewer", () => {
     render(<DrawingViewer attachment={drawing} memo={memo} canEdit onClose={vi.fn()} onNoScene={onNoScene} />);
 
     await waitFor(() => expect(onNoScene).toHaveBeenCalled());
+  });
+
+  it("does not save an edit once the server says the memo is archived", async () => {
+    mocks.getMemo.mockResolvedValue(create(MemoSchema, { ...memo, state: State.ARCHIVED }));
+    handle.exportPng.mockResolvedValue(new Blob([await withScene()], { type: "image/png" }));
+    render(<DrawingViewer attachment={drawing} memo={memo} canEdit onClose={vi.fn()} onNoScene={vi.fn()} />);
+
+    await startEditing();
+    fireEvent.click(await screen.findByRole("button", { name: "common.save" }));
+
+    await waitFor(() => expect(mocks.getMemo).toHaveBeenCalled());
+    expect(mocks.uploadFile).not.toHaveBeenCalled();
+    expect(mocks.updateMemo).not.toHaveBeenCalled();
   });
 
   it("checks the server's scene before replacing a cached drawing", async () => {
