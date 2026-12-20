@@ -22,6 +22,7 @@ const MemoBody: React.FC<MemoBodyProps> = ({ compact, showCreator }) => {
     parentPage,
     blur,
     readonly,
+    isArchived,
     isEditing,
     openEditor,
     closeEditor,
@@ -29,8 +30,11 @@ const MemoBody: React.FC<MemoBodyProps> = ({ compact, showCreator }) => {
     openPreview,
   } = useMemoViewContext();
 
+  // An archived memo is read-only until it is restored, even for its creator or an instance admin.
+  const bodyReadonly = readonly || isArchived;
+
   const { handleMemoContentClick, handleMemoContentDoubleClick } = useMemoHandlers({
-    readonly,
+    readonly: bodyReadonly,
     openEditor,
     openPreview,
   });
@@ -84,7 +88,7 @@ const MemoBody: React.FC<MemoBodyProps> = ({ compact, showCreator }) => {
           <AttachmentGallery
             visual={visual}
             onImagePreview={openPreview}
-            drawings={{ memo, canEdit: !readonly && isCreatorOrInstanceAdmin(memo, currentUser) }}
+            drawings={{ memo, canEdit: !bodyReadonly && isCreatorOrInstanceAdmin(memo, currentUser) }}
           />
           <MemoMetadataRows
             audio={audio}

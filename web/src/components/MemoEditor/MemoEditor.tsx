@@ -6,6 +6,7 @@ import { getDevicePreferences } from "@/hooks/useDevicePreferences";
 import { useMemoByName, useMemoRecord, useUpdateMemo } from "@/hooks/useMemoQueries";
 import type { MemoSuggestion } from "@/lib/memo-suggestions";
 import { cn } from "@/lib/utils";
+import { State } from "@/types/proto/api/common_pb";
 import type { Location, Memo } from "@/types/proto/api/memo_service_pb";
 import { lazyWithReload } from "@/utils/lazy";
 import { convertVisibilityFromString } from "@/utils/memo";
@@ -144,7 +145,7 @@ const MemoEditorView = ({ name, compact, parentPage, className, contentClassName
       attachments={memo.attachments}
       parentPage={parentPage}
       compact={compact}
-      onTaskToggle={canManage ? handleTaskToggle : undefined}
+      onTaskToggle={canManage && memo.state === State.NORMAL ? handleTaskToggle : undefined}
       className={className}
       contentClassName={contentClassName}
       onClick={onClick}
