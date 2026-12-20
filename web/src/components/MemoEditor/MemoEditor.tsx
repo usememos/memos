@@ -6,6 +6,7 @@ import { getDevicePreferences } from "@/hooks/useDevicePreferences";
 import { useMemoByName, useMemoRecord, useUpdateMemo } from "@/hooks/useMemoQueries";
 import type { MemoSuggestion } from "@/lib/memo-suggestions";
 import { cn } from "@/lib/utils";
+import { State } from "@/types/proto/api/common_pb";
 import type { Location, Memo } from "@/types/proto/api/memo_service_pb";
 import { lazyWithReload } from "@/utils/lazy";
 import { convertVisibilityFromString } from "@/utils/memo";
@@ -131,9 +132,10 @@ export const MemoEditor = (props: MemoEditorProps) => {
 const MemoEditorView = ({ name, compact, parentPage, className, contentClassName, onClick, onDoubleClick }: MemoEditorViewProps) => {
   const { data: memo } = useMemoByName(name);
   const currentUser = useCurrentUser();
-  const canManage = useCanManageMemo(memo, currentUser);
+  const manageable = useCanManageMemo(memo, currentUser);
   const { mutate: updateMemo } = useUpdateMemo(name);
   if (!memo) return null;
+  const canManage = memo.state === State.NORMAL && manageable;
 
   const handleTaskToggle = (content: string) => updateMemo({ update: { name, content }, updateMask: ["content", "update_time"] });
 

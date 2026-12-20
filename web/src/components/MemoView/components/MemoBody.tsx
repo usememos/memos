@@ -4,6 +4,7 @@ import { MemoEditor } from "@/components/MemoEditor/MemoEditor";
 import { AttachmentGallery, MemoMetadataRows } from "@/components/MemoMetadata";
 import { separateAttachments } from "@/components/MemoMetadata/Attachment/attachmentHelpers";
 import { isReferenceRelation } from "@/components/MemoMetadata/Relation/relationHelpers";
+import { State } from "@/types/proto/api/common_pb";
 import { filterInlineManagedAttachments } from "@/utils/managed-attachment";
 import { isCreatorOrInstanceAdmin } from "@/utils/user";
 import { MemoReactionListView } from "../../MemoReactionListView";
@@ -29,8 +30,9 @@ const MemoBody: React.FC<MemoBodyProps> = ({ compact, showCreator }) => {
     openPreview,
   } = useMemoViewContext();
 
+  const bodyReadonly = readonly || memo.state === State.ARCHIVED;
   const { handleMemoContentClick, handleMemoContentDoubleClick } = useMemoHandlers({
-    readonly,
+    readonly: bodyReadonly,
     openEditor,
     openPreview,
   });
@@ -84,7 +86,7 @@ const MemoBody: React.FC<MemoBodyProps> = ({ compact, showCreator }) => {
           <AttachmentGallery
             visual={visual}
             onImagePreview={openPreview}
-            drawings={{ memo, canEdit: !readonly && isCreatorOrInstanceAdmin(memo, currentUser) }}
+            drawings={{ memo, canEdit: !bodyReadonly && isCreatorOrInstanceAdmin(memo, currentUser) }}
           />
           <MemoMetadataRows
             audio={audio}

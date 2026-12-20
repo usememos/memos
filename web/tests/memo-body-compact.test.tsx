@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CLAMP_PREVIEW_HEIGHT_PX, CLAMP_TRIGGER_HEIGHT_PX } from "@/components/ClampedSection";
 import MemoBody from "@/components/MemoView/components/MemoBody";
 import { type Attachment, AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
+import { State } from "@/types/proto/api/common_pb";
 
 const mockState = vi.hoisted(() => ({
   memo: {
@@ -12,8 +13,11 @@ const mockState = vi.hoisted(() => ({
     relations: [],
     attachments: [] as Attachment[],
     reactions: [] as Array<{ reactionType: string; creator: string }>,
+    state: undefined as State | undefined,
   },
   blurred: false,
+  readonly: true,
+  handlerReadonly: undefined as boolean | undefined,
   reactionClick: vi.fn(),
 }));
 
@@ -49,10 +53,13 @@ vi.mock("@/components/MemoReactionListView", () => ({
 }));
 
 vi.mock("@/components/MemoView/hooks", () => ({
-  useMemoHandlers: () => ({
-    handleMemoContentClick: vi.fn(),
-    handleMemoContentDoubleClick: vi.fn(),
-  }),
+  useMemoHandlers: (options: { readonly: boolean }) => {
+    mockState.handlerReadonly = options.readonly;
+    return {
+      handleMemoContentClick: vi.fn(),
+      handleMemoContentDoubleClick: vi.fn(),
+    };
+  },
 }));
 
 vi.mock("@/components/MemoView/MemoViewContext", () => ({
@@ -60,7 +67,7 @@ vi.mock("@/components/MemoView/MemoViewContext", () => ({
     memo: mockState.memo,
     parentPage: "",
     blur: { hidden: mockState.blurred },
-    readonly: true,
+    readonly: mockState.readonly,
     pending: undefined,
     openEditor: vi.fn(),
     openPreview: vi.fn(),
@@ -73,10 +80,13 @@ const createMemo = (content: string, reactions: Array<{ reactionType: string; cr
   relations: [],
   attachments: [],
   reactions,
+  state: State.NORMAL,
 });
 
 afterEach(() => {
   mockState.blurred = false;
+  mockState.readonly = true;
+  mockState.handlerReadonly = undefined;
   mockState.reactionClick.mockReset();
   vi.restoreAllMocks();
 });
@@ -120,6 +130,15 @@ describe("<MemoBody /> compact body clamp", () => {
     render(<MemoBody compact={false} />);
 
     expect(screen.queryByRole("button", { name: /memo\.show-more/ })).toBeNull();
+  });
+
+  it("keeps an archived memo body read-only even when the memo is manageable", () => {
+    mockState.readonly = false;
+    mockState.memo = { ...createMemo("- [ ] Task"), state: State.ARCHIVED };
+
+    render(<MemoBody />);
+
+    expect(mockState.handlerReadonly).toBe(true);
   });
 
   it("keeps text and gallery tiles mounted and inert together until revealed", () => {

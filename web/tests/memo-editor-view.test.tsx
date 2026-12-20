@@ -38,7 +38,7 @@ const setup = () => {
   return { client, renderMemo };
 };
 
-const memo = (content: string): Memo => create(MemoSchema, { name: "memos/one", creator: "users/owner", content });
+const memo = (content: string): Memo => create(MemoSchema, { name: "memos/one", creator: "users/owner", content, state: State.NORMAL });
 
 describe("MemoEditor in view mode", () => {
   beforeEach(() => {
@@ -96,6 +96,17 @@ describe("MemoEditor in view mode", () => {
     client.setQueryData(memoKeys.list({}), create(ListMemosResponseSchema, { memos: [memo("- [ ] First")] }));
 
     const { container } = renderMemo("memos/one");
+
+    expect(container.querySelector("input.mbe-checkbox")).toBeDisabled();
+  });
+
+  it("keeps tasks locked on an archived memo for its owner", () => {
+    const { client, renderMemo } = setup();
+    state.currentUser = { name: "users/owner" };
+    const archived = create(MemoSchema, { ...memo("- [ ] First"), state: State.ARCHIVED });
+    client.setQueryData(memoKeys.detail(archived.name), archived);
+
+    const { container } = renderMemo(archived.name);
 
     expect(container.querySelector("input.mbe-checkbox")).toBeDisabled();
   });
