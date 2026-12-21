@@ -145,7 +145,7 @@ const MemoEditorView = ({ name, compact, parentPage, className, contentClassName
       attachments={memo.attachments}
       parentPage={parentPage}
       compact={compact}
-      onTaskToggle={canManage && memo.state === State.NORMAL ? handleTaskToggle : undefined}
+      onTaskToggle={canManage && memo.state !== State.ARCHIVED ? handleTaskToggle : undefined}
       className={className}
       contentClassName={contentClassName}
       onClick={onClick}
