@@ -686,3 +686,68 @@ func TestHTMLMetaFetcherGetRejectsResolvedCGNAT(t *testing.T) {
 	require.ErrorIs(t, err, ErrInternalIP)
 	require.False(t, dialed.Load())
 }
+
+func TestValidateAndNormalizeURLRejectScopedIPv6AndMulticast(t *testing.T) {
+	internalURLs := []string{
+		"http://[fe80::1%25eth0]/page",
+		"http://[fe80::1%25eth0]:80/page",
+		"http://[::1%25lo0]/page",
+		"http://[::ffff:127.0.0.1%25lo0]/page",
+		"http://224.0.0.1/page",
+		"http://224.0.0.251/page",
+		"http://[ff02::1]/page",
+		"http://[ff01::1]/page",
+		"http://255.255.255.255/page",
+		"http://[::ffff:255.255.255.255]/page",
+	}
+	for _, target := range internalURLs {
+		t.Run(target, func(t *testing.T) {
+			require.ErrorIs(t, validateURL(target), ErrInternalIP)
+			_, err := normalizeURL(target)
+			require.ErrorIs(t, err, ErrInternalIP)
+
+			redirect, err := http.NewRequest(http.MethodGet, target, nil)
+			require.NoError(t, err)
+			require.ErrorIs(t, newHTTPClient().CheckRedirect(redirect, nil), ErrInternalIP)
+		})
+	}
+
+	t.Run("scoped public IPv6 literal rejected", func(t *testing.T) {
+		target := "http://[2606:4700:4700::1111%25eth0]:80/page"
+		require.Error(t, validateURL(target))
+		_, err := normalizeURL(target)
+		require.Error(t, err)
+	})
+}
+
+func TestSecureDialContextRejectsScopedIPv6WithoutLookup(t *testing.T) {
+	originalLookupIPAddr := lookupIPAddr
+	originalDialContext := dialContext
+	t.Cleanup(func() {
+		lookupIPAddr = originalLookupIPAddr
+		dialContext = originalDialContext
+	})
+
+	lookupIPAddr = func(context.Context, string) ([]net.IPAddr, error) {
+		t.Fatal("scoped IP literal should be rejected before DNS lookup")
+		return nil, nil
+	}
+	dialContext = func(context.Context, string, string) (net.Conn, error) {
+		t.Fatal("disallowed address should be rejected before dialing")
+		return nil, nil
+	}
+
+	for _, addr := range []string{"[fe80::1%eth0]:80", "[::1%lo0]:80", "[ff02::1]:80", "255.255.255.255:80"} {
+		_, err := secureDialContext(context.Background(), "tcp", addr)
+		require.ErrorIs(t, err, ErrInternalIP, addr)
+	}
+
+	_, err := secureDialContext(context.Background(), "tcp", "[2606:4700:4700::1111%eth0]:80")
+	require.Error(t, err)
+
+	lookupIPAddr = func(context.Context, string) ([]net.IPAddr, error) {
+		return []net.IPAddr{{IP: net.ParseIP("2606:4700:4700::1111"), Zone: "eth0"}}, nil
+	}
+	_, err = secureDialContext(context.Background(), "tcp", "scoped.example:80")
+	require.Error(t, err)
+}
