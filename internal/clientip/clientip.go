@@ -129,9 +129,8 @@ func (r *Resolver) Resolve(remoteAddr string, header http.Header) string {
 	for _, entry := range slices.Backward(entries) {
 		candidate, ok := parseAddr(entry, false)
 		if !ok {
-			// A malformed entry ends the walk; fail closed to the peer instead of
-			// falling through to another forwarding header.
-			return peer.String()
+			// A malformed entry ends the walk; nothing to its left can be trusted.
+			break
 		}
 		if r.Trusts(candidate) {
 			continue
