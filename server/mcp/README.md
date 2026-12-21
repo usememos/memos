@@ -268,6 +268,7 @@ validate an error payload against the tool's success-only output schema:
 | Arguments are not valid JSON | tool error: decode message |
 | Arguments fail schema validation | tool error: validation message |
 | Missing required path parameter | tool error: `missing required path parameter "..."` |
+| Path parameter is not one resource name or ID | tool error: `invalid path parameter "...": expected one resource name or ID` |
 | Missing required request body | tool error: `missing required request body "body"` |
 | API responds non-2xx | tool error: `"<code> <reason phrase>: <api message>"` (e.g. `"404 Not Found: ..."`) (`apiErrorMessage`) |
 | API response body is not decodable JSON | tool error: decode message |
@@ -325,4 +326,10 @@ go test ./server/mcp/...
 - **Embedded vs. file load.** Production reads the spec from
   `proto.OpenAPIYAML()` (`loadMCPServiceOpenAPISpec`). The path-based
   `loadOpenAPISpec` in `openapi.go` exists for tests.
+- **One segment per path argument.** A path argument is a resource name or a
+  bare ID, and after the resource-name prefix is removed it must fill exactly
+  one path segment: no `/`, no `:`, not `.` or `..`. The gateway decodes an
+  escaped `/` before it matches a route and reads `:` in the last segment as a
+  custom verb, so a longer value would call an API route that is not the
+  tool's own.
 - **Tools only.** The server advertises no prompts or resources in this version.
