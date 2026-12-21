@@ -626,7 +626,7 @@
       "disallow-password-auth": "Disable password sign-in",
       "disallow-user-registration": "Disable sign-ups",
       "monday": "Monday",
-      "refresh-images-on-export-description": "Bypass the browser cache when sharing or downloading a memo as an image. Turn this off if an extension converts photos to temporary URLs.",
+      "refresh-images-on-export-description": "Bypass the browser cache when sharing or downloading a Memo as an image. Turn this off if an extension converts photos to temporary URLs.",
       "refresh-images-on-export": "Refresh images on export",
       "saturday": "Saturday",
       "sunday": "Sunday",

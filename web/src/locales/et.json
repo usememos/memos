@@ -760,7 +760,7 @@
       "disallow-user-registration": "Keela kasutaja registreerimine",
       "monday": "esmaspäev",
       "refresh-images-on-export-description": "Memo jagamisel või allalaadimisel pildina ei kasutata brauseri vahemälu. Lülitage see valik välja, kui brauserilaiendus teisendab fotod ajutisteks veebilinkideks.",
-      "refresh-images-on-export": "Laadi pildid eksportimisel uuesti",
+      "refresh-images-on-export": "Laadige pildid eksportimisel uuesti",
       "saturday": "laupäeval",
       "sunday": "pühapäev",
       "week-start-day-description": "Juhib esimest kalendrilaadsetes vaadetes kuvatavat päeva.",
