@@ -117,7 +117,8 @@ export type MemoEditorProps = MemoEditorViewProps | MemoEditorEditProps | MemoEd
  * A memo, shown or edited. In view mode it reads the memo by name from whatever query
  * already holds it (a list, a comment page, a detail) and shows it read-only; a viewer
  * who can edit its content ticks its task items, and each tick is saved through the memo
- * mutation, so every copy of the memo on the page follows at once. In edit mode, for an
+ * mutation, so every copy of the memo on the page follows at once. An archived memo's
+ * tasks cannot be ticked until it is restored. In edit mode, for an
  * existing memo by name or a new memo from a draft seed, it owns the draft store,
  * initialized once from the memo or the persisted draft, and renders the editing
  * session over it. The parent owns the mode and hears back through `onConfirm` and
