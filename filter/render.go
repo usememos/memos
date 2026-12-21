@@ -587,7 +587,7 @@ func (r *renderer) renderTextMatch(cond *TextMatchCondition) (renderResult, erro
 		// The editor saves content with a trailing newline, so a suffix match
 		// ignores trailing newlines on both sides.
 		column = r.trimTrailingNewlines(column)
-		value = strings.TrimRight(value, "\n")
+		value = strings.TrimRight(value, "\r\n")
 	}
 	pattern := likePattern(cond.Mode, value)
 	// Memo content is stored as the editor's serialized Markdown, which
@@ -613,13 +613,20 @@ func (r *renderer) renderTextMatch(cond *TextMatchCondition) (renderResult, erro
 func (r *renderer) trimTrailingNewlines(colExpr string) string {
 	switch r.dialect {
 	case DialectSQLite:
-		return fmt.Sprintf("RTRIM(%s, char(10))", colExpr)
+		return fmt.Sprintf("RTRIM(%s, char(13, 10))", colExpr)
 	case DialectPostgres:
-		return fmt.Sprintf("RTRIM(%s, chr(10))", colExpr)
-	default: // MySQL: TRIM removes repeated occurrences of the newline string.
-		// CHAR(10) does not depend on NO_BACKSLASH_ESCAPES, and TRIM keeps the
-		// column's character set and collation, so LIKE still folds case.
-		return fmt.Sprintf("TRIM(TRAILING CHAR(10) FROM %s)", colExpr)
+		return fmt.Sprintf("RTRIM(%s, chr(13) || chr(10))", colExpr)
+	default:
+		// MySQL and MariaDB TRIM removes repeats of one string only, so the
+		// kept length is measured on a copy whose CRs are LFs and the column
+		// itself is cut to that length. The length is the same in both because
+		// the swap is one character for one. A regular expression is avoided:
+		// its step limit fails the whole query on a memo with very many lines.
+		// CHAR(n USING utf8mb4) does not depend on NO_BACKSLASH_ESCAPES and keeps
+		// the copy a character string, so the length counts characters. LEFT
+		// keeps the column's collation, so LIKE still folds case.
+		const cr, lf = "CHAR(13 USING utf8mb4)", "CHAR(10 USING utf8mb4)"
+		return fmt.Sprintf("LEFT(%[1]s, CHAR_LENGTH(TRIM(TRAILING %[3]s FROM REPLACE(%[1]s, %[2]s, %[3]s))))", colExpr, cr, lf)
 	}
 }
 
@@ -652,8 +659,10 @@ func (r *renderer) foldedLike(colExpr, pattern string) string {
 	case DialectPostgres:
 		// ILIKE is case-insensitive; backslash is the default escape character.
 		return fmt.Sprintf("%s ILIKE %s", colExpr, r.addArg(pattern))
-	default: // MySQL: default collation is case-insensitive; backslash is the default escape.
-		return fmt.Sprintf("%s LIKE %s", colExpr, r.addArg(pattern))
+	default:
+		// MySQL disables the default LIKE escape under NO_BACKSLASH_ESCAPES.
+		// X'5C' names the backslash used by escapeLikeLiteral in either mode.
+		return fmt.Sprintf("%s LIKE %s ESCAPE X'5C'", colExpr, r.addArg(pattern))
 	}
 }
 

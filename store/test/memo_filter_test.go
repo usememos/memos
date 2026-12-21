@@ -317,6 +317,12 @@ func TestMemoFilterContentEndsWithIgnoresTrailingNewlines(t *testing.T) {
 	tc.CreateMemo(NewMemoBuilder("memo-editor", tc.User.ID).Content("Pick up the dry cleaning on Friday\n"))
 	tc.CreateMemo(NewMemoBuilder("memo-api", tc.User.ID).Content("Water the plants on Friday"))
 	tc.CreateMemo(NewMemoBuilder("memo-blank-lines", tc.User.ID).Content("Call the dentist before Friday\n\n\n"))
+	// A long run of interior blank lines must not exhaust MySQL's regex time limit.
+	tc.CreateMemo(NewMemoBuilder("memo-crlf", tc.User.ID).Content("Draft" + strings.Repeat("\n", 1000) + "Due on\r\nFriday\r\n"))
+	tc.CreateMemo(NewMemoBuilder("memo-mixed", tc.User.ID).Content("Schedule_%Friday\r\n\n\r"))
+	// Multi-byte text: the trailing line ending is found by character count, not byte count.
+	tc.CreateMemo(NewMemoBuilder("memo-cjk", tc.User.ID).Content("周五见 Friday\r\n"))
+	tc.CreateMemo(NewMemoBuilder("memo-space", tc.User.ID).Content("Due on Friday \r\n"))
 	tc.CreateMemo(NewMemoBuilder("memo-code", tc.User.ID).Content("Snippet:\n```go\nfmt.Println(\"hi\")\n```\n"))
 	tc.CreateMemo(NewMemoBuilder("memo-other", tc.User.ID).Content("Friday is busy\n"))
 
@@ -328,10 +334,17 @@ func TestMemoFilterContentEndsWithIgnoresTrailingNewlines(t *testing.T) {
 		return out
 	}
 
-	require.ElementsMatch(t, []string{"memo-editor", "memo-api", "memo-blank-lines"}, uids(`content.endsWith("Friday")`))
-	require.ElementsMatch(t, []string{"memo-editor", "memo-api", "memo-blank-lines"}, uids(`content.endsWith("Friday\n")`))
+	friday := []string{"memo-editor", "memo-api", "memo-blank-lines", "memo-crlf", "memo-mixed", "memo-cjk"}
+	require.ElementsMatch(t, friday, uids(`content.endsWith("Friday")`))
+	require.ElementsMatch(t, friday, uids(`content.endsWith("Friday\n")`))
+	require.ElementsMatch(t, friday, uids(`content.endsWith("Friday\r\n")`))
+	require.ElementsMatch(t, friday, uids(`content.endsWith("Friday\r")`))
+	require.ElementsMatch(t, []string{"memo-crlf"}, uids(`content.endsWith("on\r\nFriday")`))
+	require.Empty(t, uids(`content.endsWith("on\nFriday")`))
+	require.ElementsMatch(t, []string{"memo-mixed"}, uids(`content.endsWith("_%Friday\r\n")`))
+	require.ElementsMatch(t, []string{"memo-space"}, uids(`content.endsWith("Friday ")`))
 	require.ElementsMatch(t, []string{"memo-code"}, uids(`content.endsWith("`+"```"+`")`))
-	require.Len(t, uids(`content.endsWith("")`), 5)
+	require.Len(t, uids(`content.endsWith("")`), 9)
 }
 
 func TestMemoFilterContentEndsWithTrailingNewlineKeepsCaseFolding(t *testing.T) {
@@ -339,7 +352,7 @@ func TestMemoFilterContentEndsWithTrailingNewlineKeepsCaseFolding(t *testing.T) 
 	tc := NewMemoFilterTestContext(t)
 	defer tc.Close()
 
-	tc.CreateMemo(NewMemoBuilder("memo-upper", tc.User.ID).Content("Pick up the dry cleaning on FRIDAY\n"))
+	tc.CreateMemo(NewMemoBuilder("memo-upper", tc.User.ID).Content("Pick up the dry cleaning on FRIDAY\r"))
 	tc.CreateMemo(NewMemoBuilder("memo-accents", tc.User.ID).Content("Café ÉTÉ\n"))
 	tc.CreateMemo(NewMemoBuilder("memo-emoji", tc.User.ID).Content("Party 🎉🎉\n\n"))
 	// A backslash followed by "n" is text, not a newline.

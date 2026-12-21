@@ -589,21 +589,24 @@ func TestRenderEndsWithPerDialect(t *testing.T) {
 	cases := []struct {
 		dialect  DialectName
 		fragment string
+		args     []any
 	}{
-		{DialectSQLite, "RTRIM(`memo`.`content`, char(10))"},
-		{DialectMySQL, "TRIM(TRAILING CHAR(10) FROM `memo`.`content`)"},
-		{DialectPostgres, "RTRIM(memo.content, chr(10))"},
+		{DialectSQLite, "RTRIM(`memo`.`content`, char(13, 10))", []any{"%.md"}},
+		{
+			DialectMySQL,
+			"LEFT(`memo`.`content`, CHAR_LENGTH(TRIM(TRAILING CHAR(10 USING utf8mb4) FROM " +
+				"REPLACE(`memo`.`content`, CHAR(13 USING utf8mb4), CHAR(10 USING utf8mb4))))) LIKE ? ESCAPE X'5C'",
+			[]any{"%.md"},
+		},
+		{DialectPostgres, "RTRIM(memo.content, chr(13) || chr(10))", []any{"%.md"}},
 	}
 	for _, tc := range cases {
-		stmt, err := engine.CompileToStatement(context.Background(), `content.endsWith(".md")`, RenderOptions{Dialect: tc.dialect})
-		require.NoError(t, err, tc.dialect)
-		require.Contains(t, stmt.SQL, tc.fragment, "dialect %s", tc.dialect)
-		require.Equal(t, []any{"%.md"}, stmt.Args, "dialect %s", tc.dialect)
-
-		// A trailing newline in the suffix is ignored, like the one on the content.
-		stmt, err = engine.CompileToStatement(context.Background(), `content.endsWith(".md\n")`, RenderOptions{Dialect: tc.dialect})
-		require.NoError(t, err, tc.dialect)
-		require.Equal(t, []any{"%.md"}, stmt.Args, "dialect %s", tc.dialect)
+		for _, expr := range []string{`content.endsWith(".md")`, `content.endsWith(".md\n")`, `content.endsWith(".md\r\n")`} {
+			stmt, err := engine.CompileToStatement(context.Background(), expr, RenderOptions{Dialect: tc.dialect})
+			require.NoError(t, err, tc.dialect)
+			require.Contains(t, stmt.SQL, tc.fragment, "dialect %s", tc.dialect)
+			require.Equal(t, tc.args, stmt.Args, "dialect %s, %s", tc.dialect, expr)
+		}
 	}
 }
 
