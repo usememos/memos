@@ -106,6 +106,41 @@ func TestASRInputErrors(t *testing.T) {
 	}
 }
 
+func TestRetriesTransientFailure(t *testing.T) {
+	var calls int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls++
+		w.Header().Set("Content-Type", "application/json")
+		if calls == 1 {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_, _ = w.Write([]byte(`{"error":{"message":"busy"}}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"text":"ok"}`))
+	}))
+	defer server.Close()
+	text, err := Transcribe(t.Context(), ai.ProviderConfig{Endpoint: server.URL, APIKey: "test"}, []byte("RIFF"), "audio/wav")
+	require.NoError(t, err)
+	require.Equal(t, "ok", text)
+	require.Equal(t, 2, calls)
+}
+
+func TestSingleAttemptSkipsRetry(t *testing.T) {
+	var calls int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls++
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusServiceUnavailable)
+		_, _ = w.Write([]byte(`{"error":{"message":"busy"}}`))
+	}))
+	defer server.Close()
+	ctx := ai.WithSingleAttempt(t.Context())
+	_, err := Transcribe(ctx, ai.ProviderConfig{Endpoint: server.URL, APIKey: "test"}, []byte("RIFF"), "audio/wav")
+	require.Error(t, err)
+	require.Equal(t, http.StatusServiceUnavailable, ai.ClassifyFailure(err).Status)
+	require.Equal(t, 1, calls)
+}
+
 func TestMissingTranscript(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
