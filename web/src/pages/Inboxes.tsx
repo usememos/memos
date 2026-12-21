@@ -29,7 +29,7 @@ const NotificationRow = ({ notification }: { notification: UserNotification }) =
 const Inboxes = () => {
   const t = useTranslate();
   const { inboxFilter: filter } = useAppSidebar();
-  const { data: fetchedNotifications = [], isPending } = useNotifications();
+  const { data: fetchedNotifications = [], isPending, isError, isFetching, refetch } = useNotifications();
   const archiveNotifications = useArchiveNotifications();
 
   const allNotifications = sortBy(fetchedNotifications, (notification) => {
@@ -68,7 +68,16 @@ const Inboxes = () => {
           </div>
         </div>
 
-        {isPending ? null : notifications.length === 0 ? (
+        {isPending ? null : isError && notifications.length === 0 ? (
+          <div className="py-10 text-center">
+            <p role="alert" className="mu-body text-mu-text-secondary">
+              {t("common.error-occurred")}
+            </p>
+            <Button variant="neutral" className="mt-4" disabled={isFetching} onClick={() => void refetch({ cancelRefetch: false })}>
+              {t("common.retry")}
+            </Button>
+          </div>
+        ) : notifications.length === 0 ? (
           <Placeholder
             scene="inbox"
             message={filter === "unread" ? t("inbox.no-unread") : filter === "archived" ? t("inbox.no-read") : t("inbox.no-notifications")}
