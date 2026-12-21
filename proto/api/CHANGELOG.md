@@ -95,6 +95,10 @@ instead, and update `core/configuration/testdata/compat/` in the same change. Af
     `memo_create_memo` cover them.
 - `IdentityProviderService.UpdateIdentityProvider` returns `INVALID_ARGUMENT` for an `update_mask` path other than
   `title`, `identifier_filter` or `config`. Such paths were ignored before.
+- `UserService.UpdateUserNotification` and `DeleteUserNotification` return `INVALID_ARGUMENT` for a notification ID that
+  is not a positive 32-bit integer. An ID from -2147483648 through 0 returned `NOT_FOUND` before. An ID outside the
+  32-bit range was truncated to 32 bits, so the call returned `NOT_FOUND` or `PERMISSION_DENIED`, or acted on another of
+  the caller's own notifications.
 - `AttachmentService.DeleteAttachment` lets an instance admin delete another user's attachment, as
   `BatchDeleteAttachments` does. A caller who is neither the uploader nor an admin gets `PERMISSION_DENIED` instead of
   `NOT_FOUND`.

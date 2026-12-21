@@ -671,8 +671,8 @@ func (s *APIService) resolveUserAndNotificationIDFromName(ctx context.Context, n
 		return nil, 0, err
 	}
 
-	id, err := strconv.Atoi(parts[3])
-	if err != nil {
+	id, err := strconv.ParseInt(parts[3], 10, 32)
+	if err != nil || id <= 0 {
 		return nil, 0, errors.Errorf("invalid notification id: %s", parts[3])
 	}
 
