@@ -93,7 +93,7 @@ func ParseTrustedProxies(values []string) (*Resolver, error) {
 
 // Trusts reports whether addr is a configured proxy.
 func (r *Resolver) Trusts(addr netip.Addr) bool {
-	addr = addr.Unmap()
+	addr = addr.Unmap().WithZone("")
 	for _, prefix := range r.trusted {
 		if prefix.Contains(addr) {
 			return true
@@ -107,7 +107,7 @@ func (r *Resolver) Trusts(addr netip.Addr) bool {
 // string: an unparseable peer is returned as-is so that the limiter still
 // has a key.
 func (r *Resolver) Resolve(remoteAddr string, header http.Header) string {
-	peer, ok := parseAddr(remoteAddr)
+	peer, ok := parseAddr(remoteAddr, true)
 	if !ok {
 		return strings.TrimSpace(remoteAddr)
 	}
@@ -127,7 +127,7 @@ func (r *Resolver) Resolve(remoteAddr string, header http.Header) string {
 		}
 	}
 	for _, entry := range slices.Backward(entries) {
-		candidate, ok := parseAddr(entry)
+		candidate, ok := parseAddr(entry, false)
 		if !ok {
 			// A malformed entry ends the walk; nothing to its left can be trusted.
 			break
@@ -138,13 +138,13 @@ func (r *Resolver) Resolve(remoteAddr string, header http.Header) string {
 		return candidate.String()
 	}
 
-	if realIP, ok := parseAddr(header.Get("X-Real-Ip")); ok && !r.Trusts(realIP) {
+	if realIP, ok := parseAddr(header.Get("X-Real-Ip"), false); ok && !r.Trusts(realIP) {
 		return realIP.String()
 	}
 	return peer.String()
 }
 
-func parseAddr(value string) (netip.Addr, bool) {
+func parseAddr(value string, allowZone bool) (netip.Addr, bool) {
 	value = strings.TrimSpace(value)
 	if value == "" {
 		return netip.Addr{}, false
@@ -156,6 +156,12 @@ func parseAddr(value string) (netip.Addr, bool) {
 	addr, err := netip.ParseAddr(value)
 	if err != nil {
 		return netip.Addr{}, false
+	}
+	if addr.Zone() != "" {
+		if !allowZone {
+			return netip.Addr{}, false
+		}
+		addr = addr.WithZone("")
 	}
 	return addr.Unmap(), true
 }
