@@ -49,6 +49,43 @@ describe("UpdateAccountDialog", () => {
     state.convertFileToBase64.mockReset();
   });
 
+  it("clears the file input after a choice, so the same image can be chosen again", async () => {
+    state.convertFileToBase64.mockResolvedValue("data:image/png;base64,YXZhdGFy");
+    render(<UpdateAccountDialog open onOpenChange={vi.fn()} />);
+    const avatarInput = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+    // A real file input keeps the chosen file's path as its value until it is cleared.
+    const clear = vi.fn();
+    Object.defineProperty(avatarInput, "value", { configurable: true, get: () => "C:\\fakepath\\avatar.png", set: clear });
+
+    fireEvent.change(avatarInput, { target: { files: [new File(["avatar"], "avatar.png", { type: "image/png" })] } });
+
+    await waitFor(() => expect(clear).toHaveBeenCalledWith(""));
+  });
+
+  it("clears the file input after an image that is too large", () => {
+    render(<UpdateAccountDialog open onOpenChange={vi.fn()} />);
+    const avatarInput = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const clear = vi.fn();
+    Object.defineProperty(avatarInput, "value", { configurable: true, get: () => "C:\\fakepath\\large.png", set: clear });
+    const image = new File(["avatar"], "large.png", { type: "image/png" });
+    Object.defineProperty(image, "size", { value: 2 * 1024 * 1024 + 1 });
+
+    fireEvent.change(avatarInput, { target: { files: [image] } });
+
+    expect(screen.getByText("setting.account.avatar-too-large")).toBeInTheDocument();
+    expect(clear).toHaveBeenCalledWith("");
+  });
+
+  it("keeps the avatar input reachable by keyboard and named", () => {
+    render(<UpdateAccountDialog open onOpenChange={vi.fn()} />);
+    const avatarInput = screen.getByLabelText("common.avatar");
+
+    expect(avatarInput).toHaveAttribute("type", "file");
+    // `invisible` (visibility: hidden) would take the input out of the tab order.
+    expect(avatarInput).not.toHaveClass("invisible");
+    expect(avatarInput).toHaveClass("mu-visually-hidden");
+  });
+
   it("drops an avatar read that finishes after the dialog was cancelled and reopened", async () => {
     let finishRead: (dataUrl: string) => void = () => {};
     state.convertFileToBase64.mockReturnValue(new Promise<string>((resolve) => (finishRead = resolve)));
