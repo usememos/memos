@@ -428,6 +428,109 @@ func TestUserSettingWebhooksUpdateFailureDoesNotCorruptCache(t *testing.T) {
 	require.Equal(t, "Deploy Hook", webhooks[0].Title)
 }
 
+func TestUserSettingCacheIsolationAndConcurrency(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	ts := NewTestingStore(ctx, t)
+	defer ts.Close()
+	user, err := createTestingHostUser(ctx, ts)
+	require.NoError(t, err)
+
+	// Mutating returned settings from UpsertUserSetting, ListUserSettings, and GetUserSetting
+	// must not corrupt cached entries.
+	upserted, err := ts.UpsertUserSetting(ctx, &storepb.UserSetting{
+		UserId: user.ID,
+		Key:    storepb.UserSetting_GENERAL,
+		Value: &storepb.UserSetting_General{
+			General: &storepb.GeneralUserSetting{Locale: "en"},
+		},
+	})
+	require.NoError(t, err)
+	upserted.GetGeneral().Locale = "corrupted-upsert"
+
+	listed, err := ts.ListUserSettings(ctx, &store.FindUserSetting{
+		UserID: &user.ID,
+		Key:    storepb.UserSetting_GENERAL,
+	})
+	require.NoError(t, err)
+	require.Len(t, listed, 1)
+	require.Equal(t, "en", listed[0].GetGeneral().Locale)
+	listed[0].GetGeneral().Locale = "corrupted-list"
+
+	fetched, err := ts.GetUserSetting(ctx, &store.FindUserSetting{
+		UserID: &user.ID,
+		Key:    storepb.UserSetting_GENERAL,
+	})
+	require.NoError(t, err)
+	require.NotNil(t, fetched)
+	require.Equal(t, "en", fetched.GetGeneral().Locale)
+	fetched.GetGeneral().Locale = "corrupted-get"
+
+	fetchedAgain, err := ts.GetUserSetting(ctx, &store.FindUserSetting{
+		UserID: &user.ID,
+		Key:    storepb.UserSetting_GENERAL,
+	})
+	require.NoError(t, err)
+	require.NotNil(t, fetchedAgain)
+	require.Equal(t, "en", fetchedAgain.GetGeneral().Locale)
+
+	// Mutating returned PATs and refresh tokens must not corrupt cache.
+	err = ts.AddUserPersonalAccessToken(ctx, user.ID, &storepb.PersonalAccessTokensUserSetting_PersonalAccessToken{
+		TokenId:     "pat-1",
+		TokenHash:   "hash-1",
+		Description: "original-pat",
+	})
+	require.NoError(t, err)
+	pats, err := ts.GetUserPersonalAccessTokens(ctx, user.ID)
+	require.NoError(t, err)
+	require.Len(t, pats, 1)
+	pats[0].Description = "mutated-pat"
+
+	patsAgain, err := ts.GetUserPersonalAccessTokens(ctx, user.ID)
+	require.NoError(t, err)
+	require.Len(t, patsAgain, 1)
+	require.Equal(t, "original-pat", patsAgain[0].Description)
+
+	err = ts.AddUserRefreshToken(ctx, user.ID, &storepb.RefreshTokensUserSetting_RefreshToken{
+		TokenId: "rt-1",
+	})
+	require.NoError(t, err)
+	rt, err := ts.GetUserRefreshTokenByID(ctx, user.ID, "rt-1")
+	require.NoError(t, err)
+	require.NotNil(t, rt)
+	rt.TokenId = "mutated-rt"
+
+	rtAgain, err := ts.GetUserRefreshTokenByID(ctx, user.ID, "rt-1")
+	require.NoError(t, err)
+	require.NotNil(t, rtAgain)
+	require.Equal(t, "rt-1", rtAgain.TokenId)
+
+	// Concurrent PAT appends and reads must not race on cached slices.
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		<-start
+		for i := range 15 {
+			_ = ts.AddUserPersonalAccessToken(ctx, user.ID, &storepb.PersonalAccessTokensUserSetting_PersonalAccessToken{
+				TokenId:     "pat-c-" + strconv.Itoa(i),
+				TokenHash:   "hash-c-" + strconv.Itoa(i),
+				Description: "concurrent-" + strconv.Itoa(i),
+			})
+		}
+	})
+	wg.Go(func() {
+		<-start
+		for range 30 {
+			got, getErr := ts.GetUserPersonalAccessTokens(ctx, user.ID)
+			if getErr == nil && len(got) > 0 {
+				got[0].Description = "reader-local"
+			}
+		}
+	})
+	close(start)
+	wg.Wait()
+}
+
 func TestUserSettingMemoViews(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
