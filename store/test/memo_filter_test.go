@@ -320,6 +320,8 @@ func TestMemoFilterContentEndsWithIgnoresTrailingNewlines(t *testing.T) {
 	// A long run of interior blank lines must not exhaust MySQL's regex time limit.
 	tc.CreateMemo(NewMemoBuilder("memo-crlf", tc.User.ID).Content("Draft" + strings.Repeat("\n", 1000) + "Due on\r\nFriday\r\n"))
 	tc.CreateMemo(NewMemoBuilder("memo-mixed", tc.User.ID).Content("Schedule_%Friday\r\n\n\r"))
+	// Multi-byte text: the trailing line ending is found by character count, not byte count.
+	tc.CreateMemo(NewMemoBuilder("memo-cjk", tc.User.ID).Content("周五见 Friday\r\n"))
 	tc.CreateMemo(NewMemoBuilder("memo-space", tc.User.ID).Content("Due on Friday \r\n"))
 	tc.CreateMemo(NewMemoBuilder("memo-code", tc.User.ID).Content("Snippet:\n```go\nfmt.Println(\"hi\")\n```\n"))
 	tc.CreateMemo(NewMemoBuilder("memo-other", tc.User.ID).Content("Friday is busy\n"))
@@ -332,7 +334,7 @@ func TestMemoFilterContentEndsWithIgnoresTrailingNewlines(t *testing.T) {
 		return out
 	}
 
-	friday := []string{"memo-editor", "memo-api", "memo-blank-lines", "memo-crlf", "memo-mixed"}
+	friday := []string{"memo-editor", "memo-api", "memo-blank-lines", "memo-crlf", "memo-mixed", "memo-cjk"}
 	require.ElementsMatch(t, friday, uids(`content.endsWith("Friday")`))
 	require.ElementsMatch(t, friday, uids(`content.endsWith("Friday\n")`))
 	require.ElementsMatch(t, friday, uids(`content.endsWith("Friday\r\n")`))
@@ -342,7 +344,7 @@ func TestMemoFilterContentEndsWithIgnoresTrailingNewlines(t *testing.T) {
 	require.ElementsMatch(t, []string{"memo-mixed"}, uids(`content.endsWith("_%Friday\r\n")`))
 	require.ElementsMatch(t, []string{"memo-space"}, uids(`content.endsWith("Friday ")`))
 	require.ElementsMatch(t, []string{"memo-code"}, uids(`content.endsWith("`+"```"+`")`))
-	require.Len(t, uids(`content.endsWith("")`), 8)
+	require.Len(t, uids(`content.endsWith("")`), 9)
 }
 
 func TestMemoFilterContentEndsWithTrailingNewlineKeepsCaseFolding(t *testing.T) {

@@ -617,10 +617,16 @@ func (r *renderer) trimTrailingNewlines(colExpr string) string {
 	case DialectPostgres:
 		return fmt.Sprintf("RTRIM(%s, chr(13) || chr(10))", colExpr)
 	default:
-		// MySQL and MariaDB TRIM can only remove one repeated string.
-		// Only try the start of each run so long interior runs take linear time.
-		// Bind the pattern to keep its escapes independent of NO_BACKSLASH_ESCAPES.
-		return fmt.Sprintf("REGEXP_REPLACE(%s, %s, '')", colExpr, r.addArg(`(?<![\r\n])[\r\n]+\z`))
+		// MySQL and MariaDB TRIM removes repeats of one string only, so the
+		// kept length is measured on a copy whose CRs are LFs and the column
+		// itself is cut to that length. The length is the same in both because
+		// the swap is one character for one. A regular expression is avoided:
+		// its step limit fails the whole query on a memo with very many lines.
+		// CHAR(n USING utf8mb4) does not depend on NO_BACKSLASH_ESCAPES and keeps
+		// the copy a character string, so the length counts characters. LEFT
+		// keeps the column's collation, so LIKE still folds case.
+		const cr, lf = "CHAR(13 USING utf8mb4)", "CHAR(10 USING utf8mb4)"
+		return fmt.Sprintf("LEFT(%[1]s, CHAR_LENGTH(TRIM(TRAILING %[3]s FROM REPLACE(%[1]s, %[2]s, %[3]s))))", colExpr, cr, lf)
 	}
 }
 
