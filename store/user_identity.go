@@ -61,7 +61,7 @@ func (s *Store) CreateUserWithIdentity(ctx context.Context, createUser *User, cr
 		}
 		return nil, err
 	}
-	s.userCache.Set(ctx, userCacheKey(user.ID), user)
+	s.userCache.Set(ctx, userCacheKey(user.ID), cloneUser(user))
 	return user, nil
 }
 
