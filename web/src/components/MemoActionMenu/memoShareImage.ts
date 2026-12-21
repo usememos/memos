@@ -105,7 +105,7 @@ export const getMemoShareRenderWidth = (previewWidth: number, dialogWidth: numbe
 
 export const getMemoSharePreviewAvatarUrl = (avatarUrl?: string) => (isExportableImageUrl(avatarUrl) ? avatarUrl : undefined);
 
-export const createMemoShareImageBlob = async (node: HTMLElement) => {
+export const createMemoShareImageBlob = async (node: HTMLElement, { cacheBust = true } = {}) => {
   await waitForPreviewAssets(node);
 
   const rect = node.getBoundingClientRect();
@@ -113,7 +113,7 @@ export const createMemoShareImageBlob = async (node: HTMLElement) => {
   const height = Math.ceil(rect.height || node.offsetHeight || node.clientHeight);
 
   const blob = await toBlob(node, {
-    cacheBust: true,
+    cacheBust,
     height,
     pixelRatio: Math.max(2, Math.min(window.devicePixelRatio || 1, 3)),
     width,

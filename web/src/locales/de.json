@@ -624,6 +624,8 @@
       "disallow-password-auth": "Passwort-Authentifizierung verbieten",
       "disallow-user-registration": "Benutzerregistrierung verbieten",
       "monday": "Montag",
+      "refresh-images-on-export-description": "Beim Teilen oder Herunterladen eines Memos als Bild den Browser-Cache umgehen. Deaktiviere diese Option, wenn eine Erweiterung Fotos in temporäre URLs umwandelt.",
+      "refresh-images-on-export": "Bilder beim Export neu laden",
       "saturday": "Samstag",
       "sunday": "Sonntag",
       "week-start-day": "Wochenstarttag",

@@ -163,13 +163,14 @@ func generalSettingFromStore(setting *storepb.InstanceGeneralSetting) *apipb.Ins
 	}
 
 	generalSetting := &apipb.InstanceSetting_GeneralSetting{
-		DisallowUserRegistration: setting.DisallowUserRegistration,
-		DisallowPasswordAuth:     setting.DisallowPasswordAuth,
-		AdditionalScript:         setting.AdditionalScript,
-		AdditionalStyle:          setting.AdditionalStyle,
-		WeekStartDayOffset:       setting.WeekStartDayOffset,
-		DisallowChangeUsername:   setting.DisallowChangeUsername,
-		DisallowChangeNickname:   setting.DisallowChangeNickname,
+		DisallowUserRegistration:       setting.DisallowUserRegistration,
+		DisallowPasswordAuth:           setting.DisallowPasswordAuth,
+		AdditionalScript:               setting.AdditionalScript,
+		AdditionalStyle:                setting.AdditionalStyle,
+		WeekStartDayOffset:             setting.WeekStartDayOffset,
+		DisallowChangeUsername:         setting.DisallowChangeUsername,
+		DisallowChangeNickname:         setting.DisallowChangeNickname,
+		DisableImageExportCacheBusting: setting.DisableImageExportCacheBusting,
 	}
 	if setting.CustomProfile != nil {
 		generalSetting.CustomProfile = &apipb.InstanceSetting_GeneralSetting_CustomProfile{
@@ -186,13 +187,14 @@ func generalSettingToStore(setting *apipb.InstanceSetting_GeneralSetting) *store
 		return nil
 	}
 	generalSetting := &storepb.InstanceGeneralSetting{
-		DisallowUserRegistration: setting.DisallowUserRegistration,
-		DisallowPasswordAuth:     setting.DisallowPasswordAuth,
-		AdditionalScript:         setting.AdditionalScript,
-		AdditionalStyle:          setting.AdditionalStyle,
-		WeekStartDayOffset:       setting.WeekStartDayOffset,
-		DisallowChangeUsername:   setting.DisallowChangeUsername,
-		DisallowChangeNickname:   setting.DisallowChangeNickname,
+		DisallowUserRegistration:       setting.DisallowUserRegistration,
+		DisallowPasswordAuth:           setting.DisallowPasswordAuth,
+		AdditionalScript:               setting.AdditionalScript,
+		AdditionalStyle:                setting.AdditionalStyle,
+		WeekStartDayOffset:             setting.WeekStartDayOffset,
+		DisallowChangeUsername:         setting.DisallowChangeUsername,
+		DisallowChangeNickname:         setting.DisallowChangeNickname,
+		DisableImageExportCacheBusting: setting.DisableImageExportCacheBusting,
 	}
 	if setting.CustomProfile != nil {
 		generalSetting.CustomProfile = &storepb.InstanceCustomProfile{

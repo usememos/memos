@@ -687,6 +687,8 @@
       "disallow-password-auth": "Şifreyle girişi kapat",
       "disallow-user-registration": "Yeni kullanıcı kaydını kapat",
       "monday": "Pazartesi",
+      "refresh-images-on-export-description": "Bir Memo’yu görsel olarak paylaşırken veya indirirken tarayıcı önbelleğini kullanma. Bir eklenti fotoğrafları geçici URL’lere dönüştürüyorsa bu seçeneği kapat.",
+      "refresh-images-on-export": "Dışa aktarırken görselleri yeniden yükle",
       "saturday": "Cumartesi",
       "sunday": "Pazar",
       "week-start-day": "Haftanın ilk günü",

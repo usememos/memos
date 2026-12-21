@@ -10,6 +10,7 @@ const instance = vi.hoisted(() => ({
     additionalScript: "",
     additionalStyle: "",
     customProfile: undefined,
+    disableImageExportCacheBusting: false,
     disallowChangeNickname: false,
     disallowChangeUsername: false,
     disallowPasswordAuth: false,
@@ -61,7 +62,7 @@ describe("<InstanceSection> access setting", () => {
   it("saves public access through the dedicated ACCESS setting", async () => {
     render(<InstanceSection />);
 
-    fireEvent.click(screen.getAllByRole("checkbox")[0]);
+    fireEvent.click(screen.getByRole("checkbox", { name: "setting.instance.allow-public-access" }));
     fireEvent.click(screen.getByRole("button", { name: "common.save" }));
 
     await waitFor(() => expect(instance.updateSetting).toHaveBeenCalledTimes(1));
@@ -70,6 +71,20 @@ describe("<InstanceSection> access setting", () => {
     expect(setting.value.case).toBe("accessSetting");
     expect(setting.value.value.accessMode).toBe(InstanceAccessMode.PUBLIC);
     expect(instance.fetchSetting).not.toHaveBeenCalled();
+  });
+
+  it("refreshes export images by default and saves the opt-out in general settings", async () => {
+    render(<InstanceSection />);
+    const refresh = screen.getByRole("checkbox", { name: "setting.instance.refresh-images-on-export" });
+    expect(refresh).toBeChecked();
+    fireEvent.click(refresh);
+    fireEvent.click(screen.getByRole("button", { name: "common.save" }));
+
+    await waitFor(() => expect(instance.updateSetting).toHaveBeenCalledOnce());
+    expect(instance.updateSetting.mock.calls[0][0]).toMatchObject({
+      name: "instance/settings/GENERAL",
+      value: { case: "generalSetting", value: { disableImageExportCacheBusting: true } },
+    });
   });
 
   it("requires a provider before disabling passwords", () => {
@@ -139,10 +154,10 @@ describe("<InstanceSection> access setting", () => {
     });
     render(<InstanceSection />);
 
-    const checkboxes = screen.getAllByRole("checkbox");
-    expect(checkboxes[0]).not.toHaveAttribute("aria-disabled");
+    expect(screen.getByRole("checkbox", { name: "setting.instance.allow-public-access" })).not.toHaveAttribute("aria-disabled");
     // Base UI checkboxes are spans that report being disabled through ARIA.
-    expect(checkboxes[1]).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("checkbox", { name: "setting.instance.disallow-user-registration" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("checkbox", { name: "setting.instance.refresh-images-on-export" })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByRole("button", { name: "common.edit" })).toBeDisabled();
     expect(screen.getByPlaceholderText("setting.system.additional-style-placeholder")).not.toBeDisabled();
     expect(screen.getByPlaceholderText("setting.system.additional-script-placeholder")).toBeDisabled();

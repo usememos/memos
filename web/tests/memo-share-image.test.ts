@@ -183,8 +183,23 @@ describe("memo share image utilities", () => {
       await vi.advanceTimersByTimeAsync(5000);
       await expect(renderPromise).resolves.toBeInstanceOf(Blob);
       expect(toBlob).toHaveBeenCalledOnce();
+      expect(toBlob).toHaveBeenCalledWith(preview, expect.objectContaining({ cacheBust: true }));
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("allows blob images without appending a cache-busting timestamp when opted out", async () => {
+    const preview = document.createElement("div");
+    const image = document.createElement("img");
+    image.src = "blob:https://example.com/converted-photo";
+    Object.defineProperty(image, "complete", { value: true });
+    preview.appendChild(image);
+
+    await createMemoShareImageBlob(preview, { cacheBust: false });
+
+    const options = vi.mocked(toBlob).mock.lastCall?.[1];
+    expect(options?.cacheBust).toBe(false);
+    expect(options?.filter?.(image)).toBe(true);
   });
 });

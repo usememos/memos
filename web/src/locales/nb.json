@@ -624,6 +624,8 @@
       "disallow-password-auth": "Ikke tillat autentisering med passord",
       "disallow-user-registration": "Ikke tillat registrering av brukere",
       "monday": "Mandag",
+      "refresh-images-on-export-description": "Hopp over nettleserens hurtigbuffer når du deler eller laster ned et Memo som bilde. Slå av dette alternativet hvis en utvidelse gjør om bilder til midlertidige nettadresser.",
+      "refresh-images-on-export": "Last inn bilder på nytt ved eksport",
       "saturday": "Lørdag",
       "sunday": "Søndag",
       "week-start-day": "Ukestart",

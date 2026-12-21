@@ -761,6 +761,8 @@
       "disallow-user-registration-description": "Neļaujiet jauniem lietotājiem izveidot kontus no reģistrācijas lapas.",
       "disallow-user-registration": "Neatļaut lietotāja reģistrāciju",
       "monday": "pirmdiena",
+      "refresh-images-on-export-description": "Kopīgojot vai lejupielādējot Memo kā attēlu, pārlūkprogrammas kešatmiņa netiek izmantota. Izslēdziet šo opciju, ja paplašinājums fotoattēliem izveido pagaidu URL adreses.",
+      "refresh-images-on-export": "Eksportējot atsvaidzināt attēlus",
       "saturday": "sestdiena",
       "sunday": "svētdiena",
       "week-start-day-description": "Kontrolē pirmo dienu, kas tiek rādīta kalendāra stila skatos.",

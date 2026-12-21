@@ -930,6 +930,8 @@
       "disallow-password-auth": "Không cho phép xác thực bằng mật khẩu",
       "disallow-user-registration": "Không cho phép đăng ký người dùng",
       "monday": "Thứ hai",
+      "refresh-images-on-export-description": "Bỏ qua bộ nhớ đệm của trình duyệt khi chia sẻ hoặc tải Memo xuống dưới dạng ảnh. Tắt tùy chọn này nếu tiện ích mở rộng chuyển ảnh thành URL tạm thời.",
+      "refresh-images-on-export": "Tải lại hình ảnh khi xuất",
       "saturday": "Thứ bảy",
       "sunday": "Chủ nhật",
       "week-start-day": "Ngày bắt đầu tuần",

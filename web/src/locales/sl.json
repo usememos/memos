@@ -626,6 +626,8 @@
       "disallow-password-auth": "Onemogoči preverjanje gesla",
       "disallow-user-registration": "Onemogoči registracije uporabnikov",
       "monday": "Ponedeljek",
+      "refresh-images-on-export-description": "Pri deljenju ali prenosu Memo v obliki slike se predpomnilnik brskalnika ne uporablja. Izklopite to možnost, če razširitev ustvarja začasne naslove URL za fotografije.",
+      "refresh-images-on-export": "Osveži slike ob izvozu",
       "saturday": "Sobota",
       "sunday": "Nedelja",
       "week-start-day": "Dan začetka tedna",

@@ -261,6 +261,9 @@ message InstanceSetting {
     // Custom JavaScript injected into the web app.
     string additional_script = 8;
 
+    // Skip adding cache-busting timestamps to resource URLs when exporting a memo as an image.
+    bool disable_image_export_cache_busting = 9;
+
     // CustomProfile is the instance branding.
     message CustomProfile {
       // The instance title.

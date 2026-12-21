@@ -763,6 +763,8 @@
       "disallow-user-registration-description": "Zabráňte novým používateľom vytvárať účty zo stránky registrácie.",
       "disallow-user-registration": "Zakázať registráciu používateľa",
       "monday": "pondelok",
+      "refresh-images-on-export-description": "Pri zdieľaní alebo sťahovaní Memo vo forme obrázka nepoužívať vyrovnávaciu pamäť prehliadača. Ak rozšírenie vytvára pre fotky dočasné adresy URL, túto možnosť vypnite.",
+      "refresh-images-on-export": "Obnovovať obrázky pri exporte",
       "saturday": "sobota",
       "sunday": "nedeľa",
       "week-start-day-description": "Ovláda prvý deň zobrazený v zobrazeniach v štýle kalendára.",

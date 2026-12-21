@@ -761,6 +761,8 @@
       "disallow-user-registration-description": "Împiedicați utilizatorii noi să creeze conturi din pagina de înscriere.",
       "disallow-user-registration": "Nu permiteți înregistrarea utilizatorului",
       "monday": "luni",
+      "refresh-images-on-export-description": "Ignorați memoria cache a browserului când partajați sau descărcați un Memo ca imagine. Dezactivați această opțiune dacă o extensie transformă fotografiile în adrese URL temporare.",
+      "refresh-images-on-export": "Reîncărcați imaginile la export",
       "saturday": "sâmbătă",
       "sunday": "duminică",
       "week-start-day-description": "Controlează prima zi afișată în vizualizări în stil calendar.",

@@ -794,6 +794,8 @@
       "disallow-user-registration-description": "מנעו ממשתמשים חדשים ליצור חשבונות מדף ההרשמה.",
       "disallow-user-registration": "אל תאפשר הרשמת משתמשים",
       "monday": "שני",
+      "refresh-images-on-export-description": "דלג על מטמון הדפדפן בעת שיתוף או הורדה של Memo כתמונה. כבה אפשרות זו אם תוסף ממיר תמונות לכתובות URL זמניות.",
+      "refresh-images-on-export": "טעינה מחדש של תמונות בעת הייצוא",
       "saturday": "שבת",
       "sunday": "ראשון",
       "week-start-day-description": "שולט ביום הראשון שמוצג בתצוגות בסגנון לוח שנה.",

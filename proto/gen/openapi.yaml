@@ -4340,6 +4340,9 @@ components:
                 additionalScript:
                     type: string
                     description: Custom JavaScript injected into the web app.
+                disableImageExportCacheBusting:
+                    type: boolean
+                    description: Skip adding cache-busting timestamps to resource URLs when exporting a memo as an image.
             description: GeneralSetting is the general instance configuration.
         InstanceSetting_NotificationSetting:
             type: object

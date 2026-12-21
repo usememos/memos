@@ -626,6 +626,8 @@
       "disallow-password-auth": "Zabroń uwierzytelniania hasłem",
       "disallow-user-registration": "Zabroń rejestracji użytkowników",
       "monday": "Poniedziałek",
+      "refresh-images-on-export-description": "Pomijaj pamięć podręczną przeglądarki podczas udostępniania lub pobierania Memo jako obrazu. Wyłącz tę opcję, jeśli rozszerzenie tworzy tymczasowe adresy URL dla zdjęć.",
+      "refresh-images-on-export": "Odświeżaj obrazy przy eksporcie",
       "saturday": "Sobota",
       "sunday": "Niedziela",
       "week-start-day": "Dzień rozpoczęcia tygodnia",

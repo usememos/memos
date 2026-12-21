@@ -624,6 +624,8 @@
       "disallow-password-auth": "Desactivar acceso con contrasinal",
       "disallow-user-registration": "Non permitir a creación de contas",
       "monday": "Luns",
+      "refresh-images-on-export-description": "Omite a caché do navegador ao compartir ou descargar un Memo como imaxe. Desactiva esta opción se unha extensión converte as fotos en URL temporais.",
+      "refresh-images-on-export": "Volver cargar as imaxes ao exportar",
       "saturday": "Sábado",
       "sunday": "Domingo",
       "week-start-day": "Comezo da semana",

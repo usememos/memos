@@ -624,6 +624,8 @@
       "disallow-password-auth": "Jelszavas hitelesítés tiltása",
       "disallow-user-registration": "Felhasználó regisztráció tiltása",
       "monday": "Hétfő",
+      "refresh-images-on-export-description": "A Memo képként való megosztásakor vagy letöltésekor a böngésző figyelmen kívül hagyja a gyorsítótárat. Kapcsolja ki ezt a beállítást, ha egy bővítmény a fényképeket ideiglenes URL-címekké alakítja.",
+      "refresh-images-on-export": "Képek újratöltése exportáláskor",
       "saturday": "Szombat",
       "sunday": "Vasárnap",
       "week-start-day": "A hét kezdőnapja",

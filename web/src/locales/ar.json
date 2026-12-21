@@ -938,6 +938,8 @@
       "disallow-password-auth": "عدم السماح بالمصادقة بكلمة المرور",
       "disallow-user-registration": "عدم السماح بتسجيل المستخدمين",
       "monday": "الإثنين",
+      "refresh-images-on-export-description": "تجاوز ذاكرة التخزين المؤقت للمتصفح عند مشاركة Memo كصورة أو تنزيله كصورة. عطّل هذا الخيار إذا كانت إحدى إضافات المتصفح تحوّل الصور إلى روابط مؤقتة.",
+      "refresh-images-on-export": "إعادة تحميل الصور عند التصدير",
       "saturday": "السبت",
       "sunday": "الأحد",
       "week-start-day": "بداية الأسبوع",

@@ -626,6 +626,8 @@
       "disallow-password-auth": "Zakázat ověřování heslem",
       "disallow-user-registration": "Zakázat registraci uživatelů",
       "monday": "Pondělí",
+      "refresh-images-on-export-description": "Při sdílení nebo stahování Memo jako obrázku nepoužívat mezipaměť prohlížeče. Pokud rozšíření vytváří pro fotky dočasné adresy URL, tuto možnost vypněte.",
+      "refresh-images-on-export": "Aktualizovat obrázky při exportu",
       "saturday": "Sobota",
       "sunday": "Neděle",
       "week-start-day": "Začátek týdne",

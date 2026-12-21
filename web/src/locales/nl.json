@@ -624,6 +624,8 @@
       "disallow-password-auth": "Wachtwoordauthenticatie niet toestaan",
       "disallow-user-registration": "Registratie van gebruikers niet toestaan",
       "monday": "Maandag",
+      "refresh-images-on-export-description": "Sla de browsercache over wanneer je een Memo als afbeelding deelt of downloadt. Schakel deze optie uit als een extensie foto’s omzet in tijdelijke URL’s.",
+      "refresh-images-on-export": "Afbeeldingen opnieuw laden bij export",
       "saturday": "Zaterdag",
       "sunday": "Zondag",
       "week-start-day": "Eerste weekdag",

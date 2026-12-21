@@ -1,6 +1,7 @@
 import { Button, Dialog } from "@usememos/ui";
 import { DownloadIcon, Share2Icon } from "lucide-react";
 import { type CSSProperties, useCallback, useMemo, useRef, useState } from "react";
+import { useInstance } from "@/contexts/InstanceContext";
 import { showErrorToast, toast } from "@/lib/toast";
 import { useTranslate } from "@/utils/i18n";
 import { useMemoViewContext } from "../MemoView/MemoViewContext";
@@ -21,6 +22,8 @@ interface MemoShareImageDialogProps {
 
 const MemoShareImageDialog = ({ open, onOpenChange }: MemoShareImageDialogProps) => {
   const t = useTranslate();
+  const { generalSetting } = useInstance();
+  const cacheBust = !generalSetting.disableImageExportCacheBusting;
   const context = useMemoViewContext();
   const { memo, cardWidth } = context;
   const previewRef = useRef<HTMLDivElement>(null);
@@ -36,8 +39,8 @@ const MemoShareImageDialog = ({ open, onOpenChange }: MemoShareImageDialogProps)
       throw new Error("Preview is not ready");
     }
 
-    return createMemoShareImageBlob(preview);
-  }, []);
+    return createMemoShareImageBlob(preview, { cacheBust });
+  }, [cacheBust]);
 
   const handleDownload = useCallback(async () => {
     setIsRendering(true);

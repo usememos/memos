@@ -930,6 +930,8 @@
       "disallow-password-auth": "ไม่อนุญาตให้ยืนยันตัวตนด้วยรหัสผ่าน",
       "disallow-user-registration": "ไม่อนุญาตให้ลงทะเบียนผู้ใช้",
       "monday": "วันจันทร์",
+      "refresh-images-on-export-description": "ไม่ใช้แคชของเบราว์เซอร์เมื่อแชร์หรือดาวน์โหลด Memo เป็นรูปภาพ ปิดตัวเลือกนี้หากส่วนขยายแปลงรูปถ่ายเป็น URL ชั่วคราว",
+      "refresh-images-on-export": "โหลดรูปภาพใหม่เมื่อส่งออก",
       "saturday": "วันเสาร์",
       "sunday": "วันอาทิตย์",
       "week-start-day": "วันเริ่มต้นสัปดาห์",

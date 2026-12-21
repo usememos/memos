@@ -624,6 +624,8 @@
       "disallow-password-auth": "パスワード認証を禁止",
       "disallow-user-registration": "ユーザー登録を禁止",
       "monday": "月曜日",
+      "refresh-images-on-export-description": "Memoを画像として共有またはダウンロードするときに、ブラウザのキャッシュを使わずに画像を読み込みます。拡張機能が写真を一時的なURLに変換する場合は、この設定をオフにしてください。",
+      "refresh-images-on-export": "エクスポート時に画像を再読み込み",
       "saturday": "土曜日",
       "sunday": "日曜日",
       "week-start-day": "週の開始日",

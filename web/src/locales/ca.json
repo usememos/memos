@@ -625,6 +625,8 @@
       "disallow-password-auth": "No permetis autenticació per contrasenya",
       "disallow-user-registration": "No permetis el registre d'usuaris",
       "monday": "Dilluns",
+      "refresh-images-on-export-description": "Omet la memòria cau del navegador quan comparteixis o baixis un Memo com a imatge. Desactiva aquesta opció si una extensió converteix les fotos en URL temporals.",
+      "refresh-images-on-export": "Torna a carregar les imatges en exportar",
       "saturday": "Dissabte",
       "sunday": "Diumenge",
       "week-start-day": "Dia d'inici de setmana",

@@ -802,6 +802,8 @@
       "disallow-user-registration-description": "防止新使用者從註冊頁面建立帳號。",
       "disallow-user-registration": "禁止使用者註冊",
       "monday": "星期一",
+      "refresh-images-on-export-description": "將 Memo 分享或下載為圖片時，略過瀏覽器快取，重新載入圖片。如果瀏覽器擴充功能會將相片轉換為暫時網址，請關閉此選項。",
+      "refresh-images-on-export": "匯出時重新載入圖片",
       "saturday": "星期六",
       "sunday": "星期日",
       "week-start-day-description": "控制日曆檢視中顯示的每週第一天。",

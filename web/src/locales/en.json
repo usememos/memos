@@ -857,6 +857,8 @@
       "disallow-user-registration-description": "Prevent new users from creating accounts from the sign-up page.",
       "disallow-user-registration": "Disable sign-ups",
       "monday": "Monday",
+      "refresh-images-on-export-description": "Bypass the browser cache when sharing or downloading a memo as an image. Turn this off if an extension converts photos to temporary URLs.",
+      "refresh-images-on-export": "Refresh images on export",
       "saturday": "Saturday",
       "sunday": "Sunday",
       "week-start-day-description": "Controls the first day shown in calendar-style views.",

@@ -625,6 +625,8 @@
       "disallow-password-auth": "Desativar autenticação por palavra-passe",
       "disallow-user-registration": "Desativar registo de utilizadores",
       "monday": "Segunda-feira",
+      "refresh-images-on-export-description": "Ignora a cache do navegador ao partilhar ou transferir um Memo como imagem. Desative esta opção se uma extensão converter as fotografias em URLs temporários.",
+      "refresh-images-on-export": "Recarregar imagens ao exportar",
       "saturday": "Sábado",
       "sunday": "Domingo",
       "week-start-day": "Dia de início da semana",

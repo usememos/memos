@@ -1064,6 +1064,8 @@
       "disallow-user-registration-description": "阻止新用户从注册页面创建账号。",
       "disallow-user-registration": "禁用用户注册",
       "monday": "周一",
+      "refresh-images-on-export-description": "将 Memo 分享或下载为图片时，跳过浏览器缓存，重新加载图片。如果浏览器扩展会将照片转换为临时链接，请关闭此选项。",
+      "refresh-images-on-export": "导出时重新加载图片",
       "saturday": "周六",
       "sunday": "周日",
       "week-start-day-description": "控制日历类视图显示的每周第一天。",

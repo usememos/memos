@@ -857,6 +857,8 @@
       "disallow-user-registration-description": "নতুন ব্যবহারকারীরা সাইন-আপ পেজ থেকে অ্যাকাউন্ট তৈরি করতে পারবেন না।",
       "disallow-user-registration": "ব্যবহারকারী নিবন্ধন বন্ধ রাখুন",
       "monday": "সোমবার",
+      "refresh-images-on-export-description": "Memo ছবি হিসেবে শেয়ার বা ডাউনলোড করার সময় ব্রাউজারের ক্যাশ ব্যবহার করবেন না। কোনো এক্সটেনশন ফটোকে অস্থায়ী URL-এ রূপান্তর করলে এই বিকল্পটি বন্ধ করুন।",
+      "refresh-images-on-export": "রপ্তানির সময় ছবি আবার লোড করুন",
       "saturday": "শনিবার",
       "sunday": "রবিবার",
       "week-start-day-description": "ক্যালেন্ডারে সপ্তাহ কোন দিন থেকে শুরু হবে, তা ঠিক করে।",

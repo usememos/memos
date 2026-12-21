@@ -763,6 +763,8 @@
       "disallow-user-registration-description": "Neleiskite naujiems vartotojams kurti paskyrų registracijos puslapyje.",
       "disallow-user-registration": "Neleisti vartotojo registracijos",
       "monday": "pirmadienis",
+      "refresh-images-on-export-description": "Bendrinant arba atsisiunčiant Memo kaip vaizdą, naršyklės podėlis nenaudojamas. Išjunkite šią parinktį, jei plėtinys sukuria laikinus nuotraukų URL adresus.",
+      "refresh-images-on-export": "Atnaujinti vaizdus eksportuojant",
       "saturday": "šeštadienis",
       "sunday": "sekmadienis",
       "week-start-day-description": "Valdo pirmą dieną, rodomą kalendoriaus stiliaus rodiniuose.",

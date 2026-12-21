@@ -624,6 +624,8 @@
       "disallow-password-auth": "Förbjud lösenordsautentisering",
       "disallow-user-registration": "Förbjud användarregistrering",
       "monday": "Måndag",
+      "refresh-images-on-export-description": "Förbigå webbläsarens cache när du delar eller laddar ned ett Memo som bild. Stäng av det här alternativet om ett tillägg omvandlar foton till tillfälliga webbadresser.",
+      "refresh-images-on-export": "Läs in bilder på nytt vid export",
       "saturday": "Lördag",
       "sunday": "Söndag",
       "week-start-day": "Veckans första dag",

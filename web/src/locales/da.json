@@ -759,6 +759,8 @@
       "disallow-user-registration-description": "Forhindre nye brugere i at oprette konti fra tilmeldingssiden.",
       "disallow-user-registration": "Tillad brugerregistrering",
       "monday": "mandag",
+      "refresh-images-on-export-description": "Spring browserens cache over, når du deler eller downloader et Memo som billede. Slå dette fra, hvis en udvidelse omdanner fotos til midlertidige webadresser.",
+      "refresh-images-on-export": "Genindlæs billeder ved eksport",
       "saturday": "lørdag",
       "sunday": "søndag",
       "week-start-day-description": "Styrer den første dag vist i kalenderlignende visninger.",

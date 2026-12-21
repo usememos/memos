@@ -857,6 +857,8 @@
       "disallow-user-registration": "Forby brukarregistrering",
       "disallow-user-registration-description": "Hindre nye brukarar i å opprette kontoar frå registreringssida.",
       "monday": "Måndag",
+      "refresh-images-on-export-description": "Hopp over mellomlageret i nettlesaren når du deler eller lastar ned eit Memo som bilete. Slå av dette valet dersom ei utviding gjer om bilete til mellombelse nettadresser.",
+      "refresh-images-on-export": "Last inn bilete på nytt ved eksport",
       "saturday": "Laurdag",
       "sunday": "Sundag",
       "week-start-day": "Fyrste vekedag",

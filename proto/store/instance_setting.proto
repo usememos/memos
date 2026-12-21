@@ -78,6 +78,8 @@ message InstanceGeneralSetting {
   bool disallow_change_username = 7;
   // disallow_change_nickname disallows changing nickname.
   bool disallow_change_nickname = 8;
+  // Skip adding cache-busting timestamps to resource URLs when exporting a memo as an image.
+  bool disable_image_export_cache_busting = 9;
 }
 
 message InstanceCustomProfile {

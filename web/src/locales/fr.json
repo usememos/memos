@@ -625,6 +625,8 @@
       "disallow-password-auth": "Interdire l'authentification par mot de passe",
       "disallow-user-registration": "Interdire l'inscription des utilisateurs",
       "monday": "Lundi",
+      "refresh-images-on-export-description": "Ignorer le cache du navigateur lors du partage ou du téléchargement d’un Memo sous forme d’image. Désactivez cette option si une extension convertit les photos en URL temporaires.",
+      "refresh-images-on-export": "Recharger les images à l’exportation",
       "saturday": "Samedi",
       "sunday": "Dimanche",
       "week-start-day": "Jour de début de semaine",

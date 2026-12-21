@@ -127,7 +127,7 @@ const InstanceSection = () => {
       <SettingGroup
         title={t("common.basic")}
         description={t("setting.system.basic-description")}
-        actions={groupChip(generalLocked("customProfile") || generalLocked("weekStartDayOffset"))}
+        actions={groupChip(["customProfile", "weekStartDayOffset", "disableImageExportCacheBusting"].some(generalLocked))}
       >
         <SettingList>
           <SettingListItem label={t("setting.system.server-name")} description={instanceGeneralSetting.customProfile?.title || "Memos"}>
@@ -156,6 +156,17 @@ const InstanceSection = () => {
                 ))}
               </Select.Popup>
             </Select.Root>
+          </SettingListItem>
+
+          <SettingListItem
+            label={t("setting.instance.refresh-images-on-export")}
+            description={t("setting.instance.refresh-images-on-export-description")}
+          >
+            <Checkbox
+              disabled={generalLocked("disableImageExportCacheBusting")}
+              checked={!instanceGeneralSetting.disableImageExportCacheBusting}
+              onCheckedChange={(checked) => updatePartialSetting({ disableImageExportCacheBusting: !checked })}
+            />
           </SettingListItem>
         </SettingList>
       </SettingGroup>

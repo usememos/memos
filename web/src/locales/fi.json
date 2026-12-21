@@ -759,6 +759,8 @@
       "disallow-user-registration-description": "Estä uusia käyttäjiä luomasta tilejä kirjautumissivulta.",
       "disallow-user-registration": "Estä käyttäjän rekisteröinti",
       "monday": "maanantai",
+      "refresh-images-on-export-description": "Ohita selaimen välimuisti, kun jaat tai lataat Memon kuvana. Poista tämä asetus käytöstä, jos selainlaajennus muuntaa valokuvat väliaikaisiksi URL-osoitteiksi.",
+      "refresh-images-on-export": "Lataa kuvat uudelleen vietäessä",
       "saturday": "lauantai",
       "sunday": "sunnuntai",
       "week-start-day-description": "Ohjaa ensimmäistä päivää kalenterityylisissä näkymissä.",

@@ -930,6 +930,8 @@
       "disallow-password-auth": "비밀번호 인증 금지",
       "disallow-user-registration": "회원가입 금지",
       "monday": "월요일",
+      "refresh-images-on-export-description": "Memo를 이미지로 공유하거나 다운로드할 때 브라우저 캐시를 사용하지 않습니다. 확장 프로그램이 사진을 임시 URL로 변환하는 경우 이 옵션을 끄세요.",
+      "refresh-images-on-export": "내보낼 때 이미지 새로고침",
       "saturday": "토요일",
       "sunday": "일요일",
       "week-start-day": "주 시작 요일",

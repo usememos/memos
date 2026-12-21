@@ -857,6 +857,8 @@
       "disallow-user-registration-description": "Yeni istifadəçilərin qeydiyyat səhifəsindən hesab yaratmasının qarşısını alır.",
       "disallow-user-registration": "İstifadəçi qeydiyyatını qadağan et",
       "monday": "Bazar ertəsi",
+      "refresh-images-on-export-description": "Memo-nu şəkil kimi paylaşarkən və ya endirərkən brauzerin keşindən istifadə etmə. Brauzer əlavəsi fotoları müvəqqəti keçidlərə çevirirsə, bu seçimi söndür.",
+      "refresh-images-on-export": "İxrac zamanı şəkilləri yenilə",
       "saturday": "Şənbə",
       "sunday": "Bazar",
       "week-start-day-description": "Təqvim tipli görünüşlərdə göstərilən ilk günü müəyyən edir.",

@@ -930,6 +930,8 @@
       "disallow-password-auth": "Larangan autentikasi kata sandi",
       "disallow-user-registration": "Larangan pendaftaran pengguna",
       "monday": "Senin",
+      "refresh-images-on-export-description": "Abaikan cache browser saat membagikan atau mengunduh Memo sebagai gambar. Nonaktifkan opsi ini jika ekstensi mengubah foto menjadi URL sementara.",
+      "refresh-images-on-export": "Muat ulang gambar saat mengekspor",
       "saturday": "Sabtu",
       "sunday": "Minggu",
       "week-start-day": "Hari awal pekan",
