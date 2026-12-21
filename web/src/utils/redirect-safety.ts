@@ -15,11 +15,22 @@ export const AUTH_REASON_PROTECTED_MEMO = "protected-memo";
 /** Reason code for a visitor sent from the sign-up page while registration is closed. */
 export const AUTH_REASON_SIGNUPS_CLOSED = "signups-closed";
 
+function hasControlChar(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Validates a post-authentication redirect target.
  *
  * Returns the path when it is a safe same-origin internal destination, otherwise `undefined`.
- * Rejected targets include: non-string / empty, protocol-relative URLs (`//host`), absolute URLs,
+ * Rejected targets include: non-string / empty, protocol-relative URLs (`//host`), backslash-prefixed
+ * targets (`/\host`), strings containing ASCII control characters, absolute URLs,
  * and any auth-family route (`/auth`, `/auth/callback`, …) which must not be a landing target
  * after sign-in.
  */
@@ -28,13 +39,20 @@ export function getSafeRedirectPath(path: string | null | undefined): string | u
     return undefined;
   }
 
-  if (!path.startsWith("/") || path.startsWith("//")) {
+  // Browsers normalize backslashes to `/` and strip ASCII tab/newline characters,
+  // so `/\evil.example` and `/\t/evil.example` can resolve to another origin.
+  if (!path.startsWith("/") || path.startsWith("//") || path.startsWith("/\\") || hasControlChar(path)) {
     return undefined;
   }
 
   // Never let a redirect target point back into the auth flow — it would either
   // bounce the user in a guest/auth guard loop or hijack the OAuth callback.
-  if (path === ROUTES.AUTH || path.startsWith(`${ROUTES.AUTH}/`) || path.startsWith(`${ROUTES.AUTH}?`)) {
+  if (
+    path === ROUTES.AUTH ||
+    path.startsWith(`${ROUTES.AUTH}/`) ||
+    path.startsWith(`${ROUTES.AUTH}?`) ||
+    path.startsWith(`${ROUTES.AUTH}#`)
+  ) {
     return undefined;
   }
 
