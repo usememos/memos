@@ -158,6 +158,42 @@ func TestGenerateSnippet(t *testing.T) {
 			expected:  "alt text",
 		},
 		{
+			name:      "image without alt text does not consume the snippet limit",
+			content:   "Before\n\n![](image.png)\n\nAfter",
+			maxLength: 12,
+			expected:  "Before After",
+		},
+		{
+			name:      "soft break after an empty image shares the block separator",
+			content:   "Before\n\n![](a.png)\nAfter",
+			maxLength: 12,
+			expected:  "Before After",
+		},
+		{
+			name:      "hard break after an empty image shares the block separator",
+			content:   "Before\n\n![](a.png)  \nAfter",
+			maxLength: 12,
+			expected:  "Before After",
+		},
+		{
+			name:      "line break before the first visible text uses no space",
+			content:   "![](a.png)\nAfter",
+			maxLength: 5,
+			expected:  "After",
+		},
+		{
+			name:      "break after visible alt text preserves internal spaces",
+			content:   "Before\n\n![one  two](a.png)\nAfter",
+			maxLength: 100,
+			expected:  "Before one  two After",
+		},
+		{
+			name:      "trailing empty block does not cause truncation",
+			content:   "Before\n\n![](image.png)",
+			maxLength: 6,
+			expected:  "Before",
+		},
+		{
 			name:      "strikethrough text",
 			content:   "~~deleted text~~",
 			maxLength: 100,
@@ -210,6 +246,12 @@ func TestGenerateSnippet(t *testing.T) {
 			content:   "| a | b |\n|---|---|\n| 1 | 2 |",
 			maxLength: 100,
 			expected:  "a b 1 2",
+		},
+		{
+			name:      "empty table cells leave room for the following paragraph",
+			content:   "| a | b |\n|---|---|\n| 1 |   |\n|   | 2 |\n\nNext",
+			maxLength: 12,
+			expected:  "a b 1 2 Next",
 		},
 		{
 			name:      "plain URL autolink",

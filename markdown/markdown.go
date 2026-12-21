@@ -373,7 +373,7 @@ func (s *service) RenderMarkdown(content []byte) (string, error) {
 	return mdRenderer.Render(root, content), nil
 }
 
-// GenerateSnippet creates a plain text summary from markdown content.
+// GenerateSnippet creates a plain text summary, separating nonempty blocks with a space.
 func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error) {
 	root, err := s.parse(content)
 	if err != nil {
@@ -382,15 +382,29 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 
 	var buf strings.Builder
 	var runeCount int
-	var lastNodeWasBlock bool
+	var pendingSpace bool
 	// The first line of a GitHub alert, such as "[!NOTE]", which renders as the callout's title.
 	var alertMarker text.Segment
 
+	// Line breaks and block boundaries share one separator. Count it only
+	// when text follows so empty blocks never use up the snippet limit.
+	writePendingSpace := func() {
+		if pendingSpace {
+			buf.WriteByte(' ')
+			runeCount++
+			pendingSpace = false
+		}
+	}
 	writeBytes := func(b []byte) {
+		if len(b) == 0 {
+			return
+		}
+		writePendingSpace()
 		buf.Write(b)
 		runeCount += utf8.RuneCount(b)
 	}
 	writeByte := func(c byte) {
+		writePendingSpace()
 		buf.WriteByte(c)
 		runeCount++
 	}
@@ -408,38 +422,15 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 			default:
 				// Continue walking for other node types
 			}
-
-			// Add space before block elements (except first)
+		} else {
 			switch n.Kind() {
 			case gast.KindParagraph, gast.KindTextBlock, gast.KindHeading, gast.KindListItem, east.KindTableCell, east.KindTableRow, east.KindTableHeader, mast.KindBlockMath:
-				if buf.Len() > 0 && lastNodeWasBlock {
-					writeByte(' ')
-				}
-				lastNodeWasBlock = false
-			default:
-				// No space needed for other node types
-			}
-		}
-
-		if !entering {
-			// Mark that we just exited a block element
-			switch n.Kind() {
-			case gast.KindParagraph, gast.KindTextBlock, gast.KindHeading, gast.KindListItem, east.KindTableCell, east.KindTableRow, east.KindTableHeader, mast.KindBlockMath:
-				lastNodeWasBlock = true
+				pendingSpace = buf.Len() > 0
 			default:
 				// Not a block element
 			}
 			return gast.WalkContinue, nil
 		}
-
-		// Containers such as quotes and lists write nothing themselves, so the
-		// space before their first block still follows the block before them.
-		textStart := buf.Len()
-		defer func() {
-			if buf.Len() > textStart {
-				lastNodeWasBlock = false
-			}
-		}()
 
 		// Extract text from various node types
 		skipChildren := false
@@ -451,7 +442,7 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 			}
 			writeBytes(textValue(node, content))
 			if node.SoftLineBreak() || node.HardLineBreak() {
-				writeByte(' ')
+				pendingSpace = buf.Len() > 0
 			}
 		case *gast.CodeSpan:
 			writeBytes(codeSpanText(node, content))
