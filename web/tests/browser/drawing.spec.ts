@@ -1,6 +1,14 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import type { TextElement } from "@usememos/canvas";
 import type {} from "./drawing";
+
+/** On a phone the shapes and the note sit behind one control; on a desktop every tool is in the bar. */
+const pickTool = async (page: Page, project: string, name: string) => {
+  if (project === "phone" && ["Rectangle", "Ellipse", "Arrow", "Note"].includes(name)) {
+    await page.getByRole("button", { name: "Shapes", exact: true }).click();
+  }
+  await page.getByRole("button", { name, exact: true }).click();
+};
 
 test("uses the live zoom percentage as the same menu trigger in view and edit", async ({ page }, testInfo) => {
   await page.goto("/tests/browser/drawing.html");
@@ -186,7 +194,7 @@ test("keeps the drawing, viewport and focus when switching between view and edit
   await expect.poll(pixels).not.toEqual(fitted);
   await fit();
   await expect.poll(pixels).toEqual(fitted);
-  await page.getByRole("button", { name: "Rectangle", exact: true }).click();
+  await pickTool(page, testInfo.project.name, "Rectangle");
   await page.mouse.move(bounds.x + bounds.width * 0.4, bounds.y + bounds.height * 0.6);
   await page.mouse.down();
   await page.mouse.move(bounds.x + bounds.width * 0.6, bounds.y + bounds.height * 0.7, { steps: 5 });
@@ -218,7 +226,7 @@ test("annotates beside the original without draft UI", async ({ page }, testInfo
   if (testInfo.project.name === "phone") expect(initialZoom).toBeLessThan(100);
   if (testInfo.project.name === "phone") await expect(page.getByRole("button", { name: "Undo", exact: true })).toHaveCount(0);
   else await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeDisabled();
-  await page.getByRole("button", { name: "Arrow", exact: true }).click();
+  await pickTool(page, testInfo.project.name, "Arrow");
   const bounds = await page.getByRole("application").boundingBox();
   if (!bounds) throw new Error("Missing drawing surface");
   await page.mouse.move(bounds.x + bounds.width * 0.3, bounds.y + bounds.height * 0.4);
@@ -297,4 +305,82 @@ test("includes active Chinese text when adding markup", async ({ page }) => {
       return (scene?.elements.find((item) => item.type === "text") as TextElement | undefined)?.text;
     }),
   ).toBe("你好");
+});
+
+test("marks up a picture with the highlighter and a sticky note", async ({ page }, testInfo) => {
+  const phone = testInfo.project.name === "phone";
+  await page.goto("/tests/browser/drawing.html");
+  await page.getByRole("button", { name: "Annotate source" }).click();
+  await expect(page.getByRole("button", { name: "Add", exact: true })).toBeEnabled();
+  const bounds = await page.getByRole("application").boundingBox();
+  if (!bounds) throw new Error("Missing drawing surface");
+  const at = (x: number, y: number) => [bounds.x + bounds.width * x, bounds.y + bounds.height * y] as const;
+
+  // The bar: every tool on a desktop; on a phone seven controls, 44px apart, inside the screen.
+  const tools = page.getByRole("group", { name: "Tools", exact: true }).getByRole("button");
+  if (phone) {
+    await expect(tools).toHaveCount(6);
+    const boxes = await page
+      .getByRole("group", { name: "Tools", exact: true })
+      .locator("..")
+      .getByRole("button")
+      .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect()).map(({ left, right }) => ({ left, right })));
+    expect(boxes).toHaveLength(7);
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i].left - boxes[i - 1].left).toBeGreaterThanOrEqual(44);
+    expect(boxes[0].left).toBeGreaterThanOrEqual(0);
+    expect(boxes[6].right).toBeLessThanOrEqual(360);
+  } else {
+    await expect(tools).toHaveCount(9);
+    await expect(page.getByRole("button", { name: "Shapes", exact: true })).toHaveCount(0);
+  }
+
+  await pickTool(page, testInfo.project.name, "Highlighter");
+  await page.mouse.move(...at(0.3, 0.42));
+  await page.mouse.down();
+  await page.mouse.move(...at(0.6, 0.42), { steps: 8 });
+  await page.mouse.up();
+
+  await pickTool(page, testInfo.project.name, "Note");
+  if (phone) await expect(page.getByRole("button", { name: "Shapes", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.mouse.click(...at(0.5, 0.6));
+  await page.keyboard.type("Check");
+  // Undo and Redo leave the keyboard with the note, so they take back and give back its typing.
+  const typed = () => page.evaluate(() => (document.activeElement instanceof HTMLTextAreaElement ? document.activeElement.value : null));
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  const takenBack = await typed();
+  expect(takenBack).not.toBeNull();
+  expect(takenBack).not.toBe("Check");
+  await page.getByRole("button", { name: "Redo", exact: true }).click();
+  expect(await typed()).toBe("Check");
+  // The paper is chosen while the note is open: the color control leaves the keyboard with the note,
+  // so the next key still lands in it.
+  const colors = page.getByRole("button", { name: "Color and width", exact: true });
+  await colors.click();
+  await expect(page.getByRole("group", { name: "Width", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Green", exact: true }).click();
+  await page.keyboard.type("!");
+  await colors.click();
+  await page.keyboard.press("ControlOrMeta+Enter");
+
+  // A written note hands the canvas back to the select tool, and the bar follows.
+  await expect(page.getByRole("button", { name: "Select", exact: true })).toHaveAttribute("aria-pressed", "true");
+  if (phone) await expect(page.getByRole("button", { name: "Shapes", exact: true })).toHaveAttribute("aria-pressed", "false");
+
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(
+    await page.evaluate(async () => {
+      const file = window.drawingTest.store.getState().localFiles.find((item) => item.file.name.endsWith(".canvas.png"));
+      if (!file) throw new Error("Missing markup");
+      const { scene } = await window.drawingTest.readScenePng(file.file);
+      const elements = (scene?.elements ?? []) as unknown as Array<Record<string, unknown> & { label?: { text: string } | null }>;
+      return {
+        version: scene?.version,
+        highlights: elements.filter((item) => item.type === "freedraw" && item.highlight === true).map((item) => item.strokeColor),
+        notes: elements
+          .filter((item) => item.type === "rectangle")
+          .map((item) => [item.label?.text, item.backgroundColor, item.note != null]),
+      };
+    }),
+  ).toEqual({ version: 3, highlights: ["#ffd43b"], notes: [["Check!", "#b2f2bb", true]] });
 });

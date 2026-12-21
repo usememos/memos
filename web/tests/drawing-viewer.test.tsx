@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { create } from "@bufbuild/protobuf";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { insertSceneChunk, type Scene } from "@usememos/canvas";
+import { insertSceneChunk, normalizeScene, type Scene } from "@usememos/canvas";
 import { forwardRef, useImperativeHandle } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import DrawingViewer from "@/components/DrawingSheet/DrawingViewer";
@@ -20,6 +20,17 @@ const mocks = vi.hoisted(() => ({
   showErrorToast: vi.fn(),
   currentUser: undefined as unknown,
 }));
+
+const canvas = vi.hoisted(() => ({ newerFormat: false }));
+// The real package, except that a test can make a file read as one from a later scene format.
+vi.mock("@usememos/canvas", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@usememos/canvas")>();
+  return {
+    ...actual,
+    readScenePng: async (file: Blob) =>
+      canvas.newerFormat ? { scene: null, reason: "version-too-high" as const } : actual.readScenePng(file),
+  };
+});
 
 const handle = {
   setTool: vi.fn(),
@@ -57,6 +68,7 @@ vi.mock("@/utils/i18n", async (importOriginal) => ({
 }));
 
 const fixturePng = new Uint8Array(readFileSync(resolve(__dirname, "fixtures/canvas/v1.canvas.png")));
+// Stored as scene format version 1; the reader hands back the current format (normalizeScene).
 const scene = {
   type: "memos-canvas",
   version: 1,
@@ -124,6 +136,8 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  canvas.newerFormat = false;
+  mocks.showErrorToast.mockClear();
 });
 
 describe("DrawingViewer", () => {
@@ -165,7 +179,7 @@ describe("DrawingViewer", () => {
     fireEvent.click(screen.getByRole("button", { name: "common.close" }));
     fireEvent.click(await screen.findByRole("button", { name: "editor.drawing.discard" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "common.edit" })).toHaveFocus());
-    expect(handle.setScene).toHaveBeenCalledWith(kind === "replacement" ? edited : scene);
+    expect(handle.setScene).toHaveBeenCalledWith(normalizeScene(kind === "replacement" ? edited : scene));
     expect(mocks.canvasProps.at(-1)?.readOnly).toBe(true);
   });
 
@@ -179,7 +193,7 @@ describe("DrawingViewer", () => {
     fireEvent.click(await screen.findByRole("button", { name: "editor.drawing.discard" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "common.edit" })).toHaveFocus());
     expect(screen.getByRole("img")).toBe(surface);
-    expect(handle.setScene).toHaveBeenCalledWith(scene);
+    expect(handle.setScene).toHaveBeenCalledWith(normalizeScene(scene));
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "common.close" }));
     expect(onClose).toHaveBeenCalledOnce();
@@ -200,6 +214,34 @@ describe("DrawingViewer", () => {
 
     await waitFor(() => expect(mocks.canvasProps.at(-1)?.readOnly).toBe(true));
     expect(screen.queryByRole("button", { name: "common.edit" })).not.toBeInTheDocument();
+  });
+
+  it("shows a drawing from a later scene format as a picture and tells an editor to update", async () => {
+    canvas.newerFormat = true;
+    const onNoScene = vi.fn();
+    render(<DrawingViewer attachment={drawing} memo={memo} canEdit onClose={vi.fn()} onNoScene={onNoScene} />);
+
+    await waitFor(() => expect(onNoScene).toHaveBeenCalled());
+    expect(mocks.showErrorToast).toHaveBeenCalledWith("editor.drawing.newer-version");
+  });
+
+  it("shows a drawing from a later scene format as a picture, without a message, to someone who can only view", async () => {
+    canvas.newerFormat = true;
+    const onNoScene = vi.fn();
+    render(<DrawingViewer attachment={drawing} memo={memo} canEdit={false} onClose={vi.fn()} onNoScene={onNoScene} />);
+
+    await waitFor(() => expect(onNoScene).toHaveBeenCalled());
+    expect(mocks.showErrorToast).not.toHaveBeenCalled();
+  });
+
+  it("does not offer a later-format drawing as a picture to draw on", async () => {
+    canvas.newerFormat = true;
+    const onClose = vi.fn();
+    render(<DrawingViewer attachment={drawing} memo={memo} canEdit annotate onClose={onClose} onNoScene={vi.fn()} />);
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(mocks.showErrorToast).toHaveBeenCalledWith("editor.drawing.newer-version");
+    expect(handle.insertImage).not.toHaveBeenCalled();
   });
 
   it("hands a file without a scene back to the image viewer", async () => {
