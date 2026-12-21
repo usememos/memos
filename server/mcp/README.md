@@ -133,10 +133,14 @@ response has no JSON body, the fallback is:
   present `httptest`'s placeholder peer (`192.0.2.1`), and all anonymous MCP
   callers would share one rate-limit bucket.
 - **Origin safety:** `isAllowedMCPOrigin` allows a request when the `Origin`
-  header is absent (desktop clients commonly omit it), when its host matches
-  the request `Host` header (host comparison only — scheme is not checked), or
-  when it matches the configured `profile.InstanceURL`. Anything else gets
-  `403`. This guards against DNS-rebinding from browsers.
+  header is absent (desktop clients commonly omit it). A present `Origin` must
+  be a bare `http` or `https` origin: no userinfo, path, query, or fragment.
+  When its host equals the host of the configured `profile.InstanceURL`, the
+  scheme must match as well. Any other origin is allowed only when its host
+  matches the request `Host` header (host comparison only — scheme is not
+  checked). Anything else gets `403`. The rules are the same as
+  `isAllowedCORSOrigin` in `server/cors.go`, apart from the absent-`Origin`
+  case. This guards against DNS-rebinding from browsers.
 
 ### Connecting a client
 
