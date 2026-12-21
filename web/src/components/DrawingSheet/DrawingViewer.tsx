@@ -6,6 +6,7 @@ import useCurrentUser from "@/hooks/useCurrentUser";
 import { useUpdateMemo } from "@/hooks/useMemoQueries";
 import { showErrorToast } from "@/lib/toast";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
+import { State } from "@/types/proto/api/common_pb";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import { canManageAttachment, isCreatorOrInstanceAdmin } from "@/utils/user";
@@ -72,7 +73,8 @@ const DrawingViewer = ({ attachment: initialAttachment, memo, canEdit, annotate 
     const current = await memoServiceClient.getMemo({ name: memo.name });
     checkAccount();
     const source = current.attachments.find((item) => item.name === attachment.name);
-    if (!canEdit || !isCreatorOrInstanceAdmin(current, currentUser) || !source) throw new DrawingActionError("editor.drawing.unavailable");
+    if (!canEdit || current.state === State.ARCHIVED || !isCreatorOrInstanceAdmin(current, currentUser) || !source)
+      throw new DrawingActionError("editor.drawing.unavailable");
     const replace = !background && !forceCopy && canManageAttachment(source, currentUser);
     if (replace && !receipt.current) {
       const original = await readDrawing(await fetchDrawingFile(source, { cache: "no-store" }));

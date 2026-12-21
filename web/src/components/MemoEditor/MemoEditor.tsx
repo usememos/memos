@@ -6,6 +6,7 @@ import { getDevicePreferences } from "@/hooks/useDevicePreferences";
 import { useMemoByName, useMemoRecord, useUpdateMemo } from "@/hooks/useMemoQueries";
 import type { MemoSuggestion } from "@/lib/memo-suggestions";
 import { cn } from "@/lib/utils";
+import { State } from "@/types/proto/api/common_pb";
 import type { Location, Memo } from "@/types/proto/api/memo_service_pb";
 import { lazyWithReload } from "@/utils/lazy";
 import { convertVisibilityFromString } from "@/utils/memo";
@@ -116,7 +117,8 @@ export type MemoEditorProps = MemoEditorViewProps | MemoEditorEditProps | MemoEd
  * A memo, shown or edited. In view mode it reads the memo by name from whatever query
  * already holds it (a list, a comment page, a detail) and shows it read-only; a viewer
  * who can edit its content ticks its task items, and each tick is saved through the memo
- * mutation, so every copy of the memo on the page follows at once. In edit mode, for an
+ * mutation, so every copy of the memo on the page follows at once. An archived memo's
+ * tasks cannot be ticked until it is restored. In edit mode, for an
  * existing memo by name or a new memo from a draft seed, it owns the draft store,
  * initialized once from the memo or the persisted draft, and renders the editing
  * session over it. The parent owns the mode and hears back through `onConfirm` and
@@ -144,7 +146,7 @@ const MemoEditorView = ({ name, compact, parentPage, className, contentClassName
       attachments={memo.attachments}
       parentPage={parentPage}
       compact={compact}
-      onTaskToggle={canManage ? handleTaskToggle : undefined}
+      onTaskToggle={canManage && memo.state !== State.ARCHIVED ? handleTaskToggle : undefined}
       className={className}
       contentClassName={contentClassName}
       onClick={onClick}
