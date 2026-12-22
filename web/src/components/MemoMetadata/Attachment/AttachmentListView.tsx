@@ -15,12 +15,12 @@ import { buildAttachmentVisualItems } from "@/utils/media-item";
 import {
   METADATA_ROW_BOX_CLASSES,
   METADATA_ROW_CLASSES,
-  METADATA_ROW_CONTENT_TEXT_CLASSES,
   METADATA_ROW_CONTROLS_CLASSES,
   METADATA_ROW_LABEL_CLASSES,
   MetadataRowDetail,
   MetadataRowIconSlot,
 } from "../MetadataSection";
+import AttachmentFilename from "./AttachmentFilename";
 import AudioAttachmentItem from "./AudioAttachmentItem";
 import { getAttachmentMetadata } from "./attachmentHelpers";
 import {
@@ -342,7 +342,7 @@ const DocumentRow = ({ attachment }: { attachment: Attachment }) => {
   const body = ({ hint, yields }: { hint?: LucideIcon; yields?: boolean }) => (
     <>
       <MetadataRowIconSlot icon={FileIcon} hint={hint} />
-      <span className={METADATA_ROW_CONTENT_TEXT_CLASSES}>{attachment.filename}</span>
+      <AttachmentFilename filename={attachment.filename} />
       <MetadataRowDetail parts={[fileTypeLabel, fileSizeLabel]} yields={yields} />
     </>
   );
@@ -380,7 +380,7 @@ const DocumentRow = ({ attachment }: { attachment: Attachment }) => {
       >
         {body({ yields: true })}
       </a>
-      <div className={METADATA_ROW_CONTROLS_CLASSES}>
+      <div data-slot="file-download" className={METADATA_ROW_CONTROLS_CLASSES}>
         <a
           href={url}
           download

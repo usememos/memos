@@ -27,7 +27,7 @@ const PREVIEW_MIN_HEIGHT_CLASSES = ["", "min-h-6", "min-h-12", "min-h-18"];
  * The comment strip hangs off the card's bottom edge: up to three comments, each a 24px row
  * whose avatar sits in the leading slot on the card's text edge, then a "View all N comments"
  * row when there are more. No title: sitting outside the card already marks the strip as
- * secondary, and every line is muted 13px/400 so it reads below the memo's own content.
+ * secondary. The author and preview share muted 13px text, with a medium weight for the author.
  *
  * While lists include comments, a memo's comments are cards of their own in the list, so
  * its strip keeps only the link to the thread and its count. A comment's own strip, which

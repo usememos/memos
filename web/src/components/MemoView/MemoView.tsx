@@ -203,8 +203,10 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
 
   const article = (
     <article
+      data-slot="memo-card"
       className={cn(
         MEMO_CARD_BASE_CLASSES,
+        !isEditing && "pt-2 gap-1",
         (hasStrip || selection) && "mb-0",
         showParentStrip && "rounded-t-none",
         showCommentPreview && "rounded-b-none",
@@ -318,7 +320,7 @@ function SelectionButton({
     >
       <span
         className={cn(
-          "absolute end-[19px] top-[15px] flex size-[18px] items-center justify-center rounded-full border",
+          "absolute end-[19px] top-[11px] flex size-[18px] items-center justify-center rounded-full border",
           selected ? "border-mu-primary bg-mu-primary text-mu-on-primary" : "border-mu-control-edge bg-mu-surface",
         )}
       >

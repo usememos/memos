@@ -1,3 +1,34 @@
+/* Leave 8px above a gallery or code block that opens the memo. */
+[data-slot="memo-card"] {
+  &:has([data-slot="attachment-gallery"]:first-child, .memo-content-root > .mbe-code:first-child) {
+    row-gap: var(--mu-space-2);
+  }
+
+  /* A final property row supplies some of the card's bottom padding. */
+  &:has([data-slot="memo-properties"]):not(:has([data-slot="memo-reactions"], [data-slot="memo-body"] > button)) {
+    padding-bottom: var(--mu-space-2);
+  }
+}
+
+/* Galleries and code blocks keep the default 8px gap. Text sits closer
+   to property rows and farther from reactions when it leads straight to them. */
+[data-slot="memo-stack"]:not(:has([data-slot="attachment-gallery"], .memo-content-root > .mbe-code:last-child)) {
+  & [data-slot="clamped-content"] {
+    row-gap: var(--mu-space-1);
+  }
+
+  &:not(:has([data-slot="memo-properties"], [data-slot="memo-body"] > button)) {
+    row-gap: var(--mu-space-3);
+  }
+}
+
+/* Only at sm do file details and inline download controls share a row. */
+@media (40rem <= width < 48rem) {
+  [data-slot="memo-properties"]:has([data-slot="file-download"]) > :not(:has([data-slot="file-download"])) [data-slot="metadata-detail"] {
+    margin-inline-end: var(--mu-space-6);
+  }
+}
+
 /* Keep the original layout and a CSS fallback while the particle layer is unavailable. */
 [data-slot="memo-body"][inert] {
   & [data-slot="clamped-content"] > :not([data-slot="attachment-gallery"], [data-slot="spoiler"]) {

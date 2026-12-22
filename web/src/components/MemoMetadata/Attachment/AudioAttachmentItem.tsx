@@ -6,13 +6,13 @@ import { formatFileSize, getFileTypeLabel } from "@/utils/format";
 import { useTranslate } from "@/utils/i18n";
 import {
   METADATA_ROW_BOX_CLASSES,
-  METADATA_ROW_CONTENT_TEXT_CLASSES,
   METADATA_ROW_HINT_CLASSES,
   METADATA_ROW_ICON_CLASSES,
   METADATA_ROW_LABEL_CLASSES,
   METADATA_ROW_SLOT_BUTTON_CLASSES,
   MetadataRowDetail,
 } from "../MetadataSection";
+import AttachmentFilename from "./AttachmentFilename";
 import { formatAudioTime, toggleAudioPlayback } from "./attachmentHelpers";
 
 const AUDIO_PLAYBACK_RATES = [0.5, 0.75, 1, 1.5, 2] as const;
@@ -155,7 +155,7 @@ const AudioAttachmentItem = ({ filename, sourceUrl, mimeType, size }: AudioAttac
         </button>
         {/* The name opens the player; an open glyph takes the detail rail's place once the row is engaged. */}
         <button type="button" className={OPEN_PLAYER_CLASSES} onClick={() => handlePlayerOpenChange(true)} title={filename}>
-          <span className={METADATA_ROW_CONTENT_TEXT_CLASSES}>{filename}</span>
+          <AttachmentFilename filename={filename} />
           <MetadataRowDetail parts={[duration > 0 ? getDurationLabel(duration) : undefined, fileTypeLabel, fileSizeLabel]} yields />
           <Maximize2Icon aria-hidden="true" className={METADATA_ROW_HINT_CLASSES} />
         </button>

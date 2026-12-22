@@ -4,12 +4,7 @@ import { type ReactElement, type RefObject, useLayoutEffect, useMemo, useRef, us
 import { findEmoji } from "@/lib/emoji";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
-import { useReactionActions } from "./hooks";
-
-interface Props {
-  memo: Memo;
-  trigger?: ReactElement;
-}
+import { type ReactionActions, useReactionActions } from "./hooks";
 
 const COLUMNS = 8;
 const OVERSCAN = 2;
@@ -144,18 +139,16 @@ function EmojiGrid({ searchRef, hasReacted, onSelect, onClose }: EmojiGridProps)
   );
 }
 
-const ReactionSelector = ({ memo, trigger }: Props) => {
+export const ReactionPicker = ({ actions, trigger }: { actions: ReactionActions; trigger?: ReactElement }) => {
   const t = useTranslate();
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const { handleReactionClick, isPending, canReact, hasReacted } = useReactionActions({ memo });
+  const { handleReactionClick, isPending, hasReacted } = actions;
   const close = () => {
     triggerRef.current?.focus({ preventScroll: true });
     setOpen(false);
   };
-
-  if (!canReact) return null;
 
   return (
     <Popover.Root
@@ -201,4 +194,7 @@ const ReactionSelector = ({ memo, trigger }: Props) => {
   );
 };
 
-export default ReactionSelector;
+export default function ReactionSelector({ memo, trigger }: { memo: Memo; trigger?: ReactElement }) {
+  const actions = useReactionActions({ memo });
+  return actions.canReact ? <ReactionPicker actions={actions} trigger={trigger} /> : null;
+}
