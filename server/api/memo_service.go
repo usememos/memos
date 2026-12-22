@@ -4,6 +4,8 @@ import (
 	"context"
 	stderrors "errors"
 	"log/slog"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/pkg/errors"
@@ -427,7 +429,10 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 	contentUpdated := updatePaths["content"]
 	nextMemo := store.Memo{Content: memo.Content}
 	// Without a location change, persist only fields derived from the new text.
-	if updatePaths["location"] {
+	locationUpdated := slices.ContainsFunc(request.UpdateMask.Paths, func(path string) bool {
+		return path == "location" || strings.HasPrefix(path, "location.")
+	})
+	if locationUpdated {
 		nextMemo.Payload = proto.CloneOf(memo.Payload)
 	}
 
@@ -445,7 +450,7 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 				return nil, status.Errorf(codes.Internal, "failed to rebuild memo payload: %v", err)
 			}
 			update.Content = &nextMemo.Content
-			if !updatePaths["location"] {
+			if !locationUpdated {
 				update.DerivedPayload = nextMemo.Payload
 			} else {
 				update.Payload = nextMemo.Payload
@@ -472,14 +477,18 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 			update.UpdatedTs = &updatedTsSec
 		case "display_time":
 			return nil, status.Errorf(codes.InvalidArgument, "display_time is not supported")
-		case "location":
-			if err := validateMemoLocation(request.Memo.Location); err != nil {
+		case "location", "location.placeholder", "location.latitude", "location.longitude":
+			location, err := updatedMemoLocation(memo.Payload.GetLocation(), request.Memo.Location, updatePaths)
+			if err != nil {
+				return nil, err
+			}
+			if err := validateMemoLocation(location); err != nil {
 				return nil, err
 			}
 			if nextMemo.Payload == nil {
 				nextMemo.Payload = &storepb.MemoPayload{}
 			}
-			nextMemo.Payload.Location = convertLocationToStore(request.Memo.Location)
+			nextMemo.Payload.Location = convertLocationToStore(location)
 			update.Payload = nextMemo.Payload
 		default:
 			return nil, status.Errorf(codes.InvalidArgument, "invalid update path: %s", path)

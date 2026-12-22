@@ -195,7 +195,11 @@ func (s *APIService) UpdateMemoView(ctx context.Context, request *apipb.UpdateMe
 			}
 			value := request.GetMemoView().GetFilter()
 			filterValue = &value
-		case "icon":
+		// The REST gateway names the field inside the icon when it infers the mask from the request body.
+		case "icon", "icon.emoji", "icon.lucide":
+			if err := requireIconField(field, request.GetMemoView().GetIcon()); err != nil {
+				return nil, err
+			}
 			value := convertMemoViewIconToStore(request.GetMemoView().GetIcon())
 			if err := store.ValidateMemoViewIcon(value); err != nil {
 				return nil, status.Errorf(codes.InvalidArgument, "invalid icon: %v", err)
