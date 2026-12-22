@@ -91,7 +91,7 @@ func saveAttachmentContent(
 		if !strings.Contains(internalPath, "{filename}") {
 			internalPath = filepath.Join(internalPath, "{filename}")
 		}
-		internalPath = replaceFilenameWithPathTemplate(internalPath, truncateStorageFilename(storagePathFilename(create.Filename)))
+		internalPath = replaceFilenameWithPathTemplate(internalPath, storagePathFilename(create.Filename))
 		internalPath = filepath.ToSlash(internalPath)
 
 		// Ensure the directory exists.
@@ -352,16 +352,22 @@ func replaceFilenameWithPathTemplate(path, filename string) string {
 	return path
 }
 
+const maxStorageFilenameBytes = 255
+
 // reserveLocalAttachmentPath claims path for a new attachment by creating it
 // exclusively, falling back to the path with the attachment UID appended when
 // it is already taken. Creating the file, rather than checking whether it
 // exists, makes the claim atomic: two concurrent uploads of the same name can
 // no longer both pick the same path and overwrite each other on rename.
 func reserveLocalAttachmentPath(path, uid string) (string, error) {
+	// Measure the rendered name so custom templates keep every name that fits.
+	// Give shortened names a fresh suffix even when the template has no UUID.
+	if len(filepath.Base(path)) > maxStorageFilenameBytes {
+		path = localAttachmentPathWithSuffix(path, random.UUID())
+	}
 	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
 	if errors.Is(err, os.ErrExist) {
-		ext := filepath.Ext(path)
-		path = strings.TrimSuffix(path, ext) + "_" + uid + ext
+		path = localAttachmentPathWithSuffix(path, uid)
 		file, err = os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
 	}
 	if err != nil {
@@ -385,28 +391,23 @@ func storagePathFilename(filename string) string {
 	return memoexport.SafeFilename(filename)
 }
 
-// maxStorageFilenameBytes caps the filename segment of a local storage path.
-// File systems limit a name to 255 bytes. The default template adds 48 bytes
-// ("{timestamp}_{uuid}_") and a name collision adds up to 37 more ("_{uid}").
-const maxStorageFilenameBytes = 160
-
-// truncateStorageFilename shortens filename to maxStorageFilenameBytes at a
-// character boundary, keeping a short extension. The original filename stays
-// on the attachment, so only the stored path changes.
-func truncateStorageFilename(filename string) string {
-	if len(filename) <= maxStorageFilenameBytes {
-		return filename
-	}
-	ext := filepath.Ext(filename)
-	if len(ext) > maxStorageFilenameBytes/2 {
+// localAttachmentPathWithSuffix makes room for the suffix in the final path
+// component, preserving short extensions and complete UTF-8 characters.
+func localAttachmentPathWithSuffix(path, suffix string) string {
+	dir, name := filepath.Split(path)
+	limit := maxStorageFilenameBytes - len(suffix) - 1
+	ext := filepath.Ext(name)
+	if len(name) > limit && len(ext) > limit/2 {
 		ext = ""
 	}
-	stem := filename[:len(filename)-len(ext)]
-	cut := maxStorageFilenameBytes - len(ext)
-	for cut > 0 && !utf8.RuneStart(stem[cut]) {
-		cut--
+	stem := strings.TrimSuffix(name, ext)
+	if cut := limit - len(ext); len(stem) > cut {
+		for cut > 0 && !utf8.RuneStart(stem[cut]) {
+			cut--
+		}
+		stem = stem[:cut]
 	}
-	return strings.TrimRight(stem[:cut], " .") + ext
+	return dir + stem + "_" + suffix + ext
 }
 
 func validateFilename(filename string) bool {
