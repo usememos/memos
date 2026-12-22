@@ -879,7 +879,7 @@
       "double-click-edit": "לחיצה כפולה לעריכה",
       "double-click-edit-description": "פתיחת ה־Memo שלך בעורך בלחיצה כפולה עליהם.",
       "edit-in-focus-mode": "עריכה במצב מיקוד",
-      "edit-in-focus-mode-description": "הפעלה או כיבוי של מצב מיקוד בעת עריכת Memo קיים משנים גם את ההגדרה הזו.",
+      "edit-in-focus-mode-description": "בעת עריכת Memo קיים, בחירה במצב מיקוד או לחיצה על לחצן המזעור משנות גם את ההגדרה הזו.",
       "label": "העדפות",
       "language-description": "מעדכן את שפת הממשק באופן מיידי ושומר אותה בחשבון שלכם.",
       "link-preview-description": "הצגת כרטיס תצוגה מקדימה מתחת לקישורים חשופים בכל מקום שבו מוצגים Memo.",

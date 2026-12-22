@@ -680,7 +680,7 @@
       "double-click-edit": "Dobbeltklikk for å redigere",
       "double-click-edit-description": "Åpne dine egne Memo i redigeringsverktøyet ved å dobbeltklikke på dem.",
       "edit-in-focus-mode": "Rediger i fokusmodus",
-      "edit-in-focus-mode-description": "Når du slår fokusmodus av eller på mens du redigerer en eksisterende Memo, endres også denne innstillingen.",
+      "edit-in-focus-mode-description": "Når du redigerer en eksisterende Memo, endres også denne innstillingen hvis du velger fokusmodus eller klikker på minimeringsknappen.",
       "label": "Innstillinger",
       "language-description": "Oppdaterer grensesnittspråket umiddelbart og lagrer det på kontoen din.",
       "link-preview-description": "Vis et forhåndsvisningskort under rene lenker overalt der Memo vises.",

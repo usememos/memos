@@ -865,7 +865,7 @@
       "double-click-edit": "Çift tıklamayla düzenle",
       "double-click-edit-description": "Kendi Memo’lar üzerine çift tıklayarak doğrudan düzenlemeye geç.",
       "edit-in-focus-mode": "Odak modunda düzenle",
-      "edit-in-focus-mode-description": "Mevcut bir Memo'yu düzenlerken odak modunu açıp kapatmak bu ayarı da değiştirir.",
+      "edit-in-focus-mode-description": "Mevcut bir Memo'yu düzenlerken odak modunu seçmek veya simge durumuna küçült düğmesine basmak bu ayarı da değiştirir.",
       "label": "Tercihler",
       "language-description": "Arayüz dilini anında günceller ve hesabına kaydeder.",
       "link-preview-description": "Memo’lar geçen yalın bağlantıların altında önizleme kartı göster.",

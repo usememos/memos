@@ -681,7 +681,7 @@
       "double-click-edit": "Doble clic para editar",
       "double-click-edit-description": "Abre tus propias Memos en el editor haciendo doble clic en ellas.",
       "edit-in-focus-mode": "Editar en modo enfoque",
-      "edit-in-focus-mode-description": "Al editar un Memo existente, activar o desactivar el modo enfoque también cambia este ajuste.",
+      "edit-in-focus-mode-description": "Al editar un Memo existente, elegir el modo enfoque o pulsar el botón de minimizar también cambia este ajuste.",
       "label": "Preferencias",
       "language-description": "Actualiza el idioma de la interfaz inmediatamente y lo guarda en su cuenta.",
       "link-preview-description": "Mostrar una tarjeta de vista previa bajo los enlaces sueltos allí donde se muestren Memos.",

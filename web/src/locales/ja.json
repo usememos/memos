@@ -680,7 +680,7 @@
       "double-click-edit": "ダブルクリックで編集",
       "double-click-edit-description": "自分のMemoをダブルクリックしてエディターで開きます。",
       "edit-in-focus-mode": "フォーカスモードで編集",
-      "edit-in-focus-mode-description": "既存の Memo の編集中にフォーカスモードをオンまたはオフにすると、この設定も変わります。",
+      "edit-in-focus-mode-description": "既存の Memo の編集中にフォーカスモードを選択するか、最小化ボタンを押すと、この設定も変わります。",
       "label": "設定",
       "language-description": "インターフェイス言語をすぐに更新し、アカウントに保存します。",
       "link-preview-description": "Memoが表示されるすべての場所で、単独のリンクの下にプレビューカードを表示します。",

@@ -124,7 +124,7 @@ describe("MemoEditor focus mode", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "editor.focus-mode" }));
   };
 
-  it("remembers explicit mode changes across edits and keeps editing inline after Escape", () => {
+  it("remembers explicit expansion and minimization across edits", () => {
     const first = editExisting();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expand();
@@ -134,13 +134,34 @@ describe("MemoEditor focus mode", () => {
     first.unmount();
 
     const next = editExisting();
+    expect(screen.getByRole("dialog", { name: "editor.focus-mode" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "editor.exit-focus-mode" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(getDevicePreferences().editInFocusMode).toBe(false);
+    next.unmount();
+
+    editExisting();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it.each(["Escape", "backdrop click"])("continues inline after %s without changing the next edit", (action) => {
+    updateDevicePreferences({ editInFocusMode: true });
+    const current = editExisting();
     const editor = screen.getByRole("textbox");
     expect(screen.getByRole("dialog", { name: "editor.focus-mode" })).toContainElement(editor);
-    fireEvent.keyDown(editor, { key: "Escape" });
+    if (action === "Escape") {
+      fireEvent.keyDown(editor, { key: "Escape" });
+    } else {
+      fireEvent.click(document.querySelector(".bg-mu-overlay")!);
+    }
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByRole("textbox")).toBe(editor);
-    expect(next.onCancel).not.toHaveBeenCalled();
-    expect(getDevicePreferences().editInFocusMode).toBe(false);
+    expect(current.onCancel).not.toHaveBeenCalled();
+    expect(getDevicePreferences().editInFocusMode).toBe(true);
+    current.unmount();
+
+    editExisting();
+    expect(screen.getByRole("dialog", { name: "editor.focus-mode" })).toBeInTheDocument();
   });
 
   it.each([false, true])("keeps focus mode %s when switching from a restored draft to the current memo", (focused) => {

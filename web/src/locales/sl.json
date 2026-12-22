@@ -682,7 +682,7 @@
       "double-click-edit": "Dvojni klik za urejanje",
       "double-click-edit-description": "Odprite svoje Memo v urejevalniku z dvojnim klikom.",
       "edit-in-focus-mode": "Urejanje v načinu osredotočanja",
-      "edit-in-focus-mode-description": "Če med urejanjem obstoječega Memo vklopite ali izklopite način osredotočanja, se spremeni tudi ta nastavitev.",
+      "edit-in-focus-mode-description": "Če med urejanjem obstoječega Memo izberete način osredotočanja ali kliknete gumb za minimiranje, se spremeni tudi ta nastavitev.",
       "label": "Nastavitve",
       "language-description": "Takoj posodobi jezik vmesnika in ga shrani v vaš račun.",
       "link-preview-description": "Prikaži kartico predogleda pod golimi povezavami povsod, kjer so prikazani Memo.",

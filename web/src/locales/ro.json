@@ -846,7 +846,7 @@
       "double-click-edit": "Dublu clic pentru editare",
       "double-click-edit-description": "Deschide propriile Memo-uri în editor printr-un dublu clic.",
       "edit-in-focus-mode": "Editează în modul de focalizare",
-      "edit-in-focus-mode-description": "Activarea sau dezactivarea modului de focalizare în timpul editării unui Memo existent schimbă și această setare.",
+      "edit-in-focus-mode-description": "Când editați un Memo existent, selectarea modului de focalizare sau apăsarea butonului de minimizare schimbă și această setare.",
       "label": "Preferințe",
       "language-description": "Actualizează imediat limba interfeței și o salvează în contul tău.",
       "link-preview-description": "Afișează un card de previzualizare sub linkurile simple oriunde sunt afișate Memo-uri.",

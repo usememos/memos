@@ -680,7 +680,7 @@
       "double-click-edit": "Dupla kattintás a szerkesztéshez",
       "double-click-edit-description": "Nyisd meg a saját Memo a szerkesztőben dupla kattintással.",
       "edit-in-focus-mode": "Szerkesztés fókusz módban",
-      "edit-in-focus-mode-description": "Meglévő Memo szerkesztésekor a fókusz mód be- vagy kikapcsolása ezt a beállítást is módosítja.",
+      "edit-in-focus-mode-description": "Meglévő Memo szerkesztésekor a fókusz mód kiválasztása vagy a kis méret gomb megnyomása ezt a beállítást is módosítja.",
       "label": "Preferenciák",
       "language-description": "Azonnal frissíti a felület nyelvét, és elmenti a fiókjába.",
       "link-preview-description": "Előnézeti kártya megjelenítése a csupasz hivatkozások alatt mindenhol, ahol Memo jelennek meg.",

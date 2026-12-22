@@ -686,7 +686,7 @@
       "double-click-edit": "双击编辑",
       "double-click-edit-description": "双击自己的 Memo 即可在编辑器中打开。",
       "edit-in-focus-mode": "在聚焦模式中编辑",
-      "edit-in-focus-mode-description": "编辑已有 Memo 时，进入或退出聚焦模式也会更改此设置。",
+      "edit-in-focus-mode-description": "编辑已有 Memo 时，选择“聚焦模式”或点击最小化按钮也会更改此设置。",
       "label": "偏好设置",
       "language-description": "立即更新界面语言，并保存到当前账号。",
       "link-preview-description": "在显示 Memo 的任何位置，为单独的链接显示预览卡片。",

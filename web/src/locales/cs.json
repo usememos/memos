@@ -682,7 +682,7 @@
       "double-click-edit": "Upravit dvojklikem",
       "double-click-edit-description": "Otevřete své Memo v editoru dvojklikem.",
       "edit-in-focus-mode": "Upravovat v režimu soustředění",
-      "edit-in-focus-mode-description": "Zapnutím nebo vypnutím režimu soustředění při úpravě existujícího Memo změníte i toto nastavení.",
+      "edit-in-focus-mode-description": "Když při úpravě existujícího Memo zvolíte režim soustředění nebo kliknete na tlačítko pro minimalizaci, změní se i toto nastavení.",
       "label": "Předvolby",
       "language-description": "Okamžitě aktualizuje jazyk rozhraní a uloží jej do vašeho účtu.",
       "link-preview-description": "Zobrazovat kartu s náhledem pod holými odkazy všude, kde se Memo zobrazují.",

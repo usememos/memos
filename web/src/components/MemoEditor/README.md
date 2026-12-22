@@ -97,7 +97,7 @@ When text generation is configured, the `#` picker in new and existing top-level
 - **Inline** (Home, panels): the session brings its own frame. Choosing **Focus mode** from the `+` menu opens a modal in place. The editor stays mounted through expansion and collapse so selection, undo and attachments survive. Escape, the backdrop and the minimize button return to the inline editor.
 - **Hosted** (`onFocusModeExit`): the global composer opens directly in a dialog (`contexts/GlobalMemoEditorContext.tsx`). Closing it keeps the independent global draft and returns focus to its trigger.
 
-**Preferences → This device → Edit in focus mode** controls how an existing top-level memo opens for editing. It defaults to inline editing. Entering or leaving focus mode during an edit updates the same browser preference. Saving, cancelling, composing a new memo and editing comments leave it unchanged.
+**Preferences → This device → Edit in focus mode** controls how an existing top-level memo opens for editing. It defaults to inline editing. Choosing **Focus mode** or clicking the minimize button during an edit updates the same browser preference. Escape and backdrop clicks return to inline editing for this session only. Saving, cancelling, composing a new memo and editing comments leave the preference unchanged.
 
 Escape dismisses the innermost editor popup first. Leaving focus mode in a calendar or map panel keeps the panel open. The inline toolbar and attachment previews sit outside the closed focus dialog so their own dialogs can show a backdrop.
 

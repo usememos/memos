@@ -265,15 +265,12 @@ export const EditSession: React.FC<EditSessionProps> = ({
     };
   }, [getState, onFocusModeExit, rememberCursor]);
 
-  // Hosted: focus mode is the host's frame, so leaving it dismisses the host.
-  // Inline: focus mode is a view this editor owns and toggles in place.
-  const handleToggleFocusMode = () => {
-    if (onFocusModeExit) {
-      onFocusModeExit();
-      return;
-    }
+  // Escape and backdrop clicks only change the current view. Remember explicit
+  // choices from the Focus mode menu item and the minimize button.
+  const toggleFocusMode = () => dispatch(actions.toggleFocusMode());
+  const handleFocusModeChoice = () => {
     if (memo && !isComment) updateDevicePreferences({ editInFocusMode: !isFocusMode });
-    dispatch(actions.toggleFocusMode());
+    toggleFocusMode();
   };
 
   const handleCancel = useCallback(() => {
@@ -389,7 +386,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
         canChooseSpace={canChooseSpace}
         defaultVisibility={defaultVisibility}
         onAudioRecorderClick={handleAudioRecorderClick}
-        onExpand={isFocusMode ? undefined : handleToggleFocusMode}
+        onExpand={isFocusMode ? undefined : handleFocusModeChoice}
         sourceMode={sourceMode}
         onInsertImages={handleInsertImages}
         onDrawingClick={drawing.openNew}
@@ -408,7 +405,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
         footer={footer}
         hosted={Boolean(onFocusModeExit)}
         expanded={isFocusMode}
-        onCollapse={handleToggleFocusMode}
+        onCollapse={toggleFocusMode}
         className={cn(
           "group w-full flex flex-col justify-between items-start gap-2",
           // The unfilled header controls need less space above than the solid Save button needs below.
@@ -429,7 +426,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
             {memo ? <TimestampPopover /> : <DraftTime defaultCreateTime={defaultCreateTime} onCommit={() => editorRef.current?.focus()} />}
             {isFocusMode && (
               <div className="ms-auto -me-1">
-                <FocusModeExitButton action={onFocusModeExit ? "close" : "minimize"} onExit={handleToggleFocusMode} />
+                <FocusModeExitButton action={onFocusModeExit ? "close" : "minimize"} onExit={onFocusModeExit ?? handleFocusModeChoice} />
               </div>
             )}
           </div>
@@ -461,7 +458,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
           placeholder={placeholder}
           sourceMode={sourceMode}
           onSubmit={handleSave}
-          onFocusModeExit={isFocusMode ? handleToggleFocusMode : undefined}
+          onFocusModeExit={isFocusMode ? (onFocusModeExit ?? toggleFocusMode) : undefined}
           onSuggestTags={suggestTags}
           onFiles={handleEditorFiles}
         />

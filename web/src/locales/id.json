@@ -558,7 +558,7 @@
       "double-click-edit": "Klik dua kali untuk mengedit",
       "double-click-edit-description": "Buka Memo Anda sendiri di editor dengan mengekliknya dua kali.",
       "edit-in-focus-mode": "Edit dalam Mode Fokus",
-      "edit-in-focus-mode-description": "Mengaktifkan atau menonaktifkan Mode Fokus saat mengedit Memo yang sudah ada juga mengubah pengaturan ini.",
+      "edit-in-focus-mode-description": "Saat mengedit Memo yang sudah ada, memilih Mode Fokus atau mengeklik tombol perkecil juga mengubah pengaturan ini.",
       "label": "Preferensi",
       "language-description": "Memperbarui bahasa antarmuka secara instan dan menyimpannya ke akun Anda.",
       "link-preview-description": "Tampilkan kartu pratinjau di bawah tautan polos di mana pun Memo ditampilkan.",

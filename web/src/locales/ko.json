@@ -558,7 +558,7 @@
       "double-click-edit": "더블 클릭으로 편집",
       "double-click-edit-description": "내 Memo를 더블 클릭하여 편집기에서 엽니다.",
       "edit-in-focus-mode": "집중 모드로 편집",
-      "edit-in-focus-mode-description": "기존 Memo를 편집할 때 집중 모드를 켜거나 끄면 이 설정도 바뀝니다.",
+      "edit-in-focus-mode-description": "기존 Memo를 편집할 때 집중 모드를 선택하거나 최소화 버튼을 누르면 이 설정도 바뀝니다.",
       "label": "개인 설정",
       "language-description": "인터페이스 언어를 즉시 업데이트하고 계정에 저장합니다.",
       "link-preview-description": "Memo가 표시되는 모든 곳에서 단독 링크 아래에 미리보기 카드를 표시합니다.",
