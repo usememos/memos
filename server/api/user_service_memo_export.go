@@ -137,6 +137,11 @@ func (s *APIService) loadMemoExportData(ctx context.Context, user *store.User) (
 			return nil, errors.Wrap(err, "failed to list reactions")
 		}
 		for _, reaction := range reactions {
+			// Older API clients could store an empty type, which the archive format rejects.
+			if reaction.ReactionType == "" {
+				slog.Warn("omitting empty reaction from export", slog.Int("reaction_id", int(reaction.ID)))
+				continue
+			}
 			export.reactionsByID[reaction.MemoID] = append(export.reactionsByID[reaction.MemoID], reaction)
 			if reaction.CreatorID != user.ID {
 				reactorIDs[reaction.CreatorID] = struct{}{}

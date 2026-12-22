@@ -218,6 +218,34 @@ func TestWriteMemoExport(t *testing.T) {
 	require.Equal(t, []string{"work"}, byUID["referenced1"].Tags)
 }
 
+func TestWriteMemoExportSkipsEmptyStoredReaction(t *testing.T) {
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+	ctx := context.Background()
+	author, err := ts.CreateRegularUser(ctx, "memo-author")
+	require.NoError(t, err)
+	peer, err := ts.CreateRegularUser(ctx, "reactor")
+	require.NoError(t, err)
+	memo, err := ts.Store.CreateMemo(ctx, &store.Memo{
+		UID: "legacy-reactions", CreatorID: author.ID, Content: "public memo", Visibility: store.Public,
+	})
+	require.NoError(t, err)
+
+	// Earlier versions accepted an empty reaction type through the API.
+	for _, reactionType := range []string{"", "👍"} {
+		_, err := ts.Store.UpsertReaction(ctx, &store.Reaction{
+			MemoID: memo.ID, CreatorID: peer.ID, ReactionType: reactionType,
+		})
+		require.NoError(t, err)
+	}
+
+	archive := exportArchive(t, ts, author)
+	require.Len(t, archive.Memos, 1)
+	require.Len(t, archive.Memos[0].Reactions, 1)
+	require.Equal(t, "👍", archive.Memos[0].Reactions[0].ReactionType)
+	require.Equal(t, peer.Username, archive.Memos[0].Reactions[0].Creator)
+}
+
 func TestWriteMemoExportWithWildcardAttachmentType(t *testing.T) {
 	ts := NewTestService(t)
 	defer ts.Cleanup()
