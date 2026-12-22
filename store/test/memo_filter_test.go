@@ -518,6 +518,13 @@ func TestMemoFilterSpaceNegation(t *testing.T) {
 	// Test: a negated match keeps memos outside any Space, whose space is null.
 	require.ElementsMatch(t, []string{inOther.UID, unassigned.UID}, uids(tc.ListWithFilter(`!(space == "spaces/team")`)))
 	require.ElementsMatch(t, []string{inOther.UID, unassigned.UID}, uids(tc.ListWithFilter(`!(space in ["spaces/team"])`)))
+	require.ElementsMatch(t, []string{inOther.UID, unassigned.UID}, uids(tc.ListWithFilter(`space != "spaces/team"`)))
+	require.Equal(t, []string{inTeam.UID}, uids(tc.ListWithFilter(`!(space != "spaces/team")`)))
+
+	require.ElementsMatch(t, []string{inTeam.UID, inOther.UID}, uids(tc.ListWithFilter(`space in ["spaces/team", "spaces/other"]`)))
+	require.Equal(t, []string{unassigned.UID}, uids(tc.ListWithFilter(`!(space in ["spaces/team", "spaces/other"])`)))
+	require.ElementsMatch(t, []string{inTeam.UID, inOther.UID}, uids(tc.ListWithFilter(`space != null`)))
+	require.ElementsMatch(t, []string{inTeam.UID, inOther.UID}, uids(tc.ListWithFilter(`!(space == null)`)))
 }
 
 func TestMemoFilterName(t *testing.T) {

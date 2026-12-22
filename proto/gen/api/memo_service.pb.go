@@ -366,10 +366,8 @@ type ListMemosRequest struct {
 	//	created_ts / updated_ts (timestamp), pinned (bool),
 	//	visibility (string: PRIVATE | PROTECTED | PUBLIC | SPACE),
 	//	space (string resource name, or null when the memo has no space;
-	//	  supports == with a resource name or null, and
-	//	  !(space == "spaces/team") to exclude one Space while keeping other
-	//	  Spaces and unassigned memos; !=, in, and !(space == null) are not
-	//	  supported),
+	//	  supports ==, !=, and in; space != "spaces/team" keeps memos that have
+	//	  no space, and each space named must be one the caller is a member of),
 	//	parent (string resource name of the memo this one comments on, or null
 	//	  for a top-level memo; supports == and comparisons against null),
 	//	tags (list<string>; match with `"work" in tags`, not `tag == "work"`),
@@ -385,7 +383,8 @@ type ListMemosRequest struct {
 	//
 	//	pinned == true && visibility == "PUBLIC"
 	//	space == "spaces/team" or space == null
-	//	!(space == "spaces/team") (memos outside spaces/team)
+	//	space != "spaces/team" (memos outside spaces/team)
+	//	space in ["spaces/team", "spaces/family"]
 	//	parent == null (top-level memos only)
 	//	parent == "memos/abc" (the comments on one memo)
 	//	tags.exists(t, t == "urgent")

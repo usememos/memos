@@ -105,8 +105,13 @@ func TestRenderSpaceFilters(t *testing.T) {
 			require.Empty(t, assigned.Args, schema.Name, dialect)
 		}
 
-		_, err = engine.Compile(context.Background(), `space != "spaces/team"`)
-		require.ErrorContains(t, err, `operator != not allowed for field "space"`, "NULL != value would silently drop unassigned memos")
+		for _, dialect := range []DialectName{DialectSQLite, DialectMySQL, DialectPostgres} {
+			others, err := engine.CompileToStatement(context.Background(), `space != "spaces/team"`, RenderOptions{Dialect: dialect})
+			require.NoError(t, err, schema.Name, dialect)
+			require.Equal(t, []any{"spaces/team"}, others.Args, schema.Name, dialect)
+			require.True(t, strings.HasPrefix(others.SQL, "COALESCE("), "NULL != value would drop unassigned rows")
+			require.True(t, strings.HasSuffix(others.SQL, ", TRUE)"), "NULL != value would drop unassigned rows")
+		}
 	}
 }
 

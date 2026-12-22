@@ -107,11 +107,44 @@ func TestSpaceFilterNegation(t *testing.T) {
 		require.Equal(t, codes.Unauthenticated, status.Code(err))
 	})
 
-	t.Run("ListMemos/direct_inequality_remains_rejected", func(t *testing.T) {
+	t.Run("ListMemos/other_operators", func(t *testing.T) {
+		for _, tt := range []struct {
+			filter   string
+			expected []string
+		}{
+			{fmt.Sprintf(`space != %q`, targetName), []string{"other #other", "unassigned #unassigned", "comment #comment"}},
+			{fmt.Sprintf(`space in [%q, %q]`, targetName, otherName), []string{"target #target", "other #other"}},
+			{fmt.Sprintf(`!(space in [%q, %q])`, targetName, otherName), []string{"unassigned #unassigned", "comment #comment"}},
+			{`space != null`, []string{"target #target", "other #other"}},
+			{`!(space == null)`, []string{"target #target", "other #other"}},
+		} {
+			response, err := ts.Service.ListMemos(memberCtx, &apipb.ListMemosRequest{Filter: tt.filter, PageSize: 50})
+			require.NoError(t, err, tt.filter)
+			require.ElementsMatch(t, tt.expected, memoContents(response.Memos), tt.filter)
+		}
+	})
+
+	t.Run("ListMemos/every_named_space_requires_membership", func(t *testing.T) {
+		for _, filter := range []string{
+			fmt.Sprintf(`space != %q`, targetName),
+			fmt.Sprintf(`space in [%q]`, targetName),
+			fmt.Sprintf(`!(space in [%q])`, targetName),
+		} {
+			_, err := ts.Service.ListMemos(outsiderCtx, &apipb.ListMemosRequest{Filter: filter})
+			require.Equal(t, codes.NotFound, status.Code(err), filter)
+			_, err = ts.Service.ListMemos(ctx, &apipb.ListMemosRequest{Filter: filter})
+			require.Equal(t, codes.Unauthenticated, status.Code(err), filter)
+		}
 		_, err := ts.Service.ListMemos(memberCtx, &apipb.ListMemosRequest{
-			Filter: fmt.Sprintf(`space != %q`, targetName),
+			Filter: fmt.Sprintf(`space in [%q, "spaces/does-not-exist"]`, targetName),
 		})
-		require.Equal(t, codes.InvalidArgument, status.Code(err))
+		require.Equal(t, codes.NotFound, status.Code(err))
+
+		// A null comparison names no Space, and the read policy still hides the
+		// Space memos an outsider cannot read.
+		response, err := ts.Service.ListMemos(outsiderCtx, &apipb.ListMemosRequest{Filter: `space != null`, PageSize: 50})
+		require.NoError(t, err)
+		require.Empty(t, response.Memos)
 	})
 
 	createAttachment := func(uid string, creatorID int32, memo *apipb.Memo) {

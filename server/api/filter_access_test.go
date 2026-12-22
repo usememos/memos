@@ -9,44 +9,46 @@ import (
 	filterpkg "github.com/usememos/memos/filter"
 )
 
-func TestCollectSpaceFilterNamesAllowsNegatedResourceEquality(t *testing.T) {
+func TestCollectSpaceFilterNames(t *testing.T) {
 	tests := []struct {
-		name   string
-		engine func() (*filterpkg.Engine, error)
-		filter string
+		filter   string
+		expected []string
 	}{
-		{
-			name:   "memo",
-			engine: filterpkg.DefaultEngine,
-			filter: `!(space == "spaces/team")`,
-		},
-		{
-			name:   "memo with another field",
-			engine: filterpkg.DefaultEngine,
-			filter: `parent == null && !(space == "spaces/team")`,
-		},
-		{
-			name:   "attachment",
-			engine: filterpkg.DefaultAttachmentEngine,
-			filter: `!(space == "spaces/team")`,
-		},
-		{
-			name:   "attachment with another field",
-			engine: filterpkg.DefaultAttachmentEngine,
-			filter: `memo_id == null && !(space == "spaces/team")`,
-		},
+		{filter: `space == "spaces/team"`, expected: []string{"spaces/team"}},
+		{filter: `"spaces/team" == space`, expected: []string{"spaces/team"}},
+		{filter: `space != "spaces/team"`, expected: []string{"spaces/team"}},
+		{filter: `!(space == "spaces/team")`, expected: []string{"spaces/team"}},
+		{filter: `!(space != "spaces/team")`, expected: []string{"spaces/team"}},
+		{filter: `space in ["spaces/team", "spaces/other"]`, expected: []string{"spaces/other", "spaces/team"}},
+		{filter: `!(space in ["spaces/team", "spaces/other"])`, expected: []string{"spaces/other", "spaces/team"}},
+		{filter: `space == "spaces/team" || !(space in ["spaces/other"])`, expected: []string{"spaces/other", "spaces/team"}},
+		{filter: `creator == "users/alice" && space != "spaces/team"`, expected: []string{"spaces/team"}},
+		{filter: `space in []`},
+		{filter: `space == null`},
+		{filter: `space != null`},
+		{filter: `!(space == null)`},
+	}
+	engines := map[string]func() (*filterpkg.Engine, error){
+		"memo":       filterpkg.DefaultEngine,
+		"attachment": filterpkg.DefaultAttachmentEngine,
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			engine, err := tt.engine()
-			require.NoError(t, err)
-			program, err := engine.Compile(context.Background(), tt.filter)
-			require.NoError(t, err)
-			names := map[string]struct{}{}
-			require.NoError(t, collectSpaceFilterNames(program.ConditionTree(), false, names))
-			require.Equal(t, map[string]struct{}{"spaces/team": {}}, names)
-		})
+	for schema, newEngine := range engines {
+		engine, err := newEngine()
+		require.NoError(t, err)
+		for _, tt := range tests {
+			t.Run(schema+"/"+tt.filter, func(t *testing.T) {
+				program, err := engine.Compile(context.Background(), tt.filter)
+				require.NoError(t, err)
+				names := map[string]struct{}{}
+				require.NoError(t, collectSpaceFilterNames(program.ConditionTree(), names))
+				actual := make([]string, 0, len(names))
+				for name := range names {
+					actual = append(actual, name)
+				}
+				require.ElementsMatch(t, tt.expected, actual)
+			})
+		}
 	}
 }
 
@@ -54,45 +56,22 @@ func TestCollectSpaceFilterNamesRejectsUnsupportedSpaceExpressions(t *testing.T)
 	engine, err := filterpkg.DefaultEngine()
 	require.NoError(t, err)
 
-	tests := []struct {
-		name   string
-		filter string
-	}{
-		{name: "direct inequality", filter: `space != "spaces/team"`},
-		{name: "in", filter: `space in ["spaces/team"]`},
-		{name: "negated in", filter: `!(space in ["spaces/team"])`},
-		{name: "negated null equality", filter: `!(space == null)`},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			program, compileErr := engine.Compile(context.Background(), tt.filter)
+	for _, filter := range []string{
+		`space < "spaces/team"`,
+		`space == 1`,
+		`space in ["spaces/team", null]`,
+		`space in ["spaces/team", 1]`,
+		`"spaces/team" in space`,
+		`content in [space]`,
+		`content == space`,
+		`space.startsWith("spaces/")`,
+	} {
+		t.Run(filter, func(t *testing.T) {
+			program, compileErr := engine.Compile(context.Background(), filter)
 			if compileErr != nil {
 				return
 			}
-			names := map[string]struct{}{}
-			require.Error(t, collectSpaceFilterNames(program.ConditionTree(), false, names))
-		})
-	}
-}
-
-func TestCollectSpaceFilterNamesAllowsSupportedSpaceExpressions(t *testing.T) {
-	engine, err := filterpkg.DefaultEngine()
-	require.NoError(t, err)
-
-	tests := []struct {
-		name   string
-		filter string
-	}{
-		{name: "resource equality", filter: `space == "spaces/team"`},
-		{name: "null equality", filter: `space == null`},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			program, err := engine.Compile(context.Background(), tt.filter)
-			require.NoError(t, err)
-			require.NoError(t, collectSpaceFilterNames(program.ConditionTree(), false, map[string]struct{}{}))
+			require.Error(t, collectSpaceFilterNames(program.ConditionTree(), map[string]struct{}{}))
 		})
 	}
 }

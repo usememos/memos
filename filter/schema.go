@@ -229,7 +229,8 @@ func NewSchema() Schema {
 				DialectPostgres: "CASE WHEN memo.space_id IS NULL THEN NULL WHEN %[1]s IS NULL THEN '' ELSE ('spaces/' || %[1]s) END",
 			},
 			AllowedComparisonOps: map[ComparisonOperator]bool{
-				CompareEq: true,
+				CompareEq:  true,
+				CompareNeq: true,
 			},
 			Nullable: true,
 		},
@@ -463,7 +464,8 @@ func NewAttachmentSchema() Schema {
 				DialectPostgres: "CASE WHEN attachment.memo_id IS NULL OR memo.space_id IS NULL THEN NULL WHEN %[1]s IS NULL THEN '' ELSE ('spaces/' || %[1]s) END",
 			},
 			AllowedComparisonOps: map[ComparisonOperator]bool{
-				CompareEq: true,
+				CompareEq:  true,
+				CompareNeq: true,
 			},
 			Nullable: true,
 		},

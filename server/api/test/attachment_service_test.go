@@ -608,10 +608,16 @@ func TestListAttachmentsSpaceFilter(t *testing.T) {
 	})
 	require.Equal(t, codes.NotFound, status.Code(err))
 
-	_, err = ts.Service.ListAttachments(ownerCtx, &apipb.ListAttachmentsRequest{
-		Filter: `space != null`,
+	placedResponse, err := ts.Service.ListAttachments(ownerCtx, &apipb.ListAttachmentsRequest{
+		PageSize: 100,
+		Filter:   `space != null`,
 	})
-	require.Equal(t, codes.InvalidArgument, status.Code(err))
+	require.NoError(t, err)
+	require.ElementsMatch(t, []string{
+		"attachment-api-space-a-file.txt",
+		"attachment-api-space-a-shared-file.txt",
+		"attachment-api-space-b-file.txt",
+	}, attachmentFilenames(placedResponse))
 }
 
 func TestAttachmentCreatorIsUploader(t *testing.T) {

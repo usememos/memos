@@ -63,10 +63,9 @@ stmt, _ := engine.CompileToStatement(ctx, `has_task_list && visibility == "PUBLI
   Space and for top-level memos. Fields marked `Nullable` render `==` and `in`
   against a value as `COALESCE(<comparison>, FALSE)`, so a NULL field compares
   false as in CEL and `!(space == "spaces/x")` keeps those rows. Attachment
-  `memo_id` is NULL for an unlinked attachment and is the one Nullable field
-  that allows `!=` against a value; that renders as `COALESCE(<comparison>,
-  TRUE)`, so `memo_id != 1` keeps unlinked attachments, as `!(memo_id == 1)`
-  does.
+  `memo_id` is NULL for an unlinked attachment. `space` and `memo_id` also allow
+  `!=` against a value; that renders as `COALESCE(<comparison>, TRUE)`, so
+  `space != "spaces/x"` keeps memos outside any Space, as the negated `==` does.
 - **Tag Operations** — `tag in [...]`, `"tag" in tags`, and tag comprehension
   predicates evaluate individual JSON array elements. Equality and string
   matching are case-sensitive, without Unicode normalization; `%` and `_` in
