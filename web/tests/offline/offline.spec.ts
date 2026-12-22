@@ -924,6 +924,41 @@ test("serves a static file on direct navigation while offline", async () => {
   }
 });
 
+test("opens dotted legacy author links from the app shell online and offline", async () => {
+  const target = await context.newPage();
+  const expectRedirect = async (username: string) => {
+    await expect
+      .poll(() => {
+        const url = new URL(target.url());
+        return {
+          pathname: url.pathname,
+          filter: url.searchParams.get("filter"),
+          creator: url.searchParams.get("creator"),
+          hash: url.hash,
+        };
+      })
+      .toEqual({ pathname: "/", filter: "tagSearch:kept", creator: username, hash: "#memo" });
+  };
+  try {
+    for (const [path, username] of [
+      ["/u/john.doe", "john.doe"],
+      ["/u/john.doe/", "john.doe"],
+      ["/u/alice%40example.com", "alice@example.com"],
+      ["/u/x.css", "x.css"],
+    ] as const) {
+      await target.goto(`${path}?filter=tagSearch:kept#memo`);
+      await expectRedirect(username);
+    }
+
+    await context.setOffline(true);
+    await target.goto("/u/john.doe/?filter=tagSearch:kept#memo");
+    await expectRedirect("john.doe");
+  } finally {
+    await context.setOffline(false);
+    await target.close();
+  }
+});
+
 test("keeps an offline inline image through reload and a lost create reply", async () => {
   const picture = await png(120, 60, "#9f6f2f");
   await page.goto("/");

@@ -70,9 +70,10 @@ func TestFrontendService_CacheHeaderRules(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, tt.path, nil)
 			rec := httptest.NewRecorder()
 
-			setFrontendCacheHeaders(rec, tt.path)
+			SetCacheHeaders(rec, req)
 
 			require.Equal(t, tt.cacheControl, rec.Header().Get("Cache-Control"))
 			require.Equal(t, tt.pragma, rec.Header().Get("Pragma"))
@@ -112,6 +113,13 @@ func TestFrontendService_StaticCacheHeaders(t *testing.T) {
 		{
 			name:         "index html is not stored",
 			path:         "/index.html",
+			cacheControl: frontendHTMLCacheControl,
+			pragma:       "no-cache",
+			expires:      "0",
+		},
+		{
+			name:         "index html with trailing slash is not stored",
+			path:         "/index.html/",
 			cacheControl: frontendHTMLCacheControl,
 			pragma:       "no-cache",
 			expires:      "0",
@@ -196,6 +204,74 @@ func TestFrontendService_HiddenPathsDoNotFallbackToIndex(t *testing.T) {
 	require.Contains(t, rec.Header().Get("Content-Type"), "text/html")
 }
 
+func TestFrontendService_LegacyProfileSubresourcesAreNotCached(t *testing.T) {
+	ctx := context.Background()
+	testStore := teststore.NewTestingStore(ctx, t)
+
+	e := http.NewServeMux()
+	NewFrontendService(&profile.Profile{}, testStore).Serve(ctx, e, http.HandlerFunc(httphandler.NotFound))
+
+	tests := []struct {
+		name        string
+		requestPath string
+		dest        string
+		accept      string
+	}{
+		{
+			name:        "script under profile route",
+			requestPath: "/u/missing.js",
+			dest:        "script",
+			accept:      "*/*",
+		},
+		{
+			name:        "stylesheet under profile route",
+			requestPath: "/u/x.css",
+			dest:        "style",
+			accept:      "text/css,*/*;q=0.1",
+		},
+		{
+			name:        "image under profile route",
+			requestPath: "/u/image.bmp",
+			dest:        "image",
+			accept:      "image/bmp",
+		},
+		{
+			name:        "image with trailing slash under profile route",
+			requestPath: "/u/image.bmp/",
+			dest:        "image",
+			accept:      "image/bmp",
+		},
+		{
+			name:        "extensionless resource under profile route",
+			requestPath: "/u/avatar",
+			dest:        "image",
+			accept:      "image/*",
+		},
+	}
+	for _, tt := range tests {
+		for _, method := range []string{http.MethodGet, http.MethodHead} {
+			t.Run(method+" "+tt.name, func(t *testing.T) {
+				req := httptest.NewRequest(method, tt.requestPath, nil)
+				req.Header.Set("Sec-Fetch-Dest", tt.dest)
+				req.Header.Set("Sec-Fetch-Mode", "no-cors")
+				req.Header.Set("Accept", tt.accept)
+				rec := httptest.NewRecorder()
+				SetCacheHeaders(rec, req)
+				e.ServeHTTP(rec, req)
+
+				require.Equal(t, http.StatusNotFound, rec.Code)
+				require.Equal(t, "no-store", rec.Header().Get("Cache-Control"))
+				require.Empty(t, rec.Header().Get("Pragma"))
+				require.Empty(t, rec.Header().Get("Expires"))
+				require.NotContains(t, rec.Header().Get("Content-Type"), "text/html")
+				if method == http.MethodHead {
+					require.Empty(t, rec.Body.String())
+				}
+			})
+		}
+	}
+}
+
 func TestFrontendService_LegacyProfileUsernamesWithDotsServeApp(t *testing.T) {
 	ctx := context.Background()
 	testStore := teststore.NewTestingStore(ctx, t)
@@ -203,8 +279,28 @@ func TestFrontendService_LegacyProfileUsernamesWithDotsServeApp(t *testing.T) {
 	e := http.NewServeMux()
 	NewFrontendService(&profile.Profile{}, testStore).Serve(ctx, e, http.HandlerFunc(httphandler.NotFound))
 
-	for _, requestPath := range []string{"/u/alice@example.com", "/u/john.doe"} {
+	// Document navigations open the app even when the username looks like a
+	// missing asset or collides with a common static file suffix.
+	for _, requestPath := range []string{"/u/alice@example.com", "/u/john.doe", "/u/john.doe/", "/u/x.css", "/u/image.bmp", "/u/backup.zip"} {
 		req := httptest.NewRequest(http.MethodGet, requestPath, nil)
+		req.Header.Set("Sec-Fetch-Dest", "document")
+		req.Header.Set("Sec-Fetch-Mode", "navigate")
+		req.Header.Set("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, req)
+
+		require.Equal(t, http.StatusOK, rec.Code, requestPath)
+		require.Contains(t, rec.Header().Get("Content-Type"), "text/html", requestPath)
+		require.Equal(t, frontendHTMLCacheControl, rec.Header().Get("Cache-Control"), requestPath)
+		require.Equal(t, "no-cache", rec.Header().Get("Pragma"), requestPath)
+		require.Equal(t, "0", rec.Header().Get("Expires"), requestPath)
+	}
+
+	// Requests without Fetch Metadata default to a legacy profile navigation,
+	// including clients that send only a generic Accept header.
+	for _, requestPath := range []string{"/u/missing.js", "/u/john.doe"} {
+		req := httptest.NewRequest(http.MethodGet, requestPath, nil)
+		req.Header.Set("Accept", "*/*")
 		rec := httptest.NewRecorder()
 		e.ServeHTTP(rec, req)
 
@@ -212,6 +308,24 @@ func TestFrontendService_LegacyProfileUsernamesWithDotsServeApp(t *testing.T) {
 		require.Contains(t, rec.Header().Get("Content-Type"), "text/html", requestPath)
 		require.Equal(t, frontendHTMLCacheControl, rec.Header().Get("Cache-Control"), requestPath)
 	}
+}
+
+func TestFrontendService_MultiSegmentLegacyPathDoesNotServeApp(t *testing.T) {
+	ctx := context.Background()
+	testStore := teststore.NewTestingStore(ctx, t)
+
+	e := http.NewServeMux()
+	NewFrontendService(&profile.Profile{}, testStore).Serve(ctx, e, http.HandlerFunc(httphandler.NotFound))
+
+	req := httptest.NewRequest(http.MethodGet, "/u/foo/bar.js", nil)
+	req.Header.Set("Sec-Fetch-Dest", "document")
+	req.Header.Set("Sec-Fetch-Mode", "navigate")
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+
+	require.Equal(t, http.StatusNotFound, rec.Code)
+	require.Equal(t, "no-store", rec.Header().Get("Cache-Control"))
+	require.NotContains(t, rec.Header().Get("Content-Type"), "text/html")
 }
 
 // TestFrontendService_DiscoveryRoutesSkipFrontendCacheHeaders pins the cache
