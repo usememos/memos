@@ -459,6 +459,32 @@ func TestGenerateSnippetSeparatesBlockMath(t *testing.T) {
 	}
 }
 
+func TestGenerateSnippetSeparatesAtBRTags(t *testing.T) {
+	svc := NewService()
+	tests := []struct {
+		name     string
+		content  string
+		expected string
+	}{
+		{name: "br", content: "one<br>two", expected: "one two"},
+		{name: "self-closing br", content: "one<BR />two", expected: "one two"},
+		{name: "br before a space", content: "one<br> two", expected: "one two"},
+		{name: "br after a space", content: "one <br>two", expected: "one two"},
+		{name: "br before a tab", content: "one<br>\ttwo", expected: "one\ttwo"},
+		{name: "br after a tab", content: "one\t<br>two", expected: "one\ttwo"},
+		{name: "spaced code span after a block", content: "Before\n\n`  a  ` end", expected: "Before  a  end"},
+		{name: "br in a table cell", content: "| a |\n| --- |\n| one<br/>two |", expected: "a one two"},
+		{name: "other inline tag", content: "H<sub>2</sub>O", expected: "H2O"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			snippet, err := svc.GenerateSnippet([]byte(tt.content), 100)
+			require.NoError(t, err)
+			assert.Equal(t, tt.expected, snippet)
+		})
+	}
+}
+
 func TestExtractProperties(t *testing.T) {
 	tests := []struct {
 		name     string

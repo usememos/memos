@@ -440,13 +440,22 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 			if alertMarker.Len() > 0 && segment.Start >= alertMarker.Start && segment.Stop <= alertMarker.Stop {
 				return gast.WalkContinue, nil
 			}
-			writeBytes(textValue(node, content))
+			value := textValue(node, content)
+			if len(value) > 0 && (value[0] == ' ' || value[0] == '\t') {
+				pendingSpace = false // the text after a <br> brings its own separator
+			}
+			writeBytes(value)
 			if node.SoftLineBreak() || node.HardLineBreak() {
 				pendingSpace = buf.Len() > 0
 			}
 		case *gast.CodeSpan:
 			writeBytes(codeSpanText(node, content))
 			skipChildren = true
+		case *gast.RawHTML:
+			// An inline <br> renders as a line break.
+			if brTagPattern.Match(node.Segments.Value(content)) && !strings.HasSuffix(buf.String(), " ") && !strings.HasSuffix(buf.String(), "\t") {
+				pendingSpace = buf.Len() > 0
+			}
 		case *gast.AutoLink:
 			writeBytes(node.URL(content))
 			skipChildren = true
@@ -515,6 +524,8 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 
 	return strings.TrimSpace(snippet), nil
 }
+
+var brTagPattern = regexp.MustCompile(`(?i)^<br[\s/>]`)
 
 var alertMarkerPattern = regexp.MustCompile(`(?i)^\[!(?:note|tip|important|warning|caution)\]\s*$`)
 
