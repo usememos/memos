@@ -131,6 +131,9 @@ func archiveIssues(warnings []memoexport.Warning) []*apipb.ImportMemosIssue {
 type writtenMemo struct {
 	record *memoexport.Memo
 	memo   *store.Memo
+	// replaced marks a memo that existed before the import and may already
+	// have relations.
+	replaced bool
 }
 
 type memoImporter struct {
@@ -331,7 +334,7 @@ func (i *memoImporter) replaceMemo(record *memoexport.Memo, existing *store.Memo
 		return err
 	}
 	i.resolved[record.UID] = existing
-	i.written = append(i.written, writtenMemo{record: record, memo: existing})
+	i.written = append(i.written, writtenMemo{record: record, memo: existing, replaced: true})
 	i.report.Updated++
 	return nil
 }
@@ -646,7 +649,7 @@ func (i *memoImporter) discardAttachments(attachments []*apipb.Attachment) {
 // instance.
 func (i *memoImporter) applyRelations(written writtenMemo) error {
 	record := written.record
-	if len(record.Relations) == 0 {
+	if len(record.Relations) == 0 && !written.replaced {
 		return nil
 	}
 	// Reload so the optimistic content check sees the memo as written.
@@ -674,7 +677,7 @@ func (i *memoImporter) applyRelations(written writtenMemo) error {
 		seen[target.ID] = struct{}{}
 		relations = append(relations, &store.MemoRelation{MemoID: memo.ID, RelatedMemoID: target.ID, Type: store.MemoRelationReference})
 	}
-	if len(relations) == 0 {
+	if len(relations) == 0 && !written.replaced {
 		return nil
 	}
 	return i.service.applyMemoMutation(i.ctx, memo, nil, nil, nil, &relations)
