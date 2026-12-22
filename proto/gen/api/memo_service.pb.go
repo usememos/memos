@@ -366,9 +366,10 @@ type ListMemosRequest struct {
 	//	created_ts / updated_ts (timestamp), pinned (bool),
 	//	visibility (string: PRIVATE | PROTECTED | PUBLIC | SPACE),
 	//	space (string resource name, or null when the memo has no space;
-	//	  supports ==, comparisons against null such as space != null, and
+	//	  supports == with a resource name or null, and
 	//	  !(space == "spaces/team") to exclude one Space while keeping other
-	//	  Spaces and unassigned memos),
+	//	  Spaces and unassigned memos; !=, in, and !(space == null) are not
+	//	  supported),
 	//	parent (string resource name of the memo this one comments on, or null
 	//	  for a top-level memo; supports == and comparisons against null),
 	//	tags (list<string>; match with `"work" in tags`, not `tag == "work"`),

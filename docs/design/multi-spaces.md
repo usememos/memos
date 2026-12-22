@@ -325,5 +325,5 @@ an inaccessible memo by URL still leads to the not-found page.
 
 The API rejected every negated Space comparison, although the filter engine already evaluated them. `!(space == "spaces/{space}")` is now
 accepted wherever memo and attachment filters are, saved views included. It keeps memos in other Spaces and Unassigned memos. The caller
-must still be a member of the Space it names, and the read policy still decides what is returned. `space != "spaces/{space}"`, `space in`,
-and `!(space == null)` remain rejected; `space != null` selects every placed memo.
+must still be a member of the Space it names, and the read policy still decides what is returned. `!=`, `in`, and `!(space == null)` remain
+rejected. That includes `space != null`, which the body describes as selecting every placed memo but the API does not accept.
