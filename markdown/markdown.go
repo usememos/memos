@@ -447,6 +447,11 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 		case *gast.CodeSpan:
 			writeBytes(codeSpanText(node, content))
 			skipChildren = true
+		case *gast.RawHTML:
+			// An inline <br> renders as a line break.
+			if brTagPattern.Match(node.Segments.Value(content)) && !strings.HasSuffix(buf.String(), " ") {
+				pendingSpace = buf.Len() > 0
+			}
 		case *gast.AutoLink:
 			writeBytes(node.URL(content))
 			skipChildren = true
@@ -515,6 +520,8 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 
 	return strings.TrimSpace(snippet), nil
 }
+
+var brTagPattern = regexp.MustCompile(`(?i)^<br[\s/>]`)
 
 var alertMarkerPattern = regexp.MustCompile(`(?i)^\[!(?:note|tip|important|warning|caution)\]\s*$`)
 
