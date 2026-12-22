@@ -75,14 +75,17 @@ func collectSpaceFilterNames(condition filterpkg.Condition, negated bool, names 
 			return nil
 		}
 		field, ok := condition.Left.(*filterpkg.FieldRef)
-		if !ok || field.Name != "space" || negated || condition.Operator != filterpkg.CompareEq {
-			return errors.New("space only supports a non-negated equality comparison")
+		if !ok || field.Name != "space" || condition.Operator != filterpkg.CompareEq {
+			return errors.New("space only supports equality comparisons")
 		}
 		literal, ok := condition.Right.(*filterpkg.LiteralValue)
 		if !ok {
 			return errors.New("space must be compared with a resource name or null")
 		}
 		if literal.Value == nil {
+			if negated {
+				return errors.New("space only supports negating an equality comparison with a resource name")
+			}
 			return nil
 		}
 		name, ok := literal.Value.(string)
