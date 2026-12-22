@@ -157,14 +157,30 @@ func TestSaveAttachmentContentCustomTemplateFilenameBudget(t *testing.T) {
 		return att.Reference
 	}
 
-	// Each name fits on its own. Only a duplicate needs room for the UID.
+	// Each name fits on its own. The UID suffix would make the duplicate too long.
 	stem := strings.Repeat("x", 156)
 	require.Equal(t, "assets/"+prefix+stem+"a.txt", save("first", stem+"a.txt"))
 	require.Equal(t, "assets/"+prefix+stem+"b.txt", save("second", stem+"b.txt"))
 	uid := strings.Repeat("c", 22)
 	duplicate := save(uid, stem+"a.txt")
 	require.Len(t, filepath.Base(duplicate), 255)
-	require.True(t, strings.HasSuffix(duplicate, "_"+uid+".txt"))
+	require.True(t, strings.HasSuffix(duplicate, ".txt"))
+	require.NotContains(t, duplicate, uid)
+}
+
+func TestSaveAttachmentContentLongFilenameInDirectory(t *testing.T) {
+	instanceProfile := &profile.Profile{Data: t.TempDir()}
+	setting := &storepb.InstanceStorageSetting{
+		FilepathTemplate: "assets/{filename}/file.bin",
+		Storages:         []*storepb.Storage{{Id: "local", Type: storepb.StorageType_STORAGE_TYPE_LOCAL}},
+		DefaultStorageId: "local",
+	}
+	name := strings.Repeat("a", 300) + ".txt"
+	att := &store.Attachment{UID: "long-directory", Filename: name, Type: "text/plain"}
+	require.NoError(t, saveAttachmentContent(t.Context(), instanceProfile, nil, att, setting, strings.NewReader("data")))
+	require.Equal(t, name, att.Filename)
+	require.True(t, strings.HasSuffix(att.Reference, ".txt/file.bin"))
+	require.FileExists(t, filepath.Join(instanceProfile.Data, att.Reference))
 }
 
 func TestSaveAttachmentContentLocalLongFilename(t *testing.T) {
@@ -210,19 +226,22 @@ func TestSaveAttachmentContentLocalLongFilename(t *testing.T) {
 	}
 }
 
-func TestLocalAttachmentPathWithSuffix(t *testing.T) {
-	require.Equal(t, "image_id.png", localAttachmentPathWithSuffix("image.png", "id"))
+func TestFitLocalAttachmentName(t *testing.T) {
+	exact := strings.Repeat("a", 251) + ".txt"
+	require.Equal(t, exact, fitLocalAttachmentName(exact))
 
-	long := localAttachmentPathWithSuffix(strings.Repeat("a", 300)+".txt", "id")
-	require.Len(t, long, maxStorageFilenameBytes)
-	require.True(t, strings.HasSuffix(long, "_id.txt"))
+	long := strings.Repeat("a", 300) + ".txt"
+	shortened := fitLocalAttachmentName(long)
+	require.Len(t, shortened, maxStorageFilenameBytes)
+	require.True(t, strings.HasSuffix(shortened, ".txt"))
+	require.NotEqual(t, shortened, fitLocalAttachmentName(long))
 
-	cjk := localAttachmentPathWithSuffix(strings.Repeat("读", 100)+".txt", "id")
+	cjk := fitLocalAttachmentName(strings.Repeat("读", 100) + ".png")
 	require.LessOrEqual(t, len(cjk), maxStorageFilenameBytes)
 	require.True(t, utf8.ValidString(cjk))
-	require.True(t, strings.HasSuffix(cjk, "_id.txt"))
+	require.True(t, strings.HasSuffix(cjk, ".png"))
 
-	noExt := localAttachmentPathWithSuffix("a."+strings.Repeat("b", 300), "id")
+	noExt := fitLocalAttachmentName("a." + strings.Repeat("b", 300))
 	require.Len(t, noExt, maxStorageFilenameBytes)
-	require.True(t, strings.HasSuffix(noExt, "_id"))
+	require.True(t, strings.HasPrefix(noExt, "a."))
 }

@@ -91,8 +91,16 @@ func saveAttachmentContent(
 		if !strings.Contains(internalPath, "{filename}") {
 			internalPath = filepath.Join(internalPath, "{filename}")
 		}
-		internalPath = replaceFilenameWithPathTemplate(internalPath, storagePathFilename(create.Filename))
-		internalPath = filepath.ToSlash(internalPath)
+		// A custom template can place {filename} in a directory as well as the basename.
+		rendered := replaceFilenameWithPathTemplate(internalPath, "{filename}")
+		parts := strings.Split(filepath.ToSlash(rendered), "/")
+		filename := storagePathFilename(create.Filename)
+		for i, part := range parts {
+			if strings.Contains(part, "{filename}") {
+				parts[i] = fitLocalAttachmentName(strings.ReplaceAll(part, "{filename}", filename))
+			}
+		}
+		internalPath = strings.Join(parts, "/")
 
 		// Ensure the directory exists.
 		osPath := filepath.FromSlash(internalPath)
@@ -360,14 +368,11 @@ const maxStorageFilenameBytes = 255
 // exists, makes the claim atomic: two concurrent uploads of the same name can
 // no longer both pick the same path and overwrite each other on rename.
 func reserveLocalAttachmentPath(path, uid string) (string, error) {
-	// Measure the rendered name so custom templates keep every name that fits.
-	// Give shortened names a fresh suffix even when the template has no UUID.
-	if len(filepath.Base(path)) > maxStorageFilenameBytes {
-		path = localAttachmentPathWithSuffix(path, random.UUID())
-	}
 	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
 	if errors.Is(err, os.ErrExist) {
-		path = localAttachmentPathWithSuffix(path, uid)
+		dir, name := filepath.Split(path)
+		ext := filepath.Ext(name)
+		path = dir + fitLocalAttachmentName(strings.TrimSuffix(name, ext)+"_"+uid+ext)
 		file, err = os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
 	}
 	if err != nil {
@@ -391,23 +396,23 @@ func storagePathFilename(filename string) string {
 	return memoexport.SafeFilename(filename)
 }
 
-// localAttachmentPathWithSuffix makes room for the suffix in the final path
-// component, preserving short extensions and complete UTF-8 characters.
-func localAttachmentPathWithSuffix(path, suffix string) string {
-	dir, name := filepath.Split(path)
-	limit := maxStorageFilenameBytes - len(suffix) - 1
+// fitLocalAttachmentName bounds one rendered path component. A fresh suffix
+// keeps distinct names from sharing a path after truncation.
+func fitLocalAttachmentName(name string) string {
+	if len(name) <= maxStorageFilenameBytes {
+		return name
+	}
+	suffix := "_" + random.UUID()
+	limit := maxStorageFilenameBytes - len(suffix)
 	ext := filepath.Ext(name)
-	if len(name) > limit && len(ext) > limit/2 {
+	if len(ext) > limit/2 {
 		ext = ""
 	}
-	stem := strings.TrimSuffix(name, ext)
-	if cut := limit - len(ext); len(stem) > cut {
-		for cut > 0 && !utf8.RuneStart(stem[cut]) {
-			cut--
-		}
-		stem = stem[:cut]
+	cut := limit - len(ext)
+	for cut > 0 && !utf8.RuneStart(name[cut]) {
+		cut--
 	}
-	return dir + stem + "_" + suffix + ext
+	return name[:cut] + suffix + ext
 }
 
 func validateFilename(filename string) bool {
