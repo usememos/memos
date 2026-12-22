@@ -399,9 +399,6 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 		if len(b) == 0 {
 			return
 		}
-		if b[0] == ' ' {
-			pendingSpace = false // the text brings its own separator
-		}
 		writePendingSpace()
 		buf.Write(b)
 		runeCount += utf8.RuneCount(b)
@@ -443,7 +440,11 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 			if alertMarker.Len() > 0 && segment.Start >= alertMarker.Start && segment.Stop <= alertMarker.Stop {
 				return gast.WalkContinue, nil
 			}
-			writeBytes(textValue(node, content))
+			value := textValue(node, content)
+			if len(value) > 0 && (value[0] == ' ' || value[0] == '\t') {
+				pendingSpace = false // the text after a <br> brings its own separator
+			}
+			writeBytes(value)
 			if node.SoftLineBreak() || node.HardLineBreak() {
 				pendingSpace = buf.Len() > 0
 			}
@@ -452,7 +453,7 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 			skipChildren = true
 		case *gast.RawHTML:
 			// An inline <br> renders as a line break.
-			if brTagPattern.Match(node.Segments.Value(content)) && !strings.HasSuffix(buf.String(), " ") {
+			if brTagPattern.Match(node.Segments.Value(content)) && !strings.HasSuffix(buf.String(), " ") && !strings.HasSuffix(buf.String(), "\t") {
 				pendingSpace = buf.Len() > 0
 			}
 		case *gast.AutoLink:
