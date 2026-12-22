@@ -406,6 +406,14 @@
   },
   "memo": {
     "batch": {
+      "move": "Přesunout do prostoru",
+      "move-confirm": "Přesunout",
+      "choose-space": "Vyberte prostor",
+      "remove": "Odebrat z prostoru",
+      "visibility": "Změnit viditelnost",
+      "keep": "Zachovat současnou viditelnost",
+      "links": "Stávající odkazy pro sdílení budou nadále fungovat.",
+      "revoke": "Před sdílením s členy prostoru zrušte aktivní odkazy pro sdílení.",
       "select": "Vybrat",
       "selected": "Vybráno: {{count}}",
       "select-loaded": "Vybrat vše načtené",

@@ -444,6 +444,14 @@
   },
   "memo": {
     "batch": {
+      "move": "Presunúť do priestoru",
+      "move-confirm": "Presunúť",
+      "choose-space": "Vyberte priestor",
+      "remove": "Odobrať z priestoru",
+      "visibility": "Zmeniť viditeľnosť",
+      "keep": "Zachovať aktuálnu viditeľnosť",
+      "links": "Existujúce odkazy na zdieľanie budú naďalej fungovať.",
+      "revoke": "Pred zdieľaním s členmi priestoru zrušte aktívne odkazy na zdieľanie.",
       "select": "Vybrať",
       "selected": "Vybrané: {{count}}",
       "select-loaded": "Vybrať všetky načítané",

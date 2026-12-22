@@ -509,6 +509,14 @@
   },
   "memo": {
     "batch": {
+      "move": "Flytt til rom",
+      "move-confirm": "Flytt",
+      "choose-space": "Vel eit rom",
+      "remove": "Fjern frå rom",
+      "visibility": "Endre synlegheit",
+      "keep": "Behald gjeldande synlegheit",
+      "links": "Eksisterande delingslenkjer vil framleis fungere.",
+      "revoke": "Trekk tilbake aktive delingslenkjer før du deler med medlemmene i rommet.",
       "select": "Vel",
       "selected": "{{count}} valde",
       "select-loaded": "Vel alle innlasta",

@@ -406,6 +406,14 @@
   },
   "memo": {
     "batch": {
+      "move": "Premjesti u prostor",
+      "move-confirm": "Premjesti",
+      "choose-space": "Odaberi prostor",
+      "remove": "Ukloni iz prostora",
+      "visibility": "Promijeni vidljivost",
+      "keep": "Zadrži trenutačnu vidljivost",
+      "links": "Postojeće poveznice za dijeljenje i dalje će raditi.",
+      "revoke": "Prije dijeljenja s članovima prostora opozovi aktivne poveznice za dijeljenje.",
       "select": "Odaberi",
       "selected": "Odabrano: {{count}}",
       "select-loaded": "Odaberi sve učitane",

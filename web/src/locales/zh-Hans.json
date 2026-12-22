@@ -399,6 +399,14 @@
   },
   "memo": {
     "batch": {
+      "move": "移动到空间",
+      "move-confirm": "移动",
+      "choose-space": "选择空间",
+      "remove": "从空间移除",
+      "visibility": "更改可见性",
+      "keep": "保持当前可见性",
+      "links": "已有的分享链接仍然有效。",
+      "revoke": "请先撤销有效的分享链接，再设为空间成员可见。",
       "select": "选择",
       "selected": "已选 {{count}} 条",
       "select-loaded": "全选已加载的 Memo",

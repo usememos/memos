@@ -448,9 +448,9 @@ function refreshMemoStatsAndAttachments(client: QueryClient) {
   void client.invalidateQueries({ queryKey: attachmentKeys.lists() });
 }
 
-function refreshMemoLists(client: QueryClient) {
+function refreshMemoLists(client: QueryClient, includeRelated = false) {
   refreshMemoStatsAndAttachments(client);
-  return client.invalidateQueries({ queryKey: memoKeys.lists() });
+  return client.invalidateQueries({ queryKey: includeRelated ? memoKeys.all : memoKeys.lists() });
 }
 
 /**
@@ -591,7 +591,7 @@ function updateMemoOptions(queryClient: QueryClient, name: string | undefined, b
 
       return { previousMemo, memoPatch };
     },
-    onError: (_err, _variables, context) => {
+    onError: (_err, { updateMask }, context) => {
       const queued = queuedUpdates();
       const previousMemo = context?.previousMemo;
       // Roll back to the memo before this update, with the patches of the updates queued behind it kept on top
@@ -603,6 +603,7 @@ function updateMemoOptions(queryClient: QueryClient, name: string | undefined, b
       // A newer update queued behind this one refetches instead: a refetch sent now could answer after its reply.
       if (queued.length > 0) return;
       if (!previousMemo) {
+        if (batch && updateMask.includes("space")) return;
         queryClient.invalidateQueries({ queryKey: memoKeys.all });
         return;
       }
@@ -624,7 +625,7 @@ function updateMemoOptions(queryClient: QueryClient, name: string | undefined, b
         queryClient.setQueryData(memoKeys.detail(updatedMemo.name), null);
         return forgetUnavailableMemo(queryClient, updatedMemo.name);
       }
-      if (updateMask.includes("space")) {
+      if (!batch && updateMask.includes("space")) {
         if (queued.length === 0) {
           queryClient.invalidateQueries({ queryKey: memoKeys.all });
         } else {
@@ -670,10 +671,14 @@ function deleteMemoOptions(queryClient: QueryClient, batch = false) {
   });
 }
 
-export type MemoBatchAction = "archive" | "restore" | "delete";
+export type MemoAudienceUpdate = Pick<Memo, "name"> & Partial<Pick<Memo, "space" | "visibility">>;
+export type MemoBatchAction =
+  | { type: "archive" | "restore" | "delete"; names: string[] }
+  | { type: "update"; updates: MemoAudienceUpdate[] };
 
 /** Keep each memo's update queue and deletion cleanup, but refresh the feed only once. */
-export async function applyMemoBatch(client: QueryClient, owner: string, names: string[], action: MemoBatchAction) {
+export async function applyMemoBatch(client: QueryClient, owner: string, action: MemoBatchAction) {
+  const names = action.type === "update" ? action.updates.map(({ name }) => name) : action.names;
   const cache = client.getMutationCache();
   const succeeded: string[] = [];
   const failed: string[] = [];
@@ -683,18 +688,22 @@ export async function applyMemoBatch(client: QueryClient, owner: string, names: 
       break;
     }
     try {
-      if (action === "delete") {
+      if (action.type === "delete") {
         await cache.build(client, deleteMemoOptions(client, true)).execute(name);
       } else {
-        const state = action === "archive" ? State.ARCHIVED : State.NORMAL;
-        await cache.build(client, updateMemoOptions(client, name, true)).execute({ update: { name, state }, updateMask: ["state"] });
+        const update =
+          action.type === "update" ? action.updates[index] : { name, state: action.type === "archive" ? State.ARCHIVED : State.NORMAL };
+        const updateMask = Object.keys(update).filter((path) => path !== "name");
+        await cache.build(client, updateMemoOptions(client, name, true)).execute({ update, updateMask });
       }
       succeeded.push(name);
     } catch {
       failed.push(name);
     }
   }
-  if (succeeded.length && getOutboxUser() === owner) await refreshMemoLists(client);
+  // Space writes defer even their error refresh. Recheck references and lookups once for the whole batch.
+  const touchesSpace = action.type === "update" && action.updates.some((update) => update.space !== undefined);
+  if (getOutboxUser() === owner && (succeeded.length || touchesSpace)) await refreshMemoLists(client, touchesSpace);
   return { succeeded, failed };
 }
 

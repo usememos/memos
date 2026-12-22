@@ -406,6 +406,14 @@
   },
   "memo": {
     "batch": {
+      "move": "In Bereich verschieben",
+      "move-confirm": "Verschieben",
+      "choose-space": "Bereich auswählen",
+      "remove": "Aus Bereich entfernen",
+      "visibility": "Sichtbarkeit ändern",
+      "keep": "Aktuelle Sichtbarkeit beibehalten",
+      "links": "Bestehende Freigabelinks funktionieren weiterhin.",
+      "revoke": "Widerrufe aktive Freigabelinks, bevor du mit Mitgliedern des Bereichs teilst.",
       "select": "Auswählen",
       "selected": "{{count}} ausgewählt",
       "select-loaded": "Alle geladenen auswählen",
