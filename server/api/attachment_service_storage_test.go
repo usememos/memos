@@ -9,6 +9,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/stretchr/testify/require"
 
@@ -139,4 +140,66 @@ func TestSaveAttachmentContentStoresRelativeReference(t *testing.T) {
 		require.NoError(t, saveAttachmentContent(ctx, instanceProfile, nil, att, setting, strings.NewReader("hello")))
 		require.Equal(t, filepath.ToSlash(filepath.Join(externalDir, "doc.txt")), att.Reference)
 	})
+}
+
+func TestSaveAttachmentContentLocalLongFilename(t *testing.T) {
+	ctx := context.Background()
+
+	for name, filename := range map[string]string{
+		"ascii one byte past the limit": strings.Repeat("a", 204) + ".txt",
+		"ascii far past the limit":      strings.Repeat("a", 300) + ".txt",
+		"cjk":                           strings.Repeat("读书笔记", 18) + ".txt",
+		"cjk without extension":         strings.Repeat("读书笔记", 40),
+		"extension longer than the cap": "a." + strings.Repeat("b", 300),
+	} {
+		t.Run(name, func(t *testing.T) {
+			instanceProfile := &profile.Profile{Data: t.TempDir()}
+			// The default template adds the longest prefix. "assets/{filename}"
+			// makes the second upload of a name take the collision path, which
+			// appends "_{uid}" to the stored name.
+			for template, uids := range map[string][]string{
+				"":                  {"default-uid-0000-0000-0000-000000001"},
+				"assets/{filename}": {"first-uid-00000-0000-0000-0000000001", "second-uid-0000-0000-0000-0000000002"},
+			} {
+				setting := &storepb.InstanceStorageSetting{
+					FilepathTemplate: template,
+					Storages:         []*storepb.Storage{{Id: "local", Type: storepb.StorageType_STORAGE_TYPE_LOCAL}},
+					DefaultStorageId: "local",
+				}
+				for _, uid := range uids {
+					att := &store.Attachment{UID: uid, Filename: filename, Type: "text/plain"}
+					require.NoError(t, saveAttachmentContent(ctx, instanceProfile, nil, att, setting, strings.NewReader("x")))
+					require.Equal(t, filename, att.Filename)
+					require.True(t, utf8.ValidString(att.Reference))
+					stored := filepath.Join(instanceProfile.Data, filepath.FromSlash(att.Reference))
+					require.LessOrEqual(t, len(filepath.Base(stored)), 255)
+					if uid == uids[0] {
+						require.NotContains(t, filepath.Base(stored), uid)
+					} else {
+						require.Contains(t, filepath.Base(stored), "_"+uid)
+					}
+					content, err := os.ReadFile(stored)
+					require.NoError(t, err)
+					require.Equal(t, "x", string(content))
+				}
+			}
+		})
+	}
+}
+
+func TestTruncateStorageFilename(t *testing.T) {
+	require.Equal(t, "image.png", truncateStorageFilename("image.png"))
+
+	long := truncateStorageFilename(strings.Repeat("a", 300) + ".txt")
+	require.Len(t, long, maxStorageFilenameBytes)
+	require.True(t, strings.HasSuffix(long, ".txt"))
+
+	cjk := truncateStorageFilename(strings.Repeat("读", 100) + ".txt")
+	require.LessOrEqual(t, len(cjk), maxStorageFilenameBytes)
+	require.True(t, utf8.ValidString(cjk))
+	require.True(t, strings.HasSuffix(cjk, ".txt"))
+
+	noExt := truncateStorageFilename("a." + strings.Repeat("b", 300))
+	require.LessOrEqual(t, len(noExt), maxStorageFilenameBytes)
+	require.True(t, strings.HasPrefix(noExt, "a."))
 }

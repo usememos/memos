@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/pkg/errors"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -90,7 +91,7 @@ func saveAttachmentContent(
 		if !strings.Contains(internalPath, "{filename}") {
 			internalPath = filepath.Join(internalPath, "{filename}")
 		}
-		internalPath = replaceFilenameWithPathTemplate(internalPath, storagePathFilename(create.Filename))
+		internalPath = replaceFilenameWithPathTemplate(internalPath, truncateStorageFilename(storagePathFilename(create.Filename)))
 		internalPath = filepath.ToSlash(internalPath)
 
 		// Ensure the directory exists.
@@ -382,6 +383,30 @@ func storagePathFilename(filename string) string {
 		return filename
 	}
 	return memoexport.SafeFilename(filename)
+}
+
+// maxStorageFilenameBytes caps the filename segment of a local storage path.
+// File systems limit a name to 255 bytes. The default template adds 48 bytes
+// ("{timestamp}_{uuid}_") and a name collision adds up to 37 more ("_{uid}").
+const maxStorageFilenameBytes = 160
+
+// truncateStorageFilename shortens filename to maxStorageFilenameBytes at a
+// character boundary, keeping a short extension. The original filename stays
+// on the attachment, so only the stored path changes.
+func truncateStorageFilename(filename string) string {
+	if len(filename) <= maxStorageFilenameBytes {
+		return filename
+	}
+	ext := filepath.Ext(filename)
+	if len(ext) > maxStorageFilenameBytes/2 {
+		ext = ""
+	}
+	stem := filename[:len(filename)-len(ext)]
+	cut := maxStorageFilenameBytes - len(ext)
+	for cut > 0 && !utf8.RuneStart(stem[cut]) {
+		cut--
+	}
+	return strings.TrimRight(stem[:cut], " .") + ext
 }
 
 func validateFilename(filename string) bool {
