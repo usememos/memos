@@ -419,7 +419,9 @@ export type UpdateMemoRequest = Message<"memos.api.UpdateMemoRequest"> & {
   /**
    * Required. The fields to update. Supported paths: content, visibility,
    * space, pinned, state, create_time, update_time, location, attachments,
-   * relations.
+   * relations. The paths location.placeholder, location.latitude, and
+   * location.longitude update one field of the location; a memo without a
+   * location needs both coordinates.
    *
    * @generated from field: google.protobuf.FieldMask update_mask = 2;
    */

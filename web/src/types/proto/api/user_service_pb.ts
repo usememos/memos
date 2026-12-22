@@ -1305,6 +1305,7 @@ export type UpdateMemoViewRequest = Message<"memos.api.UpdateMemoViewRequest"> &
 
   /**
    * Optional. The fields to update. Supported paths: title, filter, icon. The
+   * paths icon.emoji and icon.lucide also set the icon, but cannot clear it. The
    * service rejects an empty mask.
    *
    * @generated from field: google.protobuf.FieldMask update_mask = 2;

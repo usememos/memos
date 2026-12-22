@@ -209,7 +209,11 @@ func (s *APIService) UpdateSpace(ctx context.Context, request *apipb.UpdateSpace
 		case "description":
 			description := strings.TrimSpace(request.Space.Description)
 			update.Description = &description
-		case "icon":
+		// The REST gateway names the field inside the icon when it infers the mask from the request body.
+		case "icon", "icon.emoji", "icon.lucide":
+			if err := requireIconField(path, request.Space.Icon); err != nil {
+				return nil, err
+			}
 			icon := convertSpaceIconToStore(request.Space.Icon)
 			if err := store.ValidateSpaceIcon(icon); err != nil {
 				return nil, status.Errorf(codes.InvalidArgument, "%v", err)

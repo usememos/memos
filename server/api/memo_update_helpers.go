@@ -9,8 +9,40 @@ import (
 	"google.golang.org/grpc/status"
 
 	apipb "github.com/usememos/memos/proto/gen/api"
+	storepb "github.com/usememos/memos/proto/gen/store"
 	"github.com/usememos/memos/store"
 )
+
+// updatedMemoLocation returns the location that the update mask paths select.
+// The path "location" replaces the whole location. A mask that the REST gateway
+// infers from the request body names the fields inside it instead, and the
+// fields it does not name keep their current values. A memo without a location
+// has no coordinates to keep, so both must be named.
+func updatedMemoLocation(current *storepb.MemoPayload_Location, input *apipb.Location, paths map[string]bool) (*apipb.Location, error) {
+	if paths["location"] {
+		return input, nil
+	}
+	if input == nil {
+		return nil, status.Error(codes.InvalidArgument, "location is required to update its fields")
+	}
+	location := convertLocationFromStore(current)
+	if location == nil {
+		if !paths["location.latitude"] || !paths["location.longitude"] {
+			return nil, status.Error(codes.InvalidArgument, "latitude and longitude are both required for a memo without a location")
+		}
+		location = &apipb.Location{}
+	}
+	if paths["location.placeholder"] {
+		location.Placeholder = input.GetPlaceholder()
+	}
+	if paths["location.latitude"] {
+		location.Latitude = input.GetLatitude()
+	}
+	if paths["location.longitude"] {
+		location.Longitude = input.GetLongitude()
+	}
+	return location, nil
+}
 
 func (s *APIService) buildUpdatedMemoState(ctx context.Context, memoID int32) (*store.Memo, *store.Memo, *apipb.Memo, error) {
 	memo, err := s.Store.GetMemo(ctx, &store.FindMemo{ID: &memoID})
