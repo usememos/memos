@@ -399,6 +399,9 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 		if len(b) == 0 {
 			return
 		}
+		if b[0] == ' ' {
+			pendingSpace = false // the text brings its own separator
+		}
 		writePendingSpace()
 		buf.Write(b)
 		runeCount += utf8.RuneCount(b)

@@ -468,6 +468,8 @@ func TestGenerateSnippetSeparatesAtBRTags(t *testing.T) {
 	}{
 		{name: "br", content: "one<br>two", expected: "one two"},
 		{name: "self-closing br", content: "one<BR />two", expected: "one two"},
+		{name: "br before a space", content: "one<br> two", expected: "one two"},
+		{name: "br after a space", content: "one <br>two", expected: "one two"},
 		{name: "br in a table cell", content: "| a |\n| --- |\n| one<br/>two |", expected: "a one two"},
 		{name: "other inline tag", content: "H<sub>2</sub>O", expected: "H2O"},
 	}
