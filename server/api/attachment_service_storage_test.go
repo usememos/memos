@@ -9,6 +9,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/stretchr/testify/require"
 
@@ -139,4 +140,108 @@ func TestSaveAttachmentContentStoresRelativeReference(t *testing.T) {
 		require.NoError(t, saveAttachmentContent(ctx, instanceProfile, nil, att, setting, strings.NewReader("hello")))
 		require.Equal(t, filepath.ToSlash(filepath.Join(externalDir, "doc.txt")), att.Reference)
 	})
+}
+
+func TestSaveAttachmentContentCustomTemplateFilenameBudget(t *testing.T) {
+	prefix := strings.Repeat("p", 80)
+	instanceProfile := &profile.Profile{Data: t.TempDir()}
+	setting := &storepb.InstanceStorageSetting{
+		FilepathTemplate: "assets/" + prefix + "{filename}",
+		Storages:         []*storepb.Storage{{Id: "local", Type: storepb.StorageType_STORAGE_TYPE_LOCAL}},
+		DefaultStorageId: "local",
+	}
+	save := func(uid, filename string) string {
+		t.Helper()
+		att := &store.Attachment{UID: uid, Filename: filename, Type: "text/plain"}
+		require.NoError(t, saveAttachmentContent(t.Context(), instanceProfile, nil, att, setting, strings.NewReader(uid)))
+		return att.Reference
+	}
+
+	// Each name fits on its own. The UID suffix would make the duplicate too long.
+	stem := strings.Repeat("x", 156)
+	require.Equal(t, "assets/"+prefix+stem+"a.txt", save("first", stem+"a.txt"))
+	require.Equal(t, "assets/"+prefix+stem+"b.txt", save("second", stem+"b.txt"))
+	uid := strings.Repeat("c", 22)
+	duplicate := save(uid, stem+"a.txt")
+	require.Len(t, filepath.Base(duplicate), 255)
+	require.True(t, strings.HasSuffix(duplicate, ".txt"))
+	require.NotContains(t, duplicate, uid)
+}
+
+func TestSaveAttachmentContentLongFilenameInDirectory(t *testing.T) {
+	instanceProfile := &profile.Profile{Data: t.TempDir()}
+	setting := &storepb.InstanceStorageSetting{
+		FilepathTemplate: "assets/{filename}/file.bin",
+		Storages:         []*storepb.Storage{{Id: "local", Type: storepb.StorageType_STORAGE_TYPE_LOCAL}},
+		DefaultStorageId: "local",
+	}
+	name := strings.Repeat("a", 300) + ".txt"
+	att := &store.Attachment{UID: "long-directory", Filename: name, Type: "text/plain"}
+	require.NoError(t, saveAttachmentContent(t.Context(), instanceProfile, nil, att, setting, strings.NewReader("data")))
+	require.Equal(t, name, att.Filename)
+	require.True(t, strings.HasSuffix(att.Reference, ".txt/file.bin"))
+	require.FileExists(t, filepath.Join(instanceProfile.Data, att.Reference))
+}
+
+func TestSaveAttachmentContentLocalLongFilename(t *testing.T) {
+	ctx := context.Background()
+
+	for name, filename := range map[string]string{
+		"ascii one byte past the limit": strings.Repeat("a", 204) + ".txt",
+		"ascii far past the limit":      strings.Repeat("a", 300) + ".txt",
+		"cjk":                           strings.Repeat("读书笔记", 18) + ".txt",
+		"cjk without extension":         strings.Repeat("读书笔记", 40),
+		"extension longer than the cap": "a." + strings.Repeat("b", 300),
+	} {
+		t.Run(name, func(t *testing.T) {
+			instanceProfile := &profile.Profile{Data: t.TempDir()}
+			for template, uids := range map[string][]string{
+				"":                  {"default-uid-0000-0000-0000-000000001"},
+				"assets/{filename}": {"first-uid-00000-0000-0000-0000000001", "second-uid-0000-0000-0000-0000000002"},
+			} {
+				setting := &storepb.InstanceStorageSetting{
+					FilepathTemplate: template,
+					Storages:         []*storepb.Storage{{Id: "local", Type: storepb.StorageType_STORAGE_TYPE_LOCAL}},
+					DefaultStorageId: "local",
+				}
+				var previous string
+				for _, uid := range uids {
+					att := &store.Attachment{UID: uid, Filename: filename, Type: "text/plain"}
+					require.NoError(t, saveAttachmentContent(ctx, instanceProfile, nil, att, setting, strings.NewReader("x")))
+					require.Equal(t, filename, att.Filename)
+					require.True(t, utf8.ValidString(att.Reference))
+					stored := filepath.Join(instanceProfile.Data, filepath.FromSlash(att.Reference))
+					require.LessOrEqual(t, len(filepath.Base(stored)), 255)
+					require.NotEqual(t, previous, stored)
+					previous = stored
+					if strings.HasSuffix(filename, ".txt") {
+						require.True(t, strings.HasSuffix(stored, ".txt"))
+					}
+					content, err := os.ReadFile(stored)
+					require.NoError(t, err)
+					require.Equal(t, "x", string(content))
+				}
+			}
+		})
+	}
+}
+
+func TestFitLocalAttachmentName(t *testing.T) {
+	exact := strings.Repeat("a", 251) + ".txt"
+	require.Equal(t, exact, fitLocalAttachmentName(exact))
+
+	long := strings.Repeat("a", 300) + ".txt"
+	shortened := fitLocalAttachmentName(long)
+	require.Len(t, shortened, maxStorageFilenameBytes)
+	require.True(t, strings.HasSuffix(shortened, ".txt"))
+	require.NotEqual(t, shortened, fitLocalAttachmentName(long))
+
+	cjk := fitLocalAttachmentName(strings.Repeat("读", 100) + ".png")
+	require.LessOrEqual(t, len(cjk), maxStorageFilenameBytes)
+	require.True(t, utf8.ValidString(cjk))
+	require.True(t, strings.HasSuffix(cjk, ".png"))
+
+	noExt := fitLocalAttachmentName("a." + strings.Repeat("b", 300))
+	require.Len(t, noExt, maxStorageFilenameBytes)
+	require.True(t, strings.HasPrefix(noExt, "a."))
 }
