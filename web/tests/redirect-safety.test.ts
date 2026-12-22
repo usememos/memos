@@ -24,6 +24,11 @@ describe("getSafeRedirectPath", () => {
 
   it("rejects non-internal targets", () => {
     expect(getSafeRedirectPath("//evil.example")).toBeUndefined();
+    expect(getSafeRedirectPath("/\\evil.example")).toBeUndefined();
+    expect(getSafeRedirectPath("/\\/evil.example")).toBeUndefined();
+    expect(getSafeRedirectPath("/\t/evil.example")).toBeUndefined();
+    expect(getSafeRedirectPath("/\n/evil.example")).toBeUndefined();
+    expect(getSafeRedirectPath("/home\r\nX-Test: 1")).toBeUndefined();
     expect(getSafeRedirectPath("https://evil.example")).toBeUndefined();
     expect(getSafeRedirectPath("http://evil.example/home")).toBeUndefined();
     expect(getSafeRedirectPath("javascript:alert(1)")).toBeUndefined();
@@ -35,6 +40,7 @@ describe("getSafeRedirectPath", () => {
     expect(getSafeRedirectPath("/auth/callback")).toBeUndefined();
     expect(getSafeRedirectPath("/auth/signup")).toBeUndefined();
     expect(getSafeRedirectPath("/auth?code=abc")).toBeUndefined();
+    expect(getSafeRedirectPath("/auth#fragment")).toBeUndefined();
   });
 
   it("does not false-match auth-like paths", () => {
