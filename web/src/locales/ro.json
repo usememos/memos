@@ -444,6 +444,14 @@
   },
   "memo": {
     "batch": {
+      "move": "Mută într-un spațiu",
+      "move-confirm": "Mută",
+      "choose-space": "Alege un spațiu",
+      "remove": "Elimină din spațiu",
+      "visibility": "Schimbă vizibilitatea",
+      "keep": "Păstrează vizibilitatea actuală",
+      "links": "Legăturile de distribuire existente vor funcționa în continuare.",
+      "revoke": "Revocă legăturile de distribuire active înainte de a distribui membrilor spațiului.",
       "select": "Selectează",
       "selected": "Selectate: {{count}}",
       "select-loaded": "Selectează toate cele încărcate",

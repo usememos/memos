@@ -406,6 +406,14 @@
   },
   "memo": {
     "batch": {
+      "move": "Flytta till utrymme",
+      "move-confirm": "Flytta",
+      "choose-space": "Välj ett utrymme",
+      "remove": "Ta bort från utrymme",
+      "visibility": "Ändra synlighet",
+      "keep": "Behåll nuvarande synlighet",
+      "links": "Befintliga delningslänkar fortsätter att fungera.",
+      "revoke": "Återkalla aktiva delningslänkar innan du delar med utrymmets medlemmar.",
       "select": "Markera",
       "selected": "Markerade: {{count}}",
       "select-loaded": "Markera alla inlästa",

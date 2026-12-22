@@ -438,6 +438,14 @@
   },
   "memo": {
     "batch": {
+      "move": "Alana taşı",
+      "move-confirm": "Taşı",
+      "choose-space": "Alan seçin",
+      "remove": "Alandan çıkar",
+      "visibility": "Görünürlüğü değiştir",
+      "keep": "Mevcut görünürlüğü koru",
+      "links": "Mevcut paylaşım bağlantıları çalışmaya devam edecek.",
+      "revoke": "Alan üyeleriyle paylaşmadan önce etkin paylaşım bağlantılarını iptal edin.",
       "select": "Seç",
       "selected": "{{count}} seçildi",
       "select-loaded": "Yüklenenlerin tümünü seç",

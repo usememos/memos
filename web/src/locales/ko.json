@@ -362,6 +362,14 @@
   },
   "memo": {
     "batch": {
+      "move": "공간으로 이동",
+      "move-confirm": "이동",
+      "choose-space": "공간 선택",
+      "remove": "공간에서 제외",
+      "visibility": "공개 범위 변경",
+      "keep": "현재 공개 범위 유지",
+      "links": "기존 공유 링크는 계속 작동합니다.",
+      "revoke": "공간 멤버와 공유하기 전에 활성 공유 링크를 취소하세요.",
       "select": "선택",
       "selected": "{{count}}개 선택됨",
       "select-loaded": "불러온 항목 모두 선택",

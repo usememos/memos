@@ -1,17 +1,30 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Menu, Separator, Tooltip } from "@usememos/ui";
-import { ArchiveIcon, ArchiveRestoreIcon, ChevronDownIcon, SquareCheckBigIcon, SquareIcon, Trash2Icon, XIcon } from "lucide-react";
+import {
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  ChevronDownIcon,
+  EllipsisIcon,
+  EyeIcon,
+  FolderInputIcon,
+  SquareCheckBigIcon,
+  SquareIcon,
+  Trash2Icon,
+  XIcon,
+} from "lucide-react";
 import { type ReactElement, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { applyMemoBatch, type MemoBatchAction } from "@/hooks/useMemoQueries";
 import { useReachability } from "@/hooks/useReachability";
+import { useSpaces } from "@/hooks/useSpaceQueries";
 import type { OutboxItem } from "@/lib/offline/outbox";
 import { showErrorToast, toast } from "@/lib/toast";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
+import MemoBatchEditDialog from "./MemoBatchEditDialog";
 import { MemoSelectionContext, SelectedMemoNamesContext } from "./MemoSelectionContext";
 
-type PendingAction = { action: MemoBatchAction; count: number };
+type PendingAction = { action: MemoBatchAction["type"]; count: number };
 
 interface Props {
   children: ReactNode;
@@ -37,13 +50,14 @@ export function MemoSelectionProvider({ children, memos, outbox, owner, archived
   }, []);
 
   const eligible = useMemo(() => {
-    const names = new Set<string>();
-    if (!owner) return names;
+    // Loaded pages can overlap. Count and submit each memo once.
+    const byName = new Map<string, Memo>();
+    if (!owner) return byName;
     for (const memo of memos) {
-      if (memo.creator === owner && !memo.parent && !editing.has(memo.name)) names.add(memo.name);
+      if (memo.creator === owner && !memo.parent && !editing.has(memo.name)) byName.set(memo.name, memo);
     }
-    for (const item of outbox) names.delete(item.memo.name);
-    return names;
+    for (const item of outbox) byName.delete(item.memo.name);
+    return byName;
   }, [memos, owner, editing, outbox]);
   if (selection && selection.scope !== scope) setSelection(null);
   const selecting = !!selection;
@@ -73,7 +87,7 @@ export function MemoSelectionProvider({ children, memos, outbox, owner, archived
         <SelectionBar
           owner={owner}
           archived={archived}
-          names={[...selection.names].filter((name) => eligible.has(name))}
+          memos={[...eligible.values()].filter(({ name }) => selection.names.has(name))}
           eligible={eligible}
           onChange={changeSelection}
           pending={pending}
@@ -87,27 +101,30 @@ export function MemoSelectionProvider({ children, memos, outbox, owner, archived
 interface BarProps {
   owner: string;
   archived: boolean;
-  names: string[];
-  eligible: Set<string>;
+  memos: Memo[];
+  eligible: ReadonlyMap<string, Memo>;
   onChange: (names: Set<string> | null) => void;
   pending?: PendingAction;
   setPending: (pending?: PendingAction) => void;
 }
 
-function SelectionBar({ owner, archived, names, eligible, onChange, pending, setPending }: BarProps) {
+function SelectionBar({ owner, archived, memos, eligible, onChange, pending, setPending }: BarProps) {
   const client = useQueryClient();
   const t = useTranslate();
-  const [deleting, setDeleting] = useState(false);
-  const count = pending?.count ?? names.length;
+  const [dialog, setDialog] = useState<"delete" | "move" | "visibility">();
+  const { data: spaces = [], isError, refetch } = useSpaces(owner, { enabled: !archived });
+  const selectedNames = () => memos.map(({ name }) => name);
+  const count = pending?.count ?? memos.length;
+  const selectedLabel = t("memo.batch.selected", { count });
   const busy = !!pending;
   const unreachable = useReachability() === "unreachable";
-  const disabled = busy || !names.length || unreachable;
+  const disabled = busy || !memos.length || unreachable;
   const action = archived ? "restore" : "archive";
   const label = t(archived ? "common.restore" : "common.archive");
   const Icon = archived ? ArchiveRestoreIcon : ArchiveIcon;
 
   useEffect(() => {
-    if (busy || deleting) return;
+    if (busy || dialog) return;
     const exit = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
       if (event.target instanceof Element && event.target.closest('[role="menu"], [role="dialog"], input, textarea, [contenteditable]'))
@@ -116,27 +133,30 @@ function SelectionBar({ owner, archived, names, eligible, onChange, pending, set
     };
     window.addEventListener("keydown", exit);
     return () => window.removeEventListener("keydown", exit);
-  }, [busy, deleting, onChange]);
+  }, [busy, dialog, onChange]);
 
   const run = async (operation: MemoBatchAction) => {
     if (disabled) return;
-    setPending({ action: operation, count });
+    const { type } = operation;
+    setPending({ action: type, count });
     try {
-      const { succeeded, failed } = await applyMemoBatch(client, owner, names, operation);
+      const { succeeded, failed } = await applyMemoBatch(client, owner, operation);
       onChange(failed.length ? new Set(failed) : null);
       const failure = t("memo.batch.failed", { count: failed.length });
       if (!succeeded.length) {
         showErrorToast(failure);
         return;
       }
-      if (operation === "delete") {
-        const title = t(succeeded.length === 1 ? "message.deleted-successfully" : "memo.batch.deleted");
+      if (type === "delete" || type === "update") {
+        const deleted = succeeded.length === 1 ? "message.deleted-successfully" : "memo.batch.deleted";
+        const title = t(type === "update" ? "message.update-succeed" : deleted);
         if (failed.length) showErrorToast(`${title} · ${failure}`);
         else toast.add({ title, type: "success" });
         return;
       }
       // Keep both outcomes visible in one toast. Undo affects only the successful writes.
-      const title = t(operation === "archive" ? "message.archived-successfully" : "message.restored-successfully");
+      const title = t(type === "archive" ? "message.archived-successfully" : "message.restored-successfully");
+      const undo = type === "archive" ? "restore" : "archive";
       const id = toast.add({
         title: failed.length ? `${title} (${succeeded.length}) · ${failure}` : title,
         type: failed.length ? "warning" : "success",
@@ -145,12 +165,13 @@ function SelectionBar({ owner, archived, names, eligible, onChange, pending, set
           children: t("memo.batch.undo"),
           onClick: async () => {
             toast.close(id);
-            const result = await applyMemoBatch(client, owner, succeeded, operation === "archive" ? "restore" : "archive");
+            const result = await applyMemoBatch(client, owner, { type: undo, names: succeeded });
             if (result.failed.length) showErrorToast(t("memo.batch.failed", { count: result.failed.length }));
           },
         },
       });
     } finally {
+      setDialog(undefined);
       setPending(undefined);
     }
   };
@@ -161,14 +182,18 @@ function SelectionBar({ owner, archived, names, eligible, onChange, pending, set
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 flex justify-center px-2 md:start-(--app-sidebar-width)">
         <div className="pointer-events-auto flex max-w-full items-center gap-1 rounded-mu-xl border border-mu-edge bg-mu-surface p-2 shadow-(--mu-menu-depth) max-[360px]:gap-0 max-[360px]:p-1.5">
           <Menu.Root modal={false}>
-            <Menu.Trigger render={<Button variant="ghost" disabled={busy} iconEnd={<ChevronDownIcon />} className="min-w-0 shrink" />}>
-              <span className="truncate tabular-nums">{t("memo.batch.selected", { count })}</span>
+            <Menu.Trigger
+              aria-label={selectedLabel}
+              render={<Button variant="ghost" disabled={busy} iconEnd={<ChevronDownIcon />} className="min-w-0 shrink" />}
+            >
+              <span className="truncate tabular-nums max-[360px]:hidden">{selectedLabel}</span>
+              <span className="hidden tabular-nums max-[360px]:inline">{count}</span>
             </Menu.Trigger>
             <Menu.Popup side="top" align="start">
-              <Menu.Item icon={<SquareCheckBigIcon />} onClick={() => onChange(new Set(eligible))}>
+              <Menu.Item icon={<SquareCheckBigIcon />} onClick={() => onChange(new Set(eligible.keys()))}>
                 {t("memo.batch.select-loaded")} ({eligible.size})
               </Menu.Item>
-              <Menu.Item icon={<SquareIcon />} disabled={!names.length} onClick={() => onChange(new Set())}>
+              <Menu.Item icon={<SquareIcon />} disabled={!memos.length} onClick={() => onChange(new Set())}>
                 {t("memo.batch.clear")}
               </Menu.Item>
             </Menu.Popup>
@@ -179,25 +204,56 @@ function SelectionBar({ owner, archived, names, eligible, onChange, pending, set
             disabled={disabled}
             loading={pending?.action === action}
             loadingLabel={label}
-            icon={<Icon className="max-[360px]:hidden" />}
-            onClick={() => run(action)}
+            icon={<Icon className={archived ? "max-[360px]:hidden" : "max-[400px]:hidden"} />}
+            onClick={() => run({ type: action, names: selectedNames() })}
           >
             {label}
           </Button>
-          <BarButton label={t("common.delete")} icon={<Trash2Icon />} disabled={disabled} onClick={() => setDeleting(true)} />
+          {!archived && (
+            <Menu.Root modal={false}>
+              <Menu.Trigger render={<Button variant="ghost" disabled={disabled} icon={<EllipsisIcon />} aria-label={t("common.more")} />} />
+              <Menu.Popup side="top" align="end" aria-label={t("common.more")}>
+                {(spaces.length > 0 || memos.some((memo) => memo.space)) && (
+                  <Menu.Item icon={<FolderInputIcon />} onClick={() => setDialog("move")}>
+                    {t("memo.batch.move")}
+                  </Menu.Item>
+                )}
+                {isError && (
+                  <Menu.Item closeOnClick={false} onClick={() => void refetch()} shortcut={t("search.retry")}>
+                    {t("space.load-error")}
+                  </Menu.Item>
+                )}
+                <Menu.Item icon={<EyeIcon />} onClick={() => setDialog("visibility")}>
+                  {t("memo.batch.visibility")}
+                </Menu.Item>
+              </Menu.Popup>
+            </Menu.Root>
+          )}
+          <BarButton label={t("common.delete")} icon={<Trash2Icon />} disabled={disabled} onClick={() => setDialog("delete")} />
           <Separator orientation="vertical" className="mx-1 h-5 self-center" />
           <BarButton label={t("common.close")} icon={<XIcon />} disabled={busy} onClick={() => onChange(null)} />
         </div>
       </div>
+      {(dialog === "move" || dialog === "visibility") && (
+        <MemoBatchEditDialog
+          moving={dialog === "move"}
+          memos={memos}
+          spaces={spaces}
+          disabled={disabled}
+          busy={busy}
+          onClose={() => setDialog(undefined)}
+          onApply={(updates) => run({ type: "update", updates })}
+        />
+      )}
       <ConfirmDialog
-        open={deleting}
-        onOpenChange={setDeleting}
+        open={dialog === "delete"}
+        onOpenChange={(open) => !open && setDialog(undefined)}
         title={count === 1 ? t("memo.delete-confirm") : t("memo.batch.delete", { count })}
         description={t(count === 1 ? "memo.delete-confirm-description" : "memo.batch.delete-description")}
         confirmLabel={t("common.delete")}
         cancelLabel={t("common.cancel")}
         confirmVariant="danger"
-        onConfirm={() => run("delete")}
+        onConfirm={() => run({ type: "delete", names: selectedNames() })}
       />
     </>
   );

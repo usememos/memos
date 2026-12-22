@@ -444,6 +444,14 @@
   },
   "memo": {
     "batch": {
+      "move": "Flyt til rum",
+      "move-confirm": "Flyt",
+      "choose-space": "Vælg et rum",
+      "remove": "Fjern fra rum",
+      "visibility": "Skift synlighed",
+      "keep": "Behold nuværende synlighed",
+      "links": "Eksisterende delelinks virker stadig.",
+      "revoke": "Tilbagekald aktive delelinks, før du deler med rummets medlemmer.",
       "select": "Vælg",
       "selected": "{{count}} valgt",
       "select-loaded": "Vælg alle indlæste",

@@ -406,6 +406,14 @@
   },
   "memo": {
     "batch": {
+      "move": "Premakni v prostor",
+      "move-confirm": "Premakni",
+      "choose-space": "Izberi prostor",
+      "remove": "Odstrani iz prostora",
+      "visibility": "Spremeni vidnost",
+      "keep": "Ohrani trenutno vidnost",
+      "links": "Obstoječe povezave za skupno rabo bodo še naprej delovale.",
+      "revoke": "Pred deljenjem s člani prostora prekliči aktivne povezave za skupno rabo.",
       "select": "Izberi",
       "selected": "Izbrano: {{count}}",
       "select-loaded": "Izberi vse naložene",

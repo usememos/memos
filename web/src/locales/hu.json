@@ -406,6 +406,14 @@
   },
   "memo": {
     "batch": {
+      "move": "Áthelyezés térbe",
+      "move-confirm": "Áthelyezés",
+      "choose-space": "Válassz teret",
+      "remove": "Eltávolítás a térből",
+      "visibility": "Láthatóság módosítása",
+      "keep": "Jelenlegi láthatóság megtartása",
+      "links": "A meglévő megosztási linkek továbbra is működnek.",
+      "revoke": "A tér tagjaival való megosztás előtt vond vissza az aktív megosztási linkeket.",
       "select": "Kijelölés",
       "selected": "Kijelölve: {{count}}",
       "select-loaded": "Összes betöltött kijelölése",

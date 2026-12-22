@@ -406,6 +406,14 @@
   },
   "memo": {
     "batch": {
+      "move": "Verplaatsen naar ruimte",
+      "move-confirm": "Verplaatsen",
+      "choose-space": "Kies een ruimte",
+      "remove": "Uit ruimte verwijderen",
+      "visibility": "Zichtbaarheid wijzigen",
+      "keep": "Huidige zichtbaarheid behouden",
+      "links": "Bestaande deellinks blijven werken.",
+      "revoke": "Trek actieve deellinks in voordat je met leden van de ruimte deelt.",
       "select": "Selecteren",
       "selected": "{{count}} geselecteerd",
       "select-loaded": "Alle geladen Memos selecteren",

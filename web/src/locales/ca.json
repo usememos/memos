@@ -406,6 +406,14 @@
   },
   "memo": {
     "batch": {
+      "move": "Mou a un espai",
+      "move-confirm": "Mou",
+      "choose-space": "Tria un espai",
+      "remove": "Treu de l'espai",
+      "visibility": "Canvia la visibilitat",
+      "keep": "Mantén la visibilitat actual",
+      "links": "Els enllaços per compartir existents continuaran funcionant.",
+      "revoke": "Revoca els enllaços actius abans de compartir amb els membres de l'espai.",
       "select": "Selecciona",
       "selected": "Selecció: {{count}}",
       "select-loaded": "Selecciona tots els carregats",

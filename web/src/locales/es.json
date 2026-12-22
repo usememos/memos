@@ -406,6 +406,14 @@
   },
   "memo": {
     "batch": {
+      "move": "Mover a un espacio",
+      "move-confirm": "Mover",
+      "choose-space": "Elige un espacio",
+      "remove": "Quitar del espacio",
+      "visibility": "Cambiar visibilidad",
+      "keep": "Mantener la visibilidad actual",
+      "links": "Los enlaces para compartir existentes seguirán funcionando.",
+      "revoke": "Revoca los enlaces activos antes de compartir con los miembros del espacio.",
       "select": "Seleccionar",
       "selected": "Selección: {{count}}",
       "select-loaded": "Seleccionar todos los cargados",

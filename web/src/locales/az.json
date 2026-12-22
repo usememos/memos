@@ -509,6 +509,14 @@
   },
   "memo": {
     "batch": {
+      "move": "Sahəyə köçür",
+      "move-confirm": "Köçür",
+      "choose-space": "Sahə seçin",
+      "remove": "Sahədən çıxar",
+      "visibility": "Görünürlüğü dəyiş",
+      "keep": "Hazırkı görünürlüğü saxla",
+      "links": "Mövcud paylaşım keçidləri işləməyə davam edəcək.",
+      "revoke": "Sahə üzvləri ilə paylaşmazdan əvvəl aktiv paylaşım keçidlərini ləğv edin.",
       "select": "Seç",
       "selected": "Seçilən: {{count}}",
       "select-loaded": "Bütün yüklənənləri seç",

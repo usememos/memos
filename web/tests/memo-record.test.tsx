@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { attachmentKeys } from "@/hooks/useAttachmentQueries";
 import {
+  applyMemoBatch,
   findMemoInCollectionQueries,
   memoKeys,
   useCreateMemo,
@@ -16,6 +17,7 @@ import {
 } from "@/hooks/useMemoQueries";
 import { memoShareKeys } from "@/hooks/useMemoShareQueries";
 import { userKeys } from "@/hooks/useUserQueries";
+import { setOutboxUser } from "@/lib/offline/outbox";
 import { ListMemosResponseSchema, type Memo, MemoSchema } from "@/types/proto/api/memo_service_pb";
 
 const api = vi.hoisted(() => ({
@@ -365,6 +367,33 @@ describe("useUpdateMemo", () => {
     expect(result.current.list.data?.memos[0]).toMatchObject({ content: edited.content, pinned: outcome === "succeeds" });
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toContainEqual(memoKeys.all);
     expect(client.getQueryState(commentsKey)?.isInvalidated).toBe(true);
+  });
+
+  it("finishes a batch move but defers its refresh until a queued pin settles", async ({ onTestFinished }) => {
+    const owner = "users/alex";
+    setOutboxUser(owner);
+    onTestFinished(() => setOutboxUser(undefined));
+    const before = memo("memos/x");
+    const { client, server, result } = await onScreen(before);
+    const move = Promise.withResolvers<Memo>();
+    const pin = Promise.withResolvers<Memo>();
+    api.updateMemo.mockReturnValueOnce(move.promise).mockReturnValueOnce(pin.promise);
+
+    const batch = applyMemoBatch(client, owner, { type: "update", updates: [{ name: before.name, space: "spaces/b" }] });
+    await waitFor(() => expect(api.updateMemo).toHaveBeenCalledOnce());
+    act(() => result.current.update.mutate({ update: { name: before.name, pinned: true }, updateMask: ["pinned"] }));
+    await waitFor(() => expect(result.current.detail.data?.pinned).toBe(true));
+
+    server.memo = { ...before, space: "spaces/b" };
+    move.resolve(server.memo);
+    await batch;
+    expect(api.getMemo).not.toHaveBeenCalled();
+    expect(client.getQueryData(memoKeys.detail(before.name))).toMatchObject({ space: "spaces/b", pinned: true });
+
+    server.memo = { ...server.memo, pinned: true };
+    pin.resolve(server.memo);
+    await waitFor(() => expect(api.getMemo).toHaveBeenCalledOnce());
+    expect(result.current.detail.data?.pinned).toBe(true);
   });
 
   it("refreshes a Space change without waiting for an unrelated memo's update", async () => {

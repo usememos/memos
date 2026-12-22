@@ -485,6 +485,14 @@
   },
   "memo": {
     "batch": {
+      "move": "移動到空間",
+      "move-confirm": "移動",
+      "choose-space": "選擇空間",
+      "remove": "從空間移除",
+      "visibility": "變更瀏覽權限",
+      "keep": "保留目前的瀏覽權限",
+      "links": "現有的分享連結仍然有效。",
+      "revoke": "請先撤銷有效的分享連結，再設為僅限空間成員瀏覽。",
       "select": "選取",
       "selected": "已選 {{count}} 則",
       "select-loaded": "全選已載入的 Memo",

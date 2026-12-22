@@ -1,7 +1,8 @@
 import { createContext, useContext } from "react";
+import type { Memo } from "@/types/proto/api/memo_service_pb";
 
 interface MemoSelection {
-  eligible: ReadonlySet<string>;
+  eligible: ReadonlyMap<string, Memo>;
   selecting: boolean;
   toggle: (name: string) => void;
   busy: boolean;

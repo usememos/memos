@@ -509,6 +509,14 @@
   },
   "memo": {
     "batch": {
+      "move": "Move to space",
+      "move-confirm": "Move",
+      "choose-space": "Choose a space",
+      "remove": "Remove from space",
+      "visibility": "Change visibility",
+      "keep": "Keep current visibility",
+      "links": "Existing share links will still work.",
+      "revoke": "Revoke active share links before sharing with space members.",
       "select": "Select",
       "selected": "{{count}} selected",
       "select-loaded": "Select all loaded",

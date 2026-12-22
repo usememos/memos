@@ -406,6 +406,14 @@
   },
   "memo": {
     "batch": {
+      "move": "Flytt til rom",
+      "move-confirm": "Flytt",
+      "choose-space": "Velg et rom",
+      "remove": "Fjern fra rom",
+      "visibility": "Endre synlighet",
+      "keep": "Behold gjeldende synlighet",
+      "links": "Eksisterende delingslenker vil fortsatt fungere.",
+      "revoke": "Tilbakekall aktive delingslenker før du deler med medlemmene i rommet.",
       "select": "Velg",
       "selected": "{{count}} valgt",
       "select-loaded": "Velg alle innlastede",

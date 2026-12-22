@@ -406,6 +406,14 @@
   },
   "memo": {
     "batch": {
+      "move": "Przenieś do przestrzeni",
+      "move-confirm": "Przenieś",
+      "choose-space": "Wybierz przestrzeń",
+      "remove": "Usuń z przestrzeni",
+      "visibility": "Zmień widoczność",
+      "keep": "Zachowaj obecną widoczność",
+      "links": "Istniejące linki udostępniania nadal będą działać.",
+      "revoke": "Przed udostępnieniem członkom przestrzeni unieważnij aktywne linki udostępniania.",
       "select": "Zaznacz",
       "selected": "Zaznaczono: {{count}}",
       "select-loaded": "Zaznacz wszystkie wczytane",

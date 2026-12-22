@@ -362,6 +362,14 @@
   },
   "memo": {
     "batch": {
+      "move": "Chuyển đến không gian",
+      "move-confirm": "Chuyển",
+      "choose-space": "Chọn không gian",
+      "remove": "Đưa ra khỏi không gian",
+      "visibility": "Thay đổi quyền xem",
+      "keep": "Giữ nguyên quyền xem hiện tại",
+      "links": "Các liên kết chia sẻ hiện có vẫn sẽ hoạt động.",
+      "revoke": "Thu hồi các liên kết chia sẻ đang hoạt động trước khi chia sẻ với thành viên không gian.",
       "select": "Chọn",
       "selected": "Đã chọn {{count}}",
       "select-loaded": "Chọn tất cả mục đã tải",

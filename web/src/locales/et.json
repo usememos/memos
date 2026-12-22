@@ -444,6 +444,14 @@
   },
   "memo": {
     "batch": {
+      "move": "Teisalda ruumi",
+      "move-confirm": "Teisalda",
+      "choose-space": "Vali ruum",
+      "remove": "Eemalda ruumist",
+      "visibility": "Muuda nähtavust",
+      "keep": "Säilita praegune nähtavus",
+      "links": "Olemasolevad jagamislingid jäävad kehtima.",
+      "revoke": "Enne ruumi liikmetega jagamist tühista aktiivsed jagamislingid.",
       "select": "Vali",
       "selected": "Valitud: {{count}}",
       "select-loaded": "Vali kõik laaditud",

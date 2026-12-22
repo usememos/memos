@@ -8,14 +8,23 @@ import { SelectedMemoNamesContext, useMemoSelection } from "@/components/PagedMe
 import { memoKeys } from "@/hooks/useMemoQueries";
 import { type OutboxItem, setOutboxUser } from "@/lib/offline/outbox";
 import { State } from "@/types/proto/api/common_pb";
-import { MemoSchema } from "@/types/proto/api/memo_service_pb";
+import { MemoSchema, Visibility } from "@/types/proto/api/memo_service_pb";
 
 const api = vi.hoisted(() => ({ updateMemo: vi.fn(), deleteMemo: vi.fn() }));
 const toast = vi.hoisted(() => ({ add: vi.fn(), close: vi.fn() }));
+vi.mock("@/hooks/useSpaceQueries", () => ({
+  useSpaces: () => ({
+    data: [
+      { name: "spaces/design", title: "Design" },
+      { name: "spaces/research", title: "Research" },
+    ],
+  }),
+}));
 vi.mock("@/connect", () => ({ memoServiceClient: api }));
 vi.mock("@/lib/toast", () => ({ toast, showErrorToast: vi.fn() }));
 vi.mock("@/utils/i18n", () => ({
-  useTranslate: () => (key: string, options?: { count: number }) => (options ? `${key} ${options.count}` : key),
+  useTranslate: () => (key: string, options?: { count?: number; space?: string }) =>
+    options ? `${key} ${options.space ?? options.count}` : key,
 }));
 
 const owner = "users/alex";
@@ -26,16 +35,16 @@ const memos = [memo(1), memo(2), memo(3, "users/other"), memo(4, owner, "memos/1
 function Cards() {
   const selection = useMemoSelection();
   const selected = useContext(SelectedMemoNamesContext);
-  return [...(selection?.eligible ?? [])].map((name) => (
+  return [...(selection?.eligible.keys() ?? [])].map((name) => (
     <button key={name} type="button" aria-pressed={selected?.has(name)} onClick={() => selection?.toggle(name)}>
       {name}
     </button>
   ));
 }
 
-const list = (client: QueryClient, scope = "home", loaded = memos) => (
+const list = (client: QueryClient, scope = "home", loaded = memos, archived = false) => (
   <QueryClientProvider client={client}>
-    <MemoSelectionProvider memos={loaded} outbox={[{ memo: memos[4] } as OutboxItem]} owner={owner} archived={false} scope={scope}>
+    <MemoSelectionProvider memos={loaded} outbox={[{ memo: memos[4] } as OutboxItem]} owner={owner} archived={archived} scope={scope}>
       <Cards />
     </MemoSelectionProvider>
   </QueryClientProvider>
@@ -94,11 +103,12 @@ it("keeps failures selected and undoes only the successful archive", async () =>
   expect(api.updateMemo.mock.calls[2][0].memo).toMatchObject({ name: "memos/1", state: State.NORMAL });
 });
 
-it("requires confirmation before deleting the selected memos and does not offer undo", async () => {
+it("confirms and deletes each memo once across overlapping pages and does not offer undo", async () => {
   const client = new QueryClient();
-  render(list(client));
+  render(list(client, "home", [memo(1), memo(2), memo(2)]));
   click("memos/1");
   click("memos/2");
+  expect(screen.getByText("memo.batch.selected 2")).toBeVisible();
   click("common.delete");
   const dialog = await screen.findByRole("alertdialog");
   expect(dialog).toHaveTextContent("memo.batch.delete 2");
@@ -108,4 +118,118 @@ it("requires confirmation before deleting the selected memos and does not offer 
   expect(api.deleteMemo.mock.calls).toEqual([[{ name: "memos/1" }], [{ name: "memos/2" }]]);
   expect(toast.add.mock.calls[0][0].actionProps).toBeUndefined();
   expect(screen.queryByText(/memo.batch.selected/)).toBeNull();
+});
+
+const mixed = [
+  { ...memo(1), visibility: Visibility.PRIVATE },
+  { ...memo(2), visibility: Visibility.SPACE, space: "spaces/research" },
+];
+
+async function editSelection(action: "move" | "visibility", loaded = mixed) {
+  const client = new QueryClient();
+  render(list(client, "home", loaded));
+  click("memos/1");
+  click("memos/2");
+  click("common.more");
+  fireEvent.click(await screen.findByRole("menuitem", { name: `memo.batch.${action}` }));
+  const dialog = within(await screen.findByRole("dialog"));
+  return { client, dialog };
+}
+
+async function chooseOption(field: string, name: string) {
+  fireEvent.click(screen.getByRole("combobox", { name: field }));
+  const option = await screen.findByRole("option", { name });
+  fireEvent.pointerDown(option, { pointerType: "mouse" });
+  fireEvent.click(option);
+  await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+}
+
+it("only changes visibility where needed, with no Space audience across placements", async () => {
+  const { dialog } = await editSelection("visibility");
+  expect(dialog.getAllByRole("radio")).toHaveLength(3);
+  expect(dialog.queryByRole("combobox")).toBeNull();
+  fireEvent.click(dialog.getByRole("radio", { name: "memo.audience.private" }));
+  expect(dialog.getByText("memo.batch.links")).toBeVisible();
+  expect(api.updateMemo).not.toHaveBeenCalled();
+  api.updateMemo.mockResolvedValue({ ...mixed[1], visibility: Visibility.PRIVATE });
+  click("common.update (1)");
+  await waitFor(() => expect(toast.add).toHaveBeenCalledOnce());
+  expect(api.updateMemo.mock.calls).toHaveLength(1);
+  expect(api.updateMemo.mock.calls[0][0]).toMatchObject({
+    memo: { name: "memos/2", visibility: Visibility.PRIVATE },
+    updateMask: { paths: ["visibility"] },
+  });
+  expect(toast.add.mock.calls[0][0].actionProps).toBeUndefined();
+});
+
+it("binds a members-only change to the common Space shown when confirming", async () => {
+  const { dialog } = await editSelection("visibility", [{ ...mixed[0], space: "spaces/research" }, mixed[1]]);
+  fireEvent.click(dialog.getByRole("radio", { name: "memo.visibility.space-description Research" }));
+  api.updateMemo.mockResolvedValue({ ...mixed[1], name: mixed[0].name });
+  click("common.update (1)");
+  await waitFor(() => expect(toast.add).toHaveBeenCalledOnce());
+  expect(api.updateMemo.mock.calls[0][0]).toMatchObject({
+    memo: { name: "memos/1", space: "spaces/research", visibility: Visibility.SPACE },
+    updateMask: { paths: ["space", "visibility"] },
+  });
+});
+
+it("shows the shared audience once and only opens other choices on request", async () => {
+  const { dialog } = await editSelection("move", [mixed[0], { ...mixed[1], visibility: Visibility.PRIVATE }]);
+  expect(dialog.getByRole("button", { name: "memo.batch.move-confirm (2)" })).toBeDisabled();
+  await chooseOption("space.current", "Design");
+  expect(dialog.getByRole("combobox", { name: "common.visibility" })).toHaveTextContent("memo.audience.private");
+  expect(dialog.queryByText("memo.batch.keep")).toBeNull();
+  expect(dialog.queryByRole("radio")).toBeNull();
+  await chooseOption("common.visibility", "memo.visibility.space-description Design");
+  api.updateMemo.mockImplementation(async ({ memo }) => ({ ...memo, creator: owner }));
+  click("memo.batch.move-confirm (2)");
+  await waitFor(() => expect(api.updateMemo).toHaveBeenCalledTimes(2));
+  for (const [request] of api.updateMemo.mock.calls) {
+    expect(request).toMatchObject({
+      memo: { space: "spaces/design", visibility: Visibility.SPACE },
+      updateMask: { paths: ["space", "visibility"] },
+    });
+  }
+});
+
+it("keeps individual audiences on move, confirms changed members and refreshes only once", async () => {
+  const { client, dialog } = await editSelection("move");
+  await chooseOption("space.current", "Design");
+  expect(dialog.getByText(/memo.audience.private \(1\).*Design \(1\)/)).toBeVisible();
+  const refresh = vi.spyOn(client, "invalidateQueries");
+  api.updateMemo.mockResolvedValueOnce({ ...mixed[0], space: "spaces/design" }).mockRejectedValueOnce(new Error("refused"));
+  click("memo.batch.move-confirm (2)");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(api.updateMemo.mock.calls.map(([request]) => request)).toMatchObject([
+    { memo: { name: "memos/1", space: "spaces/design" }, updateMask: { paths: ["space"] } },
+    { memo: { name: "memos/2", space: "spaces/design", visibility: Visibility.SPACE }, updateMask: { paths: ["space", "visibility"] } },
+  ]);
+  expect(refresh.mock.calls.filter(([filters]) => filters?.queryKey === memoKeys.all)).toHaveLength(1);
+  expect(screen.getByRole("button", { name: "memos/2" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "memos/1" })).toHaveAttribute("aria-pressed", "false");
+});
+
+it("removes a members-only placement as private and clears the prior destination's audience", async () => {
+  const { dialog } = await editSelection("move");
+  await chooseOption("space.current", "Design");
+  await chooseOption("common.visibility", "memo.visibility.space-description Design");
+  expect(dialog.getByText("memo.batch.revoke")).toBeVisible();
+  await chooseOption("space.current", "memo.batch.remove");
+  expect(dialog.getByText("memo.audience.space → memo.audience.private")).toBeVisible();
+  expect(dialog.getByRole("combobox", { name: "common.visibility" })).toHaveTextContent("memo.audience.private");
+  api.updateMemo.mockResolvedValue({ ...mixed[1], space: "", visibility: Visibility.PRIVATE });
+  click("memo.batch.remove (1)");
+  await waitFor(() => expect(api.updateMemo).toHaveBeenCalledOnce());
+  expect(api.updateMemo.mock.calls[0][0]).toMatchObject({
+    memo: { name: "memos/2", space: "", visibility: Visibility.PRIVATE },
+    updateMask: { paths: ["space", "visibility"] },
+  });
+});
+
+it("keeps the archived bar limited to restore and delete", () => {
+  render(list(new QueryClient(), "archived", memos, true));
+  click("memos/1");
+  expect(screen.queryByRole("button", { name: "common.more" })).toBeNull();
+  expect(screen.getByRole("button", { name: "common.restore" })).toBeEnabled();
 });

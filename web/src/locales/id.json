@@ -362,6 +362,14 @@
   },
   "memo": {
     "batch": {
+      "move": "Pindahkan ke ruang",
+      "move-confirm": "Pindahkan",
+      "choose-space": "Pilih ruang",
+      "remove": "Keluarkan dari ruang",
+      "visibility": "Ubah visibilitas",
+      "keep": "Pertahankan visibilitas saat ini",
+      "links": "Tautan berbagi yang ada akan tetap berfungsi.",
+      "revoke": "Cabut tautan berbagi aktif sebelum berbagi dengan anggota ruang.",
       "select": "Pilih",
       "selected": "{{count}} dipilih",
       "select-loaded": "Pilih semua yang dimuat",
