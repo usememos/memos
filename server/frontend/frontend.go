@@ -157,16 +157,29 @@ func frontendContentType(filename string) string {
 }
 
 // shouldServeFrontendHTML reports whether an unknown path is an SPA route
-// that loads index.html. Paths with a file extension are assets, and paths
-// with a hidden segment are never app routes: no username, memo UID, or fixed
-// route begins with a dot. This keeps the SPA out of "/.well-known/", which
-// RFC 8615 reserves for registered metadata that clients probe and expect a
-// 404 for when the server does not offer it, and out of probes like "/.git/".
+// that loads index.html. Paths with a file extension are assets, except the
+// legacy profile route "/u/{username}": an account created before usernames
+// were restricted may have a dot in its name, and nothing is served as a file
+// under "/u/". Paths with a hidden segment are never app routes: no username,
+// memo UID, or fixed route begins with a dot. This keeps the SPA out of
+// "/.well-known/", which RFC 8615 reserves for registered metadata that
+// clients probe and expect a 404 for when the server does not offer it, and
+// out of probes like "/.git/".
 func shouldServeFrontendHTML(requestPath string) bool {
 	if requestPath == "/" || requestPath == "/index.html" {
 		return true
 	}
-	return path.Ext(requestPath) == "" && !strings.Contains(requestPath, "/.")
+	if strings.Contains(requestPath, "/.") {
+		return false
+	}
+	return path.Ext(requestPath) == "" || isLegacyProfilePath(requestPath)
+}
+
+// isLegacyProfilePath reports whether requestPath is "/u/{username}", with or
+// without a trailing slash.
+func isLegacyProfilePath(requestPath string) bool {
+	username, ok := strings.CutPrefix(strings.TrimSuffix(requestPath, "/"), "/u/")
+	return ok && username != "" && !strings.Contains(username, "/")
 }
 
 func hasPathPrefix(requestPath, prefix string) bool {
