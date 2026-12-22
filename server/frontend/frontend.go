@@ -64,6 +64,7 @@ func (*FrontendService) Handler(fallback http.Handler) http.Handler {
 			fallback.ServeHTTP(w, r)
 			return nil
 		}
+		setFrontendCacheHeaders(w, requestPath)
 		filename := strings.TrimPrefix(path.Clean("/"+requestPath), "/")
 		if filename == "" {
 			filename = "index.html"
@@ -74,16 +75,11 @@ func (*FrontendService) Handler(fallback http.Handler) http.Handler {
 			_, err = fs.Stat(frontendFS, filename)
 		}
 		if err != nil {
-			if !shouldServeFrontendHTML(r) {
-				setFrontendNotFoundCacheHeaders(w)
+			if !shouldServeFrontendHTML(requestPath) {
+				w.Header().Set("Cache-Control", "no-store")
 				return &httphandler.Error{Code: http.StatusNotFound, Message: http.StatusText(http.StatusNotFound)}
 			}
 			filename = "index.html"
-		}
-		if filename == "index.html" {
-			setFrontendHTMLCacheHeaders(w)
-		} else {
-			setFrontendAssetCacheHeaders(w, requestPath)
 		}
 		// ServeContent avoids FileServer's /index.html and directory redirects.
 		file, err := frontendFS.Open(filename)
@@ -126,27 +122,18 @@ func shouldSkipFrontendStatic(requestPath string) bool {
 // Dynamic namespaces and discovery routes manage their own cache headers.
 func SetCacheHeaders(w http.ResponseWriter, r *http.Request) {
 	if !shouldSkipFrontendStatic(r.URL.Path) {
-		setFrontendCacheHeaders(w, r)
+		setFrontendCacheHeaders(w, r.URL.Path)
 	}
 }
 
-func setFrontendCacheHeaders(w http.ResponseWriter, r *http.Request) {
-	if shouldServeFrontendHTML(r) {
-		setFrontendHTMLCacheHeaders(w)
+func setFrontendCacheHeaders(w http.ResponseWriter, requestPath string) {
+	if shouldServeFrontendHTML(requestPath) {
+		w.Header().Set("Cache-Control", frontendHTMLCacheControl)
+		w.Header().Set("Pragma", "no-cache")
+		w.Header().Set("Expires", "0")
 		return
 	}
-	setFrontendAssetCacheHeaders(w, r.URL.Path)
-}
 
-func setFrontendHTMLCacheHeaders(w http.ResponseWriter) {
-	w.Header().Set("Cache-Control", frontendHTMLCacheControl)
-	w.Header().Set("Pragma", "no-cache")
-	w.Header().Set("Expires", "0")
-}
-
-func setFrontendAssetCacheHeaders(w http.ResponseWriter, requestPath string) {
-	w.Header().Del("Pragma")
-	w.Header().Del("Expires")
 	cacheControl := frontendStaticAssetCacheControl
 	if strings.HasPrefix(requestPath, "/assets/") {
 		cacheControl = frontendHashedAssetCacheControl
@@ -160,12 +147,6 @@ func setFrontendAssetCacheHeaders(w http.ResponseWriter, requestPath string) {
 	w.Header().Set("Cache-Control", cacheControl)
 }
 
-func setFrontendNotFoundCacheHeaders(w http.ResponseWriter) {
-	w.Header().Del("Pragma")
-	w.Header().Del("Expires")
-	w.Header().Set("Cache-Control", "no-store")
-}
-
 // frontendContentType returns the media type of a built file whose extension the standard
 // library does not know, or "" to leave the choice to http.ServeContent.
 func frontendContentType(filename string) string {
@@ -175,53 +156,30 @@ func frontendContentType(filename string) string {
 	return ""
 }
 
-// shouldServeFrontendHTML reports whether a missing path is an SPA route that
-// loads index.html. Paths with a file extension are assets, except a
-// single-segment legacy profile route (/u/{username}), which is an app route
-// for document navigations regardless of dots in the username. Explicit
-// subresource requests under /u/ stay missing assets so stylesheets, scripts,
-// and images keep their 404/no-store response. Requests without Fetch Metadata
-// default to document navigations so legacy links keep working in older
-// browsers and plain HTTP clients. Paths with a hidden segment are never app
-// routes: no username, memo UID, or fixed route begins with a dot. This keeps
-// the SPA out of "/.well-known/", which RFC 8615 reserves for registered
-// metadata that clients probe and expect a 404 for when the server does not
-// offer it, and out of probes like "/.git/".
-func shouldServeFrontendHTML(r *http.Request) bool {
-	requestPath := r.URL.Path
+// shouldServeFrontendHTML reports whether an unknown path is an SPA route
+// that loads index.html. Paths with a file extension are assets, except the
+// legacy profile route "/u/{username}": an account created before usernames
+// were restricted may have a dot in its name, and nothing is served as a file
+// under "/u/". Paths with a hidden segment are never app routes: no username,
+// memo UID, or fixed route begins with a dot. This keeps the SPA out of
+// "/.well-known/", which RFC 8615 reserves for registered metadata that
+// clients probe and expect a 404 for when the server does not offer it, and
+// out of probes like "/.git/".
+func shouldServeFrontendHTML(requestPath string) bool {
 	if requestPath == "/" || requestPath == "/index.html" {
 		return true
 	}
 	if strings.Contains(requestPath, "/.") {
 		return false
 	}
-	if isLegacyProfilePath(requestPath) {
-		return isFrontendDocumentRequest(r)
-	}
-	return path.Ext(requestPath) == ""
+	return path.Ext(requestPath) == "" || isLegacyProfilePath(requestPath)
 }
 
+// isLegacyProfilePath reports whether requestPath is "/u/{username}", with or
+// without a trailing slash.
 func isLegacyProfilePath(requestPath string) bool {
 	username, ok := strings.CutPrefix(strings.TrimSuffix(requestPath, "/"), "/u/")
 	return ok && username != "" && !strings.Contains(username, "/")
-}
-
-// isFrontendDocumentRequest reports whether the request asks for a document
-// navigation rather than a subresource. Fetch Metadata identifies subresources
-// explicitly; requests without it default to document navigations.
-func isFrontendDocumentRequest(r *http.Request) bool {
-	mode := r.Header.Get("Sec-Fetch-Mode")
-	if mode == "navigate" {
-		return true
-	}
-	switch r.Header.Get("Sec-Fetch-Dest") {
-	case "document", "iframe", "frame":
-		return true
-	case "":
-		return mode == ""
-	default:
-		return false
-	}
 }
 
 func hasPathPrefix(requestPath, prefix string) bool {
