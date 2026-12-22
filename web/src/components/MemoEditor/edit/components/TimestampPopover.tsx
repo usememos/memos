@@ -1,6 +1,7 @@
 import { Field, Input, Popover } from "@usememos/ui";
 import { type FC, useRef, useState } from "react";
 import { MEMO_TIME_CONTROL_CLASSES } from "@/components/MemoView/constants";
+import { normalizeDigits } from "@/utils/digits";
 import { useTranslate } from "@/utils/i18n";
 import { useEditorContext, useEditorSelector } from "../state";
 
@@ -11,7 +12,9 @@ function formatDate(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
-function parseDate(value: string): Date | undefined {
+function parseDate(rawValue: string): Date | undefined {
+  // Digits typed on Arabic/Persian keyboards must parse; the canonical comparison below uses ASCII.
+  const value = normalizeDigits(rawValue);
   const match = value.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/);
   if (!match || Number(match[1]) === 0) return undefined;
   const date = new Date(0);

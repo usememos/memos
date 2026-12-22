@@ -2,6 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { MapPoint } from "@/components/map/types";
 import { Location, LocationSchema } from "@/types/proto/api/memo_service_pb";
+import { normalizeDigits } from "@/utils/digits";
 import { LocationState } from "../types/insertMenu";
 
 export const useLocation = (initialLocation?: Location) => {
@@ -40,7 +41,7 @@ export const useLocation = (initialLocation?: Location) => {
 
   // Stable — merges coordinate update into a single functional setState, avoiding closure over state.position.
   const updateCoordinate = useCallback((type: "lat" | "lng", value: string) => {
-    const num = parseFloat(value);
+    const num = parseFloat(normalizeDigits(value));
     const isValid = type === "lat" ? !isNaN(num) && num >= -90 && num <= 90 : !isNaN(num) && num >= -180 && num <= 180;
     setState((prev) => {
       const next = { ...prev, [type === "lat" ? "latInput" : "lngInput"]: value };
