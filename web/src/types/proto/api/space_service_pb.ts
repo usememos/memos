@@ -240,6 +240,7 @@ export type UpdateSpaceRequest = Message<"memos.api.UpdateSpaceRequest"> & {
 
   /**
    * Required. The fields to update. Supported paths: title, description, icon.
+   * The paths icon.emoji and icon.lucide also set the icon, but cannot clear it.
    *
    * @generated from field: google.protobuf.FieldMask update_mask = 2;
    */

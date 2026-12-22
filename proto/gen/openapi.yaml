@@ -1048,7 +1048,9 @@ paths:
                   description: |-
                     Required. The fields to update. Supported paths: content, visibility,
                      space, pinned, state, create_time, update_time, location, attachments,
-                     relations.
+                     relations. The paths location.placeholder, location.latitude, and
+                     location.longitude update one field of the location; a memo without a
+                     location needs both coordinates.
                   schema:
                     type: string
                     format: field-mask
@@ -1641,7 +1643,9 @@ paths:
                     type: string
                 - name: updateMask
                   in: query
-                  description: 'Required. The fields to update. Supported paths: title, description, icon.'
+                  description: |-
+                    Required. The fields to update. Supported paths: title, description, icon.
+                     The paths icon.emoji and icon.lucide also set the icon, but cannot clear it.
                   schema:
                     type: string
                     format: field-mask
@@ -3017,6 +3021,7 @@ paths:
                   in: query
                   description: |-
                     Optional. The fields to update. Supported paths: title, filter, icon. The
+                     paths icon.emoji and icon.lucide also set the icon, but cannot clear it. The
                      service rejects an empty mask.
                   schema:
                     type: string

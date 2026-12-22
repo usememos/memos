@@ -851,6 +851,7 @@ message UpdateMemoViewRequest {
   MemoView memo_view = 1 [(google.api.field_behavior) = REQUIRED];
 
   // Optional. The fields to update. Supported paths: title, filter, icon. The
+  // paths icon.emoji and icon.lucide also set the icon, but cannot clear it. The
   // service rejects an empty mask.
   google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];
 }

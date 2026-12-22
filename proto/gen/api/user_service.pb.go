@@ -2046,6 +2046,7 @@ type UpdateMemoViewRequest struct {
 	// Required. The memo view to update. Its name identifies the memo view.
 	MemoView *MemoView `protobuf:"bytes,1,opt,name=memo_view,json=memoView,proto3" json:"memo_view,omitempty"`
 	// Optional. The fields to update. Supported paths: title, filter, icon. The
+	// paths icon.emoji and icon.lucide also set the icon, but cannot clear it. The
 	// service rejects an empty mask.
 	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	unknownFields protoimpl.UnknownFields
