@@ -165,6 +165,21 @@ describe("memo share image utilities", () => {
     expect(getMemoSharePreviewAvatarUrl("https://example.com/avatar.png")).toBeUndefined();
   });
 
+  it("bypasses the browser cache without appending timestamps to blob URLs", async () => {
+    const preview = document.createElement("div");
+    const image = document.createElement("img");
+    image.src = "blob:https://example.com/photo";
+    Object.defineProperty(image, "complete", { value: true });
+    preview.appendChild(image);
+
+    await createMemoShareImageBlob(preview);
+
+    const options = vi.mocked(toBlob).mock.lastCall?.[1];
+    expect(options?.filter?.(image)).toBe(true);
+    expect(options?.cacheBust).toBeFalsy();
+    expect(options?.fetchRequestInit?.cache).toBe("no-store");
+  });
+
   it("promotes lazy images and stops waiting after the asset timeout", async () => {
     vi.useFakeTimers();
     try {

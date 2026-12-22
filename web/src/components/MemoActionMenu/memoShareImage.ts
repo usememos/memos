@@ -113,7 +113,8 @@ export const createMemoShareImageBlob = async (node: HTMLElement) => {
   const height = Math.ceil(rect.height || node.offsetHeight || node.clientHeight);
 
   const blob = await toBlob(node, {
-    cacheBust: true,
+    // cacheBust appends a timestamp, which invalidates blob: URLs.
+    fetchRequestInit: { cache: "no-store" },
     height,
     pixelRatio: Math.max(2, Math.min(window.devicePixelRatio || 1, 3)),
     width,
