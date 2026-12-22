@@ -50,13 +50,14 @@ export function MemoSelectionProvider({ children, memos, outbox, owner, archived
   }, []);
 
   const eligible = useMemo(() => {
-    const names = new Set<string>();
-    if (!owner) return names;
+    // Loaded pages can overlap. Count and submit each memo once.
+    const byName = new Map<string, Memo>();
+    if (!owner) return byName;
     for (const memo of memos) {
-      if (memo.creator === owner && !memo.parent && !editing.has(memo.name)) names.add(memo.name);
+      if (memo.creator === owner && !memo.parent && !editing.has(memo.name)) byName.set(memo.name, memo);
     }
-    for (const item of outbox) names.delete(item.memo.name);
-    return names;
+    for (const item of outbox) byName.delete(item.memo.name);
+    return byName;
   }, [memos, owner, editing, outbox]);
   if (selection && selection.scope !== scope) setSelection(null);
   const selecting = !!selection;
@@ -86,7 +87,7 @@ export function MemoSelectionProvider({ children, memos, outbox, owner, archived
         <SelectionBar
           owner={owner}
           archived={archived}
-          memos={memos.filter(({ name }) => selection.names.has(name) && eligible.has(name))}
+          memos={[...eligible.values()].filter(({ name }) => selection.names.has(name))}
           eligible={eligible}
           onChange={changeSelection}
           pending={pending}
@@ -101,7 +102,7 @@ interface BarProps {
   owner: string;
   archived: boolean;
   memos: Memo[];
-  eligible: Set<string>;
+  eligible: ReadonlyMap<string, Memo>;
   onChange: (names: Set<string> | null) => void;
   pending?: PendingAction;
   setPending: (pending?: PendingAction) => void;
@@ -189,7 +190,7 @@ function SelectionBar({ owner, archived, memos, eligible, onChange, pending, set
               <span className="hidden tabular-nums max-[360px]:inline">{count}</span>
             </Menu.Trigger>
             <Menu.Popup side="top" align="start">
-              <Menu.Item icon={<SquareCheckBigIcon />} onClick={() => onChange(new Set(eligible))}>
+              <Menu.Item icon={<SquareCheckBigIcon />} onClick={() => onChange(new Set(eligible.keys()))}>
                 {t("memo.batch.select-loaded")} ({eligible.size})
               </Menu.Item>
               <Menu.Item icon={<SquareIcon />} disabled={!memos.length} onClick={() => onChange(new Set())}>

@@ -35,7 +35,7 @@ const memos = [memo(1), memo(2), memo(3, "users/other"), memo(4, owner, "memos/1
 function Cards() {
   const selection = useMemoSelection();
   const selected = useContext(SelectedMemoNamesContext);
-  return [...(selection?.eligible ?? [])].map((name) => (
+  return [...(selection?.eligible.keys() ?? [])].map((name) => (
     <button key={name} type="button" aria-pressed={selected?.has(name)} onClick={() => selection?.toggle(name)}>
       {name}
     </button>
@@ -103,11 +103,12 @@ it("keeps failures selected and undoes only the successful archive", async () =>
   expect(api.updateMemo.mock.calls[2][0].memo).toMatchObject({ name: "memos/1", state: State.NORMAL });
 });
 
-it("requires confirmation before deleting the selected memos and does not offer undo", async () => {
+it("confirms and deletes each memo once across overlapping pages and does not offer undo", async () => {
   const client = new QueryClient();
-  render(list(client));
+  render(list(client, "home", [memo(1), memo(2), memo(2)]));
   click("memos/1");
   click("memos/2");
+  expect(screen.getByText("memo.batch.selected 2")).toBeVisible();
   click("common.delete");
   const dialog = await screen.findByRole("alertdialog");
   expect(dialog).toHaveTextContent("memo.batch.delete 2");

@@ -524,6 +524,16 @@ function memoUpdateTurn(queryClient: QueryClient, mutationKey: MutationKey, vari
   });
 }
 
+// A refetch can overwrite a newer optimistic patch. Defer it without holding up the mutation queue.
+function refreshAfterMemoUpdates(client: QueryClient, mutationKey: MutationKey, refresh: () => Promise<void> | undefined) {
+  if (!client.isMutating({ mutationKey })) return refresh();
+  const unsubscribe = client.getMutationCache().subscribe(() => {
+    if (client.isMutating({ mutationKey })) return;
+    unsubscribe();
+    void refresh();
+  });
+}
+
 /** What a memo update keeps while it is pending: the memo to roll back to, and its optimistic patch. */
 type MemoUpdateContext = { previousMemo?: Memo; memoPatch?: MemoPatch };
 
@@ -626,17 +636,9 @@ function updateMemoOptions(queryClient: QueryClient, name: string | undefined, b
         return forgetUnavailableMemo(queryClient, updatedMemo.name);
       }
       if (!batch && updateMask.includes("space")) {
-        if (queued.length === 0) {
-          queryClient.invalidateQueries({ queryKey: memoKeys.all });
-        } else {
-          // Awaiting the queue here would keep this mutation pending and prevent the next update from starting.
-          const cache = queryClient.getMutationCache();
-          const unsubscribe = cache.subscribe(() => {
-            if (cache.findAll({ mutationKey, exact: true, status: "pending" }).length > 0) return;
-            unsubscribe();
-            queryClient.invalidateQueries({ queryKey: memoKeys.all });
-          });
-        }
+        const refresh = () => queryClient.invalidateQueries({ queryKey: memoKeys.all });
+        if (queued.length) refreshAfterMemoUpdates(queryClient, mutationKey, refresh);
+        else void refresh();
       }
       // Update cache with server response, under the patches of the updates queued behind this one
       const memo = rebaseQueued(updatedMemo, queued);
@@ -703,7 +705,11 @@ export async function applyMemoBatch(client: QueryClient, owner: string, action:
   }
   // Space writes defer even their error refresh. Recheck references and lookups once for the whole batch.
   const touchesSpace = action.type === "update" && action.updates.some((update) => update.space !== undefined);
-  if (getOutboxUser() === owner && (succeeded.length || touchesSpace)) await refreshMemoLists(client, touchesSpace);
+  if (succeeded.length || touchesSpace) {
+    await refreshAfterMemoUpdates(client, ["memo-update"], () => {
+      if (getOutboxUser() === owner) return refreshMemoLists(client, touchesSpace);
+    });
+  }
   return { succeeded, failed };
 }
 
