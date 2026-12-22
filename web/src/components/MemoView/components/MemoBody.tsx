@@ -13,21 +13,32 @@ import { CreatorDisplay } from "./MemoHeader";
 import SpoilerOverlay from "./SpoilerOverlay";
 import "./MemoBody.css";
 
-const MemoBody: React.FC<MemoBodyProps> = ({ compact, showCreator }) => {
-  const {
-    memo,
-    creator,
-    currentUser,
-    parentPage,
-    blur,
-    readonly,
-    isArchived,
-    isEditing,
-    openEditor,
-    closeEditor,
-    onEditorFocusModeChange,
-    openPreview,
-  } = useMemoViewContext();
+const MemoBody: React.FC<MemoBodyProps> = ({ compact, showCreator, editorOpen }) => {
+  const { memo, creator, isEditing, closeEditor, onEditorFocusModeChange } = useMemoViewContext();
+
+  return (
+    <>
+      {!isEditing && <ReadingBody compact={compact} />}
+      {editorOpen && (
+        <div data-slot="memo-body" className="w-full empty:hidden">
+          <MemoEditor
+            mode="edit"
+            name={memo.name}
+            frameless
+            timestampLead={showCreator && creator ? <CreatorDisplay creator={creator} /> : undefined}
+            autoFocus
+            onConfirm={closeEditor}
+            onCancel={closeEditor}
+            onFocusModeChange={onEditorFocusModeChange}
+          />
+        </div>
+      )}
+    </>
+  );
+};
+
+const ReadingBody = ({ compact }: { compact?: boolean }) => {
+  const { memo, currentUser, parentPage, blur, readonly, isArchived, openEditor, openPreview } = useMemoViewContext();
 
   // An archived memo is read-only until it is restored, even for its creator or an instance admin.
   const bodyReadonly = readonly || isArchived;
@@ -45,27 +56,6 @@ const MemoBody: React.FC<MemoBodyProps> = ({ compact, showCreator }) => {
     [memo.content, memo.attachments],
   );
   const { visual, audio, docs } = useMemo(() => separateAttachments(attachmentOnlyItems), [attachmentOnlyItems]);
-
-  // Editing takes the body's place inside the card's own frame: the session brings its
-  // attachments, metadata and toolbar, so the read-only rows and reactions step aside.
-  // Its timestamp row stands in for the header, leading with the creator when the
-  // header would have shown one.
-  if (isEditing) {
-    return (
-      <div data-slot="memo-body" className="w-full">
-        <MemoEditor
-          mode="edit"
-          name={memo.name}
-          frameless
-          timestampLead={showCreator && creator ? <CreatorDisplay creator={creator} /> : undefined}
-          autoFocus
-          onConfirm={closeEditor}
-          onCancel={closeEditor}
-          onFocusModeChange={onEditorFocusModeChange}
-        />
-      </div>
-    );
-  }
 
   return (
     <div data-slot="memo-stack" className="w-full flex flex-col items-start gap-2">

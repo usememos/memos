@@ -32,6 +32,8 @@ export interface MemoHeaderProps {
 
 export interface MemoBodyProps {
   compact?: boolean;
+  /** Mount the session as soon as editing is requested, including while it loads. */
+  editorOpen?: boolean;
   /** Mirrors the header's: while editing, the session's timestamp row leads with the creator. */
   showCreator?: boolean;
 }

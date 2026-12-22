@@ -93,7 +93,7 @@ When text generation is configured, the `#` picker in new and existing top-level
 
 ### Presentation: in a card, inline, hosted
 
-- **In a card** (`frameless`): the card is the frame, so the session has no background, border or padding of its own outside focus mode. `MemoView` flips its body into the session by name and keeps its header, frame and reactions mounted.
+- **In a card** (`frameless`): `MemoView` keeps the reading card mounted until the session has loaded and restored its draft. The session reports its initial focus mode before its first paint, when the card replaces the reading header and body with the editor. Inline editing shares the card’s frame and the gap between the timestamp and the first block.
 - **Inline** (Home, panels): the session brings its own frame. Choosing **Focus mode** from the `+` menu opens a modal in place. The editor stays mounted through expansion and collapse so selection, undo and attachments survive. Escape, the backdrop and the minimize button return to the inline editor.
 - **Hosted** (`onFocusModeExit`): the global composer opens directly in a dialog (`contexts/GlobalMemoEditorContext.tsx`). Closing it keeps the independent global draft and returns focus to its trigger.
 

@@ -64,6 +64,7 @@ export function FocusModeFrame({ ref, children, footer, className, expanded, hos
           {expanded && <Dialog.Backdrop forceRender className="fixed inset-0 z-(--mu-layer-overlay) bg-mu-overlay backdrop-blur-sm" />}
           <Dialog.Popup
             ref={expanded ? ref : undefined}
+            data-slot={expanded ? undefined : "inline-editor-body"}
             className={expanded ? className : "contents"}
             onKeyDown={stopHandledEscape}
             hidden={false}

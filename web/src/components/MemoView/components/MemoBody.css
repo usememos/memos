@@ -1,7 +1,18 @@
-/* Leave 8px above a gallery or code block that opens the memo. */
+/* The timestamp and first block share the same spacing in both modes.
+   The editor footer stays outside this group and keeps its own spacing. */
 [data-slot="memo-card"] {
-  &:has([data-slot="attachment-gallery"]:first-child, .memo-content-root > .mbe-code:first-child) {
-    row-gap: var(--mu-space-2);
+  --memo-header-gap: var(--mu-space-1);
+  row-gap: var(--memo-header-gap);
+
+  &:has([data-slot="attachment-gallery"]:first-child, :is(.memo-content-root, .memo-editor-root) > .mbe-code:first-child) {
+    --memo-header-gap: var(--mu-space-2);
+  }
+
+  & [data-slot="inline-editor-body"] {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    row-gap: var(--memo-header-gap);
   }
 
   /* A final property row supplies some of the card's bottom padding. */
