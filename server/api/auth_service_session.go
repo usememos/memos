@@ -74,13 +74,7 @@ func (s *APIService) SignOut(ctx context.Context, _ *apipb.SignOutRequest) (*emp
 	claims := auth.GetUserClaims(ctx)
 	if claims != nil {
 		// Revoke refresh token if we can identify it
-		refreshToken := ""
-		if md, ok := metadata.FromIncomingContext(ctx); ok {
-			if cookies := md.Get("cookie"); len(cookies) > 0 {
-				refreshToken = auth.ExtractRefreshTokenFromCookie(cookies[0])
-			}
-		}
-		if refreshToken != "" {
+		if refreshToken := extractRefreshTokenFromContext(ctx); refreshToken != "" {
 			refreshClaims, err := auth.ParseRefreshToken(refreshToken, []byte(s.Secret))
 			if err == nil {
 				// Remove refresh token from user_setting by token_id
@@ -114,12 +108,7 @@ func (s *APIService) SignOut(ctx context.Context, _ *apipb.SignOutRequest) (*emp
 // Returns: New access token and expiry timestamp.
 func (s *APIService) RefreshToken(ctx context.Context, _ *apipb.RefreshTokenRequest) (*apipb.RefreshTokenResponse, error) {
 	// Extract refresh token from cookie
-	refreshToken := ""
-	if md, ok := metadata.FromIncomingContext(ctx); ok {
-		if cookies := md.Get("cookie"); len(cookies) > 0 {
-			refreshToken = auth.ExtractRefreshTokenFromCookie(cookies[0])
-		}
-	}
+	refreshToken := extractRefreshTokenFromContext(ctx)
 
 	if refreshToken == "" {
 		return nil, status.Errorf(codes.Unauthenticated, "refresh token not found")
@@ -184,18 +173,25 @@ func (s *APIService) RefreshToken(ctx context.Context, _ *apipb.RefreshTokenRequ
 	}, nil
 }
 
-// currentRefreshTokenID returns the token ID of the refresh cookie on the
-// request, or "" when the request carries no valid refresh cookie.
-func currentRefreshTokenID(ctx context.Context, secret string) string {
+// extractRefreshTokenFromContext searches all incoming Cookie metadata values
+// so HTTP/2 or proxy requests split across multiple Cookie headers still match.
+func extractRefreshTokenFromContext(ctx context.Context) string {
 	md, ok := metadata.FromIncomingContext(ctx)
 	if !ok {
 		return ""
 	}
-	cookies := md.Get("cookie")
-	if len(cookies) == 0 {
-		return ""
+	for _, cookieHeader := range md.Get("cookie") {
+		if token := auth.ExtractRefreshTokenFromCookie(cookieHeader); token != "" {
+			return token
+		}
 	}
-	refreshToken := auth.ExtractRefreshTokenFromCookie(cookies[0])
+	return ""
+}
+
+// currentRefreshTokenID returns the token ID of the refresh cookie on the
+// request, or "" when the request carries no valid refresh cookie.
+func currentRefreshTokenID(ctx context.Context, secret string) string {
+	refreshToken := extractRefreshTokenFromContext(ctx)
 	if refreshToken == "" {
 		return ""
 	}
