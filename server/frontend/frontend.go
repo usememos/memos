@@ -157,16 +157,23 @@ func frontendContentType(filename string) string {
 }
 
 // shouldServeFrontendHTML reports whether an unknown path is an SPA route
-// that loads index.html. Paths with a file extension are assets, and paths
-// with a hidden segment are never app routes: no username, memo UID, or fixed
-// route begins with a dot. This keeps the SPA out of "/.well-known/", which
-// RFC 8615 reserves for registered metadata that clients probe and expect a
-// 404 for when the server does not offer it, and out of probes like "/.git/".
+// that loads index.html. Paths with a file extension are assets, except the
+// legacy profile route, whose usernames may contain dots. Paths with a hidden
+// segment are never app routes: no username, memo UID, or fixed route begins
+// with a dot. This keeps the SPA out of "/.well-known/", which RFC 8615 reserves
+// for registered metadata that clients probe and expect a 404 for when the
+// server does not offer it, and out of probes like "/.git/".
 func shouldServeFrontendHTML(requestPath string) bool {
 	if requestPath == "/" || requestPath == "/index.html" {
 		return true
 	}
-	return path.Ext(requestPath) == "" && !strings.Contains(requestPath, "/.")
+	if strings.Contains(requestPath, "/.") {
+		return false
+	}
+	if username, ok := strings.CutPrefix(requestPath, "/u/"); ok && username != "" && !strings.Contains(username, "/") {
+		return true
+	}
+	return path.Ext(requestPath) == ""
 }
 
 func hasPathPrefix(requestPath, prefix string) bool {

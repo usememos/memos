@@ -196,6 +196,24 @@ func TestFrontendService_HiddenPathsDoNotFallbackToIndex(t *testing.T) {
 	require.Contains(t, rec.Header().Get("Content-Type"), "text/html")
 }
 
+func TestFrontendService_LegacyProfileUsernamesWithDotsServeApp(t *testing.T) {
+	ctx := context.Background()
+	testStore := teststore.NewTestingStore(ctx, t)
+
+	e := http.NewServeMux()
+	NewFrontendService(&profile.Profile{}, testStore).Serve(ctx, e, http.HandlerFunc(httphandler.NotFound))
+
+	for _, requestPath := range []string{"/u/alice@example.com", "/u/john.doe"} {
+		req := httptest.NewRequest(http.MethodGet, requestPath, nil)
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, req)
+
+		require.Equal(t, http.StatusOK, rec.Code, requestPath)
+		require.Contains(t, rec.Header().Get("Content-Type"), "text/html", requestPath)
+		require.Equal(t, frontendHTMLCacheControl, rec.Header().Get("Cache-Control"), requestPath)
+	}
+}
+
 // TestFrontendService_DiscoveryRoutesSkipFrontendCacheHeaders pins the cache
 // policy for well-known URIs. The SPA fallback already refuses them, but the
 // resulting 404 used to inherit the static asset policy, so clients and CDNs
