@@ -485,6 +485,31 @@ func TestGenerateSnippetSeparatesAtBRTags(t *testing.T) {
 	}
 }
 
+func TestExtractTitleSeparatesAtBRTags(t *testing.T) {
+	svc := NewService()
+	tests := []struct {
+		name    string
+		content string
+		title   string
+	}{
+		{name: "br", content: "# one<br>two", title: "one two"},
+		{name: "self-closing br", content: "# one<BR />two", title: "one two"},
+		{name: "br before a space", content: "# one<br> two", title: "one two"},
+		{name: "br after a space", content: "# one <br>two", title: "one two"},
+		{name: "consecutive brs", content: "# one<br><br>two", title: "one two"},
+		{name: "br before other nodes", content: "# one<br>**two**<br>`three`", title: "one two three"},
+		{name: "leading and trailing br", content: "# <br>one<br>", title: "one"},
+		{name: "other inline tag", content: "# H<sub>2</sub>O", title: "H2O"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			data, err := svc.ExtractAll([]byte(tt.content))
+			require.NoError(t, err)
+			assert.Equal(t, tt.title, data.Property.Title)
+		})
+	}
+}
+
 func TestExtractProperties(t *testing.T) {
 	tests := []struct {
 		name     string

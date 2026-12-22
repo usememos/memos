@@ -275,8 +275,17 @@ func extractHeadingText(n gast.Node, source []byte) string {
 func extractTextFromNode(n gast.Node, source []byte, buf *strings.Builder) {
 	switch node := n.(type) {
 	case *gast.Text:
-		buf.Write(textValue(node, source))
+		value := textValue(node, source)
+		if isBRTag(node.PreviousSibling(), source) {
+			value = bytes.TrimLeft(value, " \t") // the <br> already wrote the separator
+		}
+		buf.Write(value)
 		if node.SoftLineBreak() || node.HardLineBreak() {
+			buf.WriteByte(' ')
+		}
+	case *gast.RawHTML:
+		// An inline <br> renders as a line break.
+		if isBRTag(node, source) && node.NextSibling() != nil && buf.Len() > 0 && !strings.HasSuffix(buf.String(), " ") {
 			buf.WriteByte(' ')
 		}
 	case *gast.CodeSpan:
@@ -453,7 +462,7 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 			skipChildren = true
 		case *gast.RawHTML:
 			// An inline <br> renders as a line break.
-			if brTagPattern.Match(node.Segments.Value(content)) && !strings.HasSuffix(buf.String(), " ") && !strings.HasSuffix(buf.String(), "\t") {
+			if isBRTag(node, content) && !strings.HasSuffix(buf.String(), " ") && !strings.HasSuffix(buf.String(), "\t") {
 				pendingSpace = buf.Len() > 0
 			}
 		case *gast.AutoLink:
@@ -526,6 +535,12 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 }
 
 var brTagPattern = regexp.MustCompile(`(?i)^<br[\s/>]`)
+
+// isBRTag reports whether n is an inline <br> tag.
+func isBRTag(n gast.Node, source []byte) bool {
+	raw, ok := n.(*gast.RawHTML)
+	return ok && brTagPattern.Match(raw.Segments.Value(source))
+}
 
 var alertMarkerPattern = regexp.MustCompile(`(?i)^\[!(?:note|tip|important|warning|caution)\]\s*$`)
 
