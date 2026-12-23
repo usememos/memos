@@ -40,6 +40,13 @@ func TestSnippetCJKEmphasis(t *testing.T) {
 		{"in link text", "[**前沿。**这种](https://example.com)", "前沿。这种"},
 		{"single tilde strikethrough", "~前沿。~这种", "前沿。这种"},
 		{"bopomofo", "**前沿。**ㄓㄜˋ", "前沿。ㄓㄜˋ"},
+		{"mixed script close", "**中文**abc", "中文abc"},
+		{"mixed script open", "abc**中文**", "abc中文"},
+		{"mixed script italic close", "*中文*abc", "中文abc"},
+		{"mixed script italic open", "abc*中文*", "abc中文"},
+		{"mixed script strike close", "~~中文~~abc", "中文abc"},
+		{"mixed script strike open", "abc~~中文~~", "abc中文"},
+		{"cjk intraword underscore", "中_文_中", "中_文_中"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

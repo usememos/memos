@@ -41,6 +41,16 @@ describe("emphasis next to CJK text", () => {
     expect(spans("~~前沿。~~这种")).toContainEqual({ text: "前沿。", marks: ["strike"] });
   });
 
+  it("preserves mixed-script emphasis and intraword underscores", () => {
+    expect(spans("**中文**abc")).toContainEqual({ text: "中文", marks: ["bold"] });
+    expect(spans("abc**中文**")).toContainEqual({ text: "中文", marks: ["bold"] });
+    expect(spans("*中文*abc")).toContainEqual({ text: "中文", marks: ["italic"] });
+    expect(spans("abc*中文*")).toContainEqual({ text: "中文", marks: ["italic"] });
+    expect(spans("~~中文~~abc")).toContainEqual({ text: "中文", marks: ["strike"] });
+    expect(spans("abc~~中文~~")).toContainEqual({ text: "中文", marks: ["strike"] });
+    expect(spans("中_文_中")).toEqual([{ text: "中_文_中", marks: [] }]);
+  });
+
   it("keeps the CommonMark rules for Latin text and spaces", () => {
     expect(spans("a**（b）**c")).toEqual([{ text: "a**（b）**c", marks: [] }]);
     expect(spans("foo_bar_baz")).toEqual([{ text: "foo_bar_baz", marks: [] }]);

@@ -12,12 +12,15 @@ import (
 )
 
 // CJKEmphasisExtension replaces goldmark's emphasis and strikethrough
-// delimiter parsers with ones that also count CJK characters as punctuation
-// for delimiter flanking. Without it, "**前沿。**这种" stays literal: the
-// closing delimiter follows punctuation and precedes a CJK letter, so under
-// the CommonMark flanking rules it can open emphasis but not close it, and
-// CJK text has no spaces to break the tie. This matches the web editor and
-// the approach remark-cjk-friendly takes in the micromark ecosystem.
+// delimiter parsers with CJK-aware flanking. Without it, "**前沿。**这种"
+// stays literal: the closing delimiter follows punctuation and precedes a
+// CJK letter, so under the CommonMark flanking rules it can open emphasis
+// but not close it, and CJK text has no spaces to break the tie. A CJK
+// character counts as punctuation only when the character on the other
+// side of the delimiter is punctuation; next to a letter it stays a
+// letter, so mixed-script emphasis like "**中文**abc" and intraword
+// underscores like "中_文_中" keep their original meaning. This matches
+// the web editor.
 var CJKEmphasisExtension = &cjkEmphasisExtension{}
 
 type cjkEmphasisExtension struct{}
@@ -74,9 +77,8 @@ func (s *cjkDelimiterParser) Parse(_ ast.Node, block text.Reader, pc parser.Cont
 	return node
 }
 
-// scanDelimiter mirrors goldmark's parser.ScanDelimiter, with CJK characters
-// counted as punctuation when deciding whether a delimiter run is left- or
-// right-flanking.
+// scanDelimiter mirrors goldmark's parser.ScanDelimiter, with the
+// side-aware CJK punctuation classification described above.
 func scanDelimiter(line []byte, before rune, processor parser.DelimiterProcessor) *parser.Delimiter {
 	if len(line) == 0 || !processor.IsDelimiter(line[0]) {
 		return nil
@@ -90,9 +92,11 @@ func scanDelimiter(line []byte, before rune, processor parser.DelimiterProcessor
 		after = util.ToRune(line, j)
 	}
 
-	beforeIsPunctuation := isPunctuation(before)
+	beforeIsPunctuation := util.IsPunctRune(before) ||
+		(isCJKLetter(before) && util.IsPunctRune(after))
 	beforeIsWhitespace := util.IsSpaceRune(before)
-	afterIsPunctuation := isPunctuation(after)
+	afterIsPunctuation := util.IsPunctRune(after) ||
+		(isCJKLetter(after) && util.IsPunctRune(before))
 	afterIsWhitespace := util.IsSpaceRune(after)
 
 	isLeft := !afterIsWhitespace &&
@@ -111,9 +115,8 @@ func scanDelimiter(line []byte, before rune, processor parser.DelimiterProcessor
 	return parser.NewDelimiter(canOpen, canClose, j, c, processor)
 }
 
-func isPunctuation(r rune) bool {
-	return util.IsPunctRune(r) ||
-		unicode.Is(unicode.Han, r) ||
+func isCJKLetter(r rune) bool {
+	return unicode.Is(unicode.Han, r) ||
 		unicode.Is(unicode.Hiragana, r) ||
 		unicode.Is(unicode.Katakana, r) ||
 		unicode.Is(unicode.Hangul, r) ||
