@@ -5,12 +5,15 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { updateDevicePreferences } from "@/hooks/useDevicePreferences";
 import { memoKeys } from "@/hooks/useMemoQueries";
 import MemoDetail from "@/pages/MemoDetail";
-import { type Memo, MemoSchema } from "@/types/proto/api/memo_service_pb";
+import { State } from "@/types/proto/api/common_pb";
+import { type Memo, MemoSchema, Visibility } from "@/types/proto/api/memo_service_pb";
+import { SpaceMember_Role } from "@/types/proto/api/space_service_pb";
 
 const state = vi.hoisted(() => ({
-  currentUser: undefined as { name: string } | undefined,
+  currentUser: undefined as { name: string; state?: State } | undefined,
   getMemo: vi.fn(),
   listMemoComments: vi.fn(),
   setMemoDetail: vi.fn(),
@@ -20,6 +23,7 @@ vi.mock("@/connect", () => ({ memoServiceClient: state }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ currentUser: state.currentUser, isInitialized: true }) }));
 vi.mock("@/contexts/InstanceContext", () => ({ useInstance: () => ({ isInitialized: true }) }));
 vi.mock("@/contexts/AppSidebarContext", () => ({ useAppSidebar: () => ({ setMemoDetail: state.setMemoDetail }) }));
+vi.mock("@/contexts/SpaceContext", () => ({ useSpaceRole: () => SpaceMember_Role.ADMIN }));
 vi.mock("@/components/MemoView", () => ({ default: ({ memo }: { memo: Memo }) => <article>{memo.content}</article> }));
 vi.mock("@/components/MemoCommentSection", () => ({ default: () => null }));
 vi.mock("@/contexts/MentionResolutionContext", () => ({
@@ -28,11 +32,12 @@ vi.mock("@/contexts/MentionResolutionContext", () => ({
 vi.mock("@/utils/i18n", () => ({ useTranslate: () => (key: string) => key }));
 vi.mock("@/lib/toast", () => ({ toast: { add: state.toastError, close: vi.fn() }, showErrorToast: state.toastError }));
 
-function renderDetail(client: QueryClient, name = "memos/restored") {
+function renderDetail(client: QueryClient, name = "memos/restored", from?: string) {
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[`/${name}`]}>
+      <MemoryRouter initialEntries={[{ pathname: `/${name}`, state: { from } }]}>
         <Routes>
+          <Route path="/calendar" element={<div>calendar</div>} />
           <Route path="/memos/:uid" element={<MemoDetail />} />
           <Route path="/404" element={<div>not found</div>} />
         </Routes>
@@ -47,6 +52,28 @@ describe("memo detail access recovery", () => {
     vi.clearAllMocks();
     state.currentUser = undefined;
     state.listMemoComments.mockResolvedValue({ comments: [], nextPageToken: "" });
+  });
+
+  it("returns a Space admin to the collection when a successful edit ends access", async () => {
+    state.currentUser = { name: "users/admin", state: State.NORMAL };
+    const client = createClient();
+    const name = "memos/shared";
+    const memo = create(MemoSchema, {
+      name,
+      creator: "users/author",
+      space: "spaces/team",
+      state: State.NORMAL,
+      visibility: Visibility.SPACE,
+      content: "Shared",
+    });
+    client.setQueryData(memoKeys.detail(name), memo);
+    renderDetail(client, name, "/calendar");
+    expect(await screen.findByText("Shared")).toBeInTheDocument();
+    act(() => {
+      client.setQueryData(memoKeys.detail(name), null);
+    });
+    expect(await screen.findByText("calendar")).toBeInTheDocument();
+    client.clear();
   });
 
   it.each(["fresh", "stale"])("revalidates a %s cached denial before showing a restored memo", async (freshness) => {
@@ -139,6 +166,19 @@ describe("memo detail access recovery", () => {
     fireEvent.click(retry);
     expect(await screen.findByRole("link", { name: "Parent memo" })).toBeInTheDocument();
     expect(screen.getByText("Public comment")).toBeInTheDocument();
+    client.clear();
+  });
+
+  it("keeps the memo at reading width unless Full width is on", async () => {
+    localStorage.clear();
+    const client = createClient();
+    state.getMemo.mockResolvedValue(create(MemoSchema, { name: "memos/restored", content: "Wide memo" }));
+    renderDetail(client);
+    const column = (await screen.findByText("Wide memo")).parentElement;
+    expect(column).toHaveClass("mx-auto", "w-full", "max-w-2xl");
+    act(() => updateDevicePreferences({ fullWidth: true }));
+    expect(column).not.toHaveClass("max-w-2xl");
+    localStorage.clear();
     client.clear();
   });
 });

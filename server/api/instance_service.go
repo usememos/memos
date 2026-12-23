@@ -92,6 +92,7 @@ func (s *APIService) BatchGetInstanceSettings(ctx context.Context, request *apip
 	if len(request.Names) > maxBatchGetInstanceSettings {
 		return nil, status.Errorf(codes.InvalidArgument, "too many instance setting names (max %d)", maxBatchGetInstanceSettings)
 	}
+	s.chargeBatch(ctx, len(request.Names))
 
 	caller := &instanceSettingCaller{}
 	settings := make([]*apipb.InstanceSetting, 0, len(request.Names))
@@ -271,6 +272,9 @@ func (s *APIService) UpdateInstanceSetting(ctx context.Context, request *apipb.U
 			return nil, status.Error(codes.InvalidArgument, err.Error())
 		}
 		return nil, status.Errorf(codes.Internal, "failed to upsert instance setting: %v", err)
+	}
+	if updateSetting.Key == storepb.InstanceSettingKey_AI {
+		s.MemoEmbedding.NotifySettingChanged()
 	}
 
 	return s.convertInstanceSettingResponse(ctx, instanceSetting)

@@ -13,6 +13,7 @@ import { identityProviderServiceClient } from "@/connect";
 import { findManagedResource, useConfigurationStatus } from "@/hooks/useConfigurationQueries";
 import { useDialog } from "@/hooks/useDialog";
 import { handleError } from "@/lib/error";
+import { gotNoAnswer } from "@/lib/offline/reachability";
 import { showErrorToast } from "@/lib/toast";
 import { IdentityProvider } from "@/types/proto/api/idp_service_pb";
 import { useTranslate } from "@/utils/i18n";
@@ -44,6 +45,8 @@ const SSOSection = () => {
       const { identityProviders } = await identityProviderServiceClient.listIdentityProviders({});
       setIdentityProviderList(identityProviders);
     } catch (error: unknown) {
+      // Nobody asked for this load, and the status row already says the app is offline.
+      if (gotNoAnswer(error)) return;
       handleError(error, showErrorToast, {
         context: "Load identity providers",
       });

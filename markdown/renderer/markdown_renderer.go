@@ -30,6 +30,68 @@ func (r *MarkdownRenderer) Render(node gast.Node, source []byte) string {
 	return r.buf.String()
 }
 
+// renderCodeSpan renders a CommonMark code span using the shortest backtick
+// fence that does not appear as an exact run length in content, normalizing
+// internal line endings to spaces (per CommonMark section 6.1) so multiline
+// spans cannot be re-parsed as fenced code blocks, and adding single-space
+// padding when required to preserve boundary backticks or outer spaces.
+func (r *MarkdownRenderer) renderCodeSpan(node *gast.CodeSpan, source []byte, depth int) {
+	tempBuf := &bytes.Buffer{}
+	tempRenderer := &MarkdownRenderer{buf: tempBuf}
+	tempRenderer.renderChildren(node, source, depth)
+	content := normalizeCodeSpanLineEndings(tempBuf.String())
+
+	usedRuns := make(map[int]struct{})
+	run := 0
+	for i := 0; i < len(content); i++ {
+		if content[i] == '`' {
+			run++
+		} else if run > 0 {
+			usedRuns[run] = struct{}{}
+			run = 0
+		}
+	}
+	if run > 0 {
+		usedRuns[run] = struct{}{}
+	}
+	fenceLen := 1
+	for _, exists := usedRuns[fenceLen]; exists; _, exists = usedRuns[fenceLen] {
+		fenceLen++
+	}
+	delimiter := strings.Repeat("`", fenceLen)
+
+	needsPadding := len(content) > 0 && (content[0] == '`' || content[len(content)-1] == '`' ||
+		(content[0] == ' ' && content[len(content)-1] == ' ' && !isBlankCodeSpanContent(content)))
+
+	r.buf.WriteString(delimiter)
+	if needsPadding {
+		r.buf.WriteByte(' ')
+	}
+	r.buf.WriteString(content)
+	if needsPadding {
+		r.buf.WriteByte(' ')
+	}
+	r.buf.WriteString(delimiter)
+}
+
+func normalizeCodeSpanLineEndings(s string) string {
+	if !strings.ContainsAny(s, "\r\n") {
+		return s
+	}
+	s = strings.ReplaceAll(s, "\r\n", " ")
+	s = strings.ReplaceAll(s, "\r", " ")
+	return strings.ReplaceAll(s, "\n", " ")
+}
+
+func isBlankCodeSpanContent(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] != ' ' && s[i] != '\t' && s[i] != '\n' && s[i] != '\r' {
+			return false
+		}
+	}
+	return true
+}
+
 // renderNode renders a single node and its children.
 func (r *MarkdownRenderer) renderNode(node gast.Node, source []byte, depth int) {
 	switch n := node.(type) {
@@ -61,9 +123,7 @@ func (r *MarkdownRenderer) renderNode(node gast.Node, source []byte, depth int) 
 		}
 
 	case *gast.CodeSpan:
-		r.buf.WriteByte('`')
-		r.renderChildren(n, source, depth)
-		r.buf.WriteByte('`')
+		r.renderCodeSpan(n, source, depth)
 
 	case *gast.Emphasis:
 		symbol := "*"
@@ -157,6 +217,11 @@ func (r *MarkdownRenderer) renderNode(node gast.Node, source []byte, depth int) 
 		r.renderChildren(n, source, depth)
 		r.buf.WriteString("~~")
 
+	case *mast.HighlightNode:
+		r.buf.WriteString("==")
+		r.renderChildren(n, source, depth)
+		r.buf.WriteString("==")
+
 	case *east.TaskCheckBox:
 		if n.IsChecked {
 			r.buf.WriteString("[x] ")
@@ -230,21 +295,30 @@ func (r *MarkdownRenderer) renderChildren(node gast.Node, source []byte, depth i
 // renderCodeBlock renders a code block.
 func (r *MarkdownRenderer) renderCodeBlock(node gast.Node, source []byte) {
 	if fenced, ok := node.(*gast.FencedCodeBlock); ok {
-		// Fenced code block with language
-		r.buf.WriteString("```")
+		// A closing fence can contain as many backticks as the opening fence or more.
+		lines := fenced.Lines()
+		fenceLen := 3
+		for i := 0; i < lines.Len(); i++ {
+			line := lines.At(i)
+			content := bytes.TrimSpace(line.Value(source))
+			if len(content) >= fenceLen && len(bytes.TrimLeft(content, "`")) == 0 {
+				fenceLen = len(content) + 1
+			}
+		}
+		fence := strings.Repeat("`", fenceLen)
+		r.buf.WriteString(fence)
 		if lang := fenced.Language(source); len(lang) > 0 {
 			r.buf.Write(lang)
 		}
 		r.buf.WriteByte('\n')
 
 		// Write all lines
-		lines := fenced.Lines()
 		for i := 0; i < lines.Len(); i++ {
 			line := lines.At(i)
 			r.buf.Write(line.Value(source))
 		}
 
-		r.buf.WriteString("```")
+		r.buf.WriteString(fence)
 		if node.NextSibling() != nil {
 			r.buf.WriteString("\n\n")
 		}

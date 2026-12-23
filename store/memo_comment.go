@@ -18,12 +18,15 @@ type MemoCommentAuthorizationSnapshot struct {
 
 // ValidateMemoCommentAuthorization validates participation in the context
 // memo. The replying memo is authorized independently by the normal memo-create
-// policy; no placement or audience is inherited from this snapshot.
-func ValidateMemoCommentAuthorization(snapshot *MemoCommentAuthorizationSnapshot) error {
+// policy; no placement or audience is inherited from this snapshot. When
+// allowOwnedArchived is true, an archived context owned by the actor is also
+// accepted, for import comment threading.
+func ValidateMemoCommentAuthorization(snapshot *MemoCommentAuthorizationSnapshot, allowOwnedArchived bool) error {
 	if snapshot == nil || snapshot.ActorUserID <= 0 || !snapshot.Actor.Active {
 		return ErrMemoPermissionDenied
 	}
-	if snapshot.ContextID <= 0 || snapshot.ContextRowStatus != Normal || !isValidVisibility(snapshot.ContextVisibility) {
+	archivedAllowed := allowOwnedArchived && snapshot.ContextRowStatus == Archived && snapshot.ContextCreatorID == snapshot.ActorUserID
+	if snapshot.ContextID <= 0 || !isValidVisibility(snapshot.ContextVisibility) || (snapshot.ContextRowStatus != Normal && !archivedAllowed) {
 		return ErrMemoSpaceNotWritable
 	}
 	if snapshot.ContextSpaceID == nil && snapshot.ContextVisibility == SpaceAudience {

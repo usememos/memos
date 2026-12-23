@@ -36,14 +36,14 @@ importers:
         specifier: ^5.108.4
         version: 5.108.4(@tanstack/react-query@5.108.4(@types/react@19.3.2)(react@19.3.1))(@types/react@19.3.2)(react@19.3.1)
       '@usememos/canvas':
-        specifier: 26.11.3
-        version: 26.11.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 26.12.5
+        version: 26.12.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@usememos/editor':
-        specifier: 26.11.6
-        version: 26.11.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 26.12.3
+        version: 26.12.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@usememos/ui':
-        specifier: 26.11.26
-        version: 26.11.26(@base-ui/react@1.9.0(@types/react@19.3.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(lucide-react@1.80.0(@types/react@19.3.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 26.12.2
+        version: 26.12.2(@base-ui/react@1.9.0(@types/react@19.3.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(lucide-react@1.80.0(@types/react@19.3.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -162,6 +162,9 @@ importers:
       babel-plugin-react-compiler:
         specifier: 1.0.0
         version: 1.0.0
+      fake-indexeddb:
+        specifier: ^6.2.8
+        version: 6.2.8
       jsdom:
         specifier: ^31.0.1
         version: 31.0.1
@@ -1037,8 +1040,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@usememos/canvas@26.11.3':
-    resolution: {integrity: sha512-KMIGsm/1afZpSuV2uILNBmB9rTUNpplhcCI6A7IsP+2kQUVGNcVOsTFIfSyVyqcrUdTKgnbt+XlfG1NwRhi3SA==}
+  '@usememos/canvas@26.12.5':
+    resolution: {integrity: sha512-8e31+SXt0szGGKbLurEzRMq3juafEDN+9a/6dxFbiBOezrZrk5ctfUIYgf8D5FS4V+4/KGs0Pxjmyj1yxug4SA==}
     peerDependencies:
       react: '>=18'
       react-dom: '>=18'
@@ -1048,8 +1051,8 @@ packages:
       react-dom:
         optional: true
 
-  '@usememos/editor@26.11.6':
-    resolution: {integrity: sha512-EzXBEVWCakTlkqmIrlS4zqGiplVGQ5N2aD2Y5zHb9YMQmM3dG2Fqzyw8a27uYM3hkZKNVDbTn+mQAGynUhhEhA==}
+  '@usememos/editor@26.12.3':
+    resolution: {integrity: sha512-DiwtYin01W9I2rxnH6w81b69dI7eOMs8hIL3rRMvY14p1u6bMoQQHY27mbRkrMkICpLXJwA3/qPlJWgzE0pudA==}
     peerDependencies:
       react: '>=18'
       react-dom: '>=18'
@@ -1059,8 +1062,8 @@ packages:
       react-dom:
         optional: true
 
-  '@usememos/ui@26.11.26':
-    resolution: {integrity: sha512-Ah3SA179h0Pnm25LhzqTHwz1U4JOxUufX1teWC4bpdmKnVzMy2DlVsMdP/vAumrTnqcPvmTbq2k4daThFeSdWw==}
+  '@usememos/ui@26.12.2':
+    resolution: {integrity: sha512-VX3VtUFlkDOr5n6v8r0US1ExJ6oQXj3V1KJSw6yvj73+ks2ANPOoglip6aMTG60D4EMcj7f+1swxLX3hn8n0NA==}
     peerDependencies:
       '@base-ui/react': 1.9.0
       lucide-react: '>=1.0.0'
@@ -1246,6 +1249,10 @@ packages:
   expect-type@1.4.0:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
     engines: {node: '>=12.0.0'}
+
+  fake-indexeddb@6.2.8:
+    resolution: {integrity: sha512-mpVW/HLUqwKXJ6F/s0hMgdK1eQfM4ncTHDioNGHWL0WKV3VcZCoZq1NKgboBbAge07aRCO7L48yziKssL59XEQ==}
+    engines: {node: '>=18'}
 
   fdir@6.5.0:
     resolution: {integrity: sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg==}
@@ -2625,17 +2632,17 @@ snapshots:
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
-  '@usememos/canvas@26.11.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@usememos/canvas@26.12.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     optionalDependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@usememos/editor@26.11.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@usememos/editor@26.12.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     optionalDependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@usememos/ui@26.11.26(@base-ui/react@1.9.0(@types/react@19.3.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(lucide-react@1.80.0(@types/react@19.3.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@usememos/ui@26.12.2(@base-ui/react@1.9.0(@types/react@19.3.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(lucide-react@1.80.0(@types/react@19.3.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@base-ui/react': 1.9.0(@types/react@19.3.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       lucide-react: 1.80.0(@types/react@19.3.2)(react@19.3.1)
@@ -2774,6 +2781,8 @@ snapshots:
   exifr@7.1.3: {}
 
   expect-type@1.4.0: {}
+
+  fake-indexeddb@6.2.8: {}
 
   fdir@6.5.0(picomatch@4.0.7):
     optionalDependencies:

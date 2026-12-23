@@ -58,7 +58,7 @@ const setup = (memo = reactionMemo(), trigger?: ReactElement) => {
   client.setQueryData(memoKeys.detail(memo.name), memo);
   const Surface = () => {
     const data = useMemoRecord(memo.name) as Memo;
-    return trigger ? <ReactionSelector memo={data} trigger={trigger} /> : <MemoReactionListView memo={data} reactions={data.reactions} />;
+    return trigger ? <ReactionSelector memo={data} trigger={trigger} /> : <MemoReactionListView memo={data} />;
   };
   return render(
     <QueryClientProvider client={client}>
@@ -125,8 +125,12 @@ describe("ReactionSelector", () => {
     fireEvent.keyDown(search, { key: "ArrowDown" });
     fireEvent.keyDown(search, { key: "Enter" });
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "memo.add-reaction" })).toHaveFocus();
-    await waitFor(() => expect(screen.getByRole("button", { name: /fox: 1/ })).toHaveAttribute("aria-pressed", "true"));
+    const trigger = screen.getByRole("button", { name: "memo.add-reaction" });
+    expect(trigger).toHaveFocus();
+    const fox = await screen.findByRole("button", { name: /fox: 1/ });
+    expect(fox).toHaveAttribute("aria-pressed", "true");
+    expect(fox.nextElementSibling).toBe(trigger);
+    expect(trigger.parentElement).toHaveClass("inline-flex");
     expect(state.api.upsertMemoReaction).toHaveBeenCalledWith({ parent: "memos/1", reaction: { reactionType: "🦊" } });
     expect(screen.getByRole("button", { name: "memo.add-reaction" })).toHaveAttribute("aria-disabled", "true");
     await act(async () =>
@@ -179,6 +183,30 @@ describe("ReactionSelector", () => {
     expect(pill).toHaveFocus();
     await act(async () => request.resolve(create(ReactionSchema, { creator: "users/me", reactionType: "👍" })));
     expect(pill).toHaveFocus();
+  });
+
+  it("pops only the newly added reaction and rolls the count back down on removal", async () => {
+    setup();
+    const pill = screen.getByRole("button", { name: /thumbs up: 1/ });
+    expect(document.querySelector(".reaction-pop")).toBeNull();
+    const request = Promise.withResolvers<Reaction>();
+    state.api.upsertMemoReaction.mockReturnValue(request.promise);
+    fireEvent.click(pill, { detail: 1 });
+    await waitFor(() => expect(pill).toHaveAccessibleName(/thumbs up: 2/));
+    const burst = pill.querySelector(".reaction-pop");
+    expect(burst).toHaveTextContent("👍");
+    expect(within(pill).getByText("2")).toHaveAttribute("data-previous", "1");
+    await act(async () =>
+      request.resolve(create(ReactionSchema, { name: "memos/1/reactions/3", creator: "users/me", reactionType: "👍" })),
+    );
+    await waitFor(() => expect(pill).toHaveAttribute("aria-disabled", "false"));
+    expect(pill.querySelector(".reaction-pop")).toBe(burst);
+    expect(screen.getByRole("button", { name: /party popper: 1/ })).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(pill, { detail: 1 });
+    await waitFor(() => expect(pill).toHaveAccessibleName(/thumbs up: 1/));
+    expect(pill.querySelector(".reaction-pop")).toBeNull();
+    expect(within(pill).getByText("1")).toHaveAttribute("data-decreased", "true");
   });
 
   it("shows participants on touch long-press without toggling the reaction", async () => {

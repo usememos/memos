@@ -1,6 +1,8 @@
 import { uniqBy } from "lodash-es";
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
+import { draftFileId } from "@/lib/offline/drafts";
+import { isTransportFailure } from "@/lib/offline/reachability";
 import { showErrorToast } from "@/lib/toast";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
 import { isImage } from "@/utils/attachment";
@@ -8,7 +10,7 @@ import { useTranslate } from "@/utils/i18n";
 import { buildManagedAttachmentMarkdown, canInlineAttachment } from "@/utils/managed-attachment";
 import { errorService, uploadService } from "../services";
 import { useEditorContext } from "../state";
-import type { LocalFile } from "../types/attachment";
+import { attachmentOfLocalFile, type LocalFile } from "../types/attachment";
 import type { EditorController, EditorPosition } from "../types/editorController";
 
 interface UploadEntry {
@@ -88,9 +90,8 @@ export const useInlineImageUpload = (editorRef: RefObject<EditorController | nul
   const syncJobState = useCallback(() => {
     const jobs = Array.from(jobsRef.current.values());
     const state = getState();
-    if (state.ui.pendingInlineImageInsertions !== jobs.length) {
-      dispatch(actions.setPendingInlineImageInsertions(jobs.length));
-    }
+    const pending = jobs.flatMap((job) => job.entries.filter((entry) => !entry.attachment).map((entry) => entry.localFile));
+    dispatch(actions.setPendingInlineImageInsertions(jobs.length, pending));
     const isUploading = jobs.some((job) => job.active);
     if (state.ui.isLoading.uploading !== isUploading) {
       dispatch(actions.setLoading("uploading", isUploading));
@@ -113,6 +114,27 @@ export const useInlineImageUpload = (editorRef: RefObject<EditorController | nul
       if (state.localFiles.some((localFile) => localFile.previewUrl === localPreviewURL)) {
         dispatch(actions.removeLocalFile(localPreviewURL));
       }
+    },
+    [actions, dispatch, getState],
+  );
+
+  /**
+   * Keeps a file that could not upload because the server did not answer: it stays in the
+   * draft under an ID chosen now, uploads when the memo is saved, and the text refers to it
+   * by that ID already. Returns the attachment it will become.
+   */
+  const deferUpload = useCallback(
+    (localFile: LocalFile): Attachment => {
+      const deferred: LocalFile = localFile.attachmentId ? localFile : { ...localFile, attachmentId: draftFileId(localFile.file) };
+      const { localFiles } = getState();
+      if (localFiles.some((candidate) => candidate.previewUrl === deferred.previewUrl)) {
+        dispatch(
+          actions.setLocalFiles(localFiles.map((candidate) => (candidate.previewUrl === deferred.previewUrl ? deferred : candidate))),
+        );
+      } else {
+        dispatch(actions.addLocalFile(deferred));
+      }
+      return attachmentOfLocalFile(deferred) as Attachment;
     },
     [actions, dispatch, getState],
   );
@@ -169,20 +191,30 @@ export const useInlineImageUpload = (editorRef: RefObject<EditorController | nul
       editorRef.current?.updateUploadAnchor(descriptorFor(job, "uploading"));
 
       let lastError: unknown;
+      // Whether every file that failed did so for want of an answer, not by a refusal.
+      let unanswered = true;
       for (const entry of job.entries) {
         if (entry.attachment) continue;
         try {
           entry.attachment = await uploadService.uploadFile(entry.localFile);
           if (disposedRef.current) return;
           appendAttachment(entry.attachment, entry.localFile.previewUrl);
+          syncJobState();
           editorRef.current?.updateUploadAnchor(descriptorFor(job, "uploading"));
         } catch (error) {
           lastError = error;
+          unanswered &&= isTransportFailure(error);
         }
       }
 
       job.active = false;
       if (disposedRef.current) return;
+
+      // With no answer from the server the images are placed all the same. They stay in the
+      // draft and upload with the memo, which waits in the outbox until the server is back.
+      if (unanswered) {
+        for (const entry of job.entries) entry.attachment ??= deferUpload(entry.localFile);
+      }
       syncJobState();
 
       if (job.entries.some((entry) => !entry.attachment)) {
@@ -197,7 +229,7 @@ export const useInlineImageUpload = (editorRef: RefObject<EditorController | nul
       editorRef.current?.resolveUploadAnchor(job.id, markdown);
       finishJob(job);
     },
-    [appendAttachment, descriptorFor, editorRef, finishJob, syncJobState, t],
+    [appendAttachment, deferUpload, descriptorFor, editorRef, finishJob, syncJobState, t],
   );
   runJobRef.current = runJob;
 

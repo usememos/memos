@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"strings"
 
@@ -24,6 +25,9 @@ var ErrSpaceAlreadyExists = errors.New("space already exists")
 
 // ErrSpaceMemberAlreadyExists indicates an existing membership or invitation.
 var ErrSpaceMemberAlreadyExists = errors.New("space member already exists")
+
+// ErrSpaceOrderMismatch indicates that an order does not cover the active memberships exactly once.
+var ErrSpaceOrderMismatch = errors.New("space order does not match active memberships")
 
 // ErrSpaceNotFound indicates a missing mutation target.
 var ErrSpaceNotFound = errors.New("space not found")
@@ -53,7 +57,7 @@ func (s SpaceMemberStatus) IsValid() bool {
 type SpaceMemberRole string
 
 const (
-	// SpaceMemberRoleAdmin can manage the space and its membership.
+	// SpaceMemberRoleAdmin can manage the Space, its members and shared memos.
 	SpaceMemberRoleAdmin SpaceMemberRole = "ADMIN"
 	// SpaceMemberRoleUser is a regular space member.
 	SpaceMemberRoleUser SpaceMemberRole = "USER"
@@ -81,12 +85,25 @@ type Space struct {
 // user has a membership, populates the viewer summary, and is applied before
 // pagination.
 type FindSpace struct {
-	ID           *int32
-	IDList       []int32
-	UID          *string
-	MemberUserID *int32
-	Limit        *int
-	Offset       *int
+	ID                      *int32
+	IDList                  []int32
+	UID                     *string
+	MemberUserID            *int32
+	OrderByMemberPreference bool
+	Limit                   *int
+	Offset                  *int
+}
+
+// ReorderSpaces lists a user's active Spaces in their preferred order.
+type ReorderSpaces struct {
+	UserID    int32
+	SpaceUIDs []string
+}
+
+// SpaceOrderEntry is a membership's private rank, used only during a reorder.
+type SpaceOrderEntry struct {
+	SpaceID   int32
+	SortOrder int
 }
 
 // UpdateSpace contains mutable space fields.
@@ -193,6 +210,42 @@ func (s *Store) CreateSpace(ctx context.Context, create *Space, creatorID int32)
 // ListSpaces returns spaces matching find.
 func (s *Store) ListSpaces(ctx context.Context, find *FindSpace) ([]*Space, error) {
 	return s.driver.ListSpaces(ctx, find)
+}
+
+// ReorderSpaces atomically replaces the user's order if the active membership set still matches.
+func (s *Store) ReorderSpaces(ctx context.Context, reorder *ReorderSpaces) error {
+	if reorder == nil || reorder.UserID <= 0 || len(reorder.SpaceUIDs) == 0 {
+		return ErrSpaceOrderMismatch
+	}
+	return s.runSerializable(ctx, func(tx *sql.Tx) error {
+		remaining, err := s.driver.LockSpaceOrderTx(ctx, tx, reorder.UserID)
+		if err != nil {
+			return err
+		}
+		if len(remaining) != len(reorder.SpaceUIDs) {
+			return ErrSpaceOrderMismatch
+		}
+		var changes []SpaceOrderEntry
+		for i, uid := range reorder.SpaceUIDs {
+			entry, ok := remaining[uid]
+			if !ok {
+				return ErrSpaceOrderMismatch
+			}
+			delete(remaining, uid)
+			// Higher ranks come first. Zero leaves new memberships below the ordered list.
+			rank := len(reorder.SpaceUIDs) - i
+			if entry.SortOrder != rank {
+				entry.SortOrder = rank
+				changes = append(changes, entry)
+			}
+		}
+		for _, change := range changes {
+			if err := s.driver.UpdateSpaceOrderTx(ctx, tx, reorder.UserID, change); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 // GetSpace returns the first matching space.

@@ -1,3 +1,4 @@
+import { parseMemoAst } from "@/lib/memo-ast";
 import type { Translations } from "@/utils/i18n";
 import { findInvalidManagedAttachmentReferences } from "@/utils/managed-attachment";
 import type { EditorState } from "../state";
@@ -8,6 +9,23 @@ export interface ValidationResult {
   detail?: string;
 }
 
+const isBlank = (content: string): boolean => {
+  const trimmed = content.trimStart();
+  if (!trimmed) return true;
+
+  // Only an entity or a Markdown hard break can start an escaped whitespace-only
+  // draft. Skip parsing ordinary text on every keystroke.
+  if (!trimmed.startsWith("&") && !trimmed.startsWith("\\")) return false;
+
+  return parseMemoAst(content).children.every(
+    (block) =>
+      block.type === "paragraph" &&
+      block.children.every(
+        (node) => node.type === "hardBreak" || node.type === "softBreak" || (node.type === "text" && !node.value.trim()),
+      ),
+  );
+};
+
 export const validationService = {
   canSave(state: EditorState): ValidationResult {
     // Cannot save while loading initial content
@@ -16,7 +34,7 @@ export const validationService = {
     }
 
     // Must have content, attachment, or local file
-    if (!state.content.trim() && state.metadata.attachments.length === 0 && state.localFiles.length === 0) {
+    if (state.metadata.attachments.length === 0 && state.localFiles.length === 0 && isBlank(state.content)) {
       return { valid: false, reason: "editor.validation.content-required" };
     }
 

@@ -1,0 +1,187 @@
+/* Shared rich-text theme. The editor's layout rules are unlayered, so keep
+   the overrides here, scoped to the two memo surfaces and out of source mode. */
+:is(.memo-content-root, .memo-editor-root).mbe-root:not(.mbe-source-mode) {
+  --memo-heading-gap: 6px;
+  --memo-tight-gap: var(--mu-space-2);
+
+  /* Adjacent block margins collapse to the larger one. Tighten both sides
+     of each pair, keeping the full block gap around panels and images. */
+  & > .mbe-heading:has(+ p.mbe-paragraph:not(.mbe-image-block)) {
+    margin-bottom: var(--memo-heading-gap);
+  }
+
+  & > .mbe-heading + p.mbe-paragraph:not(.mbe-image-block) {
+    margin-top: var(--memo-heading-gap);
+  }
+
+  & > .mbe-heading:has(+ .mbe-list-item),
+  & > p.mbe-paragraph:not(.mbe-image-block):has(+ :is(p.mbe-paragraph:not(.mbe-image-block), [data-list-start])),
+  & > .mbe-details:not([data-collapsed]):has(+ [data-in-section]) {
+    margin-bottom: var(--memo-tight-gap);
+  }
+
+  & > p.mbe-paragraph:not(.mbe-image-block) + p.mbe-paragraph:not(.mbe-image-block),
+  & > :is(.mbe-heading, p.mbe-paragraph:not(.mbe-image-block)) + .mbe-list-item[data-list-start],
+  & > .mbe-details:not([data-collapsed]) + [data-in-section] {
+    margin-top: var(--memo-tight-gap);
+  }
+
+  & > .mbe-heading + .mbe-heading {
+    margin-top: var(--mbe-block-gap);
+  }
+
+  & > .mbe-divider:not(blockquote, :first-child) {
+    margin-top: var(--mbe-block-gap);
+  }
+
+  & > .mbe-divider:not(blockquote, :last-child) {
+    margin-bottom: var(--mbe-block-gap);
+  }
+
+  & > .mbe-details {
+    font-weight: 600;
+  }
+
+  /* Layout containment on an empty section end prevents the adjoining
+     margins from collapsing when the editor lazily renders a saved memo. */
+  & > .mbe-details-end {
+    content-visibility: visible;
+  }
+
+  & .mbe-details-marker {
+    justify-content: flex-start;
+  }
+
+  /* Leave room for two digits so the text stays aligned across 9 → 10. */
+  & [data-list-type="ordered"] > .mbe-marker {
+    min-width: calc(2ch + 0.35em + 6px);
+  }
+
+  & [data-list-type="bullet"][data-indent="1"] > .mbe-marker::before {
+    content: "◦";
+  }
+
+  & [data-list-type="bullet"][data-indent="2"] > .mbe-marker::before {
+    content: "";
+    display: inline-block;
+    width: 4px;
+    height: 4px;
+    vertical-align: middle;
+    background: currentColor;
+  }
+
+  & > div[data-list-type="task"]:not([data-list-start], :first-child) {
+    margin-top: var(--mu-space-1);
+  }
+
+  & .mbe-checked > .mbe-content {
+    color: var(--mu-text-secondary);
+  }
+
+  & > blockquote:not([data-callout]) {
+    border-inline-start: 2px solid color-mix(in srgb, var(--mu-text-secondary) 42%, transparent);
+    color: color-mix(in srgb, var(--mu-text-secondary) 66%, var(--mu-text));
+  }
+
+  & > blockquote[data-callout] {
+    --mbe-callout-pad: 10px;
+    padding-inline: 36px 12px;
+    background-color: color-mix(in oklab, var(--mbe-callout) 7%, transparent);
+  }
+
+  & .mbe-callout-icon > .mbe-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  & a.mbe-link {
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+    text-decoration-color: color-mix(in srgb, currentColor 65%, transparent);
+  }
+
+  & a.mbe-link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  & code:not(pre code) {
+    background: color-mix(in oklab, var(--mu-well) 83%, var(--mu-surface));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mu-text) 7%, transparent);
+  }
+
+  & .mbe-code-lang {
+    font-weight: 500;
+  }
+
+  & .mbe-code[data-language]:not([data-language=""]) {
+    & .mbe-code-bar {
+      padding-top: var(--mu-space-2);
+    }
+
+    & pre {
+      padding-top: var(--mu-space-1);
+    }
+  }
+
+  & .mbe-table table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  & .mbe-table :is(th, td) {
+    padding: 7px 10px;
+
+    & code {
+      font-size: inherit;
+    }
+  }
+
+  & .mbe-table th {
+    font-weight: 600;
+    background: color-mix(in oklab, var(--mu-text) 4%, transparent);
+  }
+
+  & .mbe-footnotes .mbe-footnote {
+    line-height: 20px;
+    column-gap: var(--mu-space-2);
+
+    & + .mbe-footnote {
+      margin-top: 6px;
+    }
+  }
+
+  & .mbe-footnote-label,
+  & .mbe-footnote-backref sup {
+    font-size: 0.75rem;
+  }
+
+  & .mbe-footnote-backref {
+    opacity: 1;
+  }
+
+  & .mbe-view-html kbd {
+    font-family: var(--mu-font-sans);
+    font-weight: 500;
+    background: var(--mu-key);
+    border-color: var(--mu-edge);
+  }
+
+  /* A sized icon fits on the text line without the editor's image gutters. */
+  & :not(.mbe-image-block) > img.mbe-image[width] {
+    margin-block: 0;
+    vertical-align: middle;
+  }
+
+  & .mbe-image-unavailable {
+    border-color: var(--mu-edge);
+    background: color-mix(in oklab, var(--mu-well) 33%, transparent);
+  }
+
+  & .pele {
+    display: block;
+    margin-inline: auto;
+  }
+
+  & .mbe-view-block > .katex-display {
+    padding-block: var(--mu-space-1);
+  }
+}

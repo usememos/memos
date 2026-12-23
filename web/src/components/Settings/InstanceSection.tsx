@@ -6,7 +6,6 @@ import { identityProviderServiceClient } from "@/connect";
 import { useInstance } from "@/contexts/InstanceContext";
 import { isFieldManaged, useManagedResource } from "@/hooks/useConfigurationQueries";
 import useDialog from "@/hooks/useDialog";
-import { toast } from "@/lib/toast";
 import { IdentityProvider } from "@/types/proto/api/idp_service_pb";
 import {
   InstanceAccessMode,
@@ -18,6 +17,7 @@ import {
   InstanceSettingSchema,
 } from "@/types/proto/api/instance_service_pb";
 import { useTranslate } from "@/utils/i18n";
+import ConfirmDialog from "../ConfirmDialog";
 import UpdateCustomizedProfileDialog from "../UpdateCustomizedProfileDialog";
 import ManagedByConfigurationChip from "./ManagedByConfigurationChip";
 import SettingGroup from "./SettingGroup";
@@ -28,6 +28,7 @@ import useInstanceSettingUpdater, { buildInstanceSettingName } from "./useInstan
 const InstanceSection = () => {
   const t = useTranslate();
   const customizeDialog = useDialog();
+  const disablePasswordDialog = useDialog();
   const saveInstanceSetting = useInstanceSettingUpdater();
   const { accessSetting: originalAccessSetting, generalSetting: originalGeneralSetting, profile } = useInstance();
   const [instanceAccessSetting, setInstanceAccessSetting] = useState<InstanceSetting_AccessSetting>(originalAccessSetting);
@@ -117,6 +118,7 @@ const InstanceSection = () => {
     }
   };
 
+  const disablingPasswords = !originalGeneralSetting.disallowPasswordAuth && instanceGeneralSetting.disallowPasswordAuth;
   const hasUnsavedChanges =
     !isEqual(instanceGeneralSetting, originalGeneralSetting) || !isEqual(instanceAccessSetting, originalAccessSetting);
 
@@ -257,18 +259,27 @@ const InstanceSection = () => {
       </SettingGroup>
 
       <div className="w-full flex justify-end">
-        <Button variant="primary" disabled={!hasUnsavedChanges} onClick={handleSaveSettings}>
+        <Button
+          variant="primary"
+          disabled={!hasUnsavedChanges}
+          onClick={disablingPasswords ? disablePasswordDialog.open : handleSaveSettings}
+        >
           {t("common.save")}
         </Button>
       </div>
 
-      <UpdateCustomizedProfileDialog
-        open={customizeDialog.isOpen}
-        onOpenChange={customizeDialog.setOpen}
-        onSuccess={() => {
-          toast.add({ title: t("message.update-succeed"), type: "success" });
-        }}
+      <ConfirmDialog
+        open={disablePasswordDialog.isOpen}
+        onOpenChange={disablePasswordDialog.setOpen}
+        title={t("setting.instance.disallow-password-auth-title")}
+        description={t("setting.instance.disallow-password-auth-warning")}
+        confirmLabel={t("setting.instance.disallow-password-auth")}
+        cancelLabel={t("common.cancel")}
+        onConfirm={handleSaveSettings}
+        confirmVariant="danger"
       />
+
+      <UpdateCustomizedProfileDialog open={customizeDialog.isOpen} onOpenChange={customizeDialog.setOpen} />
     </SettingSection>
   );
 };

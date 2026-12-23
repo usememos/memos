@@ -51,6 +51,7 @@ vi.mock("@/utils/i18n", () => ({
 describe("<InstanceSection> access setting", () => {
   beforeEach(() => {
     instance.accessSetting.accessMode = InstanceAccessMode.PRIVATE;
+    instance.generalSetting.disallowPasswordAuth = false;
     listIdentityProviders.mockResolvedValue({ identityProviders: [] });
     instance.fetchSetting.mockReset().mockResolvedValue(undefined);
     instance.updateSetting.mockReset().mockResolvedValue(undefined);
@@ -69,6 +70,44 @@ describe("<InstanceSection> access setting", () => {
     expect(setting.value.case).toBe("accessSetting");
     expect(setting.value.value.accessMode).toBe(InstanceAccessMode.PUBLIC);
     expect(instance.fetchSetting).not.toHaveBeenCalled();
+  });
+
+  it("requires a provider before disabling passwords", () => {
+    render(<InstanceSection />);
+    expect(screen.getByRole("checkbox", { name: "setting.instance.disallow-password-auth" })).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("confirms disabling passwords before saving any settings and preserves edits on cancel", async () => {
+    listIdentityProviders.mockResolvedValue({ identityProviders: [{ name: "identity-providers/company" }] });
+    render(<InstanceSection />);
+    const password = screen.getByRole("checkbox", { name: "setting.instance.disallow-password-auth" });
+    await waitFor(() => expect(password).not.toHaveAttribute("aria-disabled", "true"));
+    fireEvent.click(screen.getByRole("checkbox", { name: "setting.instance.allow-public-access" }));
+    fireEvent.click(password);
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    const save = screen.getByRole("button", { name: "common.save" });
+    fireEvent.click(save);
+    expect(await screen.findByRole("alertdialog")).toHaveAccessibleDescription("setting.instance.disallow-password-auth-warning");
+    fireEvent.click(screen.getByRole("button", { name: "common.cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(instance.updateSetting).not.toHaveBeenCalled();
+    expect(password).toBeChecked();
+
+    fireEvent.click(save);
+    fireEvent.click(await screen.findByRole("button", { name: "setting.instance.disallow-password-auth" }));
+    await waitFor(() => expect(instance.updateSetting).toHaveBeenCalledTimes(2));
+    expect(instance.updateSetting.mock.calls[0][0].value.value.disallowPasswordAuth).toBe(true);
+    expect(instance.updateSetting.mock.calls[1][0].value.value.accessMode).toBe(InstanceAccessMode.PUBLIC);
+  });
+
+  it("re-enables passwords without confirmation even when no provider remains", async () => {
+    instance.generalSetting.disallowPasswordAuth = true;
+    render(<InstanceSection />);
+    fireEvent.click(screen.getByRole("checkbox", { name: "setting.instance.disallow-password-auth" }));
+    fireEvent.click(screen.getByRole("button", { name: "common.save" }));
+    await waitFor(() => expect(instance.updateSetting).toHaveBeenCalledOnce());
+    expect(instance.updateSetting.mock.calls[0][0].value.value.disallowPasswordAuth).toBe(false);
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 
   it("orders general settings before access policies and custom code", () => {

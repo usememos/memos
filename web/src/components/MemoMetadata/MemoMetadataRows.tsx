@@ -30,7 +30,7 @@ const MemoMetadataRows = ({ audio, docs, relations, currentMemoName, parentPage,
   }
 
   return (
-    <div ref={viewportRef} className={METADATA_ROW_LIST_CLASSES}>
+    <div ref={viewportRef} data-slot="memo-properties" className={METADATA_ROW_LIST_CLASSES}>
       <AttachmentRows audio={audio} docs={docs} />
       {relationItems.length > 0 && <RelationRows items={relationItems} parentPage={parentPage} enabled={isNearViewport} />}
       {location && <LocationDisplayView location={location} />}

@@ -2,6 +2,7 @@ package api
 
 import (
 	"fmt"
+	"net/url"
 	"regexp"
 	"time"
 
@@ -34,7 +35,7 @@ func convertUserFromStore(user *store.User, viewer *store.User) *apipb.User {
 		// Check if avatar url is base64 format.
 		_, _, err := extractImageInfo(user.AvatarURL)
 		if err == nil {
-			userpb.AvatarUrl = fmt.Sprintf("/file/%s/avatar", userpb.Name)
+			userpb.AvatarUrl = fmt.Sprintf("/file/users/%s/avatar", url.PathEscape(user.Username))
 		} else {
 			userpb.AvatarUrl = user.AvatarURL
 		}

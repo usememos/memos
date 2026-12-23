@@ -11,6 +11,9 @@ import (
 
 var curatedOperationIDs = []string{
 	"MemoService_ListMemos",
+	// Semantic search finds memos by meaning; it fails unless the instance has
+	// an embedding model, and ListMemos with content.contains matches words.
+	"MemoService_SemanticSearchMemos",
 	"MemoService_CreateMemo",
 	"MemoService_GetMemo",
 	"MemoService_UpdateMemo",

@@ -80,6 +80,9 @@ function UpdateAccountDialog({ open, onOpenChange, onSuccess }: Props) {
     const files = e.target.files;
     if (files && files.length > 0) {
       const image = files[0];
+      // A browser reports no change while the input already holds the chosen file. Cleared, so
+      // the same image can be chosen again after it was removed or the dialog was cancelled.
+      e.target.value = "";
       if (image.size > 2 * 1024 * 1024) {
         fieldErrors.set("avatar", t("setting.account.avatar-too-large"));
         return;
@@ -189,9 +192,16 @@ function UpdateAccountDialog({ open, onOpenChange, onSuccess }: Props) {
           <Field.Root invalid={!!fieldErrors.errors.avatar}>
             <div className="flex flex-row items-center gap-2">
               <span className="mu-label">{t("common.avatar")}</span>
-              <label className="relative cursor-pointer hover:opacity-80">
+              <label className="relative cursor-pointer rounded-full hover:opacity-80 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-solid has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-mu-focus">
                 <UserAvatar className="w-10 h-10" avatarUrl={state.avatarUrl} name={state.displayName || currentUser?.username} />
-                <input type="file" accept="image/*" className="absolute invisible w-full h-full inset-0" onChange={handleAvatarChanged} />
+                {/* Hidden from sight only: an invisible input cannot take keyboard focus. */}
+                <input
+                  type="file"
+                  accept="image/*"
+                  aria-label={t("common.avatar")}
+                  className="mu-visually-hidden"
+                  onChange={handleAvatarChanged}
+                />
               </label>
               {state.avatarUrl && (
                 <Tooltip.Root>

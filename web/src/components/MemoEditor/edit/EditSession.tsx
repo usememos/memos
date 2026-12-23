@@ -1,19 +1,30 @@
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Button } from "@usememos/ui";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DrawingSheet } from "@/components/DrawingSheet";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
+import { useSpaceByName } from "@/contexts/SpaceContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
+import { updateDevicePreferences, useDevicePreferences } from "@/hooks/useDevicePreferences";
 import { useSourceMode } from "@/hooks/useSourceMode";
+import { extractSpaceUidFromName } from "@/lib/space-display";
 import { showErrorToast, toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-
 import { useTranslate } from "@/utils/i18n";
-
-import { AudioRecorderPanel, EditorContent, EditorMetadata, FocusModeExitButton, FocusModeOverlay, TimestampPopover } from "./components";
+import {
+  AudioRecorderPanel,
+  EditorContent,
+  EditorMetadata,
+  FixedSpace,
+  FocusModeExitButton,
+  FocusModeFrame,
+  TimestampPopover,
+} from "./components";
+import { DraftTime } from "./components/DraftTime";
 import { EditorSuggestions } from "./components/EditorSuggestions";
-import { FOCUS_MODE_STYLES } from "./constants";
 import type { EditorFileOrigin } from "./extensions";
 import {
+  editDraftBaseOf,
   splitInlineLocalFiles,
   toLocalFiles,
   useAttachmentTranscription,
@@ -31,7 +42,7 @@ import { canChooseSpaceFor } from "./initialState";
 import { cacheService, errorService, transcriptionService } from "./services";
 import { useEditorContext, useEditorSelector } from "./state";
 import { EditorToolbar } from "./Toolbar";
-import type { EditorViewToggles, EditSessionProps } from "./types";
+import type { EditSessionProps } from "./types";
 import type { LocalFile } from "./types/attachment";
 import type { EditorController, EditorPosition } from "./types/editorController";
 
@@ -40,7 +51,7 @@ import type { EditorController, EditorPosition } from "./types/editorController"
  * composer's chrome around it (timestamp, attachments, suggestions, toolbar, focus
  * mode, audio recording), the draft persisted while it is open, and the save that
  * writes the memo through the memo mutations. A host that presents the editor
- * full-screen supplies `onFocusModeExit`; its presence is what makes an instance
+ * in a dialog supplies `onFocusModeExit`; its presence is what makes an instance
  * hosted, so focus mode starts on and stays on.
  */
 export const EditSession: React.FC<EditSessionProps> = ({
@@ -49,6 +60,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
   frameless,
   timestampLead,
   memo,
+  initialMemo = memo,
   parentMemoName,
   parentSpace,
   suggestions = [],
@@ -62,17 +74,19 @@ export const EditSession: React.FC<EditSessionProps> = ({
   onConfirm,
   onCancel,
   onSavingChange,
+  onUseCurrentMemo,
 }) => {
   const t = useTranslate();
   const currentUser = useCurrentUser();
+  const { fullWidth } = useDevicePreferences();
   const editorRef = useRef<EditorController>(null);
   const { actions, dispatch, getState } = useEditorContext();
   // Subscribe only to the low-frequency slices this component renders from, so
   // typing (which changes content) does not re-render the editor shell and its
   // toolbar/metadata children.
   const isFocusMode = useEditorSelector((s) => s.ui.isFocusMode);
-  // Report focus-mode changes so a host can react; inline hosts pass nothing.
-  useEffect(() => {
+  // Let the grid release the tile before the fixed dialog's first paint.
+  useLayoutEffect(() => {
     onFocusModeChange?.(isFocusMode);
   }, [isFocusMode, onFocusModeChange]);
   const isSaving = useEditorSelector((s) => s.ui.isLoading.saving);
@@ -91,7 +105,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
   const drawing = useDrawing(toDrawingFile);
 
   const memoName = memo?.name;
-  const showTimestamp = Boolean(memoName || (!memo && hasTimestamp));
+  const showTimestamp = Boolean(memoName || defaultCreateTime || hasTimestamp);
   // Replies are never placed independently: a comment's Space is its parent's,
   // which also makes the Space audience available to it. An edited top-level memo
   // can change its Space; a new one can unless its host fixes the target (e.g.
@@ -108,29 +122,47 @@ export const EditSession: React.FC<EditSessionProps> = ({
   const sourceMode = { isSourceMode, onToggle: () => setEditorMode(isSourceMode ? "rich" : "source") };
 
   const { isInitialized } = useMemoInit({ editorRef, draftKey, autoFocus, mode: editorMode });
-  const canSuggestTags = Boolean(currentUser && !memo && !parentMemoName && isInitialized && profile.aiFeatures?.tagSuggestions);
+  const isComment = Boolean(parentMemoName || memo?.parent);
+  const contextualSuggestions = memo || parentMemoName ? [] : suggestions;
+  const canSuggestTags = Boolean(currentUser && !isComment && isInitialized && profile.aiFeatures?.tagSuggestions);
   const requestTags = useTagSuggestions();
   const suggestTags = canSuggestTags && !isSaving ? requestTags : undefined;
-  // An edit starts from the memo and never persists a draft; only new memos and comments do.
-  const isDraftCacheEnabled = !memo;
+  // An edit keeps a draft too, stamped with the memo's update time when the edit began, so
+  // text typed into it survives a reload. The base is taken once: the memo may be saved
+  // elsewhere while this session is open, and the draft still belongs to the version it started from.
+  // A draft restored over a memo that was saved again since keeps the stamp it had, until
+  // the user chooses: stamping it with the memo's new time would hide the choice after a reload.
+  const [editDraftBase, setEditDraftBase] = useState(() => {
+    if (!memo) return undefined;
+    const base = editDraftBaseOf(memo);
+    const restored = getState().restoredEditDraft;
+    return restored?.memoChanged ? { ...base, baseUpdateTime: restored.baseUpdateTime } : base;
+  });
+  // A save diffs the draft against the memo as this edit began, not as the server has it
+  // now, so a field saved elsewhere while the session is open is not overwritten.
+  const [baseMemo, setBaseMemo] = useState(initialMemo);
+  const keepRestoredDraft = () => {
+    if (memo) {
+      setEditDraftBase(editDraftBaseOf(memo));
+      setBaseMemo(memo);
+    }
+    dispatch(actions.setRestoredEditDraft(undefined));
+  };
+  const restoredDraftConflicts = useEditorSelector((s) => Boolean(s.restoredEditDraft?.memoChanged));
 
   useEffect(() => {
     onSavingChange?.(isSaving);
   }, [isSaving, onSavingChange]);
 
-  // Auto-save content to localStorage (subscribes to the store internally).
-  const { discardDraft } = useAutoSave(draftKey, isInitialized && isDraftCacheEnabled);
+  const { discardDraft } = useAutoSave(draftKey, isInitialized, editDraftBase, memo ? undefined : defaultCreateTime);
 
-  const { containerRef: editorContainerRef, placeholderHeight, animateFocusMode } = useFocusMode(isFocusMode);
+  const { containerRef: editorContainerRef, placeholderHeight } = useFocusMode(isFocusMode, editorRef);
 
-  // Live-sync the draft's createTime/updateTime to the calendar-derived prop.
-  // Only applies in create mode; edit mode owns its own timestamps. Runs after
-  // initial mount (the seed value is set in useMemoInit), and again whenever
-  // the prop changes — e.g., when the user picks a different calendar date
-  // while the editor is open.
+  // Only a change of calendar day overrides the timestamps restored on mount.
+  const previousDefaultTime = useRef(defaultCreateTime);
   useEffect(() => {
-    if (memo) return;
-    if (!isInitialized) return;
+    if (memo || !isInitialized || previousDefaultTime.current?.getTime() === defaultCreateTime?.getTime()) return;
+    previousDefaultTime.current = defaultCreateTime;
     dispatch(
       actions.setTimestamps({
         createTime: defaultCreateTime,
@@ -139,7 +171,16 @@ export const EditSession: React.FC<EditSessionProps> = ({
     );
   }, [defaultCreateTime, memo, isInitialized, actions, dispatch]);
 
-  const insertTranscribedText = useCallback((text: string) => editorRef.current?.insertMarkdown(text), []);
+  const insertTranscribedText = useCallback(
+    (text: string) => {
+      const editor = editorRef.current;
+      if (!editor) return;
+      editor.insertMarkdown(text);
+      // Save becomes available before the editor reports this change on the next frame.
+      dispatch(actions.updateContent(editor.getMarkdown()));
+    },
+    [actions, dispatch],
+  );
 
   const { transcribeAttachment, transcribingAttachment } = useAttachmentTranscription(insertTranscribedText);
 
@@ -224,22 +265,30 @@ export const EditSession: React.FC<EditSessionProps> = ({
     }
   }, [draftKey, editorMode]);
 
-  // Hosted: focus mode is the host's frame, so leaving it dismisses the host.
-  // Inline: focus mode is a view this editor owns and toggles in place.
-  const handleToggleFocusMode = () => {
-    if (onFocusModeExit) {
-      rememberCursor();
-      onFocusModeExit();
-      return;
-    }
-    animateFocusMode(() => dispatch(actions.toggleFocusMode()));
+  // Escape and backdrop clicks dismiss the host directly. Capture the selection
+  // before the child editor unmounts. A successful save already reset the draft.
+  useLayoutEffect(() => {
+    if (!onFocusModeExit) return;
+    return () => {
+      if (getState().content) rememberCursor();
+    };
+  }, [getState, onFocusModeExit, rememberCursor]);
+
+  // Escape and backdrop clicks only change the current view. Remember explicit
+  // choices from the Focus mode menu item and the minimize button.
+  const toggleFocusMode = () => dispatch(actions.toggleFocusMode());
+  const handleFocusModeChoice = () => {
+    if (memo && !isComment) updateDevicePreferences({ editInFocusMode: !isFocusMode });
+    toggleFocusMode();
   };
 
   const handleCancel = useCallback(() => {
     rememberCursor();
     dispatch({ type: "SET_TAG_SUGGESTIONS", payload: undefined });
+    // Cancelling an edit gives it up, so its draft goes too. A new memo's draft stays.
+    if (memo) discardDraft();
     onCancel?.();
-  }, [dispatch, onCancel, rememberCursor]);
+  }, [discardDraft, dispatch, memo, onCancel, rememberCursor]);
 
   const handleStartAudioRecording = async () => {
     setIsAudioRecorderOpen(true);
@@ -302,16 +351,12 @@ export const EditSession: React.FC<EditSessionProps> = ({
     }
   };
 
-  // The ＋ menu's view toggle only describes how an inline editor presents
-  // itself, so a hosted editor does not offer it: its host owns the frame.
-  const viewToggles: EditorViewToggles | undefined = onFocusModeExit
-    ? undefined
-    : {
-        onToggleFocusMode: handleToggleFocusMode,
-      };
-
+  const space = useSpaceByName(editorSpace);
   const handleSave = useMemoSave({
+    spaceTitle: space?.title || (editorSpace ? extractSpaceUidFromName(editorSpace) : undefined),
     memoName,
+    baseMemo,
+    onBaseMemoChange: setBaseMemo,
     parentMemoName,
     parentSpace,
     defaultSpace,
@@ -322,29 +367,60 @@ export const EditSession: React.FC<EditSessionProps> = ({
     onCancel: onCancel ? handleCancel : undefined,
   });
 
+  const footer = (
+    <>
+      <div className={cn("w-full flex flex-col gap-2", isFocusMode && "memo-focus-metadata")}>
+        <EditorMetadata
+          memoName={memoName}
+          uploadingLocalFileURLs={inlineImageUpload.uploadingLocalFileURLs}
+          onInsertAttachments={inlineImageUpload.insertRemoteImages}
+          onInsertLocalFiles={inlineImageUpload.insertLocalImages}
+          onTranscribeAttachment={canTranscribe ? transcribeAttachment : undefined}
+          transcribingAttachment={transcribingAttachment}
+          transcriptionDisabled={isSaving || audioRecorder.isBusy || isTranscribingAudio}
+          onEditDrawing={drawing.openExisting}
+          openingDrawing={drawing.opening}
+        />
+        {!isComment && isInitialized && (contextualSuggestions.length > 0 || canSuggestTags) && (
+          <EditorSuggestions onRetry={suggestTags} suggestions={contextualSuggestions} controllerRef={editorRef} space={editorSpace} />
+        )}
+      </div>
+      <EditorToolbar
+        onSave={handleSave}
+        onCancel={onCancel && !onFocusModeExit ? handleCancel : undefined}
+        memoName={memoName}
+        creator={memo?.creator}
+        parentMemoName={parentMemoName}
+        space={editorSpace}
+        canChooseSpace={canChooseSpace}
+        defaultVisibility={defaultVisibility}
+        onAudioRecorderClick={handleAudioRecorderClick}
+        onExpand={isFocusMode ? undefined : handleFocusModeChoice}
+        sourceMode={sourceMode}
+        onInsertImages={handleInsertImages}
+        onDrawingClick={drawing.openNew}
+      />
+    </>
+  );
+
   return (
     <>
-      <FocusModeOverlay isActive={isFocusMode} onToggle={handleToggleFocusMode} />
-
-      {/*
-        Layout structure:
-        - Uses justify-between to push content to top and bottom
-        - In focus mode: becomes fixed with specific spacing, editor grows to fill space
-        - In normal mode: stays relative with max-height constraint
-      */}
       {isFocusMode && placeholderHeight > 0 && (
         <div aria-hidden className={cn("w-full", className)} style={{ height: placeholderHeight }} />
       )}
 
-      <div
+      <FocusModeFrame
         ref={editorContainerRef}
+        footer={footer}
+        hosted={Boolean(onFocusModeExit)}
+        expanded={isFocusMode}
+        onCollapse={toggleFocusMode}
         className={cn(
           "group w-full flex flex-col justify-between items-start gap-2",
-          // A card that is the frame already supplies the background, border and padding; a session floating over the page in
-          // focus mode always brings its own. The bottom is 16px like the sides: the toolbar's
-          // hard edge needs more room than the text's soft top.
-          (!frameless || isFocusMode) && "relative bg-mu-surface px-4 pt-3 pb-4 rounded-mu-lg border border-mu-line/70",
-          isFocusMode && cn(FOCUS_MODE_STYLES.container.base, FOCUS_MODE_STYLES.container.spacing),
+          // The unfilled header controls need less space above than the solid Save button needs below.
+          (!frameless || isFocusMode) && "relative bg-mu-surface rounded-mu-lg border border-mu-line/70 px-4 pt-3 pb-4",
+          isFocusMode &&
+            cn("memo-focus-frame fixed z-(--mu-layer-overlay) gap-3 rounded-mu-2xl border-mu-edge", !fullWidth && "md:max-w-2xl"),
           !isFocusMode && className,
         )}
       >
@@ -353,13 +429,34 @@ export const EditSession: React.FC<EditSessionProps> = ({
             Focus mode always shows the memo's time ("Now" before it has one) and adds
             the button that leaves the current frame — minimize inline, close when hosted. */}
         {(showTimestamp || isFocusMode) && (
-          <div className={cn("flex w-full items-center gap-1.5", isFocusMode ? "h-10" : "h-6")}>
+          <div className={cn("flex w-full items-center gap-1.5", isFocusMode ? "mu-compact shrink-0 h-7" : "h-6")}>
             {timestampLead}
-            <TimestampPopover />
+            {isFocusMode && !canChooseSpace && editorSpace && <FixedSpace name={editorSpace} />}
+            {memo ? <TimestampPopover /> : <DraftTime defaultCreateTime={defaultCreateTime} onCommit={() => editorRef.current?.focus()} />}
             {isFocusMode && (
-              <div className="ms-auto -me-2">
-                <FocusModeExitButton action={onFocusModeExit ? "close" : "minimize"} onExit={handleToggleFocusMode} />
+              <div className="ms-auto -me-1">
+                <FocusModeExitButton action={onFocusModeExit ? "close" : "minimize"} onExit={onFocusModeExit ?? handleFocusModeChoice} />
               </div>
+            )}
+          </div>
+        )}
+
+        {restoredDraftConflicts && (
+          <div role="status" className="flex w-full flex-wrap items-center gap-2 rounded-mu-md bg-mu-warning-soft px-3 py-2">
+            <span className="min-w-0 flex-1 mu-caption text-mu-text">{t("offline.draft-changed")}</span>
+            <Button size="sm" variant="ghost" onClick={keepRestoredDraft}>
+              {t("offline.keep-draft")}
+            </Button>
+            {onUseCurrentMemo && (
+              <Button
+                size="sm"
+                onClick={() => {
+                  discardDraft();
+                  onUseCurrentMemo(isFocusMode);
+                }}
+              >
+                {t("offline.use-current")}
+              </Button>
             )}
           </div>
         )}
@@ -370,6 +467,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
           placeholder={placeholder}
           sourceMode={sourceMode}
           onSubmit={handleSave}
+          onFocusModeExit={isFocusMode ? (onFocusModeExit ?? toggleFocusMode) : undefined}
           onSuggestTags={suggestTags}
           onFiles={handleEditorFiles}
         />
@@ -385,39 +483,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
             isTranscribing={isTranscribingAudio}
           />
         )}
-
-        {/* Metadata and toolbar grouped together at bottom */}
-        <div className="w-full flex flex-col gap-2">
-          <EditorMetadata
-            memoName={memoName}
-            uploadingLocalFileURLs={inlineImageUpload.uploadingLocalFileURLs}
-            onInsertAttachments={inlineImageUpload.insertRemoteImages}
-            onInsertLocalFiles={inlineImageUpload.insertLocalImages}
-            onTranscribeAttachment={canTranscribe ? transcribeAttachment : undefined}
-            transcribingAttachment={transcribingAttachment}
-            transcriptionDisabled={isSaving || audioRecorder.isBusy || isTranscribingAudio}
-            onEditDrawing={drawing.openExisting}
-            openingDrawing={drawing.opening}
-          />
-          {!memo && !parentMemoName && isInitialized && (suggestions.length > 0 || canSuggestTags) && (
-            <EditorSuggestions onRetry={suggestTags} suggestions={suggestions} controllerRef={editorRef} space={editorSpace} />
-          )}
-          <EditorToolbar
-            onSave={handleSave}
-            onCancel={onCancel ? handleCancel : undefined}
-            memoName={memoName}
-            parentMemoName={parentMemoName}
-            space={editorSpace}
-            canChooseSpace={canChooseSpace}
-            defaultVisibility={defaultVisibility}
-            onAudioRecorderClick={handleAudioRecorderClick}
-            viewToggles={viewToggles}
-            sourceMode={sourceMode}
-            onInsertImages={handleInsertImages}
-            onDrawingClick={drawing.openNew}
-          />
-        </div>
-      </div>
+      </FocusModeFrame>
 
       {drawing.session && (
         <Suspense fallback={null}>

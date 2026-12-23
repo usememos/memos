@@ -42,12 +42,14 @@ describe("TagsSection", () => {
     );
 
     const trigger = screen.getByRole("button", { name: "common.tags: common.more" });
+    expect(screen.getAllByRole("button", { name: /common\.more/ })).toEqual([trigger]);
     fireEvent.click(trigger);
     const treeMode = await screen.findByRole("menuitemcheckbox", { name: "common.tree-mode" });
     expect(treeMode).toHaveAttribute("aria-checked", "false");
     fireEvent.click(treeMode);
 
     expect(screen.getByRole("tree")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /common\.more/ })).toEqual([trigger]);
     expect(localStorage.getItem("tag-view-as-tree")).toBe("true");
     await waitFor(() => expect(screen.queryByRole("menuitemcheckbox")).not.toBeInTheDocument());
     await waitFor(() => expect(trigger).toHaveFocus());

@@ -7,7 +7,10 @@ import { Toast } from "@usememos/ui";
  */
 export const toast = Toast.createToastManager();
 
-/** Reports an error as a toast that stays until dismissed; `handleError` takes it as its reporter. */
+/** Reports an error as a toast that stays until dismissed. */
 export const showErrorToast = (title: string): void => {
-  toast.add({ title, type: "danger", timeout: 0 });
+  const id = `error:${title}`;
+  // Base UI updates an existing toast in place. Close it first so the latest error comes to the front.
+  toast.close(id);
+  toast.add({ id, title, type: "danger", timeout: 0 });
 };

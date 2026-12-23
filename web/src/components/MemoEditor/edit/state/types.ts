@@ -22,6 +22,8 @@ export interface EditorState {
   ui: {
     isFocusMode: boolean;
     pendingInlineImageInsertions: number;
+    /** Recover an interrupted inline placement as an ordinary attachment until it has Markdown. */
+    pendingInlineFiles?: LocalFile[];
     isLoading: {
       saving: boolean;
       uploading: boolean;
@@ -44,6 +46,12 @@ export interface EditorState {
   drawingSaveError?: "editor.drawing.saved-needs-update" | "editor.drawing.saved-without-drawing";
   /** Draft-local acceptance history, retained across Undo but cleared on reset. */
   acceptedSuggestionIds: string[];
+  /**
+   * Set when this edit started from a draft kept from an earlier, unfinished edit of the
+   * same memo. `memoChanged` says the memo was saved again in between, so the draft was
+   * written against an older version and the user must choose which to keep.
+   */
+  restoredEditDraft?: { memoChanged: boolean; baseUpdateTime: string };
 }
 
 export type EditorAction =
@@ -56,13 +64,14 @@ export type EditorAction =
   | { type: "SET_ATTACHMENT_ORDER"; payload: string[] }
   | { type: "TOGGLE_FOCUS_MODE" }
   | { type: "SET_LOADING"; payload: { key: LoadingKey; value: boolean } }
-  | { type: "SET_PENDING_INLINE_IMAGE_INSERTIONS"; payload: number }
+  | { type: "SET_PENDING_INLINE_IMAGE_INSERTIONS"; payload: { count: number; files: LocalFile[] } }
   | { type: "SET_TIMESTAMPS"; payload: Partial<EditorState["timestamps"]> }
   | { type: "SET_RECORDER_BUSY"; payload: boolean }
   | { type: "ACCEPT_SUGGESTION"; payload: string }
   | { type: "SET_DRAWING_SAVE_ERROR"; payload: EditorState["drawingSaveError"] }
   | { type: "SET_DRAWING_MEMO_UPDATE"; payload: boolean }
   | { type: "SET_TAG_SUGGESTIONS"; payload: EditorState["tagSuggestions"] }
+  | { type: "SET_RESTORED_EDIT_DRAFT"; payload: EditorState["restoredEditDraft"] }
   | { type: "RESET" };
 
 // Module-private template for createInitialState.

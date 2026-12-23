@@ -1,8 +1,8 @@
 import { Button, Drawer, Tooltip } from "@usememos/ui";
 import {
-  ArchiveIcon,
   BellIcon,
   CalendarDaysIcon,
+  CheckCheckIcon,
   FileAudioIcon,
   FileTextIcon,
   ImageIcon,
@@ -45,6 +45,7 @@ import SidebarAccount from "./SidebarAccount";
 import SidebarRow, { SIDEBAR_ROW_CLASSES, SidebarRowIconSlot, sidebarRowStateAttributes, sidebarRowStateClasses } from "./SidebarRow";
 import SidebarSection, { SIDEBAR_SECTION_STACK_CLASSES } from "./SidebarSection";
 import SpaceSwitcher from "./SpaceSwitcher";
+import { HeaderSyncStatus } from "./SyncStatus";
 import { SIDEBAR_NAV_LEADING_SLOT_CLASSES, SIDEBAR_RAIL_CLASSES, sidebarSurfaceVariants } from "./sidebar-layout";
 import TagsSection from "./TagsSection";
 import ViewsSection from "./ViewsSection";
@@ -169,8 +170,8 @@ const InboxSidebarContent = () => {
     },
     {
       value: "archived",
-      icon: ArchiveIcon,
-      label: t("common.archived"),
+      icon: CheckCheckIcon,
+      label: t("inbox.read"),
       count: notifications.filter((item) => item.status === UserNotification_Status.ARCHIVED).length,
     },
   ];
@@ -239,7 +240,6 @@ const MemoDetailSidebarContent = () => {
       parentPage={memoDetail.from}
       commentCount={memoDetail.commentCount}
       forceReadonly={memoDetail.readonly}
-      contentHidden={memoDetail.contentHidden}
       onEdit={runAndClose(memoDetail.onEdit)}
       onCommentsOpen={runAndClose(memoDetail.onCommentsOpen)}
       onCommentCreate={runAndClose(memoDetail.onCommentCreate)}
@@ -438,6 +438,7 @@ export const MobileAppHeader = () => {
         <Tooltip.Popup side="bottom">{t("common.open-navigation")}</Tooltip.Popup>
       </Tooltip.Root>
       <SpaceSwitcher className="max-w-[12rem]" size="md" />
+      <HeaderSyncStatus />
     </header>
   );
 };

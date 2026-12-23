@@ -1,7 +1,6 @@
 import { Field, Input, Popover } from "@usememos/ui";
 import { type FC, useRef, useState } from "react";
 import { MEMO_TIME_CONTROL_CLASSES } from "@/components/MemoView/constants";
-import i18n from "@/i18n";
 import { useTranslate } from "@/utils/i18n";
 import { useEditorContext, useEditorSelector } from "../state";
 
@@ -12,7 +11,14 @@ function formatDate(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
-function parseDate(value: string): Date | undefined {
+// Folds Arabic-Indic, Persian and fullwidth digits, as typed on those keyboards, to ASCII.
+// The low four bits of each are the digit's value.
+function toASCIIDigits(value: string): string {
+  return value.replace(/[\u0660-\u0669\u06f0-\u06f9\uff10-\uff19]/g, (digit) => String(digit.charCodeAt(0) & 0xf));
+}
+
+function parseDate(input: string): Date | undefined {
+  const value = toASCIIDigits(input);
   const match = value.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/);
   if (!match || Number(match[1]) === 0) return undefined;
   const date = new Date(0);
@@ -61,20 +67,14 @@ const TimestampInput: FC<{
   );
 };
 
-/** "Now" in the viewer's language, the word the memo card shows for a memo written this moment. */
-function nowLabel(): string {
-  const word = new Intl.RelativeTimeFormat(i18n.language, { numeric: "auto" }).format(0, "second");
-  return word.charAt(0).toLocaleUpperCase(i18n.language) + word.slice(1);
-}
-
-/** The memo's time as a control; a memo being written that has no time yet reads "Now". */
+/** Existing memos keep independent, second-precision creation and modification times. */
 export const TimestampPopover: FC = () => {
   const t = useTranslate();
   const { actions, dispatch } = useEditorContext();
   const createTime = useEditorSelector((s) => s.timestamps.createTime);
   const updateTime = useEditorSelector((s) => s.timestamps.updateTime);
 
-  if (!createTime) return <span className="shrink-0 whitespace-nowrap mu-caption text-mu-text-secondary select-none">{nowLabel()}</span>;
+  if (!createTime) return null;
 
   return (
     <Popover.Root>

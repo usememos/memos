@@ -174,11 +174,30 @@ const PreferencesSection = () => {
             />
           </SettingListItem>
 
+          <SettingListItem
+            label={t("setting.preference.edit-in-focus-mode")}
+            description={t("setting.preference.edit-in-focus-mode-description")}
+          >
+            <Switch
+              aria-label={t("setting.preference.edit-in-focus-mode")}
+              checked={devicePreferences.editInFocusMode}
+              onCheckedChange={(editInFocusMode) => updateDevicePreferences({ editInFocusMode })}
+            />
+          </SettingListItem>
+
           <SettingListItem label={t("memo.compact-mode")} description={t("memo.grid-compact-hint")}>
             <Switch
               aria-label={t("memo.compact-mode")}
               checked={devicePreferences.compactMode}
               onCheckedChange={(compactMode) => updateDevicePreferences({ compactMode })}
+            />
+          </SettingListItem>
+
+          <SettingListItem label={t("memo.full-width")} description={t("memo.full-width-hint")}>
+            <Switch
+              aria-label={t("memo.full-width")}
+              checked={devicePreferences.fullWidth}
+              onCheckedChange={(fullWidth) => updateDevicePreferences({ fullWidth })}
             />
           </SettingListItem>
 

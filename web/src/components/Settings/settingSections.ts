@@ -6,6 +6,7 @@ import {
   DatabaseIcon,
   FileCogIcon,
   GaugeIcon,
+  HardDriveDownloadIcon,
   KeyIcon,
   KeyRoundIcon,
   type LucideIcon,
@@ -28,6 +29,7 @@ import MemberSection from "@/components/Settings/MemberSection";
 import MemoExportSection from "@/components/Settings/MemoExportSection";
 import MyAccountSection from "@/components/Settings/MyAccountSection";
 import NotificationSection from "@/components/Settings/NotificationSection";
+import OfflineSection from "@/components/Settings/OfflineSection";
 import PreferencesSection from "@/components/Settings/PreferencesSection";
 import ResourceStatsSection from "@/components/Settings/ResourceStatsSection";
 import SpacesSection from "@/components/Settings/SpacesSection";
@@ -44,6 +46,7 @@ export type SettingSectionKey =
   | "spaces"
   | "access-token"
   | "preference"
+  | "offline"
   | "editor"
   | "webhook"
   | "member"
@@ -96,6 +99,13 @@ export const SETTINGS_SECTIONS: SettingSectionDefinition[] = [
     labelKey: "setting.preference.label",
     icon: CogIcon,
     component: PreferencesSection,
+  },
+  {
+    key: "offline",
+    scope: "basic",
+    labelKey: "setting.offline.label",
+    icon: HardDriveDownloadIcon,
+    component: OfflineSection,
   },
   {
     key: "editor",

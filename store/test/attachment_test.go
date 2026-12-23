@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -644,6 +645,41 @@ func TestAttachmentListWithPagination(t *testing.T) {
 	require.Equal(t, 3, len(offsetAttachments))
 
 	ts.Close()
+}
+
+func TestAttachmentListPagesTiedUpdateTimes(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	ts := NewTestingStore(ctx, t)
+	defer ts.Close()
+
+	const creatorID = int32(101)
+	want := []int32{}
+	for _, updatedTs := range []int64{1_700_000_000, 1_700_000_001, 1_700_000_002} {
+		for i := range 20 {
+			attachment, err := ts.CreateAttachment(ctx, &store.Attachment{
+				UID:       shortuuid.New(),
+				CreatorID: creatorID,
+				Filename:  fmt.Sprintf("test%d.png", i),
+				Type:      "image/png",
+			})
+			require.NoError(t, err)
+			require.NoError(t, ts.UpdateAttachment(ctx, &store.UpdateAttachment{ID: attachment.ID, UpdatedTs: &updatedTs}))
+			want = append(want, attachment.ID)
+		}
+	}
+	slices.Reverse(want)
+
+	got := []int32{}
+	limit := 7
+	for offset := 0; offset < len(want); offset += limit {
+		page, err := ts.ListAttachments(ctx, &store.FindAttachment{CreatorID: new(creatorID), Limit: &limit, Offset: &offset})
+		require.NoError(t, err)
+		for _, attachment := range page {
+			got = append(got, attachment.ID)
+		}
+	}
+	require.Equal(t, want, got)
 }
 
 func TestAttachmentInvalidUID(t *testing.T) {

@@ -1,8 +1,9 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, type ReactNode, type RefObject, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { getSidebarRouteKind } from "@/components/AppSidebar/routes";
 import { MemoEditor, preloadMemoEditing } from "@/components/MemoEditor";
+import { stopHandledEscape } from "@/components/MemoEditor/dialog";
 import { useAppSidebar } from "@/contexts/AppSidebarContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSpaceContext } from "@/contexts/SpaceContext";
@@ -37,7 +38,7 @@ const isVisibleFocusTarget = (element: HTMLElement | null): element is HTMLEleme
 const findVisibleFocusTarget = (selector: string): HTMLElement | null =>
   Array.from(document.querySelectorAll<HTMLElement>(selector)).find(isVisibleFocusTarget) ?? null;
 
-export function GlobalMemoEditorProvider({ children }: { children: ReactNode }) {
+export function GlobalMemoEditorProvider({ children, container }: { children: ReactNode; container?: RefObject<HTMLElement | null> }) {
   const t = useTranslate();
   const location = useLocation();
   const currentUserName = useCurrentUser()?.name;
@@ -151,10 +152,11 @@ export function GlobalMemoEditorProvider({ children }: { children: ReactNode }) 
         }}
       >
         {editorIsOpen && (
-          <DialogPrimitive.Portal>
-            <DialogPrimitive.Backdrop className="fixed inset-0 z-(--mu-layer-overlay) bg-transparent" />
+          <DialogPrimitive.Portal container={container}>
+            <DialogPrimitive.Backdrop className="fixed inset-0 z-(--mu-layer-overlay) bg-mu-overlay backdrop-blur-sm" />
             <DialogPrimitive.Popup
-              className="fixed inset-0 z-(--mu-layer-overlay) outline-none"
+              className="fixed inset-x-0 top-0 z-(--mu-layer-overlay) outline-none"
+              onKeyDown={stopHandledEscape}
               initialFocus
               finalFocus={resolveFinalFocus}
               aria-modal="true"

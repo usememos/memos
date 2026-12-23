@@ -379,6 +379,15 @@ func (s *ConnectServiceHandler) ReorderMemoViews(ctx context.Context, req *conne
 	return connect.NewResponse(resp), nil
 }
 
+// ReorderSpaces sets the authenticated user's personal Space order.
+func (s *ConnectServiceHandler) ReorderSpaces(ctx context.Context, req *connect.Request[apipb.ReorderSpacesRequest]) (*connect.Response[apipb.ReorderSpacesResponse], error) {
+	resp, err := s.APIService.ReorderSpaces(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
 // MemoService
 
 func (s *ConnectServiceHandler) CreateMemo(ctx context.Context, req *connect.Request[apipb.CreateMemoRequest]) (*connect.Response[apipb.Memo], error) {
@@ -415,6 +424,14 @@ func (s *ConnectServiceHandler) UpdateMemo(ctx context.Context, req *connect.Req
 
 func (s *ConnectServiceHandler) DeleteMemo(ctx context.Context, req *connect.Request[apipb.DeleteMemoRequest]) (*connect.Response[emptypb.Empty], error) {
 	resp, err := s.APIService.DeleteMemo(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
+func (s *ConnectServiceHandler) SemanticSearchMemos(ctx context.Context, req *connect.Request[apipb.SemanticSearchMemosRequest]) (*connect.Response[apipb.SemanticSearchMemosResponse], error) {
+	resp, err := s.APIService.SemanticSearchMemos(ctx, req.Msg)
 	if err != nil {
 		return nil, convertGRPCError(err)
 	}
@@ -725,6 +742,30 @@ func (s *ConnectServiceHandler) Transcribe(ctx context.Context, req *connect.Req
 
 func (s *ConnectServiceHandler) SuggestTags(ctx context.Context, req *connect.Request[apipb.SuggestTagsRequest]) (*connect.Response[apipb.SuggestTagsResponse], error) {
 	resp, err := s.APIService.SuggestTags(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
+func (s *ConnectServiceHandler) ListAIProviderTypes(ctx context.Context, req *connect.Request[apipb.ListAIProviderTypesRequest]) (*connect.Response[apipb.ListAIProviderTypesResponse], error) {
+	resp, err := s.APIService.ListAIProviderTypes(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
+func (s *ConnectServiceHandler) ListAIProviderModels(ctx context.Context, req *connect.Request[apipb.ListAIProviderModelsRequest]) (*connect.Response[apipb.ListAIProviderModelsResponse], error) {
+	resp, err := s.APIService.ListAIProviderModels(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
+func (s *ConnectServiceHandler) GetEmbeddingIndexStatus(ctx context.Context, req *connect.Request[apipb.GetEmbeddingIndexStatusRequest]) (*connect.Response[apipb.EmbeddingIndexStatus], error) {
+	resp, err := s.APIService.GetEmbeddingIndexStatus(ctx, req.Msg)
 	if err != nil {
 		return nil, convertGRPCError(err)
 	}

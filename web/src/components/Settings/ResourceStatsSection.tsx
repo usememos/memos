@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button, List } from "@usememos/ui";
 import { RefreshCwIcon } from "lucide-react";
 import { instanceKeys, useInstanceStats } from "@/hooks/useInstanceQueries";
+import i18n from "@/i18n";
 import { useTranslate } from "@/utils/i18n";
 import SettingGroup from "./SettingGroup";
 import { SettingList, StatRow } from "./SettingList";
@@ -18,11 +19,12 @@ const formatBytes = (bytes: number | bigint): string => {
 
 const formatRelativeTime = (date: Date): string => {
   const seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
-  if (seconds < 60) return `${seconds}s ago`;
+  const rtf = new Intl.RelativeTimeFormat(i18n.language, { numeric: "auto" });
+  if (seconds < 60) return rtf.format(-seconds, "second");
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 60) return rtf.format(-minutes, "minute");
   const hours = Math.floor(minutes / 60);
-  return `${hours}h ago`;
+  return rtf.format(-hours, "hour");
 };
 
 const renderBytes = (value: bigint | number | undefined, unknown: string): string => {

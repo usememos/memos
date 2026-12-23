@@ -10,6 +10,7 @@ import { type Memo, type Reaction, ReactionSchema } from "@/types/proto/api/memo
 export function useToggleReaction(memo: Memo, creator: string | undefined) {
   const queryClient = useQueryClient();
   const mutationKey = ["memo-reaction", memo.name];
+  const pendingName = `${memo.name}/reactions/pending`;
   const isPending = useIsMutating({ mutationKey }) > 0;
   const sharedMemoKey = [...memoShareKeys.all, "by-share"];
   const cancelReads = () =>
@@ -33,7 +34,7 @@ export function useToggleReaction(memo: Memo, creator: string | undefined) {
       updateMemoReactions(queryClient, memo.name, (reactions) =>
         existing.length
           ? reactions.filter((reaction) => reaction.creator !== creator || reaction.reactionType !== reactionType)
-          : [...reactions, create(ReactionSchema, { name: `${memo.name}/reactions/pending`, creator, reactionType })],
+          : [...reactions, create(ReactionSchema, { name: pendingName, creator, reactionType })],
       );
       return { previous };
     },
@@ -72,5 +73,6 @@ export function useToggleReaction(memo: Memo, creator: string | undefined) {
     return true;
   };
 
-  return { toggleReaction, isPending };
+  const pendingAddition = isPending ? memo.reactions.find((reaction) => reaction.name === pendingName)?.reactionType : undefined;
+  return { toggleReaction, isPending, pendingAddition };
 }

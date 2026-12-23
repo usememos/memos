@@ -1,7 +1,8 @@
+import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { type Location, type Memo, Visibility } from "@/types/proto/api/memo_service_pb";
 import type { User } from "@/types/proto/api/user_service_pb";
-import { canManageMemo } from "@/utils/user";
-import { cacheService } from "./services/cacheService";
+import { isCreatorOrInstanceAdmin } from "@/utils/user";
+import { cacheService, type EditorDraft } from "./services/cacheService";
 import { memoService } from "./services/memoService";
 import { createInitialState, type EditorState } from "./state/types";
 
@@ -21,7 +22,7 @@ export const canChooseSpaceFor = ({
   currentUser: User | undefined;
   parentMemoName?: string;
   defaultSpace?: string;
-}): boolean => (memo ? !memo.parent && canManageMemo(memo, currentUser) : !parentMemoName && !defaultSpace);
+}): boolean => (memo ? !memo.parent && isCreatorOrInstanceAdmin(memo, currentUser) : !parentMemoName && !defaultSpace);
 
 /**
  * The audience a new memo starts with, taken from where it is written: a comment takes
@@ -46,10 +47,11 @@ export const defaultVisibilityFor = ({
 };
 
 export interface InitialEditorStateOptions {
-  /** The memo being edited; its draft is never restored from the cache. */
+  /** The memo being edited. */
   memo?: Memo;
   /** The persisted draft's key, for a new memo or comment. */
   draftKey: string;
+  draft?: EditorDraft;
   initialFocusMode?: boolean;
   defaultVisibility?: Visibility;
   defaultCreateTime?: Date;
@@ -57,6 +59,10 @@ export interface InitialEditorStateOptions {
   /** Whether the draft may carry a Space of its own; a comment's Space is its parent's. */
   canChooseSpace?: boolean;
 }
+
+/** A memo's update time as the string an edit draft is stamped with. */
+export const memoUpdateTimeKey = (memo: Pick<Memo, "updateTime">): string =>
+  memo.updateTime ? timestampDate(memo.updateTime).toISOString() : "";
 
 /**
  * The draft store's first state, computed once when editing starts: the memo's own
@@ -67,6 +73,7 @@ export interface InitialEditorStateOptions {
 export function initialEditorState({
   memo,
   draftKey,
+  draft = cacheService.loadDraft(draftKey),
   initialFocusMode = false,
   defaultVisibility,
   defaultCreateTime,
@@ -74,22 +81,56 @@ export function initialEditorState({
   canChooseSpace = false,
 }: InitialEditorStateOptions): EditorState {
   const base = createInitialState(initialFocusMode);
+  const restored = {
+    localFiles: draft.localFiles ?? [],
+    attachmentOrder: draft.attachmentOrder ?? [],
+    drawingNeedsMemoUpdate: draft.drawingNeedsMemoUpdate,
+  };
   if (memo) {
-    cacheService.clear(draftKey);
-    return { ...base, ...memoService.fromMemo(memo) };
+    const fromMemo = memoService.fromMemo(memo);
+    // An edit that was not finished, because the page reloaded or the server went away, left
+    // its draft behind. It is restored over the memo; a draft with no base time is not one
+    // of these and is dropped.
+    if (draft.baseUpdateTime === undefined) {
+      if (cacheService.has(draftKey)) cacheService.clear(draftKey);
+      return { ...base, ...fromMemo };
+    }
+    return {
+      ...base,
+      ...fromMemo,
+      ...restored,
+      timestamps: {
+        createTime: draft.createTime ?? fromMemo.timestamps.createTime,
+        updateTime: draft.updateTime ?? fromMemo.timestamps.updateTime,
+      },
+      content: draft.content,
+      metadata: {
+        ...fromMemo.metadata,
+        attachments: draft.attachments,
+        relations: draft.relations ?? fromMemo.metadata.relations,
+        location: draft.location === null ? undefined : (draft.location ?? fromMemo.metadata.location),
+        visibility: draft.visibility ?? fromMemo.metadata.visibility,
+        space: draft.space,
+      },
+      restoredEditDraft: { memoChanged: draft.baseUpdateTime !== memoUpdateTimeKey(memo), baseUpdateTime: draft.baseUpdateTime },
+    };
   }
-  const draft = cacheService.loadDraft(draftKey);
   const visibility = draft.visibility ?? defaultVisibility ?? base.metadata.visibility;
   return {
     ...base,
+    ...restored,
     content: draft.content,
     metadata: {
       ...base.metadata,
+      relations: draft.relations ?? base.metadata.relations,
       attachments: draft.attachments.length > 0 ? draft.attachments : base.metadata.attachments,
       location: draft.location === null ? undefined : (draft.location ?? defaultLocation),
       visibility,
       space: canChooseSpace ? draft.space : undefined,
     },
-    timestamps: defaultCreateTime ? { createTime: defaultCreateTime, updateTime: defaultCreateTime } : base.timestamps,
+    timestamps:
+      draft.createTime === null
+        ? {}
+        : { createTime: draft.createTime ?? defaultCreateTime, updateTime: draft.updateTime ?? defaultCreateTime },
   };
 }

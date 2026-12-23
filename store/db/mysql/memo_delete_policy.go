@@ -34,10 +34,16 @@ func (d *DB) DeleteMemoWithPolicy(ctx context.Context, delete *store.DeleteMemoW
 	} else if err != nil {
 		return nil, errors.Wrap(err, "failed to read memo")
 	}
-	if creatorID != delete.ActorUserID && !actor.Admin {
-		return nil, store.ErrMemoPermissionDenied
-	}
+
 	spaceID := store.NullInt32Pointer(space)
+	if creatorID != delete.ActorUserID && !actor.Admin {
+		if !delete.AllowsSpaceAdmin(spaceID, rowStatus, visibility) {
+			return nil, store.ErrMemoPermissionDenied
+		}
+		if err := authorizeMySQLSpaceAdmin(ctx, tx, *spaceID, delete.ActorUserID); err != nil {
+			return nil, err
+		}
+	}
 	spaceExists := false
 	actorMember := false
 	if spaceID != nil {

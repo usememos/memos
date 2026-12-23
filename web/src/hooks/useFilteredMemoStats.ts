@@ -1,10 +1,10 @@
 import { timestampDate } from "@bufbuild/protobuf/wkt";
-import dayjs from "dayjs";
-import { countBy } from "lodash-es";
+import { Code } from "@connectrpc/connect";
 import { useMemo } from "react";
 import { type MemoTimeBasis, useView } from "@/contexts/ViewContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { useAllUserStats, useUserStats } from "@/hooks/useUserQueries";
+import { hasConnectCode } from "@/lib/error";
 import { mergeTagCounts } from "@/lib/tag";
 import { State } from "@/types/proto/api/common_pb";
 import type { UserStats } from "@/types/proto/api/user_service_pb";
@@ -14,6 +14,9 @@ export interface FilteredMemoStats {
   statistics: StatisticsData;
   tags: Record<string, number>;
   loading: boolean;
+  hasData: boolean;
+  error: Error | null;
+  refetch: () => Promise<unknown>;
 }
 
 export type MemoStatsContext = "home" | "collection" | "archived";
@@ -25,7 +28,8 @@ export interface UseFilteredMemoStatsOptions {
   filter?: string;
 }
 
-const toDateString = (date: Date) => dayjs(date).format("YYYY-MM-DD");
+const toDateString = (date: Date) =>
+  `${String(date.getFullYear()).padStart(4, "0")}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 const timestampsForBasis = (stats: UserStats, basis: MemoTimeBasis) => {
   const createdArray = stats.memoCreatedTimestamps ?? [];
@@ -44,52 +48,37 @@ export const useFilteredMemoStats = (options: UseFilteredMemoStatsOptions = {}):
   const { timeBasis } = useView();
 
   // Legacy personal collections use backend per-user stats.
-  const { data: userStats, isLoading: isLoadingUserStats } = useUserStats(userName, { enabled, filter });
+  const personal = useUserStats(userName, { enabled, filter });
   // Collection and Archived fetch grouped stats and aggregate them locally.
   // ListUserStats AND's the request filter with the server's auth filter, so
   // private memos are not included unless explicitly visible to the current user.
   const allUserStatsRequest =
     context === "collection" ? { state: State.NORMAL, filter } : context === "archived" ? { state: State.ARCHIVED, filter } : {};
   const shouldFetchAllUserStats = context === "collection" || (context === "archived" && !!currentUser?.name);
-  const { data: allUserStats = [], isLoading: isLoadingAllUserStats } = useAllUserStats(allUserStatsRequest, {
+  const collection = useAllUserStats(allUserStatsRequest, {
     enabled: enabled && shouldFetchAllUserStats,
   });
 
+  const grouped = context === "collection" || context === "archived";
+  const query = grouped ? collection : personal;
+  // A refused refetch leaves the last answer in the cache; it is no longer the viewer's to see.
+  const refused = hasConnectCode(query.error, Code.PermissionDenied, Code.Unauthenticated);
+  const allUserStats = grouped && !refused ? collection.data : undefined;
+  const userStats = !grouped && !refused && userName ? personal.data : undefined;
   const data = useMemo(() => {
-    const loading = isLoadingUserStats || isLoadingAllUserStats;
-    let activityStats: Record<string, number> = {};
-    let tagCount: Record<string, number> = mergeTagCounts();
-
-    if (context === "collection" || context === "archived") {
-      const displayDates: string[] = [];
-      tagCount = mergeTagCounts(...allUserStats.map((stats) => stats.tagCounts));
-      for (const stats of allUserStats) {
-        displayDates.push(
-          ...timestampsForBasis(stats, timeBasis)
-            .map((ts) => (ts ? timestampDate(ts) : undefined))
-            .filter((date): date is Date => date !== undefined)
-            .map(toDateString),
-        );
-      }
-      activityStats = countBy(displayDates);
-    } else if (userName && userStats) {
-      // Legacy personal collections use backend per-user stats.
-      const sourceArray = timestampsForBasis(userStats, timeBasis);
-      if (sourceArray.length > 0) {
-        activityStats = countBy(
-          sourceArray
-            .map((ts) => (ts ? timestampDate(ts) : undefined))
-            .filter((date): date is Date => date !== undefined)
-            .map(toDateString),
-        );
-      }
-      if (userStats.tagCounts) {
-        tagCount = mergeTagCounts(userStats.tagCounts);
+    const records = allUserStats ?? (userStats ? [userStats] : []);
+    const activityStats: Record<string, number> = {};
+    const tags = mergeTagCounts(...records.map((stats) => stats.tagCounts));
+    for (const stats of records) {
+      for (const timestamp of timestampsForBasis(stats, timeBasis)) {
+        if (!timestamp) continue;
+        const day = toDateString(timestampDate(timestamp));
+        activityStats[day] = (activityStats[day] ?? 0) + 1;
       }
     }
+    return { statistics: { activityStats, timeBasis }, tags };
+  }, [allUserStats, userStats, timeBasis]);
 
-    return { statistics: { activityStats, timeBasis }, tags: tagCount, loading };
-  }, [context, userName, userStats, allUserStats, isLoadingUserStats, isLoadingAllUserStats, timeBasis]);
-
-  return data;
+  const hasData = query.data !== undefined && !refused;
+  return { ...data, loading: query.isLoading, hasData, error: query.error, refetch: query.refetch };
 };

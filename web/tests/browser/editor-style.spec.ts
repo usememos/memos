@@ -26,3 +26,26 @@ for (const theme of ["light", "dark", "paper"]) {
     await page.locator("main").screenshot({ path: testInfo.outputPath(`${theme}.png`) });
   });
 }
+
+test("rich memo text stays aligned when editing", async ({ page }) => {
+  await page.goto("/tests/browser/editor-style.html");
+  await expect(page.locator("#editing h2")).toBeVisible();
+  const layouts = await page.locator("#reading, #editing").evaluateAll((roots) =>
+    roots.map((root) => {
+      let bottom = root.previousElementSibling!.getBoundingClientRect().bottom;
+      const gaps = Array.from(root.children)
+        .filter((block) => block.getBoundingClientRect().height > 0)
+        .map((block) => {
+          const rect = block.getBoundingClientRect();
+          const gap = rect.top - bottom;
+          bottom = rect.bottom;
+          return gap;
+        });
+      const starts = Array.from(root.querySelectorAll(".mbe-list-item .mbe-content"), (item) => item.getBoundingClientRect().left);
+      return { gaps, starts, height: root.getBoundingClientRect().height };
+    }),
+  );
+  expect(layouts[0].gaps).toEqual([8, 6, 8, 8, 2, 12, 12, 12]);
+  expect(layouts[0].starts[0]).toBe(layouts[0].starts[1]);
+  expect(layouts[1]).toEqual(layouts[0]);
+});

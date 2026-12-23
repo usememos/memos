@@ -1,4 +1,5 @@
 import { clearAccessToken } from "@/auth-state";
+import { clearReadingCopy } from "@/lib/offline/reading-copy";
 import { ROUTES } from "@/router/routes";
 import { buildAuthRoute, isPublicRoute } from "./redirect-safety";
 
@@ -17,6 +18,9 @@ export {
   isPublicRoute,
   shouldGatePrivateInstance,
 } from "./redirect-safety";
+
+/** The longest the redirect waits for the reading copy to be cleared. */
+const CLEAR_BEFORE_REDIRECT_MS = 2_000;
 
 /**
  * Imperatively redirects the current document to the auth entry page, preserving
@@ -46,11 +50,16 @@ export function redirectOnAuthFailure(
     return;
   }
 
+  // The session ended. What the browser kept for it goes with it; the unsent memos stay
+  // for this user's next sign-in.
   clearAccessToken();
-  window.location.replace(
-    buildAuthRoute({
-      ...options,
-      redirect: options?.redirect ?? currentRedirectPath,
-    }),
-  );
+  const target = buildAuthRoute({
+    ...options,
+    redirect: options?.redirect ?? currentRedirectPath,
+  });
+  // Leaving the page ends any database work still under way, so the copy is cleared before
+  // the page is left. A database that never answers must not hold the user here.
+  const cleared = clearReadingCopy().catch(() => undefined);
+  const waitedEnough = new Promise<void>((resolve) => setTimeout(resolve, CLEAR_BEFORE_REDIRECT_MS));
+  void Promise.race([cleared, waitedEnough]).then(() => window.location.replace(target));
 }

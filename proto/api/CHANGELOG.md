@@ -29,6 +29,22 @@ instead, and update `core/configuration/testdata/compat/` in the same change. Af
 
 ### Breaking
 
+- When `disallowPasswordAuth` is true, `AuthService.SignIn` rejects password sign-in for everyone, including admins.
+  `UserService.CreateUser` (including first-time setup) and `UserService.UpdateUser` with a password update also return
+  `PERMISSION_DENIED`. Before upgrading, verify that an admin can sign in through SSO. The `/auth/admin` page is gone.
+  Existing sessions and personal access tokens remain valid. For setup and recovery, see the
+  [configuration amendment](../../docs/design/declarative-configuration.md#amendments).
+- `MemoService.CreateMemo` and `MemoService.UpdateMemo` return HTTP 413 instead of 429 on the REST API when memo
+  content exceeds the byte limit. The message includes the limit. Clients can still identify this refusal by
+  `QUOTA_EXCEEDED` with metric `MEMO_CONTENT_BYTES`.
+- Existing Space `ADMIN` members can now manage other users' `NORMAL` memos and comments in their Space with
+  `SPACE`, `PROTECTED`, or `PUBLIC` visibility. This includes changing visibility, moving, archiving, and deleting
+  memos and managing share links where allowed. Review Space roles before upgrading. When a Space admin archives
+  another user's memo or makes it private, `MemoService.UpdateMemo` returns only the memo name.
+- When an administrator edits another user's memo, new mentions identify the editor as the sender. Update and
+  deletion webhooks use the author's read permissions and are skipped if the author cannot read the memo.
+- `AuthService.SignIn` with `sso_credentials` and `UserService.CreateLinkedIdentity` reject a `redirect_uri` that is not
+  `/auth/callback` on the configured instance URL. Instances without an instance URL accept any redirect URI, as before.
 - When changing an AI provider's type or endpoint through `UpdateInstanceSetting`, supply its API key again.
   Updates to the same connection still accept an empty key to keep the stored credential.
 - The `AI` instance setting is admin only. `GetInstanceSetting` no longer returns it, with hidden fields, to other
@@ -42,6 +58,22 @@ instead, and update `core/configuration/testdata/compat/` in the same change. Af
 - `UpdateInstanceSetting` lists the models of each AI provider that is new or whose type, endpoint or key changed,
   and refuses the save when the key is rejected, the endpoint cannot be reached or redirects, or the provider does not
   answer in time. The error carries an `AI_*` `google.rpc.ErrorInfo` reason.
+- `InstanceSetting.AIProviderType` names the service a provider connects to instead of the protocol its endpoint
+  speaks. `OPENAI` is OpenAI itself; other services that speak the OpenAI API use their own type (`DEEPSEEK`,
+  `OPENROUTER`, `OLLAMA`) or `OPENAI_COMPATIBLE`. An `OPENAI` provider with another endpoint keeps working, as OpenAI
+  behind a proxy, but is offered only what OpenAI serves: change its type to describe the real service.
+  `AIService.ListAIProviderTypes` describes every type.
+- An AI provider endpoint equal to its type's default is stored, and returned, as empty. The `*_COMPATIBLE` types
+  require an endpoint; `OLLAMA` and the `*_COMPATIBLE` types accept an empty API key.
+- An AI provider endpoint without a path takes the path of its type's default endpoint, when saved and when a stored
+  setting is used: `/v1` for `OPENAI` and `OLLAMA`, `/api/v1` for `OPENROUTER`, `/v1beta` for `GEMINI`. An `OPENAI`
+  provider whose server answers at the root of its address is called under `/v1` from this release; change its type to
+  `OPENAI_COMPATIBLE`, whose endpoint is used as written. `ANTHROPIC` and `ANTHROPIC_COMPATIBLE` endpoints drop a
+  trailing `/v1`, which the Messages API adds.
+- `UpdateInstanceSetting` refuses an AI provider endpoint with a query or fragment; neither was ever sent to the
+  provider. Configuration files that set one are rejected from this release.
+- `UpdateInstanceSetting` refuses a capability whose provider type cannot serve it, such as an `ANTHROPIC` provider
+  for transcription.
 - Removed `InstanceSetting.MemoRelatedSetting`, `memo_related_setting`, and the `MEMO_RELATED` key.
   Reactions now use the full Unicode emoji picker. Configuration files declaring `instance/settings/MEMO_RELATED` or
   `memoRelatedSetting` are rejected; remove that setting from configuration files. Stored reactions are preserved.
@@ -61,6 +93,18 @@ instead, and update `core/configuration/testdata/compat/` in the same change. Af
     `Memo.comment_count` for the number of comments on a memo.
   - The MCP tools `memo_list_memo_comments` and `memo_create_memo_comment` are removed; `memo_list_memos` and
     `memo_create_memo` cover them.
+- `IdentityProviderService.UpdateIdentityProvider` returns `INVALID_ARGUMENT` for an `update_mask` path other than
+  `title`, `identifier_filter` or `config`. Such paths were ignored before.
+- `UserService.UpdateUserNotification` and `DeleteUserNotification` return `INVALID_ARGUMENT` for a notification ID that
+  is not a positive 32-bit integer. An ID from -2147483648 through 0 returned `NOT_FOUND` before. An ID outside the
+  32-bit range was truncated to 32 bits, so the call returned `NOT_FOUND` or `PERMISSION_DENIED`, or acted on another of
+  the caller's own notifications.
+- `AttachmentService.DeleteAttachment` lets an instance admin delete another user's attachment, as
+  `BatchDeleteAttachments` does. A caller who is neither the uploader nor an admin gets `PERMISSION_DENIED` instead of
+  `NOT_FOUND`.
+- `UserService.CreatePersonalAccessToken` returns `INVALID_ARGUMENT` for a negative `expires_in_days`, which created a
+  token that never expires before, and for a value that puts the expiry after the year 9999, which returned `INTERNAL`
+  before.
 
 ## 26.10.0
 

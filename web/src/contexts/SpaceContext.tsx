@@ -113,3 +113,13 @@ export function useSpaceContext() {
   if (!context) throw new Error("useSpaceContext must be used within SpaceProvider");
   return context;
 }
+
+/** Look up a Space already available to the viewer, without requiring a provider. */
+export function useSpaceByName(spaceName: string | undefined) {
+  return useContext(SpaceContext)?.spaceByName.get(spaceName ?? "");
+}
+
+/** The viewer's role in the named Space, if their Space data includes it. */
+export function useSpaceRole(spaceName: string | undefined) {
+  return useSpaceByName(spaceName)?.currentUserRole;
+}

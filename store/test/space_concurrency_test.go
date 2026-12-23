@@ -72,3 +72,35 @@ func TestSpaceWritesSurviveConcurrentTokenUsageUpdates(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, spaces, iterations)
 }
+
+func TestConcurrentSpaceReorders(t *testing.T) {
+	ctx := context.Background()
+	ts := NewTestingStore(ctx, t)
+	defer ts.Close()
+	user, err := createTestingHostUser(ctx, ts)
+	require.NoError(t, err)
+	for _, uid := range []string{"a", "b", "c"} {
+		_, err := ts.CreateSpace(ctx, &store.Space{UID: uid, Title: uid}, user.ID)
+		require.NoError(t, err)
+	}
+	orders := [][]string{{"b", "a", "c"}, {"a", "c", "b"}}
+	start := make(chan struct{})
+	results := make(chan error, len(orders))
+	for _, uids := range orders {
+		go func() {
+			<-start
+			results <- ts.ReorderSpaces(ctx, &store.ReorderSpaces{UserID: user.ID, SpaceUIDs: uids})
+		}()
+	}
+	close(start)
+	for range orders {
+		require.NoError(t, <-results)
+	}
+	spaces, err := ts.ListSpaces(ctx, &store.FindSpace{MemberUserID: &user.ID, OrderByMemberPreference: true})
+	require.NoError(t, err)
+	var actual []string
+	for _, space := range spaces {
+		actual = append(actual, space.UID)
+	}
+	require.Contains(t, orders, actual)
+}

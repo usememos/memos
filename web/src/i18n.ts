@@ -6,7 +6,9 @@ import { findNearestMatchedLanguage } from "./utils/i18n";
 export const locales = orderBy([
   "ar",
   "az",
+  "be",
   "bg",
+  "bn",
   "ca",
   "cs",
   "da",

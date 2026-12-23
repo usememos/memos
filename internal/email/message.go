@@ -89,9 +89,9 @@ func (m *Message) Format(fromEmail, fromName string) string {
 	return sb.String()
 }
 
-// maxHeaderLineLength is the line length RFC 5322 recommends; the hard limit
-// is 998 characters, which a long RFC 2047 encoded subject would otherwise
-// exceed.
+// maxHeaderLineLength is the line length RFC 5322 recommends. The folding
+// logic does not split individual words, so it cannot guarantee the RFC's
+// 998-character hard limit for an unusually long word.
 const maxHeaderLineLength = 78
 
 // writeHeader writes one header, folding the value at spaces so no line is

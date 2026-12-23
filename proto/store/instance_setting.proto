@@ -62,7 +62,7 @@ message InstanceBasicSetting {
 message InstanceGeneralSetting {
   // disallow_user_registration disallows user registration.
   bool disallow_user_registration = 1;
-  // disallow_password_auth disallows password authentication.
+  // Disable password sign-in and password management through the API for all users, including admins.
   bool disallow_password_auth = 2;
   // additional_script is the additional script.
   string additional_script = 3;
@@ -192,6 +192,9 @@ message InstanceAISetting {
 
   // The text generation capability. Unset means off.
   TextGenerationConfig text_generation = 3;
+
+  // The text embedding capability, used by semantic search. Unset means off.
+  EmbeddingConfig embedding = 4;
 }
 
 // TextGenerationConfig selects the provider and model for text generation. Both are set whenever it is.
@@ -202,23 +205,41 @@ message TextGenerationConfig {
   string model = 2;
 }
 
+// EmbeddingConfig selects the provider and model for text embedding. Both are set whenever it is.
+message EmbeddingConfig {
+  // The ID of an entry in InstanceAISetting.providers.
+  string provider_id = 1;
+  // The provider's model identifier.
+  string model = 2;
+}
+
 // AIProviderConfig is one connection to an AI provider.
 message AIProviderConfig {
   string id = 1;
   string title = 2;
+  // The service this provider connects to. Its protocol, default endpoint, key
+  // rules and capabilities come from the catalog in provider/ai.
   AIProviderType type = 3;
+  // Empty uses the type's default endpoint. Required for the *_COMPATIBLE types.
   string endpoint = 4;
-  // Write-only at the API layer.
+  // Write-only at the API layer. Optional where the catalog says so.
   string api_key = 5;
 }
 
-// AIProviderType is the API protocol a provider endpoint speaks.
+// AIProviderType is the service a provider connects to. The numbers match the
+// API's InstanceSetting.AIProviderType.
 enum AIProviderType {
   AI_PROVIDER_TYPE_UNSPECIFIED = 0;
-  // The OpenAI API, served by OpenAI and by compatible services.
   OPENAI = 1;
-  // The Google Gemini API.
   GEMINI = 2;
+  ANTHROPIC = 3;
+  DEEPSEEK = 4;
+  OPENROUTER = 5;
+  OLLAMA = 6;
+  // Any service that speaks the OpenAI Chat Completions API.
+  OPENAI_COMPATIBLE = 7;
+  // Any service that speaks the Anthropic Messages API.
+  ANTHROPIC_COMPATIBLE = 8;
 }
 
 // TranscriptionConfig selects the provider and model for speech to text. Both are set whenever it is.

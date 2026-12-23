@@ -51,9 +51,11 @@ func (*MetadataInterceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc 
 		if forwarded := header.Get("Forwarded"); forwarded != "" {
 			md.Set("forwarded", forwarded)
 		}
-		// Forward Cookie header for authentication methods that need it (e.g., RefreshToken)
-		if cookie := header.Get("Cookie"); cookie != "" {
-			md.Set("cookie", cookie)
+		// Forward Cookie headers for authentication methods that need them (e.g., RefreshToken, SignOut)
+		for _, cookie := range header.Values("Cookie") {
+			if cookie != "" {
+				md.Append("cookie", cookie)
+			}
 		}
 		if token := header.Get(challengeTokenHeader); token != "" {
 			md.Set(challengeTokenMetadataKey, token)

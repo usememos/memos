@@ -1,13 +1,14 @@
 import { Badge, Button, Field, Input, List, Select, Skeleton, Tabs, Textarea } from "@usememos/ui";
-import { ArrowLeftIcon, ChevronRightIcon, Clock3Icon, PlusIcon, ShieldCheckIcon, UserPlusIcon } from "lucide-react";
+import { ArrowLeftIcon, Clock3Icon, PlusIcon, ShieldCheckIcon, UserPlusIcon } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import CreateSpaceDialog from "@/components/CreateSpaceDialog";
 import InviteSpaceMemberDialog from "@/components/Settings/InviteSpaceMemberDialog";
+import JoinedSpacesList from "@/components/Settings/JoinedSpacesList";
 import SettingSection from "@/components/Settings/SettingSection";
+import SpaceIcon from "@/components/SpaceIcon";
 import SpaceIconPicker from "@/components/SpaceIconPicker";
-import SpaceMark from "@/components/SpaceMark";
 import SpaceRoleBadge from "@/components/SpaceRoleBadge";
 import UserAvatar from "@/components/UserAvatar";
 import useCurrentUser from "@/hooks/useCurrentUser";
@@ -194,7 +195,7 @@ const SpacesSection = () => {
                   return (
                     <List.Item key={invitation.name} className="flex flex-col gap-3 sm:flex-row sm:items-center">
                       <div className="flex min-w-0 flex-1 items-center gap-3">
-                        <SpaceMark icon={invitation.space?.icon} size="lg" />
+                        <SpaceIcon icon={invitation.space?.icon} variant="row" />
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <p className="truncate mu-label">{title}</p>
@@ -240,24 +241,18 @@ const SpacesSection = () => {
             </section>
           ) : null}
 
-          <section aria-labelledby="your-spaces-heading" className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <h4 id="your-spaces-heading" className="mu-label">
-                {t("setting.spaces.your-spaces")}
-              </h4>
-              {spaces.length > 0 ? (
-                <span className="mu-caption text-mu-text-secondary">
-                  {spaces.length === 1
-                    ? t("setting.spaces.space-count", { count: spaces.length })
-                    : t("setting.spaces.spaces-count", { count: spaces.length })}
-                </span>
-              ) : null}
-            </div>
+          <JoinedSpacesList
+            key={viewerName}
+            viewerName={viewerName}
+            spaces={spaces}
+            invitations={receivedInvitations}
+            onOpen={handleOpenSpace}
+          >
             {spacesQuery.isLoading ? (
               <SkeletonList label={t("setting.spaces.loading")} />
             ) : spacesQuery.isError ? (
               <ListMessage className="py-8">{t("setting.spaces.load-error")}</ListMessage>
-            ) : spaces.length === 0 ? (
+            ) : (
               <div className="rounded-mu-lg border border-dashed border-mu-line px-4 py-9 text-center">
                 <p className="mu-label">{t("setting.spaces.no-spaces")}</p>
                 <p className="mx-auto mt-1 max-w-md mu-caption text-mu-text-secondary">{t("setting.spaces.no-spaces-description")}</p>
@@ -265,49 +260,8 @@ const SpacesSection = () => {
                   {t("setting.spaces.create-space")}
                 </Button>
               </div>
-            ) : (
-              <List.Root aria-labelledby="your-spaces-heading">
-                {spaces.map((space) => {
-                  const uid = extractSpaceUidFromName(space.name);
-                  const manageLabel = t("setting.spaces.manage-space", { space: space.title });
-
-                  // The whole row opens the space.
-                  return (
-                    <List.Item key={space.name}>
-                      <List.ItemButton
-                        aria-label={uid ? `${manageLabel} (${uid})` : manageLabel}
-                        onClick={() => handleOpenSpace(space.name)}
-                        className="group"
-                      >
-                        <SpaceMark icon={space.icon} size="lg" />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex min-w-0 flex-wrap items-center gap-2">
-                            <p className="truncate mu-label">{space.title}</p>
-                            <SpaceRoleBadge role={space.currentUserRole} />
-                          </div>
-                          <p className="mt-0.5 flex min-w-0 items-baseline gap-1 mu-caption text-mu-text-secondary">
-                            <span className="shrink-0">{t("space.custom-id-label")}:</span>
-                            <span title={uid} className="min-w-0 break-all font-mono">
-                              {uid}
-                            </span>
-                          </p>
-                          <p className="mt-1 truncate mu-caption text-mu-text-secondary">
-                            {space.description || t("setting.spaces.no-description")}
-                          </p>
-                        </div>
-                        <span className="hidden shrink-0 mu-caption text-mu-text-secondary sm:inline">
-                          {space.memberCount === 1
-                            ? t("setting.spaces.member-count", { count: space.memberCount })
-                            : t("setting.spaces.members-count", { count: space.memberCount })}
-                        </span>
-                        <ChevronRightIcon className="mu-icon shrink-0 text-mu-text-secondary/65 transition-transform group-hover:translate-x-0.5" />
-                      </List.ItemButton>
-                    </List.Item>
-                  );
-                })}
-              </List.Root>
             )}
-          </section>
+          </JoinedSpacesList>
         </div>
       </SettingSection>
 
@@ -464,7 +418,7 @@ const SpaceDetail = ({ space, viewerName, onBack }: SpaceDetailProps) => {
       </button>
 
       <header className="flex min-w-0 flex-col gap-3 border-b border-mu-line/70 pb-4 sm:flex-row sm:items-center">
-        <SpaceMark icon={space.icon} size="xl" />
+        <SpaceIcon icon={space.icon} variant="heading" />
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h1 className="truncate mu-heading">{space.title}</h1>
@@ -514,7 +468,7 @@ const SpaceDetail = ({ space, viewerName, onBack }: SpaceDetailProps) => {
                   {isAdmin ? (
                     <SpaceIconPicker value={icon} onChange={setIcon} disabled={updateSpace.isPending} />
                   ) : (
-                    <SpaceMark icon={icon} size="lg" className="size-8" />
+                    <SpaceIcon icon={icon} variant="row" className="p-1.5" />
                   )}
                   <Input id="space-settings-title" value={title} onChange={(event) => setTitle(event.target.value)} readOnly={!isAdmin} />
                 </div>

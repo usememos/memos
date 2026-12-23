@@ -6,6 +6,76 @@ info:
     title: ""
     version: 0.0.1
 paths:
+    /api/ai/embeddingIndexStatus:
+        get:
+            tags:
+                - AIService
+            description: |-
+                GetEmbeddingIndexStatus reports how far the instance has indexed its memos for
+                 MemoService.SemanticSearchMemos. The caller must be an administrator.
+            operationId: AIService_GetEmbeddingIndexStatus
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/EmbeddingIndexStatus'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /api/ai/providerTypes:
+        get:
+            tags:
+                - AIService
+            description: |-
+                ListAIProviderTypes describes the AI provider types this server supports: each type's default endpoint,
+                 key rules and capabilities. The caller must be an administrator.
+            operationId: AIService_ListAIProviderTypes
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListAIProviderTypesResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /api/ai/providers/{providerId}/models:
+        get:
+            tags:
+                - AIService
+            description: |-
+                ListAIProviderModels lists the models a configured provider reports. Errors carry the AI failure reasons of
+                 InstanceService.UpdateInstanceSetting. The caller must be an administrator.
+            operationId: AIService_ListAIProviderModels
+            parameters:
+                - name: providerId
+                  in: path
+                  description: Required. The ID of a provider in the instance's AI setting.
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListAIProviderModelsResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
     /api/ai:suggestTags:
         post:
             tags:
@@ -88,7 +158,8 @@ paths:
                      `creator` is the linked memo's creator, or the uploader for an unlinked attachment. It supports equality with a
                      User resource name.
                      `space` is the linked memo's Space resource name, or null when the attachment is unlinked or its memo has no
-                     space. It supports only a non-negated `==` comparison with a Space resource name or null.
+                     space. It supports `==`, `!=`, and `in`. `space != "spaces/team"` keeps attachments that have no space, and each
+                     Space named must be one the caller is a member of.
                   schema:
                     type: string
                 - name: orderBy
@@ -174,7 +245,7 @@ paths:
         delete:
             tags:
                 - AttachmentService
-            description: DeleteAttachment deletes an attachment uploaded by the caller.
+            description: DeleteAttachment deletes an attachment. The caller must be the uploader or an admin.
             operationId: AttachmentService_DeleteAttachment
             parameters:
                 - name: attachment
@@ -472,7 +543,7 @@ paths:
             description: |-
                 DeleteIdentityProvider deletes an identity provider.
                  Requires the admin role. Providers configured by the deployment cannot be deleted. Fails with
-                 FAILED_PRECONDITION when password sign-in is disabled for regular users and no other effective provider remains.
+                 FAILED_PRECONDITION when password sign-in is disabled and no other effective provider remains.
             operationId: IdentityProviderService_DeleteIdentityProvider
             parameters:
                 - name: identity-provider
@@ -508,7 +579,7 @@ paths:
                 - name: updateMask
                   in: query
                   description: |-
-                    Required. The fields to update. Supported paths: title, identifier_filter, config; other paths are ignored.
+                    Required. The fields to update. Supported paths: title, identifier_filter, config; any other path is rejected.
                      An empty OAuth2 client secret in config keeps the stored secret.
                   schema:
                     type: string
@@ -750,7 +821,8 @@ paths:
                        created_ts / updated_ts (timestamp), pinned (bool),
                        visibility (string: PRIVATE | PROTECTED | PUBLIC | SPACE),
                        space (string resource name, or null when the memo has no space;
-                         supports == and comparisons against null, e.g. space != null),
+                         supports ==, !=, and in; space != "spaces/team" keeps memos that have
+                         no space, and each space named must be one the caller is a member of),
                        parent (string resource name of the memo this one comments on, or null
                          for a top-level memo; supports == and comparisons against null),
                        tags (list<string>; match with `"work" in tags`, not `tag == "work"`),
@@ -764,6 +836,8 @@ paths:
                      Examples:
                        pinned == true && visibility == "PUBLIC"
                        space == "spaces/team" or space == null
+                       space != "spaces/team" (memos outside spaces/team)
+                       space in ["spaces/team", "spaces/family"]
                        parent == null (top-level memos only)
                        parent == "memos/abc" (the comments on one memo)
                        tags.exists(t, t == "urgent")
@@ -932,7 +1006,7 @@ paths:
             description: |-
                 DeleteMemo deletes the named memo and its comment subtree, including nested
                  replies and their owned resources. It removes incident relations for all
-                 deleted memos. Requires the memo creator or an instance administrator.
+                 deleted memos. Requires memo management permission.
             operationId: MemoService_DeleteMemo
             parameters:
                 - name: memo
@@ -962,8 +1036,9 @@ paths:
             tags:
                 - MemoService
             description: |-
-                UpdateMemo updates the memo fields listed in update_mask. Requires the memo
-                 creator or an instance administrator.
+                UpdateMemo updates the fields listed in update_mask. Requires memo
+                 management permission. When a Space admin archives another user's memo
+                 or makes it private, the response contains only the memo name.
             operationId: MemoService_UpdateMemo
             parameters:
                 - name: memo
@@ -977,7 +1052,9 @@ paths:
                   description: |-
                     Required. The fields to update. Supported paths: content, visibility,
                      space, pinned, state, create_time, update_time, location, attachments,
-                     relations.
+                     relations. The paths location.placeholder, location.latitude, and
+                     location.longitude update one field of the location; a memo without a
+                     location needs both coordinates.
                   schema:
                     type: string
                     format: field-mask
@@ -1049,8 +1126,7 @@ paths:
             description: |-
                 SetMemoAttachments replaces the full set of attachments on a memo with the
                  provided list (not an append). Pass the complete desired set; an empty list
-                 clears all attachments. Idempotent. Requires the memo creator or an
-                 instance administrator.
+                 clears all attachments. Idempotent. Requires memo management permission.
             operationId: MemoService_SetMemoAttachments
             parameters:
                 - name: memo
@@ -1230,8 +1306,7 @@ paths:
                 - MemoService
             description: |-
                 SetMemoRelations replaces the full set of relations on a memo with the
-                 provided list. An empty list clears them. Requires the memo creator or an
-                 instance administrator.
+                 provided list. An empty list clears them. Requires memo management permission.
             operationId: MemoService_SetMemoRelations
             parameters:
                 - name: memo
@@ -1260,9 +1335,7 @@ paths:
         get:
             tags:
                 - MemoService
-            description: |-
-                ListMemoShares lists all share links for a memo. Requires the memo creator
-                 or an instance administrator.
+            description: ListMemoShares lists all share links for a memo. Requires memo management permission.
             operationId: MemoService_ListMemoShares
             parameters:
                 - name: memo
@@ -1288,9 +1361,8 @@ paths:
             tags:
                 - MemoService
             description: |-
-                CreateMemoShare creates a share link for a memo. Requires the memo creator
-                 or an instance administrator. Only active memos without SPACE visibility
-                 can be shared.
+                CreateMemoShare creates a share link for a memo. Requires memo management
+                 permission. Only active memos without SPACE visibility can be shared.
             operationId: MemoService_CreateMemoShare
             parameters:
                 - name: memo
@@ -1322,9 +1394,7 @@ paths:
         delete:
             tags:
                 - MemoService
-            description: |-
-                DeleteMemoShare revokes a share link. Requires the memo creator or an
-                 instance administrator.
+            description: DeleteMemoShare revokes a share link. Requires memo management permission.
             operationId: MemoService_DeleteMemoShare
             parameters:
                 - name: memo
@@ -1343,6 +1413,71 @@ paths:
                 "200":
                     description: OK
                     content: {}
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /api/memos:semanticSearch:
+        get:
+            tags:
+                - MemoService
+            description: |-
+                SemanticSearchMemos lists the memos closest in meaning to a phrase or a
+                 natural-language description, closest first, among the memos the caller can
+                 read. It does not match words; use ListMemos with a content.contains filter
+                 for that. Requires authentication and an embedding model on the instance.
+            operationId: MemoService_SemanticSearchMemos
+            parameters:
+                - name: query
+                  in: query
+                  description: |-
+                    Required. A phrase or a natural-language description of what to find, from
+                     1 to 1024 characters.
+                  schema:
+                    type: string
+                - name: pageSize
+                  in: query
+                  description: |-
+                    Optional. The maximum number of memos to return. The service may return
+                     fewer. Defaults to 50; values above 1000 are coerced to 1000.
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageToken
+                  in: query
+                  description: |-
+                    Optional. A page token from a previous call. Provide it to retrieve the
+                     next page.
+                  schema:
+                    type: string
+                - name: filter
+                  in: query
+                  description: |-
+                    Optional. A CEL expression to filter memos, in the same grammar and with
+                     the same fields as ListMemosRequest.filter.
+                  schema:
+                    type: string
+                - name: state
+                  in: query
+                  description: |-
+                    Optional. The state of the memos to search. Defaults to NORMAL. Set to
+                     ARCHIVED to search the caller's own archived memos.
+                  schema:
+                    enum:
+                        - STATE_UNSPECIFIED
+                        - NORMAL
+                        - ARCHIVED
+                    type: string
+                    format: enum
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/SemanticSearchMemosResponse'
                 default:
                     description: Default error response
                     content:
@@ -1512,7 +1647,9 @@ paths:
                     type: string
                 - name: updateMask
                   in: query
-                  description: 'Required. The fields to update. Supported paths: title, description, icon.'
+                  description: |-
+                    Required. The fields to update. Supported paths: title, description, icon.
+                     The paths icon.emoji and icon.lucide also set the icon, but cannot clear it.
                   schema:
                     type: string
                     format: field-mask
@@ -1953,9 +2090,10 @@ paths:
             tags:
                 - UserService
             description: |-
-                CreateUser creates a user. The first user of an instance becomes an admin.
-                 Otherwise, unless an admin calls it, the instance must allow user
-                 registration and password sign-up, and the new user gets the USER role.
+                CreateUser requires password authentication to be enabled, including for
+                 admin calls and first-time setup. The first user becomes an admin.
+                 After setup, only admins can create users when registration is closed.
+                 Self-registration always grants the USER role.
             operationId: UserService_CreateUser
             parameters:
                 - name: userId
@@ -2063,7 +2201,8 @@ paths:
                 - UserService
             description: |-
                 UpdateUser updates a user. Users may update themselves; admins may update
-                 anyone. Changing the password ends the user's other sessions.
+                 anyone. Password changes require password authentication to be enabled
+                 and end the user's other sessions.
             operationId: UserService_UpdateUser
             parameters:
                 - name: user
@@ -2629,6 +2768,40 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/Status'
+    /api/users/{user}/spaces:reorder:
+        post:
+            tags:
+                - UserService
+            description: |-
+                ReorderSpaces sets the order in which ListSpaces returns the user's
+                 Spaces. Only the user may call it.
+            operationId: UserService_ReorderSpaces
+            parameters:
+                - name: user
+                  in: path
+                  description: The user id.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ReorderSpacesRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ReorderSpacesResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
     /api/users/{user}/stats:
         get:
             tags:
@@ -2852,6 +3025,7 @@ paths:
                   in: query
                   description: |-
                     Optional. The fields to update. Supported paths: title, filter, icon. The
+                     paths icon.emoji and icon.lucide also set the icon, but cannot clear it. The
                      service rejects an empty mask.
                   schema:
                     type: string
@@ -3181,6 +3355,57 @@ paths:
                                 $ref: '#/components/schemas/Status'
 components:
     schemas:
+        AICapability:
+            type: object
+            properties:
+                kind:
+                    enum:
+                        - AI_CAPABILITY_KIND_UNSPECIFIED
+                        - TEXT_GENERATION
+                        - TRANSCRIPTION
+                        - EMBEDDING
+                    type: string
+                    description: The capability.
+                    format: enum
+                suggestedModel:
+                    type: string
+                    description: A model that serves the capability well. Empty when there is no single good default.
+            description: AICapability is one capability an AI provider type can serve.
+        AIProviderTypeInfo:
+            type: object
+            properties:
+                type:
+                    enum:
+                        - AI_PROVIDER_TYPE_UNSPECIFIED
+                        - OPENAI
+                        - GEMINI
+                        - ANTHROPIC
+                        - DEEPSEEK
+                        - OPENROUTER
+                        - OLLAMA
+                        - OPENAI_COMPATIBLE
+                        - ANTHROPIC_COMPATIBLE
+                    type: string
+                    description: The type described.
+                    format: enum
+                defaultEndpoint:
+                    type: string
+                    description: The endpoint used when a provider leaves its endpoint empty. Empty when the type requires an endpoint.
+                apiKeyRequired:
+                    type: boolean
+                    description: Whether a provider of this type needs an API key.
+                apiKeyUrl:
+                    type: string
+                    description: Where to create an API key for this type. Empty when there is no single place.
+                local:
+                    type: boolean
+                    description: Whether the service usually runs on the administrator's own machine or network rather than in the cloud.
+                capabilities:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/AICapability'
+                    description: The capabilities a provider of this type can serve.
+            description: AIProviderTypeInfo describes one AI provider type.
         AcceptSpaceInvitationRequest:
             required:
                 - name
@@ -3553,7 +3778,9 @@ components:
                     description: Required. The authorization code from the identity provider.
                 redirectUri:
                     type: string
-                    description: Required. The redirect URI used in the OAuth flow.
+                    description: |-
+                        Required. The redirect URI used in the OAuth flow.
+                         When the instance URL is configured, it must be that URL's `/auth/callback`.
                 codeVerifier:
                     type: string
                     description: Optional. The PKCE code verifier used in the OAuth flow.
@@ -3600,6 +3827,29 @@ components:
                         Required. The resource name of the invitation.
                          Format: spaces/{space}/invitations/{invitation}
             description: Request message for SpaceService.DeclineSpaceInvitation.
+        EmbeddingIndexStatus:
+            type: object
+            properties:
+                memoCount:
+                    type: integer
+                    description: The number of memos on the instance, comments and archived memos included.
+                    format: int32
+                indexedCount:
+                    type: integer
+                    description: |-
+                        The number of memos indexed with the current embedding model and text. Zero when the embedding capability
+                         is off.
+                    format: int32
+                lastFailureReason:
+                    type: string
+                    description: |-
+                        The AI failure reason of the indexer's last failed provider call, as in the errors of AIService.SuggestTags.
+                         Empty when its last call succeeded or none has failed since the server started.
+                lastFailureTime:
+                    type: string
+                    description: When the last failed provider call happened. Unset when last_failure_reason is empty.
+                    format: date-time
+            description: EmbeddingIndexStatus is the progress of the index that MemoService.SemanticSearchMemos reads.
         FieldMapping:
             type: object
             properties:
@@ -3915,6 +4165,9 @@ components:
                 tagSuggestions:
                     type: boolean
                     description: Whether AIService.SuggestTags is available.
+                semanticSearch:
+                    type: boolean
+                    description: Whether MemoService.SemanticSearchMemos is available.
             description: AIFeatures says which AI features the instance can serve.
         InstanceProfile_Challenge:
             type: object
@@ -3980,18 +4233,31 @@ components:
                         - AI_PROVIDER_TYPE_UNSPECIFIED
                         - OPENAI
                         - GEMINI
+                        - ANTHROPIC
+                        - DEEPSEEK
+                        - OPENROUTER
+                        - OLLAMA
+                        - OPENAI_COMPATIBLE
+                        - ANTHROPIC_COMPATIBLE
                     type: string
-                    description: Required. The API protocol the endpoint speaks.
+                    description: Required. The service the provider connects to.
                     format: enum
                 endpoint:
                     type: string
-                    description: The base URL of the provider API. Empty selects the default endpoint of the type.
+                    description: |-
+                        The base URL of the provider API. Empty selects the type's default endpoint; a value equal to the default is
+                         stored as empty. Required for the *_COMPATIBLE types.
+
+                         An address without a path takes the path of the type's default endpoint, so http://host:11434 is stored as
+                         http://host:11434/v1 for OLLAMA. A trailing /v1 is dropped for the Anthropic types, whose API adds it.
+                         An endpoint with a query or fragment is refused.
                 apiKey:
                     writeOnly: true
                     type: string
                     description: |-
-                        Input only. The API key. Never returned. An empty value keeps the stored key while type and endpoint are
-                         unchanged; changing either requires the key again, so that it is never sent to a different service.
+                        Input only. The API key. Never returned. Required unless the type marks it optional. An empty value keeps the
+                         stored key while type and endpoint are unchanged; changing either requires the key again, so that it is never
+                         sent to a different service.
                 apiKeySet:
                     readOnly: true
                     type: boolean
@@ -4017,6 +4283,12 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/InstanceSetting_TextGenerationConfig'
                     description: The text generation capability, used by AIService.SuggestTags. Unset turns it off.
+                embedding:
+                    allOf:
+                        - $ref: '#/components/schemas/InstanceSetting_EmbeddingConfig'
+                    description: |-
+                        The text embedding capability, used by MemoService.SemanticSearchMemos. Unset turns it off and deletes
+                         the stored embeddings; setting it indexes every memo in the background.
             description: |-
                 AISetting is the instance's AI configuration: the provider connections, and the provider and model that
                  serve each capability. Admin only. The setting is read and replaced whole.
@@ -4032,6 +4304,19 @@ components:
                     description: Whether unauthenticated users may access instance content. Must be PRIVATE or PUBLIC on update.
                     format: enum
             description: AccessSetting is the instance access policy.
+        InstanceSetting_EmbeddingConfig:
+            required:
+                - providerId
+                - model
+            type: object
+            properties:
+                providerId:
+                    type: string
+                    description: Required. The ID of an entry in AISetting.providers.
+                model:
+                    type: string
+                    description: Required. The provider's model identifier.
+            description: EmbeddingConfig selects the provider and model for text embedding.
         InstanceSetting_GeneralSetting:
             type: object
             properties:
@@ -4044,7 +4329,7 @@ components:
                     description: Whether user self-registration is disabled.
                 disallowPasswordAuth:
                     type: boolean
-                    description: Whether password authentication is disabled.
+                    description: Disable password sign-in, password account creation and password changes for everyone, including admins.
                 disallowChangeUsername:
                     type: boolean
                     description: Whether users are prevented from changing their username.
@@ -4262,6 +4547,24 @@ components:
                          signs in as this user. Set by signing in through the provider, or declared
                          in a configuration file for a declared user.
             description: LinkedIdentity is an SSO identity linked to a user account.
+        ListAIProviderModelsResponse:
+            type: object
+            properties:
+                models:
+                    type: array
+                    items:
+                        type: string
+                    description: The model identifiers the provider reports, sorted. Empty when the provider does not list its models.
+            description: Response message for AIService.ListAIProviderModels.
+        ListAIProviderTypesResponse:
+            type: object
+            properties:
+                providerTypes:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/AIProviderTypeInfo'
+                    description: Every supported type, in the order a picker should offer them.
+            description: Response message for AIService.ListAIProviderTypes.
         ListAttachmentsResponse:
             type: object
             properties:
@@ -4401,7 +4704,9 @@ components:
                     type: array
                     items:
                         $ref: '#/components/schemas/Space'
-                    description: The spaces of which the caller is a member.
+                    description: |-
+                        The caller's Spaces in their preferred order, followed by any Spaces
+                         they have not ordered, newest created first.
                 nextPageToken:
                     type: string
                     description: A token to retrieve the next page. Empty when there are no more pages.
@@ -5019,6 +5324,42 @@ components:
                         $ref: '#/components/schemas/MemoView'
                     description: The memo views in their new order.
             description: Response message for UserService.ReorderMemoViews.
+        ReorderSpacesRequest:
+            required:
+                - parent
+                - names
+            type: object
+            properties:
+                parent:
+                    type: string
+                    description: |-
+                        Required. The user whose Spaces are reordered. Must be the authenticated user.
+                         Format: users/{user}
+                names:
+                    type: array
+                    items:
+                        type: string
+                    description: |-
+                        Required. List every Space the user actively belongs to exactly once,
+                         in the desired order. Pending invitations are excluded.
+                         Format: spaces/{space}
+            description: Request message for UserService.ReorderSpaces.
+        ReorderSpacesResponse:
+            type: object
+            properties: {}
+            description: Response message for UserService.ReorderSpaces.
+        SemanticSearchMemosResponse:
+            type: object
+            properties:
+                memos:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Memo'
+                    description: The memos, closest to the query in meaning first.
+                nextPageToken:
+                    type: string
+                    description: A token to retrieve the next page. Empty when there are no more pages.
+            description: Response message for MemoService.SemanticSearchMemos.
         SetMemoAttachmentsRequest:
             required:
                 - name
@@ -5079,7 +5420,7 @@ components:
                     description: Required. The password to sign in with.
             description: |-
                 PasswordCredentials are a username and password.
-                 Regular users cannot use them when the instance disallows password sign-in.
+                 Disabling password sign-in applies to all users, including admins.
         SignInRequest_SsoCredentials:
             required:
                 - identityProvider
@@ -5097,7 +5438,9 @@ components:
                     description: Required. The authorization code returned by the identity provider.
                 redirectUri:
                     type: string
-                    description: Required. The redirect URI used in the authorization request.
+                    description: |-
+                        Required. The redirect URI used in the authorization request.
+                         When the instance URL is configured, it must be that URL's `/auth/callback`.
                 codeVerifier:
                     type: string
                     description: Optional. The PKCE code verifier (RFC 7636). Set it when the authorization request used a code challenge.
@@ -5974,7 +6317,11 @@ tags:
     - name: MemoService
       description: |-
         MemoService manages memos and their attachments, relations, comments,
-         reactions, and share links.
+         reactions, and share links. Memo management is available to the creator
+         and instance administrators. An active administrator of the assigned Space
+         can also manage NORMAL memos with SPACE, PROTECTED or PUBLIC visibility.
+         Management does not change authorship or override audience, membership or
+         attachment ownership rules.
     - name: SpaceService
       description: SpaceService manages collaborative spaces, their members and their invitations.
     - name: UserService

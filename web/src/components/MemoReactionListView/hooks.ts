@@ -13,17 +13,18 @@ export const useReactionGroups = (reactions: Reaction[]) => {
   const creatorNames = useMemo(() => reactions.map((reaction) => reaction.creator), [reactions]);
   const users = useResolvedUsersByNames(creatorNames);
   return useMemo(() => {
-    const groups = new Map<string, { reactions: Reaction[]; names: string[] }>();
-    for (const reaction of reactions) {
-      const group = groups.get(reaction.reactionType) ?? { reactions: [], names: [] };
-      const user = users.get(reaction.creator);
-      group.reactions.push(reaction);
-      group.names.push(user?.displayName || user?.username || extractUsernameFromName(reaction.creator));
-      groups.set(reaction.reactionType, group);
+    const groups = new Map<string, string[]>();
+    for (const { creator, reactionType } of reactions) {
+      const names = groups.get(reactionType) ?? [];
+      const user = users.get(creator);
+      names.push(user?.displayName || user?.username || extractUsernameFromName(creator));
+      groups.set(reactionType, names);
     }
     return groups;
   }, [reactions, users]);
 };
+
+export type ReactionActions = ReturnType<typeof useReactionActions>;
 
 export const useReactionActions = ({ memo }: { memo: Memo }) => {
   const currentUser = useCurrentUser();
@@ -36,7 +37,7 @@ export const useReactionActions = ({ memo }: { memo: Memo }) => {
     (admin ||
       ((!memo.space || role === SpaceMember_Role.ADMIN || role === SpaceMember_Role.USER) &&
         (memo.visibility !== Visibility.PRIVATE || memo.creator === currentUser?.name)));
-  const { toggleReaction, isPending } = useToggleReaction(memo, currentUser?.name);
+  const { toggleReaction, isPending, pendingAddition } = useToggleReaction(memo, currentUser?.name);
   const hasReacted = (reactionType: string) =>
     memo.reactions.some((reaction) => reaction.reactionType === reactionType && reaction.creator === currentUser?.name);
 
@@ -45,5 +46,5 @@ export const useReactionActions = ({ memo }: { memo: Memo }) => {
     return toggleReaction(reactionType);
   };
 
-  return { hasReacted, handleReactionClick, isPending, canReact, canWithdraw: active };
+  return { hasReacted, handleReactionClick, isPending, pendingAddition, canReact, canWithdraw: active };
 };

@@ -73,6 +73,15 @@ func validateManifest(manifest *Manifest) error {
 	return nil
 }
 
+// AttachmentMediaType returns a concrete media type for a stored attachment.
+// A missing or invalid type must not prevent exporting the attachment bytes.
+func AttachmentMediaType(storedType string) string {
+	if mediaTypePattern.MatchString(storedType) {
+		return storedType
+	}
+	return "application/octet-stream"
+}
+
 // validateMemo checks the hard rules of a memo record and applies the
 // documented fallbacks for soft ones, returning a warning for each fallback.
 func validateMemo(memo *Memo) ([]Warning, error) {

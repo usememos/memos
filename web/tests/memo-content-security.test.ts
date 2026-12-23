@@ -6,11 +6,13 @@ import { sanitizeMemoHtml } from "@/lib/sanitized-html";
 import { AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
 
 // As the editor hands raw HTML to `sanitizeHtml`: parsed by the browser into a fragment that is not in the page.
-const renderHtml = (source: string): string => {
+const renderHtml = (source: string): string | null => {
   const template = document.createElement("template");
   template.innerHTML = source;
+  const sanitized = sanitizeMemoHtml(template.content);
+  if (!sanitized) return null;
   const element = document.createElement("div");
-  element.append(sanitizeMemoHtml(template.content));
+  element.append(sanitized);
   return element.innerHTML;
 };
 
@@ -22,13 +24,18 @@ describe("raw HTML sanitization", () => {
     expect(html).not.toMatch(/position:fixed/);
   });
 
-  it("strips scripts and event handlers", () => {
-    const html = renderHtml(
-      '<div onclick="alert(1)">a<script>alert(2)</script><img src="https://img.example/a.png" onerror="alert(3)"></div>',
-    );
-    expect(html).not.toMatch(/onclick|onerror|<script|alert/);
+  it("strips event handlers from rendered HTML", () => {
+    const html = renderHtml('<div onclick="alert(1)">a<img src="https://img.example/a.png" onerror="alert(3)"></div>');
+    expect(html).not.toMatch(/onclick|onerror|alert/);
     expect(html).toContain("https://img.example/a.png");
   });
+
+  it.each(["embed", "math", "noembed", "noframes", "noscript", "object", "plaintext", "script", "style", "svg", "template", "xmp"])(
+    "leaves a fragment containing <%s> for the editor to show as source",
+    (tag) => {
+      expect(renderHtml(`<div><${tag}>content</${tag}></div>`)).toBeNull();
+    },
+  );
 
   it("keeps tel: and sms: link targets and strips script-capable ones", () => {
     const html = renderHtml('<p><a href="tel:+440000000000">phone</a> <a href="sms:+44">text</a> <a href="javascript:alert(1)">x</a></p>');
@@ -47,11 +54,12 @@ describe("raw HTML sanitization", () => {
     expect(html).toMatch(/img\.example\/a\.png/);
   });
 
-  it("drops untrusted iframe embeds", () => {
+  it("keeps trusted iframe embeds and falls back to source for missing or untrusted URLs", () => {
     expect(renderHtml('<iframe src="https://www.youtube.com/embed/abc123" title="demo"></iframe>')).toMatch(
       /<iframe[^>]+youtube\.com\/embed\/abc123/,
     );
-    expect(renderHtml('<iframe src="https://evil.example/embed/abc123" title="demo"></iframe>')).not.toMatch(/<iframe/);
+    expect(renderHtml('<iframe src="https://evil.example/embed/abc123" title="demo"></iframe>')).toBeNull();
+    expect(renderHtml("<iframe></iframe>")).toBeNull();
   });
 
   it("upgrades scheme-relative and uppercase-scheme sources to https", () => {
@@ -60,8 +68,8 @@ describe("raw HTML sanitization", () => {
     expect(renderHtml('<iframe src=" HTTPS://www.youtube.com/embed/abc123"></iframe>')).toMatch(youtube);
     expect(renderHtml('<img src="HTTPS://img.example/a.png">')).toContain('src="https://img.example/a.png"');
     expect(renderHtml('<img src="//img.example/a.png">')).toContain('src="https://img.example/a.png"');
-    expect(renderHtml('<iframe src="http://www.youtube.com/embed/abc123"></iframe>')).not.toMatch(/<iframe/);
-    expect(renderHtml('<iframe src="//evil.example/embed/abc123"></iframe>')).not.toMatch(/<iframe/);
+    expect(renderHtml('<iframe src="http://www.youtube.com/embed/abc123"></iframe>')).toBeNull();
+    expect(renderHtml('<iframe src="//evil.example/embed/abc123"></iframe>')).toBeNull();
   });
 
   it("renders Bilibili's share snippet as a non-autoplaying, full-width player", () => {
@@ -78,8 +86,8 @@ describe("raw HTML sanitization", () => {
     expect(
       renderHtml('<iframe src="https://player.bilibili.com/player.html?bvid=BV1xx411c7mD" width="640" height="360"></iframe>'),
     ).not.toMatch(/aspect-video/);
-    expect(renderHtml('<iframe src="//player.bilibili.com.evil.example/player.html?bvid=BV1xx411c7mD"></iframe>')).not.toMatch(/<iframe/);
-    expect(renderHtml('<iframe src="http://player.bilibili.com/player.html?bvid=BV1xx411c7mD"></iframe>')).not.toMatch(/<iframe/);
+    expect(renderHtml('<iframe src="//player.bilibili.com.evil.example/player.html?bvid=BV1xx411c7mD"></iframe>')).toBeNull();
+    expect(renderHtml('<iframe src="http://player.bilibili.com/player.html?bvid=BV1xx411c7mD"></iframe>')).toBeNull();
   });
 
   it("keeps the disclosure's open state and the editor's markers for the Markdown between the tags", () => {
@@ -89,9 +97,8 @@ describe("raw HTML sanitization", () => {
     expect(html).toContain("\uE000");
   });
 
-  it("keeps the text of removed elements but never a script's", () => {
-    const html = renderHtml("<marquee>\uE001 moving</marquee><script>alert(1)</script><style>p{}</style>");
-    expect(html).toBe("\uE001 moving");
+  it("keeps the text of removed wrappers", () => {
+    expect(renderHtml("<marquee>\uE001 moving</marquee>")).toBe("\uE001 moving");
   });
 
   it("keeps only the allowed class names and the span data the tag and mention classes use", () => {
@@ -166,7 +173,7 @@ describe("link URL policy", () => {
     const tree = document.createDocumentFragment();
     tree.append(element);
     const sanitized = sanitizeMemoHtml(tree);
-    expect(sanitized.querySelector("a")?.hasAttribute("href")).toBe(false);
+    expect(sanitized?.querySelector("a")?.hasAttribute("href")).toBe(false);
     expect(resolve(url, "link")).toBeNull();
   });
 

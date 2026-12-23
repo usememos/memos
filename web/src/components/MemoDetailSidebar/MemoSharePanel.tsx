@@ -5,6 +5,7 @@ import copy from "copy-to-clipboard";
 import { CheckIcon, CopyIcon, LinkIcon, Trash2Icon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { getShareUrl, useCreateMemoShare, useDeleteMemoShare, useMemoShares } from "@/hooks/useMemoShareQueries";
+import i18n from "@/i18n";
 import { showErrorToast, toast } from "@/lib/toast";
 import type { MemoShare } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
@@ -23,7 +24,7 @@ function getExpireDate(option: ExpiryOption): Date | undefined {
 function formatExpiry(share: MemoShare, t: ReturnType<typeof useTranslate>): string {
   if (!share.expireTime) return t("memo.share.never-expires");
   const d = timestampDate(share.expireTime);
-  return t("memo.share.expires-on", { date: d.toLocaleDateString() });
+  return t("memo.share.expires-on", { date: d.toLocaleDateString(i18n.language) });
 }
 
 interface ShareLinkRowProps {

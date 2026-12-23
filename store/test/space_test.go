@@ -379,3 +379,57 @@ func TestDeleteUserRemovesAuthoredMemoWithoutFollowingComments(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, relations)
 }
+
+func TestReorderSpaces(t *testing.T) {
+	ctx := context.Background()
+	ts := NewTestingStore(ctx, t)
+	defer ts.Close()
+	owner, err := createTestingHostUser(ctx, ts)
+	require.NoError(t, err)
+	member, err := ts.CreateUser(ctx, &store.User{Username: "member", Role: store.RoleUser, PasswordHash: "hash"})
+	require.NoError(t, err)
+	var firstID int32
+	for _, uid := range []string{"a", "b", "c"} {
+		space, err := ts.CreateSpace(ctx, &store.Space{UID: uid, Title: "Same title"}, owner.ID)
+		require.NoError(t, err)
+		if uid == "a" {
+			firstID = space.ID
+		}
+		_, err = createSpaceMemberForTest(ctx, ts, &store.SpaceMember{SpaceID: space.ID, UserID: member.ID, Role: store.SpaceMemberRoleUser}, owner.ID)
+		require.NoError(t, err)
+	}
+	list := func(userID int32, personal bool) []string {
+		t.Helper()
+		spaces, err := ts.ListSpaces(ctx, &store.FindSpace{MemberUserID: &userID, OrderByMemberPreference: personal})
+		require.NoError(t, err)
+		var uids []string
+		for _, space := range spaces {
+			uids = append(uids, space.UID)
+		}
+		return uids
+	}
+	reorder := func(uids ...string) error {
+		return ts.ReorderSpaces(ctx, &store.ReorderSpaces{UserID: member.ID, SpaceUIDs: uids})
+	}
+	original := []string{"c", "b", "a"}
+	require.Equal(t, original, list(member.ID, true))
+	require.NoError(t, reorder("a", "c", "b"))
+	require.NoError(t, reorder("a", "c", "b"))
+	require.Equal(t, []string{"a", "c", "b"}, list(member.ID, true))
+	require.Equal(t, original, list(owner.ID, true))
+	require.Equal(t, original, list(member.ID, false), "internal lookups retain their default order")
+
+	for _, uids := range [][]string{{"b", "c"}, {"b", "c", "b"}, {"b", "c", "unknown"}} {
+		require.ErrorIs(t, reorder(uids...), store.ErrSpaceOrderMismatch)
+		require.Equal(t, []string{"a", "c", "b"}, list(member.ID, true))
+	}
+	_, err = ts.CreateSpace(ctx, &store.Space{UID: "new", Title: "New"}, member.ID)
+	require.NoError(t, err)
+	require.ErrorIs(t, reorder("a", "b", "c"), store.ErrSpaceOrderMismatch)
+	require.Equal(t, []string{"a", "c", "b", "new"}, list(member.ID, true))
+
+	require.NoError(t, ts.DeleteSpaceMember(ctx, &store.DeleteSpaceMember{SpaceID: firstID, UserID: member.ID}, member.ID))
+	_, err = createSpaceMemberForTest(ctx, ts, &store.SpaceMember{SpaceID: firstID, UserID: member.ID, Role: store.SpaceMemberRoleUser}, owner.ID)
+	require.NoError(t, err)
+	require.Equal(t, []string{"c", "b", "new", "a"}, list(member.ID, true))
+}

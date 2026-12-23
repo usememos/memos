@@ -1,5 +1,5 @@
 import { Separator } from "@usememos/ui";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import AuthNotice from "@/components/AuthNotice";
 import AuthPageLayout, { AuthLinkPrompt, AuthOptionsLoading } from "@/components/AuthPageLayout";
 import IdentityProviderButtons from "@/components/IdentityProviderButtons";
@@ -30,13 +30,7 @@ const SignIn = () => {
   const cameFromClosedSignUp = searchParams.get(AUTH_REASON_PARAM) === AUTH_REASON_SIGNUPS_CLOSED;
 
   if (!identityProvidersLoading && !passwordAuthAllowed && !hasIdentityProviders) {
-    return (
-      <AuthPageLayout title={t("auth.signin-unavailable-title")} description={t("auth.signin-unavailable-description")}>
-        <Link to={ROUTES.AUTH_ADMIN} className="mu-body text-mu-accent hover:underline" viewTransition>
-          {t("auth.admin-sign-in")}
-        </Link>
-      </AuthPageLayout>
-    );
+    return <AuthPageLayout title={t("auth.signin-unavailable-title")} description={t("auth.signin-unavailable-description")} />;
   }
 
   return (

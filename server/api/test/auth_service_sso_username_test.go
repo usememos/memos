@@ -320,16 +320,11 @@ func TestSSOSignInAllowsLinkedUserWhenRegistrationDisabled(t *testing.T) {
 	defer mockIDP.Close()
 	idpName := createTestingOAuthIdentityProvider(ctx, t, ts, mockIDP.URL, "linked-provider")
 
+	setGeneralSetting(t, ts, &storepb.InstanceGeneralSetting{DisallowPasswordAuth: true})
 	first, err := signInWithTestingSSO(ctx, ts, idpName, "linked-code")
 	require.NoError(t, err)
-	_, err = ts.Store.UpsertInstanceSetting(ctx, &storepb.InstanceSetting{
-		Key: storepb.InstanceSettingKey_GENERAL,
-		Value: &storepb.InstanceSetting_GeneralSetting{
-			GeneralSetting: &storepb.InstanceGeneralSetting{DisallowUserRegistration: true},
-		},
-	})
-	require.NoError(t, err)
 
+	setGeneralSetting(t, ts, &storepb.InstanceGeneralSetting{DisallowPasswordAuth: true, DisallowUserRegistration: true})
 	second, err := signInWithTestingSSO(ctx, ts, idpName, "linked-code")
 	require.NoError(t, err)
 	require.Equal(t, first.User.Name, second.User.Name)

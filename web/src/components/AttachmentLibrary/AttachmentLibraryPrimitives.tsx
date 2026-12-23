@@ -47,6 +47,12 @@ export const AttachmentCreator = ({ creatorName, user }: AttachmentCreatorProps)
   );
 };
 
+export const AttachmentFilename = ({ filename, hidden = false }: { filename: string; hidden?: boolean }) => (
+  <div inert={hidden} className={cn("min-w-0 truncate mu-label text-mu-text", hidden && "blur-sm")} title={hidden ? undefined : filename}>
+    {filename}
+  </div>
+);
+
 export const AttachmentMetadataLine = ({ className, items }: AttachmentMetadataLineProps) => {
   const visibleItems = items.filter((item): item is string => Boolean(item));
 

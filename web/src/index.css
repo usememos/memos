@@ -76,13 +76,15 @@
     --pele-bg: var(--mu-surface);
     --pele-fg: var(--mu-text);
     --pele-muted: var(--mu-text-secondary);
-    --pele-line: var(--mu-text);
+    --pele-line: var(--mu-text-secondary);
     --pele-surface: var(--mu-well);
     --pele-surface-alt: var(--mu-hover);
     --pele-border: var(--mu-line);
     --pele-accent: var(--mu-primary);
     --pele-critical: var(--mu-danger);
     --pele-radius: var(--mu-radius-md);
+    /* Pele drops a font list it cannot write into the SVG (a family with parentheses), so the font the text was measured in is set here. */
+    --pele-font: var(--mu-font-sans);
   }
 
   @media (prefers-reduced-motion: no-preference) {

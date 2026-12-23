@@ -12,10 +12,12 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/pkg/errors"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/usememos/memos/core/memoexport"
 	"github.com/usememos/memos/internal/profile"
 	"github.com/usememos/memos/internal/random"
 	apipb "github.com/usememos/memos/proto/gen/api"
@@ -89,12 +91,21 @@ func saveAttachmentContent(
 		if !strings.Contains(internalPath, "{filename}") {
 			internalPath = filepath.Join(internalPath, "{filename}")
 		}
-		internalPath = replaceFilenameWithPathTemplate(internalPath, create.Filename)
-		internalPath = filepath.ToSlash(internalPath)
+		// A custom template can place {filename} in a directory as well as the basename.
+		rendered := replaceFilenameWithPathTemplate(internalPath, "{filename}")
+		parts := strings.Split(filepath.ToSlash(rendered), "/")
+		filename := storagePathFilename(create.Filename)
+		for i, part := range parts {
+			if strings.Contains(part, "{filename}") {
+				parts[i] = fitLocalAttachmentName(strings.ReplaceAll(part, "{filename}", filename))
+			}
+		}
+		internalPath = strings.Join(parts, "/")
 
 		// Ensure the directory exists.
 		osPath := filepath.FromSlash(internalPath)
-		if !filepath.IsAbs(osPath) {
+		templateIsAbs := filepath.IsAbs(osPath)
+		if !templateIsAbs {
 			osPath = filepath.Join(profile.Data, osPath)
 		}
 		dir := filepath.Dir(osPath)
@@ -111,8 +122,9 @@ func saveAttachmentContent(
 				os.Remove(osPath)
 			}
 		}()
-		internalPath = filepath.ToSlash(osPath)
-		if !filepath.IsAbs(filepath.FromSlash(internalPath)) {
+		if templateIsAbs {
+			internalPath = filepath.ToSlash(osPath)
+		} else {
 			relativePath, err := filepath.Rel(profile.Data, osPath)
 			if err != nil {
 				return errors.Wrap(err, "Failed to get relative path")
@@ -153,7 +165,7 @@ func saveAttachmentContent(
 		if !strings.Contains(filepathTemplate, "{filename}") {
 			filepathTemplate = filepath.Join(filepathTemplate, "{filename}")
 		}
-		objectKey := replaceFilenameWithPathTemplate(filepathTemplate, create.Filename)
+		objectKey := replaceFilenameWithPathTemplate(filepathTemplate, storagePathFilename(create.Filename))
 		if !strings.Contains(filepathTemplate, "{uuid}") {
 			// PutObject overwrites silently, and two users can pick the same
 			// filename in the same second, so a template without a random
@@ -348,6 +360,8 @@ func replaceFilenameWithPathTemplate(path, filename string) string {
 	return path
 }
 
+const maxStorageFilenameBytes = 255
+
 // reserveLocalAttachmentPath claims path for a new attachment by creating it
 // exclusively, falling back to the path with the attachment UID appended when
 // it is already taken. Creating the file, rather than checking whether it
@@ -356,8 +370,9 @@ func replaceFilenameWithPathTemplate(path, filename string) string {
 func reserveLocalAttachmentPath(path, uid string) (string, error) {
 	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
 	if errors.Is(err, os.ErrExist) {
-		ext := filepath.Ext(path)
-		path = strings.TrimSuffix(path, ext) + "_" + uid + ext
+		dir, name := filepath.Split(path)
+		ext := filepath.Ext(name)
+		path = dir + fitLocalAttachmentName(strings.TrimSuffix(name, ext)+"_"+uid+ext)
 		file, err = os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
 	}
 	if err != nil {
@@ -368,6 +383,36 @@ func reserveLocalAttachmentPath(path, uid string) (string, error) {
 		return "", err
 	}
 	return path, nil
+}
+
+// storagePathFilename returns the single path segment used to build a storage
+// key for filename. Uploads already reject unsafe names; imported legacy
+// attachments keep their original filename in the database and map only the
+// stored path segment.
+func storagePathFilename(filename string) string {
+	if validateFilename(filename) {
+		return filename
+	}
+	return memoexport.SafeFilename(filename)
+}
+
+// fitLocalAttachmentName bounds one rendered path component. A fresh suffix
+// keeps distinct names from sharing a path after truncation.
+func fitLocalAttachmentName(name string) string {
+	if len(name) <= maxStorageFilenameBytes {
+		return name
+	}
+	suffix := "_" + random.UUID()
+	limit := maxStorageFilenameBytes - len(suffix)
+	ext := filepath.Ext(name)
+	if len(ext) > limit/2 {
+		ext = ""
+	}
+	cut := limit - len(ext)
+	for cut > 0 && !utf8.RuneStart(name[cut]) {
+		cut--
+	}
+	return name[:cut] + suffix + ext
 }
 
 func validateFilename(filename string) bool {

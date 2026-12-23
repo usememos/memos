@@ -1,7 +1,11 @@
 import { create } from "@bufbuild/protobuf";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PreviewImageDialog from "@/components/PreviewImageDialog";
+import { MemoBlurProvider } from "@/contexts/MemoBlurContext";
+import { memoKeys } from "@/hooks/useMemoQueries";
 import {
   AttachmentSchema,
   MediaCaptureTimeSchema,
@@ -9,8 +13,12 @@ import {
   MediaMetadataSchema,
   PhotoMetadataSchema,
 } from "@/types/proto/api/attachment_service_pb";
+import { MemoSchema } from "@/types/proto/api/memo_service_pb";
 import english from "../src/locales/en.json";
 
+vi.mock("@/contexts/AuthContext", () => ({
+  useAuth: () => ({ isUserSettingsInitialized: true, userTagsSetting: { tags: { work: { blurContent: true } } } }),
+}));
 vi.mock("@/hooks/useMediaQuery", () => ({
   __esModule: true,
   default: () => false,
@@ -426,6 +434,41 @@ describe("<PreviewImageDialog>", () => {
     fireEvent.pointerMove(image, { pointerId: 1, clientX: 270, clientY: 300 });
 
     expect(image).toHaveStyle({ transform: "translate3d(-30px, 0px, 0) scale(2)" });
+  });
+
+  it("requires another reveal when swiping to a second image from the same memo", () => {
+    const client = new QueryClient();
+    const memo = create(MemoSchema, { name: "memos/a", tags: ["work"] });
+    client.setQueryData(memoKeys.detail(memo.name), memo);
+    const items = ["first", "second"].map((id) => ({
+      id,
+      kind: "image" as const,
+      filename: id + ".jpg",
+      sourceUrl: "/" + id + ".jpg",
+      attachments: [create(AttachmentSchema, { memo: memo.name })],
+    }));
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <MemoBlurProvider>
+            <PreviewImageDialog open fromLibrary items={items} onOpenChange={vi.fn()} />
+          </MemoBlurProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.queryByText("first.jpg")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Zoom in" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show content" }));
+    const image = screen.getByAltText("Preview image 1 of 2");
+    fireEvent.pointerDown(image, { button: 0, pointerId: 1, clientX: 250, clientY: 300 });
+    fireEvent.pointerMove(image, { pointerId: 1, clientX: 150, clientY: 300 });
+    fireEvent.pointerUp(image, { pointerId: 1, clientX: 150, clientY: 300 });
+    expect(screen.queryByText("second.jpg")).not.toBeInTheDocument();
+    expect(screen.getByAltText("")).toHaveClass("blur-2xl");
+    fireEvent.click(screen.getByRole("button", { name: "Show content" }));
+    expect(screen.getByAltText("Preview image 2 of 2")).toHaveAttribute("src", "/second.jpg");
   });
 
   it("follows the finger and swipes to the next image in a gallery", () => {

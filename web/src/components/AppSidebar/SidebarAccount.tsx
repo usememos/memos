@@ -7,11 +7,13 @@ import UserMenu from "@/components/UserMenu";
 import { useAppSidebar } from "@/contexts/AppSidebarContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { useSSEConnectionStatus } from "@/hooks/useLiveMemoRefresh";
+import { useReachability } from "@/hooks/useReachability";
 import { useUnreadInbox } from "@/hooks/useUnreadInbox";
 import { cn } from "@/lib/utils";
 import { ROUTES } from "@/router/routes";
 import { useTranslate } from "@/utils/i18n";
 import { SIDEBAR_ROW_BOX_CLASSES, SIDEBAR_ROW_SLOT_BUTTON_CLASSES, SIDEBAR_ROW_SLOT_CLASSES, sidebarRowStateClasses } from "./SidebarRow";
+import { SidebarSyncStatus, SidebarUpdateNotice } from "./SyncStatus";
 import { measureSidebarPanelWidth, SIDEBAR_RAIL_CLASSES } from "./sidebar-layout";
 
 const FOCUS_CLASSES = "border border-transparent mu-focus focus-visible:border-mu-focus";
@@ -58,8 +60,11 @@ const SidebarAccount = () => {
   const rowRef = useRef<HTMLDivElement>(null);
   const statusId = useId();
   const accountLabel = currentUser?.displayName || currentUser?.username || t("common.profile");
-  // The dot on the avatar says the live connection is down; the row's control carries the words.
-  const statusText = currentUser && sseStatus !== "connected" ? t(`live-update.${sseStatus}` as Parameters<typeof t>[0]) : undefined;
+  const unreachable = useReachability() === "unreachable";
+  // The dot on the avatar says the live connection is down; the row's control carries the
+  // words. While the app is offline the status row above says so, and the dot would only repeat it.
+  const statusText =
+    currentUser && !unreachable && sseStatus !== "connected" ? t(`live-update.${sseStatus}` as Parameters<typeof t>[0]) : undefined;
 
   const handleOpenChange = (next: boolean) => {
     setOpen(next);
@@ -83,6 +88,11 @@ const SidebarAccount = () => {
         data-sidebar-veil
         className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-linear-to-b from-transparent to-mu-canvas/94 to-58% mask-t-from-45% backdrop-blur-[5px] opaque:hidden"
       />
+      <div className="relative">
+        {currentUser && <SidebarSyncStatus />}
+        {/* A visitor runs the same app, so the update is offered to them too. */}
+        <SidebarUpdateNotice />
+      </div>
       <Popover.Root open={open} onOpenChange={handleOpenChange}>
         <div
           ref={rowRef}

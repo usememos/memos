@@ -35,7 +35,7 @@ const transcribe = async (content: Uint8Array, filename: string, contentType: st
 export const transcriptionService = {
   async transcribeAttachment(attachment: Attachment, signal?: AbortSignal): Promise<string> {
     checkAudioSize(Number(attachment.size));
-    const response = await fetchAttachmentFile(attachment, signal);
+    const response = await fetchAttachmentFile(attachment, { signal });
     checkAudioSize(Number(response.headers.get("Content-Length")));
     const content = new Uint8Array(await response.arrayBuffer());
     checkAudioSize(content.byteLength);

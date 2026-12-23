@@ -1,34 +1,88 @@
 import { Toggle, Tooltip } from "@usememos/ui";
-import { useEffect, useId, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { emojiName } from "@/lib/emoji";
 import { cn } from "@/lib/utils";
-import type { Memo } from "@/types/proto/api/memo_service_pb";
-import { useReactionActions } from "./hooks";
+import type { ReactionActions } from "./hooks";
+import "./reaction.css";
+
+// Match common reactions by their base glyph, including skin tones and presentation variants.
+function reactionHue(emoji: string) {
+  if (/^[❤💕💖💗💓💞💘💝🩷😍🥰😘🌸]/u.test(emoji)) return 355;
+  if (/^[🔥🧡💥💯😡🤬]/u.test(emoji)) return 40;
+  if (/^[👍👎👏🤝💪💛⭐🌟✨😀-🙏]/u.test(emoji)) return 75;
+  if (/^[✅💚🌱🌿🍀]/u.test(emoji)) return 150;
+  if (/^[🎉🥳🚀💜🦄]/u.test(emoji)) return 295;
+  return 255;
+}
+
+function useReactionMotion(count: number, adding: boolean) {
+  const keyboardClick = useRef<boolean | undefined>(undefined);
+  const previous = useRef(count);
+  const [change, setChange] = useState<{ from?: number; added: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const from = previous.current;
+    previous.current = count;
+    // A saved reaction replaces the optimistic one without changing the count. Let the burst finish.
+    if (from === count && !adding) return;
+    // The picker returns focus to its trigger. A direct click has its own input information.
+    const keyboard = keyboardClick.current ?? document.activeElement?.matches(":focus-visible");
+    keyboardClick.current = undefined;
+    if (keyboard || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      setChange(null);
+      return;
+    }
+    setChange({ from: from === count ? undefined : from, added: adding });
+  }, [count, adding]);
+
+  return { change, keyboardClick, finish: () => setChange(null) };
+}
 
 interface Props {
-  memo: Memo;
+  actions: ReactionActions;
   reactionType: string;
-  count: number;
   names: string[];
 }
 
-const ReactionView = ({ memo, reactionType, count, names }: Props) => {
-  const { hasReacted, handleReactionClick, isPending, canReact, canWithdraw } = useReactionActions({ memo });
-  const pressed = hasReacted(reactionType);
-  const clickable = canReact || (canWithdraw && pressed);
+const ReactionView = ({ actions, reactionType, names }: Props) => {
+  const count = names.length;
+  const participants = names.join(", ");
+  const pressed = actions.hasReacted(reactionType);
+  const clickable = actions.canReact || (actions.canWithdraw && pressed);
+  const tone = pressed ? ({ "--reaction-hue": reactionHue(reactionType) } as CSSProperties) : undefined;
+  const { change, keyboardClick, finish } = useReactionMotion(count, actions.pendingAddition === reactionType);
   const [open, setOpen] = useState(false);
   const triggerId = useId();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const longPressed = useRef(false);
   const clearTimer = () => clearTimeout(timer.current);
   useEffect(() => clearTimer, []);
+
   const label = (
-    <span className="inline-flex items-center gap-1">
-      <span className="mu-body">{reactionType}</span>
-      <span className="mu-caption tabular-nums">{count}</span>
+    <span
+      className="inline-flex items-center gap-1"
+      aria-hidden
+      onAnimationEnd={(event) => {
+        if (event.animationName === (change?.added ? "reaction-sparks" : "reaction-roll")) {
+          finish();
+        }
+      }}
+    >
+      <span className={cn("mu-body relative", change?.added && "reaction-pop")}>
+        <span className="block">{reactionType}</span>
+      </span>
+      <span className="mu-caption overflow-hidden tabular-nums">
+        <span
+          key={count}
+          className="reaction-count relative block"
+          data-previous={change?.from}
+          data-decreased={(change?.from && change.from > count) || undefined}
+        >
+          {count}
+        </span>
+      </span>
     </span>
   );
-  const accessibleName = `${emojiName(reactionType)}: ${count} · ${names.join(", ")}`;
+  const accessibleName = `${emojiName(reactionType)}: ${count} · ${participants}`;
 
   return (
     <Tooltip.Root open={open} onOpenChange={setOpen} triggerId={triggerId}>
@@ -72,20 +126,23 @@ const ReactionView = ({ memo, reactionType, count, names }: Props) => {
               variant="soft"
               shape="pill"
               size="sm"
-              className="shrink-0"
+              className={cn("shrink-0", pressed && "reaction-selected")}
+              style={tone}
               aria-label={accessibleName}
-              aria-disabled={isPending}
+              aria-disabled={actions.isPending}
               pressed={pressed}
-              onPressedChange={() => {
-                handleReactionClick(reactionType);
+              onPressedChange={(_, { event }) => {
+                if (actions.handleReactionClick(reactionType)) keyboardClick.current = event instanceof MouseEvent && event.detail === 0;
               }}
             />
           ) : (
             <span
+              role="img"
               aria-label={accessibleName}
+              style={tone}
               className={cn(
                 "inline-flex h-6 shrink-0 items-center rounded-mu-full px-2",
-                pressed ? "bg-mu-selected text-mu-text" : "bg-mu-hover text-mu-text-secondary",
+                pressed ? "border reaction-selected" : "bg-mu-hover text-mu-text-secondary",
               )}
             />
           )
@@ -94,7 +151,7 @@ const ReactionView = ({ memo, reactionType, count, names }: Props) => {
         {label}
       </Tooltip.Trigger>
       <Tooltip.Popup className="max-w-64">
-        <p>{names.join(", ")}</p>
+        <p>{participants}</p>
       </Tooltip.Popup>
     </Tooltip.Root>
   );

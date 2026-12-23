@@ -58,8 +58,8 @@ func (s *Store) UpsertUserSetting(ctx context.Context, upsert *storepb.UserSetti
 	if userSetting == nil {
 		return nil, errors.New("unexpected nil user setting")
 	}
-	s.userSettingCache.Set(ctx, getUserSettingCacheKey(userSetting.UserId, userSetting.Key.String()), userSetting)
-	return userSetting, nil
+	s.cacheUserSetting(ctx, userSetting)
+	return proto.CloneOf(userSetting), nil
 }
 
 func (s *Store) ListUserSettings(ctx context.Context, find *FindUserSetting) ([]*storepb.UserSetting, error) {
@@ -77,8 +77,8 @@ func (s *Store) ListUserSettings(ctx context.Context, find *FindUserSetting) ([]
 		if userSetting == nil {
 			continue
 		}
-		s.userSettingCache.Set(ctx, getUserSettingCacheKey(userSetting.UserId, userSetting.Key.String()), userSetting)
-		userSettings = append(userSettings, userSetting)
+		s.cacheUserSetting(ctx, userSetting)
+		userSettings = append(userSettings, proto.CloneOf(userSetting))
 	}
 	return userSettings, nil
 }
@@ -88,7 +88,7 @@ func (s *Store) GetUserSetting(ctx context.Context, find *FindUserSetting) (*sto
 		if cache, ok := s.userSettingCache.Get(ctx, getUserSettingCacheKey(*find.UserID, find.Key.String())); ok {
 			userSetting, ok := cache.(*storepb.UserSetting)
 			if ok {
-				return userSetting, nil
+				return proto.CloneOf(userSetting), nil
 			}
 		}
 	}
@@ -105,8 +105,12 @@ func (s *Store) GetUserSetting(ctx context.Context, find *FindUserSetting) (*sto
 	}
 
 	userSetting := list[0]
-	s.userSettingCache.Set(ctx, getUserSettingCacheKey(userSetting.UserId, userSetting.Key.String()), userSetting)
-	return userSetting, nil
+	s.cacheUserSetting(ctx, userSetting)
+	return proto.CloneOf(userSetting), nil
+}
+
+func (s *Store) cacheUserSetting(ctx context.Context, userSetting *storepb.UserSetting) {
+	s.userSettingCache.Set(ctx, getUserSettingCacheKey(userSetting.UserId, userSetting.Key.String()), proto.CloneOf(userSetting))
 }
 
 func (s *Store) DeleteUserSettings(ctx context.Context, delete *DeleteUserSetting) error {
@@ -297,14 +301,16 @@ func (s *Store) AddUserPersonalAccessToken(ctx context.Context, userID int32, to
 		return err
 	}
 
-	tokens = append(tokens, token)
+	updated := make([]*storepb.PersonalAccessTokensUserSetting_PersonalAccessToken, 0, len(tokens)+1)
+	updated = append(updated, tokens...)
+	updated = append(updated, token)
 
 	_, err = s.UpsertUserSetting(ctx, &storepb.UserSetting{
 		UserId: userID,
 		Key:    storepb.UserSetting_PERSONAL_ACCESS_TOKENS,
 		Value: &storepb.UserSetting_PersonalAccessTokens{
 			PersonalAccessTokens: &storepb.PersonalAccessTokensUserSetting{
-				Tokens: tokens,
+				Tokens: updated,
 			},
 		},
 	})
@@ -396,23 +402,30 @@ func (s *Store) GetUserWebhooks(ctx context.Context, userID int32) ([]*storepb.W
 		return []*storepb.WebhooksUserSetting_Webhook{}, nil
 	}
 
-	webhooksUserSetting := userSetting.GetWebhooks()
-	return webhooksUserSetting.Webhooks, nil
+	webhooks := userSetting.GetWebhooks().GetWebhooks()
+	clonedWebhooks := make([]*storepb.WebhooksUserSetting_Webhook, len(webhooks))
+	for i, webhook := range webhooks {
+		clonedWebhooks[i] = proto.CloneOf(webhook)
+	}
+	return clonedWebhooks, nil
 }
 
 // AddUserWebhook adds a new webhook for the user.
 func (s *Store) AddUserWebhook(ctx context.Context, userID int32, webhook *storepb.WebhooksUserSetting_Webhook) error {
+	s.webhookMu.Lock()
+	defer s.webhookMu.Unlock()
+
 	existingWebhooks, err := s.GetUserWebhooks(ctx, userID)
 	if err != nil {
 		return err
 	}
 
 	// Check if webhook already exists, update if it does
-	var updatedWebhooks []*storepb.WebhooksUserSetting_Webhook
+	updatedWebhooks := make([]*storepb.WebhooksUserSetting_Webhook, 0, len(existingWebhooks)+1)
 	webhookExists := false
 	for _, existing := range existingWebhooks {
 		if existing.Id == webhook.Id {
-			updatedWebhooks = append(updatedWebhooks, webhook)
+			updatedWebhooks = append(updatedWebhooks, proto.CloneOf(webhook))
 			webhookExists = true
 		} else {
 			updatedWebhooks = append(updatedWebhooks, existing)
@@ -421,7 +434,7 @@ func (s *Store) AddUserWebhook(ctx context.Context, userID int32, webhook *store
 
 	// If webhook doesn't exist, add it
 	if !webhookExists {
-		updatedWebhooks = append(updatedWebhooks, webhook)
+		updatedWebhooks = append(updatedWebhooks, proto.CloneOf(webhook))
 	}
 
 	_, err = s.UpsertUserSetting(ctx, &storepb.UserSetting{
@@ -439,6 +452,9 @@ func (s *Store) AddUserWebhook(ctx context.Context, userID int32, webhook *store
 
 // RemoveUserWebhook removes the webhook of the user.
 func (s *Store) RemoveUserWebhook(ctx context.Context, userID int32, webhookID string) error {
+	s.webhookMu.Lock()
+	defer s.webhookMu.Unlock()
+
 	oldWebhooks, err := s.GetUserWebhooks(ctx, userID)
 	if err != nil {
 		return err
@@ -466,14 +482,19 @@ func (s *Store) RemoveUserWebhook(ctx context.Context, userID int32, webhookID s
 
 // UpdateUserWebhook updates an existing webhook for the user.
 func (s *Store) UpdateUserWebhook(ctx context.Context, userID int32, webhook *storepb.WebhooksUserSetting_Webhook) error {
+	s.webhookMu.Lock()
+	defer s.webhookMu.Unlock()
+
 	webhooks, err := s.GetUserWebhooks(ctx, userID)
 	if err != nil {
 		return err
 	}
 
-	for i, existing := range webhooks {
+	updatedWebhooks := make([]*storepb.WebhooksUserSetting_Webhook, len(webhooks))
+	copy(updatedWebhooks, webhooks)
+	for i, existing := range updatedWebhooks {
 		if existing.Id == webhook.Id {
-			webhooks[i] = webhook
+			updatedWebhooks[i] = proto.CloneOf(webhook)
 			break
 		}
 	}
@@ -483,7 +504,7 @@ func (s *Store) UpdateUserWebhook(ctx context.Context, userID int32, webhook *st
 		Key:    storepb.UserSetting_WEBHOOKS,
 		Value: &storepb.UserSetting_Webhooks{
 			Webhooks: &storepb.WebhooksUserSetting{
-				Webhooks: webhooks,
+				Webhooks: updatedWebhooks,
 			},
 		},
 	})

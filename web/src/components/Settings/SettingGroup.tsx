@@ -19,7 +19,9 @@ const SettingGroup: React.FC<SettingGroupProps> = ({ title, description, childre
       {showSeparator && <Separator className="my-0" />}
       <div className={cn("flex min-w-0 flex-col gap-3", className)}>
         {(title || description || actions) && (
-          <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div
+            className={cn("flex min-w-0 flex-col gap-3 sm:flex-row sm:justify-between", description ? "sm:items-start" : "sm:items-center")}
+          >
             {(title || description) && (
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 {title && (

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { CanvasProps } from "@usememos/canvas/react";
 import { forwardRef, useImperativeHandle, useLayoutEffect } from "react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import DrawingSheet from "@/components/DrawingSheet/DrawingSheet";
@@ -16,6 +17,7 @@ const handle = {
   redo: vi.fn(),
   canUndo: vi.fn(() => false),
   canRedo: vi.fn(() => false),
+  focus: vi.fn(),
   zoomToFit: vi.fn(),
   zoomTo: vi.fn(),
   getViewport: vi.fn(() => ({ zoom: 1, scrollX: 0, scrollY: 0 })),
@@ -31,9 +33,9 @@ const handle = {
 // Like the real component, the handle is attached before the engine exists and throws
 // until the component's own layout effect has created it.
 let mounted = false;
-let canvasProps: { initialScene?: unknown; theme?: { paper?: string; text?: string } } = {};
+let canvasProps: CanvasProps = {};
 vi.mock("@usememos/canvas/react", () => ({
-  Canvas: forwardRef((props: { ariaLabel?: string; initialScene?: unknown; theme?: { paper?: string; text?: string } }, ref) => {
+  Canvas: forwardRef((props: CanvasProps, ref) => {
     canvasProps = props;
     useImperativeHandle(
       ref,
@@ -135,6 +137,34 @@ describe("DrawingSheet", () => {
     expect(screen.getByRole("button", { name: "editor.drawing.tool-rectangle" })).toHaveAttribute("aria-pressed", "true");
 
     expect(screen.getByRole("button", { name: "editor.drawing.undo" })).toBeDisabled();
+  });
+
+  it("offers finger drawing only after pen contact and only while editing", async () => {
+    const props = { onDone: vi.fn(), onClose: vi.fn() };
+    const { rerender } = render(<DrawingSheet mode="edit" {...props} />);
+    const surface = screen.getByRole("img");
+    const style = screen.getByRole("button", { name: "editor.drawing.style" });
+    const name = "editor.drawing.draw-with-finger";
+    const initial = canvasProps.toolOptions;
+    expect(initial?.finger).toBe("auto");
+
+    fireEvent.pointerDown(surface, { pointerType: "touch" });
+    fireEvent.click(style);
+    await screen.findByRole("group", { name: "editor.drawing.color" });
+    expect(screen.queryByRole("switch", { name })).not.toBeInTheDocument();
+    fireEvent.click(style);
+    fireEvent.pointerDown(surface, { pointerType: "pen" });
+    fireEvent.click(style);
+    const toggle = await screen.findByRole("switch", { name });
+    expect(toggle).not.toBeChecked();
+    expect(canvasProps.toolOptions).toBe(initial);
+    fireEvent.click(toggle);
+    expect(canvasProps.toolOptions?.finger).toBe("draw");
+    fireEvent.click(toggle);
+    expect(canvasProps.toolOptions?.finger).toBe("auto");
+
+    rerender(<DrawingSheet mode="view" {...props} />);
+    expect(screen.queryByRole("switch", { name })).not.toBeInTheDocument();
   });
 
   it("uses the zoom percentage to open zoom actions and updates the readout", async () => {
@@ -262,6 +292,76 @@ describe("drawing save boundaries", () => {
     expect(screen.getByRole("button", { name: "common.add" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "editor.drawing.tool-pen" })).toBeDisabled();
     expect(handle.setScene).not.toHaveBeenCalled();
+  });
+
+  it("offers the highlighter and the sticky note in the desktop bar", () => {
+    render(<DrawingSheet mode="new" onDone={vi.fn()} onClose={vi.fn()} />);
+
+    for (const tool of ["highlighter", "note"]) {
+      fireEvent.click(screen.getByRole("button", { name: `editor.drawing.tool-${tool}` }));
+      expect(handle.setTool).toHaveBeenLastCalledWith(tool);
+      expect(screen.getByRole("button", { name: `editor.drawing.tool-${tool}` })).toHaveAttribute("aria-pressed", "true");
+    }
+    // A desktop has room for every tool: nothing is grouped.
+    expect(screen.queryByRole("button", { name: "editor.drawing.tool-shapes" })).not.toBeInTheDocument();
+  });
+
+  it("shows the highlighter's own colors, and a note's papers without a width", async () => {
+    render(<DrawingSheet mode="new" onDone={vi.fn()} onClose={vi.fn()} />);
+    // Choosing a tool is a press outside the popover, which closes it: open it again for each tool.
+    const colorsFor = async (tool: string, color: string) => {
+      fireEvent.click(screen.getByRole("button", { name: `editor.drawing.tool-${tool}` }));
+      await waitFor(() => expect(screen.queryByRole("group", { name: "editor.drawing.color" })).not.toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: "editor.drawing.style" }));
+      return screen.findByRole("button", { name: `editor.drawing.color-${color}` });
+    };
+
+    expect(await colorsFor("highlighter", "yellow")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: "editor.drawing.color-ink" })).not.toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "editor.drawing.width" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "editor.drawing.color-pink" }));
+    expect(handle.setStyle).toHaveBeenLastCalledWith({ highlightColor: "#f783ac" });
+
+    fireEvent.click(await colorsFor("note", "green"));
+    expect(handle.setStyle).toHaveBeenLastCalledWith({ noteColor: "#b2f2bb" });
+    expect(screen.queryByRole("group", { name: "editor.drawing.width" })).not.toBeInTheDocument();
+
+    // The pen keeps its ink: the other tools' colors never reach it.
+    expect(await colorsFor("pen", "ink")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: "editor.drawing.color-yellow" })).not.toBeInTheDocument();
+  });
+
+  it("puts the shapes and the note behind one control on a phone", async () => {
+    const wide = window.matchMedia;
+    window.matchMedia = (() => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined })) as never;
+    try {
+      render(<DrawingSheet mode="new" onDone={vi.fn()} onClose={vi.fn()} />);
+
+      // Seven controls: six in the tools group and the color.
+      const tools = screen.getByRole("group", { name: "editor.drawing.tools" });
+      expect(Array.from(tools.querySelectorAll("button"), (button) => button.getAttribute("aria-label"))).toEqual([
+        "editor.drawing.tool-select",
+        "editor.drawing.tool-pen",
+        "editor.drawing.tool-highlighter",
+        "editor.drawing.tool-eraser",
+        "editor.drawing.tool-shapes",
+        "editor.drawing.tool-text",
+      ]);
+      const shapes = screen.getByRole("button", { name: "editor.drawing.tool-shapes" });
+      expect(shapes).toHaveAttribute("aria-pressed", "false");
+
+      fireEvent.click(shapes);
+      for (const tool of ["rectangle", "ellipse", "arrow"]) {
+        expect(await screen.findByRole("button", { name: `editor.drawing.tool-${tool}` })).toBeInTheDocument();
+      }
+      fireEvent.click(screen.getByRole("button", { name: "editor.drawing.tool-note" }));
+
+      expect(handle.setTool).toHaveBeenLastCalledWith("note");
+      await waitFor(() => expect(screen.queryByRole("button", { name: "editor.drawing.tool-note" })).not.toBeInTheDocument());
+      expect(screen.getByRole("button", { name: "editor.drawing.tool-shapes" })).toHaveAttribute("aria-pressed", "true");
+    } finally {
+      window.matchMedia = wide;
+    }
   });
 
   it("shows only the main action in the normal state", () => {

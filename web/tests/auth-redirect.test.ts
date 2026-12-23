@@ -71,45 +71,50 @@ describe("redirectOnAuthFailure", () => {
     expect(mockedClearAccessToken).not.toHaveBeenCalled();
   });
 
-  it("clears the token and redirects to /auth on a protected route", () => {
+  it("clears the token and redirects to /auth on a protected route", async () => {
     const nav = installLocation("http://localhost/home?tab=pins#latest");
 
     redirectOnAuthFailure();
 
     expect(mockedClearAccessToken).toHaveBeenCalledTimes(1);
-    expect(nav.replace).toHaveBeenCalledWith("/auth?redirect=%2Fhome%3Ftab%3Dpins%23latest");
+    // The page is left once what was kept for the session has been cleared.
+    await vi.waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/auth?redirect=%2Fhome%3Ftab%3Dpins%23latest"));
   });
 
-  it("honours forceRedirect even on a public route", () => {
+  it("honours forceRedirect even on a public route", async () => {
     const nav = installLocation("http://localhost/explore");
 
     redirectOnAuthFailure(true);
 
     expect(mockedClearAccessToken).toHaveBeenCalledTimes(1);
-    expect(nav.replace).toHaveBeenCalledWith("/auth?redirect=%2Fexplore");
+    // The page is left once what was kept for the session has been cleared.
+    await vi.waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/auth?redirect=%2Fexplore"));
   });
 
-  it("embeds the reason parameter when provided", () => {
+  it("embeds the reason parameter when provided", async () => {
     const nav = installLocation("http://localhost/home");
 
     redirectOnAuthFailure(false, { reason: "protected-memo" });
 
-    expect(nav.replace).toHaveBeenCalledWith("/auth?redirect=%2Fhome&reason=protected-memo");
+    // The page is left once what was kept for the session has been cleared.
+    await vi.waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/auth?redirect=%2Fhome&reason=protected-memo"));
   });
 
-  it("prefers an explicitly provided redirect target over the current location", () => {
+  it("prefers an explicitly provided redirect target over the current location", async () => {
     const nav = installLocation("http://localhost/home");
 
     redirectOnAuthFailure(false, { redirect: "/setting" });
 
-    expect(nav.replace).toHaveBeenCalledWith("/auth?redirect=%2Fsetting");
+    // The page is left once what was kept for the session has been cleared.
+    await vi.waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/auth?redirect=%2Fsetting"));
   });
 
-  it("drops an unsafe redirect target silently", () => {
+  it("drops an unsafe redirect target silently", async () => {
     const nav = installLocation("http://localhost/home");
 
     redirectOnAuthFailure(false, { redirect: "//evil.example/phish" });
 
-    expect(nav.replace).toHaveBeenCalledWith("/auth");
+    // The page is left once what was kept for the session has been cleared.
+    await vi.waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/auth"));
   });
 });

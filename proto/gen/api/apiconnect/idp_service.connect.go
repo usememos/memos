@@ -68,7 +68,7 @@ type IdentityProviderServiceClient interface {
 	UpdateIdentityProvider(context.Context, *connect.Request[api.UpdateIdentityProviderRequest]) (*connect.Response[api.IdentityProvider], error)
 	// DeleteIdentityProvider deletes an identity provider.
 	// Requires the admin role. Providers configured by the deployment cannot be deleted. Fails with
-	// FAILED_PRECONDITION when password sign-in is disabled for regular users and no other effective provider remains.
+	// FAILED_PRECONDITION when password sign-in is disabled and no other effective provider remains.
 	DeleteIdentityProvider(context.Context, *connect.Request[api.DeleteIdentityProviderRequest]) (*connect.Response[emptypb.Empty], error)
 }
 
@@ -168,7 +168,7 @@ type IdentityProviderServiceHandler interface {
 	UpdateIdentityProvider(context.Context, *connect.Request[api.UpdateIdentityProviderRequest]) (*connect.Response[api.IdentityProvider], error)
 	// DeleteIdentityProvider deletes an identity provider.
 	// Requires the admin role. Providers configured by the deployment cannot be deleted. Fails with
-	// FAILED_PRECONDITION when password sign-in is disabled for regular users and no other effective provider remains.
+	// FAILED_PRECONDITION when password sign-in is disabled and no other effective provider remains.
 	DeleteIdentityProvider(context.Context, *connect.Request[api.DeleteIdentityProviderRequest]) (*connect.Response[emptypb.Empty], error)
 }
 

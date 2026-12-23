@@ -1,6 +1,8 @@
 package filter
 
 import (
+	"cmp"
+	"math"
 	"time"
 
 	"github.com/pkg/errors"
@@ -195,38 +197,33 @@ func mirrorComparisonOperator(op ComparisonOperator) ComparisonOperator {
 // compareLiterals evaluates a comparison whose operands both folded to
 // constants (e.g. now.getFullYear() >= 2026) into a boolean outcome.
 func compareLiterals(left any, op ComparisonOperator, right any) (bool, error) {
-	if l, r, ok := asFloats(left, right); ok {
+	if left == nil && right == nil {
 		switch op {
 		case CompareEq:
-			return l == r, nil
+			return true, nil
 		case CompareNeq:
-			return l != r, nil
-		case CompareLt:
-			return l < r, nil
-		case CompareLte:
-			return l <= r, nil
-		case CompareGt:
-			return l > r, nil
-		case CompareGte:
-			return l >= r, nil
+			return false, nil
+		}
+	}
+	if l, lok := left.(int64); lok {
+		if r, rok := right.(int64); rok {
+			return compareOrdered(l, op, r)
+		}
+		if r, rok := right.(float64); rok {
+			return compareIntFloat(l, op, r)
+		}
+	}
+	if l, lok := left.(float64); lok {
+		if r, rok := right.(int64); rok {
+			return compareIntFloat(r, mirrorComparisonOperator(op), l)
+		}
+		if r, rok := right.(float64); rok {
+			return compareFloats(l, op, r)
 		}
 	}
 	if l, ok := left.(string); ok {
 		if r, ok := right.(string); ok {
-			switch op {
-			case CompareEq:
-				return l == r, nil
-			case CompareNeq:
-				return l != r, nil
-			case CompareLt:
-				return l < r, nil
-			case CompareLte:
-				return l <= r, nil
-			case CompareGt:
-				return l > r, nil
-			case CompareGte:
-				return l >= r, nil
-			}
+			return compareOrdered(l, op, r)
 		}
 	}
 	if l, ok := left.(bool); ok {
@@ -242,21 +239,86 @@ func compareLiterals(left any, op ComparisonOperator, right any) (bool, error) {
 	return false, errors.Errorf("unsupported constant comparison %T %s %T", left, op, right)
 }
 
-// asFloats widens both operands to float64 when each is numeric.
-func asFloats(left, right any) (float64, float64, bool) {
-	l, lok := toFloat(left)
-	r, rok := toFloat(right)
-	return l, r, lok && rok
+func compareOrdered[T cmp.Ordered](l T, op ComparisonOperator, r T) (bool, error) {
+	switch op {
+	case CompareEq:
+		return l == r, nil
+	case CompareNeq:
+		return l != r, nil
+	case CompareLt:
+		return l < r, nil
+	case CompareLte:
+		return l <= r, nil
+	case CompareGt:
+		return l > r, nil
+	case CompareGte:
+		return l >= r, nil
+	default:
+		return false, errors.Errorf("unsupported comparison operator %q", op)
+	}
 }
 
-func toFloat(v any) (float64, bool) {
-	switch x := v.(type) {
-	case int64:
-		return float64(x), true
-	case float64:
-		return x, true
+func compareFloats(l float64, op ComparisonOperator, r float64) (bool, error) {
+	switch op {
+	case CompareEq:
+		return l == r, nil
+	case CompareNeq:
+		return l != r, nil
+	case CompareLt:
+		return l < r, nil
+	case CompareLte:
+		return l <= r, nil
+	case CompareGt:
+		return l > r, nil
+	case CompareGte:
+		return l >= r, nil
+	default:
+		return false, errors.Errorf("unsupported comparison operator %q", op)
 	}
-	return 0, false
+}
+
+// compareIntFloat compares an int64 and a float64 without losing int64 precision.
+func compareIntFloat(i int64, op ComparisonOperator, f float64) (bool, error) {
+	if math.IsNaN(f) {
+		switch op {
+		case CompareNeq:
+			return true, nil
+		case CompareEq, CompareLt, CompareLte, CompareGt, CompareGte:
+			return false, nil
+		default:
+			return false, errors.Errorf("unsupported comparison operator %q", op)
+		}
+	}
+
+	const (
+		minInt64Float = -float64(1 << 63) // -2^63, exact in IEEE 754 float64
+		maxInt64Bound = float64(1 << 63)  // +2^63, exact in IEEE 754 float64
+	)
+
+	var order int
+	switch {
+	case f >= maxInt64Bound:
+		order = -1
+	case f < minInt64Float:
+		order = 1
+	default:
+		trunc := math.Trunc(f)
+		fi := int64(trunc)
+		switch {
+		case i < fi:
+			order = -1
+		case i > fi:
+			order = 1
+		case f > trunc:
+			order = -1
+		case f < trunc:
+			order = 1
+		default:
+			order = 0
+		}
+	}
+
+	return compareOrdered(order, op, 0)
 }
 
 func buildInCondition(call *exprv1.Expr_Call, pc parseContext) (Condition, error) {
@@ -387,7 +449,11 @@ func buildValueExpr(expr *exprv1.Expr, pc parseContext) (ValueExpr, error) {
 		return &FieldRef{Name: identName}, nil
 	}
 
-	if literal, err := getConstValue(expr); err == nil {
+	if _, isConst := expr.ExprKind.(*exprv1.Expr_ConstExpr); isConst {
+		literal, err := getConstValue(expr)
+		if err != nil {
+			return nil, err
+		}
 		return &LiteralValue{Value: literal}, nil
 	}
 
@@ -473,7 +539,11 @@ func getConstValue(expr *exprv1.Expr) (any, error) {
 	case *exprv1.Constant_Int64Value:
 		return v.ConstExpr.GetInt64Value(), nil
 	case *exprv1.Constant_Uint64Value:
-		return int64(v.ConstExpr.GetUint64Value()), nil
+		u := v.ConstExpr.GetUint64Value()
+		if u > math.MaxInt64 {
+			return nil, errors.Errorf("uint64 literal %d overflows int64", u)
+		}
+		return int64(u), nil
 	case *exprv1.Constant_DoubleValue:
 		return v.ConstExpr.GetDoubleValue(), nil
 	case *exprv1.Constant_BoolValue:
@@ -515,7 +585,11 @@ func evaluateBoolExpr(expr *exprv1.Expr) (bool, bool, error) {
 // seconds, and the two combine through standard arithmetic. CEL has already
 // type-checked the operand combinations, so the folded int math is well-formed.
 func evaluateNumeric(expr *exprv1.Expr, now time.Time) (int64, bool, error) {
-	if literal, err := getConstValue(expr); err == nil {
+	if _, isConst := expr.ExprKind.(*exprv1.Expr_ConstExpr); isConst {
+		literal, err := getConstValue(expr)
+		if err != nil {
+			return 0, false, err
+		}
 		switch v := literal.(type) {
 		case int64:
 			return v, true, nil
@@ -563,19 +637,41 @@ func evaluateNumeric(expr *exprv1.Expr, now time.Time) (int64, bool, error) {
 		}
 		switch call.Function {
 		case "_+_":
+			if (right > 0 && left > math.MaxInt64-right) || (right < 0 && left < math.MinInt64-right) {
+				return 0, false, errors.New("integer overflow in addition")
+			}
 			return left + right, true, nil
 		case "_-_":
+			if (right < 0 && left > math.MaxInt64+right) || (right > 0 && left < math.MinInt64+right) {
+				return 0, false, errors.New("integer overflow in subtraction")
+			}
 			return left - right, true, nil
 		case "_*_":
-			return left * right, true, nil
+			if left != 0 && right != 0 {
+				if (left == math.MinInt64 && right == -1) || (right == math.MinInt64 && left == -1) {
+					return 0, false, errors.New("integer overflow in multiplication")
+				}
+				prod := left * right
+				if prod/left != right {
+					return 0, false, errors.New("integer overflow in multiplication")
+				}
+				return prod, true, nil
+			}
+			return 0, true, nil
 		case "_/_":
 			if right == 0 {
 				return 0, false, errors.New("division by zero")
+			}
+			if left == math.MinInt64 && right == -1 {
+				return 0, false, errors.New("integer overflow in division")
 			}
 			return left / right, true, nil
 		case "_%_":
 			if right == 0 {
 				return 0, false, errors.New("modulo by zero")
+			}
+			if left == math.MinInt64 && right == -1 {
+				return 0, false, errors.New("integer overflow in modulo")
 			}
 			return left % right, true, nil
 		default:

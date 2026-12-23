@@ -68,9 +68,8 @@ func IsInstanceAdmin(user *store.User) bool {
 	return IsActiveUser(user) && user.Role == store.RoleAdmin
 }
 
-// CanManageMemo reports whether the actor may perform author-level operations
-// on the memo: the active author, or an instance administrator.
-func CanManageMemo(actor *store.User, memo *store.Memo) bool {
+// IsMemoCreatorOrInstanceAdmin checks authority independent of Space membership.
+func IsMemoCreatorOrInstanceAdmin(actor *store.User, memo *store.Memo) bool {
 	return memo != nil && ownsOrAdministers(actor, memo.CreatorID)
 }
 

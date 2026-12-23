@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useResolvedRelationMemos } from "@/components/MemoMetadata/Relation/useResolvedRelationMemos";
 import { findMemoInCollectionQueries, memoKeys, useMemo, useUpdateMemo } from "@/hooks/useMemoQueries";
+import { State } from "@/types/proto/api/common_pb";
 import { ListMemosResponseSchema, MemoRelation_Type, MemoRelationSchema, MemoSchema } from "@/types/proto/api/memo_service_pb";
 
 const api = vi.hoisted(() => ({ getMemo: vi.fn(), updateMemo: vi.fn() }));
@@ -81,6 +82,32 @@ describe("memo access transitions", () => {
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.isUnavailable).toBe(false);
     expect(api.getMemo).toHaveBeenCalledTimes(2);
+    client.clear();
+  });
+
+  it("does not restore inaccessible content when a queued update fails after archiving", async () => {
+    const { client, wrapper } = setup();
+    const memo = create(MemoSchema, { name: "memos/shared", creator: "users/author", content: "shared" });
+    client.setQueryData(memoKeys.detail(memo.name), memo);
+    client.setQueryData(memoKeys.lists(), create(ListMemosResponseSchema, { memos: [memo] }));
+    let finishArchive!: () => void;
+    api.updateMemo
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishArchive = () => resolve(create(MemoSchema, { name: memo.name }));
+          }),
+      )
+      .mockRejectedValueOnce(new ConnectError("denied", Code.PermissionDenied));
+    const { result } = renderHook(() => useUpdateMemo(memo.name), { wrapper });
+    act(() => result.current.mutate({ update: { name: memo.name, state: State.ARCHIVED }, updateMask: ["state"] }));
+    await waitFor(() => expect(api.updateMemo).toHaveBeenCalledOnce());
+    act(() => result.current.mutate({ update: { name: memo.name, pinned: true }, updateMask: ["pinned"] }));
+    await waitFor(() => expect(client.getQueryData(memoKeys.detail(memo.name))).toMatchObject({ pinned: true }));
+    act(() => finishArchive());
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(client.getQueryData(memoKeys.detail(memo.name))).toBeNull();
+    expect(findMemoInCollectionQueries(client, memo.name)).toBeUndefined();
     client.clear();
   });
 

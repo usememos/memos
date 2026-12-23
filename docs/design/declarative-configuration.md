@@ -839,3 +839,22 @@ configuration directory. A missing `/etc/secrets` stays silent.
 
 `MEMO_RELATED` is retired. Reactions use the full Unicode emoji picker; remove this setting and its lifecycle references from
 declarative configuration files. The next apply releases its old ownership record automatically. Existing reactions are preserved.
+
+### 2026-12-17 (Unreleased) — Password policy applies to administrators
+
+When `disallowPasswordAuth` is true, all accounts must sign in through an identity provider. The administrator password
+page has been removed so that an instance can rely on its provider's sign-in policy. The API also rejects password
+account creation and password changes, including administrator resets. Existing password hashes, sessions and personal
+access tokens are preserved when the setting changes.
+
+Before upgrading an instance with password sign-in disabled, verify that an administrator can sign in through a linked
+identity. The web app asks for confirmation when saving the change. Both the API and the configuration planner still
+require an identity provider, but neither checks administrator bindings or tests the provider.
+
+For a new SSO-only instance, declare the administrator in `users` and its external subject in `linkedIdentities` alongside
+the provider. The web setup form cannot create a password account. Operators can still provision passwords in configuration
+files. To recover access, use `memos config plan` and `memos config apply` with the instance's configuration to repair the
+provider or binding, or set `disallowPasswordAuth` to false and ensure the administrator has a known password.
+
+The server reads `GENERAL` directly from the database. Refresh the sign-in page after applying a change to see the
+updated sign-in options without restarting the server.

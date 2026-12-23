@@ -14,12 +14,16 @@ import { type ReactNode, useState } from "react";
 import { Link, matchPath, useLocation } from "react-router-dom";
 import { ScopePanelRowIcon } from "@/components/AppSidebar/SidebarRow";
 import { SCOPE_PANEL_ICON_CLASSES, SCOPE_PANEL_ROW_CLASSES, SCOPE_PANEL_STACK_CLASSES } from "@/components/AppSidebar/sidebar-layout";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import { cacheService } from "@/components/MemoEditor/edit/services/cacheService";
 import { useAppSidebar } from "@/contexts/AppSidebarContext";
 import { useAuth } from "@/contexts/AuthContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
+import { useOutboxItems } from "@/hooks/useOutbox";
 import { useUnreadInbox } from "@/hooks/useUnreadInbox";
 import { useUpdateUserGeneralSetting } from "@/hooks/useUserQueries";
 import { locales } from "@/i18n";
+import { discardOutboxForUser, getOutboxItems, loadOutbox } from "@/lib/offline/outbox";
 import { cn } from "@/lib/utils";
 import { Routes } from "@/router";
 import { buildAuthRoute } from "@/utils/auth-redirect";
@@ -168,7 +172,28 @@ const UserMenu = ({ onClose }: { onClose: () => void }) => {
     setMobileOpen(false);
   };
 
+  // Drafts and queued items can be the only copies. Ask before discarding either.
+  const [draftCount, setDraftCount] = useState(0);
+  const unsentCount = useOutboxItems().length + draftCount;
+  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
+
+  // What is unsent is only known once the outbox has been read, which a quick click can beat.
+  const askOrSignOut = async () => {
+    await loadOutbox();
+    const drafts = currentUser ? await cacheService.countForSignOut(currentUser.name) : 0;
+    setDraftCount(drafts);
+    if (drafts + getOutboxItems().length > 0) setConfirmingSignOut(true);
+    else await handleSignOut();
+  };
+
   const handleSignOut = async () => {
+    await loadOutbox();
+    if (currentUser) await discardOutboxForUser(currentUser.name);
+    try {
+      if (currentUser) await cacheService.discardOnSignOut(currentUser.name);
+    } catch (error) {
+      console.error("Could not clear local drafts", error);
+    }
     await logout();
     try {
       const keysToPreserve = ["memos-theme", "memos-locale", "memos-view-setting", "tag-view-as-tree"];
@@ -217,12 +242,22 @@ const UserMenu = ({ onClose }: { onClose: () => void }) => {
         </NavRow>
         {currentUser && (
           // Leaving is secondary to the pages above it, so it reads quieter.
-          <button type="button" className={cn(SCOPE_PANEL_ROW_CLASSES, "text-mu-text-secondary")} onClick={() => void handleSignOut()}>
+          <button type="button" className={cn(SCOPE_PANEL_ROW_CLASSES, "text-mu-text-secondary")} onClick={() => void askOrSignOut()}>
             <ScopePanelRowIcon icon={LogOutIcon} />
             <span className="min-w-0 flex-1 truncate">{t("common.sign-out")}</span>
           </button>
         )}
       </div>
+      <ConfirmDialog
+        open={confirmingSignOut}
+        onOpenChange={setConfirmingSignOut}
+        title={t("offline.sign-out-title")}
+        description={t("offline.sign-out-description", { count: unsentCount })}
+        confirmLabel={t("common.sign-out")}
+        cancelLabel={t("common.cancel")}
+        confirmVariant="danger"
+        onConfirm={handleSignOut}
+      />
     </>
   );
 };

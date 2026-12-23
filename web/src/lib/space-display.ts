@@ -28,3 +28,17 @@ export const formatSpaceUidForDisplay = (name: string): string => {
   }
   return uid;
 };
+
+// Keep the latest Space data while editing. Drop departed memberships and append new ones.
+export const orderSpacesByName = <T extends { name: string }>(spaces: readonly T[], names: readonly string[]): T[] => {
+  const remaining = new Map(spaces.map((space) => [space.name, space]));
+  const ordered: T[] = [];
+  for (const name of names) {
+    const space = remaining.get(name);
+    if (space) {
+      ordered.push(space);
+      remaining.delete(name);
+    }
+  }
+  return [...ordered, ...remaining.values()];
+};

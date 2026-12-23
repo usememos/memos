@@ -49,9 +49,14 @@ export const useDrawing = (toLocalFile: (file: File) => LocalFile) => {
       const sourceId = source.kind === "local" ? source.localFile.previewUrl : source.attachment.name;
       setOpening(sourceId);
       try {
-        const file = source.kind === "local" ? source.localFile.file : await fetchDrawingFile(source.attachment, controller.signal);
+        const file =
+          source.kind === "local" ? source.localFile.file : await fetchDrawingFile(source.attachment, { signal: controller.signal });
         const content = await readDrawing(file);
         if (controller.signal.aborted) return;
+        if (content.newerFormat) {
+          showErrorToast(t("editor.drawing.newer-version"));
+          return;
+        }
         const target: DrawingTarget =
           source.kind === "local"
             ? { kind: "local", previewUrl: sourceId }
