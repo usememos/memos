@@ -1555,6 +1555,7 @@
     "description-update": "S'ha produït un error inesperat. Pot ser degut a un problema de xarxa o a una actualització de l'aplicació. Normalment es resol tornant a carregar.",
     "details": "Detalls de l'error",
     "reload": "Torna a carregar l'aplicació",
+    "share-link-unavailable": "Aquest enllaç no és vàlid o ja no està actiu.",
     "not-found": "No s'ha trobat la pàgina que cerques.",
     "permission-denied": "Permís denegat",
     "too-many-requests": "Massa sol·licituds. Torna-ho a provar d'aquí a {{wait}}.",

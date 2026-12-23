@@ -1551,6 +1551,7 @@
     "description-update": "Váratlan hiba történt. Ezt hálózati probléma vagy az alkalmazás frissítése okozhatta. Az újratöltés általában megoldja.",
     "details": "Hiba részletei",
     "reload": "Alkalmazás újratöltése",
+    "share-link-unavailable": "Ez a hivatkozás érvénytelen vagy már nem aktív.",
     "not-found": "A keresett oldal nem található.",
     "permission-denied": "Hozzáférés megtagadva",
     "too-many-requests": "Túl sok kérés. Próbáld újra {{wait}} múlva.",

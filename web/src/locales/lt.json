@@ -1559,6 +1559,7 @@
     "description-update": "Įvyko netikėta klaida. Ją galėjo sukelti tinklo problema arba programos atnaujinimas. Paprastai padeda puslapio įkėlimas iš naujo.",
     "details": "Klaidos informacija",
     "reload": "Įkelti programą iš naujo",
+    "share-link-unavailable": "Ši nuoroda netinkama arba nebeaktyvi.",
     "not-found": "Ieškomas puslapis nerastas.",
     "permission-denied": "Prieiga uždrausta",
     "too-many-requests": "Per daug užklausų. Bandykite dar kartą po {{wait}}.",

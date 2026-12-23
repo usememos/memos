@@ -1555,6 +1555,7 @@
     "description-update": "Si è verificato un errore imprevisto. Potrebbe dipendere da un problema di rete o da un aggiornamento dell'applicazione. Di solito ricaricare risolve.",
     "details": "Dettagli dell'errore",
     "reload": "Ricarica l'applicazione",
+    "share-link-unavailable": "Questo link non è valido o non è più attivo.",
     "not-found": "La pagina che cerchi non è stata trovata.",
     "permission-denied": "Permesso negato",
     "too-many-requests": "Troppe richieste. Riprova tra {{wait}}.",

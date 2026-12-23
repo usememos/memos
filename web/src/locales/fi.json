@@ -1551,6 +1551,7 @@
     "description-update": "Tapahtui odottamaton virhe. Syynä voi olla verkko-ongelma tai sovelluksen päivitys. Uudelleenlataus yleensä korjaa tilanteen.",
     "details": "Virheen tiedot",
     "reload": "Lataa sovellus uudelleen",
+    "share-link-unavailable": "Tämä linkki on virheellinen tai ei ole enää käytössä.",
     "not-found": "Etsimääsi sivua ei löydy.",
     "permission-denied": "Käyttöoikeus evätty",
     "too-many-requests": "Liian monta pyyntöä. Yritä uudelleen {{wait}} kuluttua.",
