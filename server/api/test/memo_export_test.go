@@ -797,6 +797,40 @@ func TestImportMemoExportConflictPolicies(t *testing.T) {
 		require.Equal(t, "photo0001", attachments[0].UID)
 	})
 
+	t.Run("replace restores references", func(t *testing.T) {
+		references := func(name string) []string {
+			memo, err := ts.Service.GetMemo(fixture.userCtx, &apipb.GetMemoRequest{Name: name})
+			require.NoError(t, err)
+			var related []string
+			for _, relation := range memo.Relations {
+				if relation.Memo.Name == name {
+					related = append(related, relation.RelatedMemo.Name)
+				}
+			}
+			return related
+		}
+		// Neither reference is in the archive: it has none for the first memo
+		// and another one for the second.
+		for _, name := range []string{fixture.archived.Name, fixture.parent.Name} {
+			_, err := ts.Service.SetMemoRelations(fixture.userCtx, &apipb.SetMemoRelationsRequest{
+				Name: name,
+				Relations: []*apipb.MemoRelation{{
+					Type:        apipb.MemoRelation_REFERENCE,
+					RelatedMemo: &apipb.MemoRelation_MemoRef{Name: "memos/spacememo01"},
+				}},
+			})
+			require.NoError(t, err)
+			require.Equal(t, []string{"memos/spacememo01"}, references(name))
+		}
+
+		report, err := ts.Service.ImportMemoExport(fixture.userCtx, fixture.user, openArchive(), apipb.ImportMemosRequest_REPLACE)
+		require.NoError(t, err)
+		require.Equal(t, int32(5), report.Updated, "%v", report.Failures)
+		require.Empty(t, report.Warnings)
+		require.Equal(t, []string{"memos/referenced1"}, references(fixture.parent.Name))
+		require.Empty(t, references(fixture.archived.Name))
+	})
+
 	t.Run("duplicate creates copies", func(t *testing.T) {
 		report, err := ts.Service.ImportMemoExport(fixture.userCtx, fixture.user, openArchive(), apipb.ImportMemosRequest_DUPLICATE)
 		require.NoError(t, err)
