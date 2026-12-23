@@ -241,25 +241,36 @@ func TestStripImageExifKeepsColorProfile(t *testing.T) {
 		size := len(data) + 2
 		return string([]byte{0xff, marker, byte(size >> 8), byte(size)}) + data
 	}
+	number := func(value int) string {
+		return string(binary.BigEndian.AppendUint32(nil, uint32(int32(value))))
+	}
 	fixed := func(value float64) string {
-		return string(binary.BigEndian.AppendUint32(nil, uint32(int32(value*65536))))
+		return number(int(value * 65536))
 	}
 	// An ICC profile is its size, the color space at offset 16, a tag table at 128 and the tags' data.
-	profile := func(colorSpace, name string, red, green, blue [3]float64) string {
-		table, data := string([]byte{0, 0, 0, 3}), name+strings.Repeat("\x00", 40-len(name))
+	profile := func(colorSpace, name, curve string, red, green, blue [3]float64) string {
+		table, data := string([]byte{0, 0, 0, 6}), name+strings.Repeat("\x00", 40-len(name))
 		for i, primary := range [][3]float64{red, green, blue} {
-			table += "rgb"[i:i+1] + "XYZ" + string([]byte{0, 0, 0, byte(168 + 40 + 20*i), 0, 0, 0, 20})
+			table += "rgb"[i:i+1] + "XYZ" + number(204+40+20*i) + number(20)
 			data += "XYZ \x00\x00\x00\x00" + fixed(primary[0]) + fixed(primary[1]) + fixed(primary[2])
 		}
+		for _, channel := range "rgb" { // One curve for all channels, after the primaries.
+			table += string(channel) + "TRC" + number(204+40+20*3) + number(len(curve))
+		}
+		data += curve
 		body := strings.Repeat("\x00", 12) + colorSpace + strings.Repeat("\x00", 108) + table + data
-		return string(binary.BigEndian.AppendUint32(nil, uint32(4+len(body)))) + body
+		return number(4+len(body)) + body
 	}
 	icc := func(number, count byte, data string) string {
 		return segment(0xe2, "ICC_PROFILE\x00"+string([]byte{number, count})+data)
 	}
 	p3Red, p3Green, p3Blue := [3]float64{0.5151, 0.2412, -0.0011}, [3]float64{0.2920, 0.6922, 0.0419}, [3]float64{0.1571, 0.0666, 0.7841}
 	red, green, blue := [3]float64{0.4361, 0.2225, 0.0139}, [3]float64{0.3851, 0.7169, 0.0971}, [3]float64{0.1431, 0.0606, 0.7141}
-	displayP3 := profile("RGB ", "Display P3", p3Red, p3Green, p3Blue)
+	formula := "para\x00\x00\x00\x00\x00\x03\x00\x00" + fixed(2.4) + fixed(1/1.055) + fixed(0.055/1.055) + fixed(1/12.92) + fixed(0.04045)
+	table := "curv\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x36\xcb\xff\xff" // 0, 0.214 and 1.
+	linear := "curv\x00\x00\x00\x00\x00\x00\x00\x00"
+	gamma := "curv\x00\x00\x00\x00\x00\x00\x00\x01\x01\x00"
+	displayP3 := profile("RGB ", "Display P3", formula, p3Red, p3Green, p3Blue)
 	first, second := icc(1, 2, displayP3[:100]), icc(2, 2, displayP3[100:])
 
 	for _, tt := range []struct {
@@ -271,9 +282,12 @@ func TestStripImageExifKeepsColorProfile(t *testing.T) {
 		{name: "two chunks", icc: first + second, want: first + second},
 		{name: "chunks out of order", icc: second + first, want: first + second},
 		{name: "fill byte before the marker", icc: "\xff" + icc(1, 1, displayP3), want: icc(1, 1, displayP3)},
-		{name: "sRGB transfer only", icc: icc(1, 1, profile("RGB ", "Gamut with sRGB Transfer", p3Red, p3Green, p3Blue)), want: icc(1, 1, profile("RGB ", "Gamut with sRGB Transfer", p3Red, p3Green, p3Blue))},
-		{name: "sRGB", icc: icc(1, 1, profile("RGB ", "s\x00R\x00G\x00B\x00", red, green, blue))},
-		{name: "CMYK", icc: icc(1, 1, profile("CMYK", "Coated FOGRA39", red, green, blue))},
+		{name: "sRGB transfer only", icc: icc(1, 1, profile("RGB ", "Gamut with sRGB Transfer", formula, p3Red, p3Green, p3Blue)), want: icc(1, 1, profile("RGB ", "Gamut with sRGB Transfer", formula, p3Red, p3Green, p3Blue))},
+		{name: "linear sRGB", icc: icc(1, 1, profile("RGB ", "sRGB", linear, red, green, blue)), want: icc(1, 1, profile("RGB ", "sRGB", linear, red, green, blue))},
+		{name: "linear sRGB as a gamma value", icc: icc(1, 1, profile("RGB ", "sRGB", gamma, red, green, blue)), want: icc(1, 1, profile("RGB ", "sRGB", gamma, red, green, blue))},
+		{name: "sRGB", icc: icc(1, 1, profile("RGB ", "s\x00R\x00G\x00B\x00", formula, red, green, blue))},
+		{name: "sRGB with a curve table", icc: icc(1, 1, profile("RGB ", "sRGB", table, red, green, blue))},
+		{name: "CMYK", icc: icc(1, 1, profile("CMYK", "Coated FOGRA39", formula, red, green, blue))},
 		{name: "missing chunk", icc: first},
 		{name: "repeated chunk", icc: first + first + second},
 		{name: "text after the profile", icc: icc(1, 1, displayP3+"secret location")},

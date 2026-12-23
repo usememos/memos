@@ -219,31 +219,77 @@ var srgbPrimaries = map[string][3]float64{
 }
 
 // isSRGBProfile reports whether an ICC profile of at least 132 bytes names sRGB
-// and has its primaries. The name alone is not enough: "Display P3 Gamut with
-// sRGB Transfer" is a different color space.
+// and has its primaries and transfer curves. The name alone is not enough:
+// "Display P3 Gamut with sRGB Transfer" and linear sRGB are different color spaces.
 func isSRGBProfile(profile []byte) bool {
 	// Names are ASCII or UTF-16.
 	if !bytes.Contains(bytes.ReplaceAll(profile, []byte{0}, nil), []byte("sRGB")) {
 		return false
 	}
-	found := 0
+	primaries, curves := 0, 0
 	// The tag table holds a signature, an offset and a size per tag.
-	for tags := profile[132:]; len(tags) >= 12 && found < len(srgbPrimaries); tags = tags[12:] {
-		want, ok := srgbPrimaries[string(tags[:4])]
-		if !ok {
+	for tags := profile[132:]; len(tags) >= 12 && primaries+curves < 6; tags = tags[12:] {
+		name := string(tags[:4])
+		want, isPrimary := srgbPrimaries[name]
+		if !isPrimary && name != "rTRC" && name != "gTRC" && name != "bTRC" {
 			continue
 		}
-		offset := int64(binary.BigEndian.Uint32(tags[4:]))
-		if offset+20 > int64(len(profile)) {
+		start := int64(binary.BigEndian.Uint32(tags[4:]))
+		end := start + int64(binary.BigEndian.Uint32(tags[8:]))
+		if end > int64(len(profile)) {
 			return false
 		}
-		for i, value := range want { // Fixed-point numbers after an eight byte type header.
-			got := float64(int32(binary.BigEndian.Uint32(profile[offset+8+int64(i)*4:]))) / 65536
-			if math.Abs(got-value) > 0.002 {
+		if tag := profile[start:end]; isPrimary {
+			if !hasFixedPoints(tag, 8, want[:]) {
 				return false
 			}
+			primaries++
+		} else {
+			if !isSRGBCurve(tag) {
+				return false
+			}
+			curves++
 		}
-		found++
 	}
-	return found == len(srgbPrimaries)
+	return primaries == 3 && curves == 3
+}
+
+// isSRGBCurve reports whether a transfer curve tag holds the sRGB curve, either
+// as its formula or as a table of values.
+func isSRGBCurve(tag []byte) bool {
+	if bytes.HasPrefix(tag, []byte("para\x00\x00\x00\x00\x00\x03")) {
+		return hasFixedPoints(tag, 12, []float64{2.4, 1 / 1.055, 0.055 / 1.055, 1 / 12.92, 0.04045})
+	}
+	if len(tag) < 12 || string(tag[:4]) != "curv" {
+		return false
+	}
+	count, values := int(binary.BigEndian.Uint32(tag[8:])), tag[12:]
+	if count < 2 || count > len(values)/2 { // A single value is a plain gamma.
+		return false
+	}
+	for i := range count {
+		x := float64(i) / float64(count-1)
+		want := x / 12.92
+		if x > 0.04045 {
+			want = math.Pow((x+0.055)/1.055, 2.4)
+		}
+		if math.Abs(float64(binary.BigEndian.Uint16(values[i*2:]))/65535-want) > 0.002 {
+			return false
+		}
+	}
+	return true
+}
+
+// hasFixedPoints reports whether a tag holds these fixed-point numbers at an offset.
+func hasFixedPoints(tag []byte, offset int, want []float64) bool {
+	if len(tag) < offset+4*len(want) {
+		return false
+	}
+	for i, value := range want {
+		got := float64(int32(binary.BigEndian.Uint32(tag[offset+4*i:]))) / 65536
+		if math.Abs(got-value) > 0.002 {
+			return false
+		}
+	}
+	return true
 }
