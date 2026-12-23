@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/color"
 	"image/jpeg"
+	"math"
 	"strings"
 	"testing"
 
@@ -267,7 +268,21 @@ func TestStripImageExifKeepsColorProfile(t *testing.T) {
 	p3Red, p3Green, p3Blue := [3]float64{0.5151, 0.2412, -0.0011}, [3]float64{0.2920, 0.6922, 0.0419}, [3]float64{0.1571, 0.0666, 0.7841}
 	red, green, blue := [3]float64{0.4361, 0.2225, 0.0139}, [3]float64{0.3851, 0.7169, 0.0971}, [3]float64{0.1431, 0.0606, 0.7141}
 	formula := "para\x00\x00\x00\x00\x00\x03\x00\x00" + fixed(2.4) + fixed(1/1.055) + fixed(0.055/1.055) + fixed(1/12.92) + fixed(0.04045)
-	table := "curv\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x36\xcb\xff\xff" // 0, 0.214 and 1.
+	formulaWithOffsets := func(offset float64) string {
+		return strings.Replace(formula, "\x03\x00\x00", "\x04\x00\x00", 1) + fixed(offset) + fixed(0)
+	}
+	table := func(count int) string { // The sRGB curve at evenly spaced inputs.
+		data := "curv\x00\x00\x00\x00" + number(count)
+		for i := range count {
+			x := float64(i) / float64(count-1)
+			y := x / 12.92
+			if x > 0.04045 {
+				y = math.Pow((x+0.055)/1.055, 2.4)
+			}
+			data += string(binary.BigEndian.AppendUint16(nil, uint16(math.Round(y*65535))))
+		}
+		return data
+	}
 	linear := "curv\x00\x00\x00\x00\x00\x00\x00\x00"
 	gamma := "curv\x00\x00\x00\x00\x00\x00\x00\x01\x01\x00"
 	displayP3 := profile("RGB ", "Display P3", formula, p3Red, p3Green, p3Blue)
@@ -286,7 +301,11 @@ func TestStripImageExifKeepsColorProfile(t *testing.T) {
 		{name: "linear sRGB", icc: icc(1, 1, profile("RGB ", "sRGB", linear, red, green, blue)), want: icc(1, 1, profile("RGB ", "sRGB", linear, red, green, blue))},
 		{name: "linear sRGB as a gamma value", icc: icc(1, 1, profile("RGB ", "sRGB", gamma, red, green, blue)), want: icc(1, 1, profile("RGB ", "sRGB", gamma, red, green, blue))},
 		{name: "sRGB", icc: icc(1, 1, profile("RGB ", "s\x00R\x00G\x00B\x00", formula, red, green, blue))},
-		{name: "sRGB with a curve table", icc: icc(1, 1, profile("RGB ", "sRGB", table, red, green, blue))},
+		{name: "linear sRGB as a table", icc: icc(1, 1, profile("RGB ", "sRGB", table(2), red, green, blue)), want: icc(1, 1, profile("RGB ", "sRGB", table(2), red, green, blue))},
+		{name: "sRGB values at three inputs only", icc: icc(1, 1, profile("RGB ", "sRGB", table(3), red, green, blue)), want: icc(1, 1, profile("RGB ", "sRGB", table(3), red, green, blue))},
+		{name: "sRGB formula with an offset", icc: icc(1, 1, profile("RGB ", "sRGB", formulaWithOffsets(0.1), red, green, blue)), want: icc(1, 1, profile("RGB ", "sRGB", formulaWithOffsets(0.1), red, green, blue))},
+		{name: "sRGB with a curve table", icc: icc(1, 1, profile("RGB ", "sRGB", table(1024), red, green, blue))},
+		{name: "sRGB formula with zero offsets", icc: icc(1, 1, profile("RGB ", "sRGB", formulaWithOffsets(0), red, green, blue))},
 		{name: "CMYK", icc: icc(1, 1, profile("CMYK", "Coated FOGRA39", formula, red, green, blue))},
 		{name: "missing chunk", icc: first},
 		{name: "repeated chunk", icc: first + first + second},

@@ -257,8 +257,12 @@ func isSRGBProfile(profile []byte) bool {
 // isSRGBCurve reports whether a transfer curve tag holds the sRGB curve, either
 // as its formula or as a table of values.
 func isSRGBCurve(tag []byte) bool {
+	formula := []float64{2.4, 1 / 1.055, 0.055 / 1.055, 1 / 12.92, 0.04045}
 	if bytes.HasPrefix(tag, []byte("para\x00\x00\x00\x00\x00\x03")) {
-		return hasFixedPoints(tag, 12, []float64{2.4, 1 / 1.055, 0.055 / 1.055, 1 / 12.92, 0.04045})
+		return hasFixedPoints(tag, 12, formula)
+	}
+	if bytes.HasPrefix(tag, []byte("para\x00\x00\x00\x00\x00\x04")) { // The same with two offsets.
+		return hasFixedPoints(tag, 12, append(formula, 0, 0))
 	}
 	if len(tag) < 12 || string(tag[:4]) != "curv" {
 		return false
@@ -267,13 +271,21 @@ func isSRGBCurve(tag []byte) bool {
 	if count < 2 || count > len(values)/2 { // A single value is a plain gamma.
 		return false
 	}
-	for i := range count {
-		x := float64(i) / float64(count-1)
+	value := func(i int) float64 {
+		return float64(binary.BigEndian.Uint16(values[i*2:])) / 65535
+	}
+	// Values between two entries are interpolated, so a short table can match the
+	// curve at its entries only. Compare the 256 levels a JPEG channel can have.
+	for level := range 256 {
+		x := float64(level) / 255
+		position := x * float64(count-1)
+		i := min(int(position), count-2)
+		got := value(i) + (value(i+1)-value(i))*(position-float64(i))
 		want := x / 12.92
 		if x > 0.04045 {
 			want = math.Pow((x+0.055)/1.055, 2.4)
 		}
-		if math.Abs(float64(binary.BigEndian.Uint16(values[i*2:]))/65535-want) > 0.002 {
+		if math.Abs(got-want) > 0.002 {
 			return false
 		}
 	}
