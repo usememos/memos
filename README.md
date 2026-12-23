@@ -43,7 +43,7 @@ docker run -d \
   neosmemo/memos:stable
 ```
 
-Open http://localhost:5230 and create the first account. Everything Memos keeps is in `~/.memos`, so back up that one folder.
+Open <http://localhost:5230> and create the first account. Everything Memos keeps is in `~/.memos`, so back up that one folder.
 
 Other ways to run Memos, including Docker Compose, Kubernetes, and a plain binary, are in the [deployment guide](https://usememos.com/docs/deploy).
 
