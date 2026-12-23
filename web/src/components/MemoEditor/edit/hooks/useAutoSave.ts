@@ -7,10 +7,10 @@ import { cacheService, type EditorDraft, memoService } from "../services";
 import { type EditorState, useEditorStore } from "../state";
 
 type DraftState = Pick<EditorState, "content" | "metadata" | "timestamps"> &
-  Partial<Pick<EditorState, "ui" | "localFiles" | "attachmentOrder" | "drawingNeedsMemoUpdate">>;
+  Partial<Pick<EditorState, "ui" | "localFiles" | "attachmentOrder" | "drawingNeedsMemoUpdate" | "locationRemoved">>;
 
 const draftFromState = (
-  { content, metadata, timestamps, localFiles, attachmentOrder, drawingNeedsMemoUpdate, ui }: DraftState,
+  { content, metadata, timestamps, localFiles, attachmentOrder, drawingNeedsMemoUpdate, locationRemoved, ui }: DraftState,
   defaultTime?: Date,
 ): EditorDraft => ({
   content,
@@ -24,6 +24,7 @@ const draftFromState = (
   createTime: timestamps.createTime === defaultTime ? undefined : (timestamps.createTime ?? null),
   updateTime: timestamps.updateTime !== defaultTime ? timestamps.updateTime : undefined,
   location: metadata.location ?? null,
+  locationRemoved,
   space: metadata.space,
   visibility: metadata.visibility,
 });

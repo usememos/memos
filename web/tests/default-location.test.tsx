@@ -1,7 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useDefaultLocation } from "@/components/MemoEditor/edit/hooks";
+import { useAutoSave, useDefaultLocation } from "@/components/MemoEditor/edit/hooks";
 import { initialEditorState } from "@/components/MemoEditor/edit/initialState";
 import { createInitialState, EditorProvider, type EditorStore, useEditorStore } from "@/components/MemoEditor/edit/state";
 import { LocationSchema } from "@/types/proto/api/memo_service_pb";
@@ -15,6 +15,12 @@ let store: EditorStore;
 const Draft = ({ enabled }: { enabled: boolean }) => {
   store = useEditorStore();
   useDefaultLocation(enabled);
+  return null;
+};
+
+const SavedDraft = ({ draftKey }: { draftKey: string }) => {
+  store = useEditorStore();
+  useAutoSave(draftKey);
   return null;
 };
 
@@ -99,15 +105,29 @@ describe("default location of a new memo", () => {
   });
 
   it.each([
-    { saved: "without a location", location: null, requests: 0 },
-    { saved: "before drafts kept a location", location: undefined, requests: 1 },
-  ])("asks $requests times when a draft saved $saved is restored, erased and rewritten", ({ location, requests }) => {
-    const draft = { content: "Restored", attachments: [], location };
+    { removed: true, requests: 0 },
+    { removed: false, requests: 1 },
+  ])("asks $requests times after a reload when the location was removed: $removed", ({ removed, requests }) => {
+    const key = `default-location-${removed}`;
+    const { unmount } = render(
+      <EditorProvider initialEditorState={initialEditorState({ draftKey: key })}>
+        <SavedDraft draftKey={key} />
+      </EditorProvider>,
+    );
+    if (removed) {
+      setLocation(place(41.1, -8.6, "Porto"));
+      setLocation(undefined);
+    }
+    write("Trip notes");
+    unmount();
+    getCurrentPosition.mockReset();
+
     render(
-      <EditorProvider initialEditorState={initialEditorState({ draftKey: "draft", draft })}>
+      <EditorProvider initialEditorState={initialEditorState({ draftKey: key })}>
         <Draft enabled />
       </EditorProvider>,
     );
+    expect(store.getState().content).toBe("Trip notes");
     write("");
     write("Tea instead");
     expect(getCurrentPosition).toHaveBeenCalledTimes(requests);
