@@ -89,7 +89,7 @@ func TestReplaceAttachmentContent(t *testing.T) {
 			require.NoError(t, err)
 			// A thumbnail the file server cached for the previous content. The
 			// store and the file server share one data directory in a real server.
-			thumbnail := filepath.Join(stores.GetDataDir(), ".thumbnail_cache", uid+".v2.jpeg")
+			thumbnail := filepath.Join(stores.GetDataDir(), ".thumbnail_cache", uid+".v3")
 			require.NoError(t, os.MkdirAll(filepath.Dir(thumbnail), 0o755))
 			require.NoError(t, os.WriteFile(thumbnail, []byte("stale"), 0o644))
 
