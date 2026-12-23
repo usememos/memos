@@ -680,6 +680,9 @@
       "label": "A miña conta"
     },
     "preference": {
+      "add-location": "Engadir a localización aos Memos novos",
+      "add-location-denied": "Denegouse o acceso á localización.",
+      "add-location-description": "Engade a túa localización actual cando comezas a escribir. Podes quitala antes de gardar.",
       "appearance-description": "Escolle o aspecto da aplicación e o idioma que usa para a túa conta.",
       "appearance-title": "Aparición",
       "default-memo-visibility": "Visibilidade predeterminada dos Memos",

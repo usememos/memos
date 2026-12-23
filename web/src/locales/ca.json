@@ -681,6 +681,9 @@
       "label": "El meu compte"
     },
     "preference": {
+      "add-location": "Afegeix la ubicació als Memos nous",
+      "add-location-denied": "S'ha denegat l'accés a la ubicació.",
+      "add-location-description": "Afegeix la vostra ubicació actual quan comenceu a escriure. La podeu eliminar abans de desar.",
       "appearance-description": "Trieu com es veu l'aplicació i quin idioma utilitza per al vostre compte.",
       "appearance-title": "Aparença",
       "default-memo-visibility": "Visibilitat per defecte de el Memo",

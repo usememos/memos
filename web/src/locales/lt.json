@@ -848,6 +848,9 @@
       "use-tls-description": "Atnaujinkite SMTP jungtį naudodami STARTTLS. Laikykite tai įjungę Gmail su prievadu 587."
     },
     "preference": {
+      "add-location": "Pridėti vietą prie naujų Memo",
+      "add-location-denied": "Prieiga prie vietos atmesta.",
+      "add-location-description": "Prideda jūsų dabartinę vietą, kai pradedate rašyti. Prieš išsaugodami galite ją pašalinti.",
       "appearance-description": "Pasirinkite, kaip programa atrodo ir kokia kalba ji naudojama jūsų paskyroje.",
       "appearance-title": "Išvaizda",
       "default-memo-visibility": "Numatytasis Memo matomumas",

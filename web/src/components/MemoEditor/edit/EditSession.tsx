@@ -31,6 +31,7 @@ import {
   useAudioRecorder,
   useAutoSave,
   useBlobUrls,
+  useDefaultLocation,
   useDrawing,
   useFocusMode,
   useInlineImageUpload,
@@ -78,7 +79,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
 }) => {
   const t = useTranslate();
   const currentUser = useCurrentUser();
-  const { fullWidth } = useDevicePreferences();
+  const { addLocation, fullWidth } = useDevicePreferences();
   const editorRef = useRef<EditorController>(null);
   const { actions, dispatch, getState } = useEditorContext();
   // Subscribe only to the low-frequency slices this component renders from, so
@@ -123,6 +124,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
 
   const { isInitialized } = useMemoInit({ editorRef, draftKey, autoFocus, mode: editorMode });
   const isComment = Boolean(parentMemoName || memo?.parent);
+  useDefaultLocation(addLocation && !memo && !isComment);
   const contextualSuggestions = memo || parentMemoName ? [] : suggestions;
   const canSuggestTags = Boolean(currentUser && !isComment && isInitialized && profile.aiFeatures?.tagSuggestions);
   const requestTags = useTagSuggestions();

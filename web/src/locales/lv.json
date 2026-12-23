@@ -846,6 +846,9 @@
       "use-tls-description": "Jauniniet SMTP savienojumu ar STARTTLS. Turiet to ieslēgtu Gmail ar portu 587."
     },
     "preference": {
+      "add-location": "Pievienot atrašanās vietu jaunām Memo",
+      "add-location-denied": "Piekļuve atrašanās vietai tika liegta.",
+      "add-location-description": "Pievieno jūsu pašreizējo atrašanās vietu, kad sākat rakstīt. Pirms saglabāšanas to var noņemt.",
       "appearance-description": "Izvēlieties, kā lietotne izskatās un kādu valodu tā izmanto jūsu kontam.",
       "appearance-title": "Izskats",
       "default-memo-visibility": "Noklusējuma Memo redzamība",

@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { updateDevicePreferences, useDevicePreferences } from "@/hooks/useDevicePreferences";
 import { useUpdateUserGeneralSetting } from "@/hooks/useUserQueries";
+import { showErrorToast } from "@/lib/toast";
 import { UserSetting_GeneralSetting, UserSetting_GeneralSettingSchema } from "@/types/proto/api/user_service_pb";
 import { getLocaleWithFallback, loadLocale, useTranslate } from "@/utils/i18n";
 import { convertVisibilityFromString, DEFAULT_VISIBILITY_OPTIONS } from "@/utils/memo";
@@ -72,6 +73,22 @@ const PreferencesSection = () => {
         onSuccess: async () => {
           await refetchSettings();
         },
+      },
+    );
+  };
+
+  const canLocate = window.isSecureContext && "geolocation" in navigator;
+
+  const handleAddLocationChange = (addLocation: boolean) => {
+    updateDevicePreferences({ addLocation });
+    if (!addLocation) return;
+    // Ask for permission here, so the browser does not ask in the middle of writing.
+    navigator.geolocation.getCurrentPosition(
+      () => {},
+      (error) => {
+        if (error.code !== error.PERMISSION_DENIED) return;
+        updateDevicePreferences({ addLocation: false });
+        showErrorToast(t("setting.preference.add-location-denied"));
       },
     );
   };
@@ -181,6 +198,18 @@ const PreferencesSection = () => {
               aria-label={t("setting.preference.edit-in-focus-mode")}
               checked={devicePreferences.editInFocusMode}
               onCheckedChange={(editInFocusMode) => updateDevicePreferences({ editInFocusMode })}
+            />
+          </SettingListItem>
+
+          <SettingListItem
+            label={t("setting.preference.add-location")}
+            description={canLocate ? t("setting.preference.add-location-description") : t("offline.needs-https")}
+          >
+            <Switch
+              aria-label={t("setting.preference.add-location")}
+              checked={canLocate && devicePreferences.addLocation}
+              disabled={!canLocate}
+              onCheckedChange={handleAddLocationChange}
             />
           </SettingListItem>
 

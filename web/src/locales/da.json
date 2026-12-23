@@ -844,6 +844,9 @@
       "use-tls-description": "Opgrader SMTP-forbindelsen med STARTTLS. Hold dette på for Gmail med port 587."
     },
     "preference": {
+      "add-location": "Tilføj placering til nye Memos",
+      "add-location-denied": "Adgang til placering blev afvist.",
+      "add-location-description": "Tilføjer din aktuelle placering, når du begynder at skrive. Du kan fjerne den, før du gemmer.",
       "appearance-description": "Vælg, hvordan appen skal se ud, og hvilket sprog den bruger til din konto.",
       "appearance-title": "Udseende",
       "default-memo-visibility": "Standardsynlighed for Memos",
