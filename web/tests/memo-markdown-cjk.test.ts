@@ -1,5 +1,6 @@
+import { serializeMarkdown } from "@usememos/editor";
 import { describe, expect, it } from "vitest";
-import { parseMemoMarkdown } from "@/lib/memo-ast";
+import { MEMO_MARKDOWN, MEMO_SYNTAX, parseMemoMarkdown } from "@/lib/memo-ast";
 
 /** The spans of a one-paragraph memo, without block ids. */
 const spans = (markdown: string) => {
@@ -7,6 +8,10 @@ const spans = (markdown: string) => {
   if (block?.type !== "paragraph") throw new Error(`expected a paragraph, got ${block?.type}`);
   return block.content;
 };
+
+/** A memo written back out the way the editor saves it, without the final newline. */
+const roundTrip = (markdown: string) =>
+  serializeMarkdown(parseMemoMarkdown(markdown), { ...MEMO_MARKDOWN, syntax: MEMO_SYNTAX }).replace(/\n$/, "");
 
 describe("emphasis next to CJK text", () => {
   it("closes bold that ends with punctuation before CJK text", () => {
@@ -86,5 +91,34 @@ describe("emphasis next to CJK text", () => {
     expect(spans("foo_bar_baz")).toEqual([{ text: "foo_bar_baz", marks: [] }]);
     expect(spans("** 前沿。 **这种")).toEqual([{ text: "** 前沿。 **这种", marks: [] }]);
     expect(spans("`**前沿。**这种`")).toEqual([{ text: "**前沿。**这种", marks: ["code"] }]);
+  });
+
+  it("serializes the same marks back out, with no entity encoding", () => {
+    // Parse-only assertions would still pass if the serializer dropped or
+    // moved a mark, so pin the saved Markdown and its re-parse too.
+    const verbatim = [
+      "**前沿（frontier）**这种",
+      "这是**（前沿）**模型",
+      "**前沿。**这种",
+      "*前沿。*这种",
+      "~~前沿。~~这种",
+      "**中文**abc",
+      "abc**中文**",
+      "中_文_中",
+    ];
+    for (const markdown of verbatim) {
+      expect(roundTrip(markdown)).toBe(markdown);
+      expect(spans(roundTrip(markdown))).toEqual(spans(markdown));
+    }
+    // Underscore italic is written back with asterisks, same marks.
+    expect(roundTrip("_前沿。_这种")).toBe("*前沿。*这种");
+    expect(spans(roundTrip("_前沿。_这种"))).toEqual(spans("_前沿。_这种"));
+    // Literal markers stay literal: the serializer escapes them, and the
+    // mixed-length matches keep their original marks after a round trip.
+    expect(roundTrip("a**（b）**c")).toBe("a\\*\\*（b）\\*\\*c");
+    expect(spans(roundTrip("a**（b）**c"))).toEqual(spans("a**（b）**c"));
+    for (const markdown of ["**中文*。", "。*中文**"]) {
+      expect(spans(roundTrip(markdown))).toEqual(spans(markdown));
+    }
   });
 });
