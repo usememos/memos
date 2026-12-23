@@ -73,7 +73,7 @@ export const formatExposureTime = (seconds: number, locale: string): string => {
 // "NIKON D850"), so the make is added only when the model does not already start with its first word.
 const formatCameraName = (make = "", model = ""): string | undefined => {
   const [brand] = make.toLowerCase().split(" ");
-  const parts = model.toLowerCase().startsWith(`${brand} `) ? [model] : [make, model];
+  const parts = brand && model.toLowerCase().startsWith(`${brand} `) ? [model] : [make, model];
   return parts.filter(Boolean).join(" ") || undefined;
 };
 

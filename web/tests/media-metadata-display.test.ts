@@ -35,6 +35,7 @@ describe("media metadata display formatting", () => {
 
   it.each([
     ["Canon", "Canon EOS R5", "Canon EOS R5"],
+    [" Canon", " EOS R5", " Canon  EOS R5"],
     ["NIKON CORPORATION", "NIKON D850", "NIKON D850"],
     ["PENTAX Corporation", "Pentax K-1", "Pentax K-1"],
     ["Apple", "iPhone 15 Pro", "Apple iPhone 15 Pro"],
