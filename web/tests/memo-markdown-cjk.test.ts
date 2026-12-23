@@ -51,6 +51,36 @@ describe("emphasis next to CJK text", () => {
     expect(spans("中_文_中")).toEqual([{ text: "中_文_中", marks: [] }]);
   });
 
+  it("preserves mixed-length matches that already worked", () => {
+    // The promoted eligibility must not trigger the rule of three.
+    expect(spans("**中文*。")).toEqual([
+      { text: "*", marks: [] },
+      { text: "中文", marks: ["italic"] },
+      { text: "。", marks: [] },
+    ]);
+    expect(spans("。*中文**")).toEqual([
+      { text: "。", marks: [] },
+      { text: "中文", marks: ["italic"] },
+      { text: "*", marks: [] },
+    ]);
+    expect(spans("*中文**。")).toEqual([
+      { text: "中文", marks: ["italic"] },
+      { text: "*。", marks: [] },
+    ]);
+    expect(spans("。**中文*")).toEqual([
+      { text: "。*", marks: [] },
+      { text: "中文", marks: ["italic"] },
+    ]);
+    expect(spans("__中文_。")).toContainEqual({ text: "中文", marks: ["italic"] });
+    expect(spans("。_中文__")).toContainEqual({ text: "中文", marks: ["italic"] });
+    // Strikethrough runs must match in length in the editor, so
+    // mixed-length tildes stay literal, as before.
+    expect(spans("~~中文~。")).toEqual([{ text: "~~中文~。", marks: [] }]);
+    expect(spans("~中文~~。")).toEqual([{ text: "~中文~~。", marks: [] }]);
+    expect(spans("这是*（前沿）**模型")).toEqual([{ text: "这是*（前沿）**模型", marks: [] }]);
+    expect(spans("这是**（前沿）*模型")).toEqual([{ text: "这是**（前沿）*模型", marks: [] }]);
+  });
+
   it("keeps the CommonMark rules for Latin text and spaces", () => {
     expect(spans("a**（b）**c")).toEqual([{ text: "a**（b）**c", marks: [] }]);
     expect(spans("foo_bar_baz")).toEqual([{ text: "foo_bar_baz", marks: [] }]);

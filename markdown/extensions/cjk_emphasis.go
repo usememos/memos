@@ -19,8 +19,12 @@ import (
 // character counts as punctuation only when the character on the other
 // side of the delimiter is punctuation; next to a letter it stays a
 // letter, so mixed-script emphasis like "**中文**abc" and intraword
-// underscores like "中_文_中" keep their original meaning. This matches
-// the web editor.
+// underscores like "中_文_中" keep their original meaning. The promoted
+// eligibility also must not trigger the rule of three: "**中文*。" already
+// parsed as a literal "*" plus italic "中文", and making the single "*"
+// able to open as well would reject that match. Match eligibility uses
+// the promoted classification, the rule of three the original one. This
+// matches the web editor.
 var CJKEmphasisExtension = &cjkEmphasisExtension{}
 
 type cjkEmphasisExtension struct{}
@@ -29,33 +33,81 @@ func (*cjkEmphasisExtension) Extend(m goldmark.Markdown) {
 	// Just ahead of goldmark's emphasis (500) and strikethrough (500)
 	// parsers, which then never see these triggers.
 	m.Parser().AddOptions(parser.WithInlineParsers(
-		util.Prioritized(&cjkDelimiterParser{processor: emphasisProcessor{}}, 499),
-		util.Prioritized(&cjkDelimiterParser{processor: strikethroughProcessor{}}, 499),
+		util.Prioritized(&cjkDelimiterParser{}, 499),
+		util.Prioritized(&cjkDelimiterParser{strikethrough: true}, 499),
 	))
 }
 
-type emphasisProcessor struct{}
+// delimiterProcessor is created per delimiter so it can carry that
+// delimiter's original (pre-promotion) flanking eligibility.
+type delimiterProcessor struct {
+	strikethrough bool
+	origCanOpen   bool
+	origCanClose  bool
 
-func (emphasisProcessor) IsDelimiter(b byte) bool { return b == '*' || b == '_' }
-func (emphasisProcessor) CanOpenCloser(opener, closer *parser.Delimiter) bool {
-	return opener.Char == closer.Char
+	// pendingCloser is set by CanOpenCloser when it temporarily
+	// rewrites the closer's OriginalLength to keep the rule of three
+	// from rejecting a match that only the promotion made look
+	// ambiguous. goldmark calls CalcComsumption right after
+	// CanOpenCloser and OnMatch right after a successful consumption,
+	// which restores the original length.
+	pendingCloser     *parser.Delimiter
+	pendingOrigLength int
 }
-func (emphasisProcessor) OnMatch(consumes int) ast.Node { return ast.NewEmphasis(consumes) }
 
-type strikethroughProcessor struct{}
-
-func (strikethroughProcessor) IsDelimiter(b byte) bool { return b == '~' }
-func (strikethroughProcessor) CanOpenCloser(opener, closer *parser.Delimiter) bool {
-	return opener.Char == closer.Char
+func (p *delimiterProcessor) IsDelimiter(b byte) bool {
+	if p.strikethrough {
+		return b == '~'
+	}
+	return b == '*' || b == '_'
 }
-func (strikethroughProcessor) OnMatch(int) ast.Node { return east.NewStrikethrough() }
+
+func (p *delimiterProcessor) CanOpenCloser(opener, closer *parser.Delimiter) bool {
+	if opener.Char != closer.Char {
+		return false
+	}
+	origOpenerCanClose := opener.CanClose
+	if op, ok := opener.Processor.(*delimiterProcessor); ok {
+		origOpenerCanClose = op.origCanClose
+	}
+	origCloserCanOpen := closer.CanOpen
+	if cp, ok := closer.Processor.(*delimiterProcessor); ok {
+		origCloserCanOpen = cp.origCanOpen
+	}
+	// CalcComsumption rejects the match under the rule of three when
+	// (opener.CanClose || closer.CanOpen) and the run lengths sum to a
+	// multiple of three. If that condition holds only because of the
+	// CJK promotion, the match already existed before it, so exempt
+	// it by making the closer's original length a multiple of three
+	// for the duration of the calculation.
+	if (opener.CanClose || closer.CanOpen) &&
+		!(origOpenerCanClose || origCloserCanOpen) &&
+		(opener.OriginalLength+closer.OriginalLength)%3 == 0 &&
+		closer.OriginalLength%3 != 0 {
+		p.pendingCloser = closer
+		p.pendingOrigLength = closer.OriginalLength
+		closer.OriginalLength = 3
+	}
+	return true
+}
+
+func (p *delimiterProcessor) OnMatch(consumes int) ast.Node {
+	if p.pendingCloser != nil {
+		p.pendingCloser.OriginalLength = p.pendingOrigLength
+		p.pendingCloser = nil
+	}
+	if p.strikethrough {
+		return east.NewStrikethrough()
+	}
+	return ast.NewEmphasis(consumes)
+}
 
 type cjkDelimiterParser struct {
-	processor parser.DelimiterProcessor
+	strikethrough bool
 }
 
 func (s *cjkDelimiterParser) Trigger() []byte {
-	if _, ok := s.processor.(strikethroughProcessor); ok {
+	if s.strikethrough {
 		return []byte{'~'}
 	}
 	return []byte{'*', '_'}
@@ -64,11 +116,11 @@ func (s *cjkDelimiterParser) Trigger() []byte {
 func (s *cjkDelimiterParser) Parse(_ ast.Node, block text.Reader, pc parser.Context) ast.Node {
 	before := block.PrecendingCharacter()
 	line, segment := block.PeekLine()
-	node := scanDelimiter(line, before, s.processor)
+	node := scanDelimiter(line, before, s.strikethrough)
 	if node == nil {
 		return nil
 	}
-	if _, ok := s.processor.(strikethroughProcessor); ok && (node.OriginalLength > 2 || before == '~') {
+	if s.strikethrough && (node.OriginalLength > 2 || before == '~') {
 		return nil
 	}
 	node.Segment = segment.WithStop(segment.Start + node.OriginalLength)
@@ -78,8 +130,11 @@ func (s *cjkDelimiterParser) Parse(_ ast.Node, block text.Reader, pc parser.Cont
 }
 
 // scanDelimiter mirrors goldmark's parser.ScanDelimiter, with the
-// side-aware CJK punctuation classification described above.
-func scanDelimiter(line []byte, before rune, processor parser.DelimiterProcessor) *parser.Delimiter {
+// side-aware CJK punctuation classification described above. The
+// processor records the eligibility the delimiter would have had
+// without the promotion, for the rule of three.
+func scanDelimiter(line []byte, before rune, strikethrough bool) *parser.Delimiter {
+	processor := &delimiterProcessor{strikethrough: strikethrough}
 	if len(line) == 0 || !processor.IsDelimiter(line[0]) {
 		return nil
 	}
@@ -92,26 +147,28 @@ func scanDelimiter(line []byte, before rune, processor parser.DelimiterProcessor
 		after = util.ToRune(line, j)
 	}
 
-	beforeIsPunctuation := util.IsPunctRune(before) ||
-		(isCJKLetter(before) && util.IsPunctRune(after))
-	beforeIsWhitespace := util.IsSpaceRune(before)
-	afterIsPunctuation := util.IsPunctRune(after) ||
-		(isCJKLetter(after) && util.IsPunctRune(before))
-	afterIsWhitespace := util.IsSpaceRune(after)
-
-	isLeft := !afterIsWhitespace &&
-		(!afterIsPunctuation || beforeIsWhitespace || beforeIsPunctuation)
-	isRight := !beforeIsWhitespace &&
-		(!beforeIsPunctuation || afterIsWhitespace || afterIsPunctuation)
-
-	var canOpen, canClose bool
-	if c == '_' {
-		canOpen = isLeft && (!isRight || beforeIsPunctuation)
-		canClose = isRight && (!isLeft || afterIsPunctuation)
-	} else {
-		canOpen = isLeft
-		canClose = isRight
+	classify := func(beforeIsPunctuation, afterIsPunctuation bool) (canOpen, canClose bool) {
+		beforeIsWhitespace := util.IsSpaceRune(before)
+		afterIsWhitespace := util.IsSpaceRune(after)
+		isLeft := !afterIsWhitespace &&
+			(!afterIsPunctuation || beforeIsWhitespace || beforeIsPunctuation)
+		isRight := !beforeIsWhitespace &&
+			(!beforeIsPunctuation || afterIsWhitespace || afterIsPunctuation)
+		if c == '_' {
+			canOpen = isLeft && (!isRight || beforeIsPunctuation)
+			canClose = isRight && (!isLeft || afterIsPunctuation)
+		} else {
+			canOpen = isLeft
+			canClose = isRight
+		}
+		return canOpen, canClose
 	}
+
+	processor.origCanOpen, processor.origCanClose = classify(
+		util.IsPunctRune(before), util.IsPunctRune(after))
+	canOpen, canClose := classify(
+		util.IsPunctRune(before) || (isCJKLetter(before) && util.IsPunctRune(after)),
+		util.IsPunctRune(after) || (isCJKLetter(after) && util.IsPunctRune(before)))
 	return parser.NewDelimiter(canOpen, canClose, j, c, processor)
 }
 

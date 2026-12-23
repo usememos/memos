@@ -47,6 +47,19 @@ func TestSnippetCJKEmphasis(t *testing.T) {
 		{"mixed script strike close", "~~中文~~abc", "中文abc"},
 		{"mixed script strike open", "abc~~中文~~", "abc中文"},
 		{"cjk intraword underscore", "中_文_中", "中_文_中"},
+		// Mixed-length runs that already matched before the CJK
+		// exception must keep matching: the promoted eligibility
+		// must not trigger the rule of three.
+		{"mixed length close", "**中文*。", "*中文。"},
+		{"mixed length open", "。*中文**", "。中文*"},
+		{"mixed length short open", "*中文**。", "中文*。"},
+		{"mixed length short close", "。**中文*", "。*中文"},
+		{"mixed length underscore close", "__中文_。", "_中文。"},
+		{"mixed length underscore open", "。_中文__", "。中文_"},
+		{"mixed length strike close", "~~中文~。", "~中文。"},
+		{"mixed length strike open", "~中文~~。", "中文~。"},
+		{"mixed length cjk pattern stays literal", "这是*（前沿）**模型", "这是*（前沿）**模型"},
+		{"mixed length cjk pattern stays literal 2", "这是**（前沿）*模型", "这是**（前沿）*模型"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
