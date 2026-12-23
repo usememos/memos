@@ -11,7 +11,14 @@ function formatDate(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
-function parseDate(value: string): Date | undefined {
+// Folds Arabic-Indic, Persian and fullwidth digits, as typed on those keyboards, to ASCII.
+// The low four bits of each are the digit's value.
+function toASCIIDigits(value: string): string {
+  return value.replace(/[\u0660-\u0669\u06f0-\u06f9\uff10-\uff19]/g, (digit) => String(digit.charCodeAt(0) & 0xf));
+}
+
+function parseDate(input: string): Date | undefined {
+  const value = toASCIIDigits(input);
   const match = value.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/);
   if (!match || Number(match[1]) === 0) return undefined;
   const date = new Date(0);

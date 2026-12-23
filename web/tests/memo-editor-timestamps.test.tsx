@@ -67,6 +67,21 @@ describe("memo editor timestamps", () => {
   });
 
   it.each([
+    ["Arabic-Indic", "\u0662\u0660\u0662\u0664-\u0660\u0662-\u0662\u0669 \u0661\u0662:\u0663\u0664:\u0665\u0666"],
+    ["Persian", "\u06f2\u06f0\u06f2\u06f4-\u06f0\u06f2-\u06f2\u06f9 \u06f1\u06f2:\u06f3\u06f4:\u06f5\u06f6"],
+    ["fullwidth", "\uff12\uff10\uff12\uff14-\uff10\uff12-\uff12\uff19 \uff11\uff12:\uff13\uff14:\uff15\uff16"],
+  ])("accepts a timestamp typed with %s digits", (_name, typed) => {
+    renderEditor();
+    const input = screen.getByRole("textbox", { name: "common.created-at" });
+
+    fireEvent.change(input, { target: { value: typed } });
+    fireEvent.blur(input);
+
+    expect(input).toHaveAttribute("aria-invalid", "false");
+    expect(editor.getState().timestamps.createTime).toEqual(customTime);
+  });
+
+  it.each([
     [0, "createTime", "create_time"],
     [1, "updateTime", "update_time"],
   ] as const)("saves %s after dismissing the focused input with Escape", async (index, field, path) => {
