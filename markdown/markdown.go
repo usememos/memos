@@ -104,6 +104,7 @@ func NewService(opts ...Option) Service {
 		extension.Table,
 		extension.Strikethrough,
 		extension.TaskList,
+		extensions.CJKEmphasisExtension,
 		extensions.NewGFMLinkify(),
 	}
 

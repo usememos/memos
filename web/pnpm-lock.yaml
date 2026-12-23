@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@usememos/editor@26.12.2': b596aa1b2e425a42052d5731372000b8c9683bbcd2254cdff593990a8eb0acbe
+
 importers:
 
   .:
@@ -40,7 +43,7 @@ importers:
         version: 26.12.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@usememos/editor':
         specifier: 26.12.2
-        version: 26.12.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 26.12.2(patch_hash=b596aa1b2e425a42052d5731372000b8c9683bbcd2254cdff593990a8eb0acbe)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@usememos/ui':
         specifier: 26.12.2
         version: 26.12.2(@base-ui/react@1.9.0(@types/react@19.3.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(lucide-react@1.80.0(@types/react@19.3.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2637,7 +2640,7 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@usememos/editor@26.12.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@usememos/editor@26.12.2(patch_hash=b596aa1b2e425a42052d5731372000b8c9683bbcd2254cdff593990a8eb0acbe)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     optionalDependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
