@@ -2,6 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDefaultLocation } from "@/components/MemoEditor/edit/hooks";
+import { initialEditorState } from "@/components/MemoEditor/edit/initialState";
 import { createInitialState, EditorProvider, type EditorStore, useEditorStore } from "@/components/MemoEditor/edit/state";
 import { LocationSchema } from "@/types/proto/api/memo_service_pb";
 
@@ -95,6 +96,21 @@ describe("default location of a new memo", () => {
     act(() => store.dispatch(store.actions.reset()));
     write("Next memo");
     expect(getCurrentPosition).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    { saved: "without a location", location: null, requests: 0 },
+    { saved: "before drafts kept a location", location: undefined, requests: 1 },
+  ])("asks $requests times when a draft saved $saved is restored, erased and rewritten", ({ location, requests }) => {
+    const draft = { content: "Restored", attachments: [], location };
+    render(
+      <EditorProvider initialEditorState={initialEditorState({ draftKey: "draft", draft })}>
+        <Draft enabled />
+      </EditorProvider>,
+    );
+    write("");
+    write("Tea instead");
+    expect(getCurrentPosition).toHaveBeenCalledTimes(requests);
   });
 
   it("adds nothing after the user picked and removed a location while waiting", async () => {

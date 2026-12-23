@@ -128,6 +128,7 @@ export function initialEditorState({
       visibility,
       space: canChooseSpace ? draft.space : undefined,
     },
+    locationRemoved: draft.location === null,
     timestamps:
       draft.createTime === null
         ? {}
