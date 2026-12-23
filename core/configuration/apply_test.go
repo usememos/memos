@@ -145,6 +145,47 @@ func TestApplyInvalidPlanWritesNothing(t *testing.T) {
 	require.Zero(t, record.Serial)
 }
 
+func TestApplyIgnorePassword(t *testing.T) {
+	s := newTestStore(t)
+	files := instanceFiles("Company", "first-password", "1")
+	plan, _ := applyFor(t, loadDesired(t, files), s)
+	require.True(t, plan.Valid(), plan.Message.Errors)
+	requirePassword(t, s, "admin", "first-password")
+
+	files["users.json"] = `{"users":[{"name":"users/admin","username":"admin","role":"ADMIN","password":"ignored-password"}],
+		"lifecycle":[{"resource":"users/admin","writeOnlyVersion":2,"ignoreChanges":["password"]}]}`
+	plan, state := applyFor(t, loadDesired(t, files), s)
+	require.True(t, plan.Valid(), plan.Message.Errors)
+	require.Empty(t, changeFor(t, plan, "users/admin").FieldChanges)
+	requirePassword(t, s, "admin", "first-password")
+	for _, resource := range state.Resources {
+		if resource.Name == "users/admin" {
+			require.Equal(t, int32(1), resource.WriteOnlyVersion)
+		}
+	}
+
+	files["users.json"] = `{"users":[{"name":"users/admin","username":"admin","role":"ADMIN","password":"second-password"}],
+		"lifecycle":[{"resource":"users/admin","writeOnlyVersion":2}]}`
+	plan, state = applyFor(t, loadDesired(t, files), s)
+	require.True(t, plan.Valid(), plan.Message.Errors)
+	require.Equal(t, []*apipb.FieldChange{{Path: "password", Before: "(write-only)", After: "(write-only, version 2)"}},
+		changeFor(t, plan, "users/admin").FieldChanges)
+	requirePassword(t, s, "admin", "second-password")
+	for _, resource := range state.Resources {
+		if resource.Name == "users/admin" {
+			require.Equal(t, int32(2), resource.WriteOnlyVersion)
+		}
+	}
+
+	fresh := newTestStore(t)
+	initial := instanceFiles("Company", "initial-password", "1")
+	initial["users.json"] = `{"users":[{"name":"users/admin","username":"admin","role":"ADMIN","password":"initial-password"}],
+		"lifecycle":[{"resource":"users/admin","writeOnlyVersion":1,"ignoreChanges":["password"]}]}`
+	plan, _ = applyFor(t, loadDesired(t, initial), fresh)
+	require.True(t, plan.Valid(), plan.Message.Errors)
+	requirePassword(t, fresh, "admin", "initial-password")
+}
+
 func TestApplyKeepsIgnoredFields(t *testing.T) {
 	ctx := context.Background()
 	s := newTestStore(t)
