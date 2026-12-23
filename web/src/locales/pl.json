@@ -1559,6 +1559,7 @@
     "description-update": "Wystąpił nieoczekiwany błąd. Może to być spowodowane problemem z siecią lub aktualizacją aplikacji. Zwykle pomaga ponowne załadowanie.",
     "details": "Szczegóły błędu",
     "reload": "Załaduj aplikację ponownie",
+    "share-link-unavailable": "Ten link jest nieprawidłowy lub nie jest już aktywny.",
     "not-found": "Nie można znaleźć szukanej strony.",
     "permission-denied": "Brak uprawnień",
     "too-many-requests": "Zbyt wiele żądań. Spróbuj ponownie za {{wait}}.",

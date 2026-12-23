@@ -1551,6 +1551,7 @@
     "description-update": "예기치 않은 오류가 발생했습니다. 네트워크 문제나 애플리케이션 업데이트 때문일 수 있습니다. 보통 새로고침하면 해결됩니다.",
     "details": "오류 세부 정보",
     "reload": "애플리케이션 새로고침",
+    "share-link-unavailable": "이 링크는 유효하지 않거나 더 이상 활성 상태가 아닙니다.",
     "not-found": "찾으시는 페이지를 찾을 수 없습니다.",
     "permission-denied": "권한이 없습니다",
     "too-many-requests": "요청이 너무 많습니다. {{wait}} 후에 다시 시도하세요.",

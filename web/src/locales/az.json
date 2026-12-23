@@ -1551,6 +1551,7 @@
     "description-update": "Gözlənilməz xəta baş verdi. Buna şəbəkə problemi və ya tətbiq yeniləməsi səbəb ola bilər. Səhifəni yenidən yükləmək adətən problemi həll edir.",
     "details": "Xəta təfərrüatları",
     "reload": "Tətbiqi yenidən yüklə",
+    "share-link-unavailable": "Bu keçid etibarsızdır və ya artıq aktiv deyil.",
     "not-found": "Axtardığınız səhifə tapılmadı.",
     "permission-denied": "İcazə verilmədi",
     "too-many-requests": "Həddən artıq sorğu. {{wait}} sonra yenidən cəhd edin.",

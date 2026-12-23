@@ -1551,6 +1551,7 @@
     "description-update": "Der opstod en uventet fejl. Det kan skyldes et netværksproblem eller en opdatering af programmet. Det hjælper som regel at genindlæse.",
     "details": "Fejldetaljer",
     "reload": "Genindlæs programmet",
+    "share-link-unavailable": "Dette link er ugyldigt eller ikke længere aktivt.",
     "not-found": "Siden, du leder efter, kunne ikke findes.",
     "permission-denied": "Adgang nægtet",
     "too-many-requests": "For mange forespørgsler. Prøv igen om {{wait}}.",

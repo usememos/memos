@@ -1551,6 +1551,7 @@
     "description-update": "Ilmnes ootamatu viga. Selle põhjuseks võib olla võrguprobleem või rakenduse uuendus. Tavaliselt aitab uuesti laadimine.",
     "details": "Vea üksikasjad",
     "reload": "Laadi rakendus uuesti",
+    "share-link-unavailable": "See link on vigane või pole enam aktiivne.",
     "not-found": "Otsitavat lehte ei leitud.",
     "permission-denied": "Juurdepääs keelatud",
     "too-many-requests": "Liiga palju päringuid. Proovige uuesti {{wait}} pärast.",

@@ -1551,6 +1551,7 @@
     "description-update": "Det oppstod ein uventa feil. Det kan kome av eit nettverksproblem eller ei oppdatering av applikasjonen. Å laste inn sida på nytt løyser det som regel.",
     "details": "Feildetaljar",
     "reload": "Last inn applikasjonen på nytt",
+    "share-link-unavailable": "Denne lenkja er ugyldig eller ikkje lenger aktiv.",
     "not-found": "Finn ikkje sida du leitar etter.",
     "permission-denied": "Ingen tilgang",
     "too-many-requests": "For mange førespurnader. Prøv att om {{wait}}.",

@@ -1555,6 +1555,7 @@
     "description-update": "Došlo je do neočekivane pogreške. Uzrok može biti problem s mrežom ili ažuriranje aplikacije. Ponovno učitavanje obično pomaže.",
     "details": "Pojedinosti o pogrešci",
     "reload": "Ponovno učitaj aplikaciju",
+    "share-link-unavailable": "Ova poveznica nije valjana ili više nije aktivna.",
     "not-found": "Stranica koju tražite ne postoji.",
     "permission-denied": "Pristup odbijen",
     "too-many-requests": "Previše zahtjeva. Pokušajte ponovno za {{wait}}.",

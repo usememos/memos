@@ -1551,6 +1551,7 @@
     "description-update": "發生未預期的錯誤，可能是網路問題或應用程式已更新。重新載入通常即可解決。",
     "details": "錯誤詳細資料",
     "reload": "重新載入應用程式",
+    "share-link-unavailable": "此連結無效或已失效。",
     "not-found": "找不到你要找的頁面。",
     "permission-denied": "權限不足",
     "too-many-requests": "請求過於頻繁，請於 {{wait}} 後再試。",

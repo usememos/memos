@@ -1551,6 +1551,7 @@
     "description-update": "Ein unerwarteter Fehler ist aufgetreten. Ursache kann ein Netzwerkproblem oder ein Update der Anwendung sein. Neu laden behebt das meist.",
     "details": "Fehlerdetails",
     "reload": "Anwendung neu laden",
+    "share-link-unavailable": "Dieser Link ist ungültig oder nicht mehr aktiv.",
     "not-found": "Die gesuchte Seite wurde nicht gefunden.",
     "permission-denied": "Zugriff verweigert",
     "too-many-requests": "Zu viele Anfragen. Versuchen Sie es in {{wait}} erneut.",
