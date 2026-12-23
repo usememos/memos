@@ -681,6 +681,9 @@
       "label": "Mon compte"
     },
     "preference": {
+      "add-location": "Ajouter l'emplacement aux nouveaux Memos",
+      "add-location-denied": "L'accès à la position a été refusé. Il nécessite votre autorisation et une connexion HTTPS.",
+      "add-location-description": "Ajoute votre position actuelle lorsque vous commencez à écrire. Vous pouvez la retirer avant d'enregistrer.",
       "appearance-description": "Choisissez l'apparence de l'application et la langue qu'elle utilise pour votre compte.",
       "appearance-title": "Apparence",
       "default-memo-visibility": "Visibilité par défaut de le Memo",

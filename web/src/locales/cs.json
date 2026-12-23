@@ -682,6 +682,9 @@
       "label": "Můj účet"
     },
     "preference": {
+      "add-location": "Přidávat umístění k novým Memo",
+      "add-location-denied": "Přístup k poloze byl odepřen. Vyžaduje vaše povolení a připojení HTTPS.",
+      "add-location-description": "Když začnete psát, přidá vaši aktuální polohu. Před uložením ji můžete odebrat.",
       "appearance-description": "Vyberte, jak aplikace vypadá a jaký jazyk používá pro váš účet.",
       "appearance-title": "Vzhled",
       "default-memo-visibility": "Výchozí viditelnost Memo",

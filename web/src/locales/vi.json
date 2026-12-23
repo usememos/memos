@@ -558,6 +558,9 @@
       "label": "Tài khoản của tôi"
     },
     "preference": {
+      "add-location": "Thêm vị trí vào Memo mới",
+      "add-location-denied": "Quyền truy cập vị trí bị từ chối. Cần có sự cho phép của bạn và kết nối HTTPS.",
+      "add-location-description": "Thêm vị trí hiện tại của bạn khi bạn bắt đầu viết. Bạn có thể xóa vị trí trước khi lưu.",
       "appearance-description": "Chọn giao diện ứng dụng và ngôn ngữ ứng dụng sử dụng cho tài khoản của bạn.",
       "appearance-title": "Giao diện",
       "default-memo-visibility": "Quyền xem Memo mặc định",

@@ -885,6 +885,9 @@
       "use-tls-description": "以 STARTTLS 升級 SMTP 連線。Gmail 搭配連接埠 587 時請保持啟用。"
     },
     "preference": {
+      "add-location": "為新 Memo 新增位置",
+      "add-location-denied": "位置存取遭拒。需要你的授權和 HTTPS 連線。",
+      "add-location-description": "在你開始書寫時新增目前位置。儲存前可以移除。",
       "appearance-description": "選擇應用程式的外觀及帳號使用的語言。",
       "appearance-title": "外觀",
       "default-memo-visibility": "Memo 預設瀏覽權限",

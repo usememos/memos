@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { updateDevicePreferences, useDevicePreferences } from "@/hooks/useDevicePreferences";
 import { useUpdateUserGeneralSetting } from "@/hooks/useUserQueries";
+import { showErrorToast } from "@/lib/toast";
 import { UserSetting_GeneralSetting, UserSetting_GeneralSettingSchema } from "@/types/proto/api/user_service_pb";
 import { loadLocale, useTranslate } from "@/utils/i18n";
 import { convertVisibilityFromString, DEFAULT_VISIBILITY_OPTIONS } from "@/utils/memo";
@@ -73,6 +74,21 @@ const PreferencesSection = () => {
           await refetchSettings();
         },
       },
+    );
+  };
+
+  const handleAddLocationChange = (addLocation: boolean) => {
+    updateDevicePreferences({ addLocation });
+    if (!addLocation) return;
+    // Ask for permission here, so the browser does not ask in the middle of writing.
+    const onDenied = () => {
+      updateDevicePreferences({ addLocation: false });
+      showErrorToast(t("setting.preference.add-location-denied"));
+    };
+    if (!navigator.geolocation) return onDenied();
+    navigator.geolocation.getCurrentPosition(
+      () => {},
+      (error) => error.code === error.PERMISSION_DENIED && onDenied(),
     );
   };
 
@@ -182,6 +198,14 @@ const PreferencesSection = () => {
               aria-label={t("setting.preference.edit-in-focus-mode")}
               checked={devicePreferences.editInFocusMode}
               onCheckedChange={(editInFocusMode) => updateDevicePreferences({ editInFocusMode })}
+            />
+          </SettingListItem>
+
+          <SettingListItem label={t("setting.preference.add-location")} description={t("setting.preference.add-location-description")}>
+            <Switch
+              aria-label={t("setting.preference.add-location")}
+              checked={devicePreferences.addLocation}
+              onCheckedChange={handleAddLocationChange}
             />
           </SettingListItem>
 

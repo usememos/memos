@@ -680,6 +680,9 @@
       "label": "Mein Konto"
     },
     "preference": {
+      "add-location": "Standort zu neuen Memos hinzufügen",
+      "add-location-denied": "Der Standortzugriff wurde verweigert. Er erfordert Ihre Erlaubnis und eine HTTPS-Verbindung.",
+      "add-location-description": "Fügt Ihren aktuellen Standort hinzu, wenn Sie zu schreiben beginnen. Sie können ihn vor dem Speichern entfernen.",
       "appearance-description": "Wählen Sie aus, wie die App aussieht und welche Sprache sie für Ihr Konto verwendet.",
       "appearance-title": "Aussehen",
       "default-memo-visibility": "Standardsichtbarkeit für Memos",

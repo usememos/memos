@@ -686,6 +686,9 @@
       "try-search-indexing": "索引尚未完成，因此部分 Memo 暂时还搜不到。"
     },
     "preference": {
+      "add-location": "为新 Memo 添加位置",
+      "add-location-denied": "位置访问被拒绝。需要你的授权和 HTTPS 连接。",
+      "add-location-description": "在你开始书写时添加当前位置。保存前可以移除。",
       "appearance-description": "选择当前账号使用的界面语言和外观主题。",
       "appearance-title": "外观",
       "default-memo-visibility": "默认 Memo 可见性",

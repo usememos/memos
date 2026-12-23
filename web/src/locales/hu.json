@@ -680,6 +680,9 @@
       "label": "Fiókom"
     },
     "preference": {
+      "add-location": "Hely hozzáadása az új Memókhoz",
+      "add-location-denied": "A helyhozzáférés elutasítva. Ehhez az engedélyed és HTTPS-kapcsolat szükséges.",
+      "add-location-description": "Hozzáadja a jelenlegi helyedet, amikor írni kezdesz. Mentés előtt eltávolíthatod.",
       "appearance-description": "Válassza ki, hogyan nézzen ki az alkalmazás, és melyik nyelvet használja a fiókjához.",
       "appearance-title": "Megjelenés",
       "default-memo-visibility": "Memo alapértelmezett láthatósága",

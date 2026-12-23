@@ -681,6 +681,9 @@
       "label": "A Minha Conta"
     },
     "preference": {
+      "add-location": "Adicionar local aos novos Memos",
+      "add-location-denied": "O acesso ao local foi negado. Requer a sua permissão e uma ligação HTTPS.",
+      "add-location-description": "Adiciona o seu local atual quando começa a escrever. Pode removê-lo antes de guardar.",
       "appearance-description": "Escolha a aparência do aplicativo e qual idioma ele usa para sua conta.",
       "appearance-title": "Aparência",
       "default-memo-visibility": "Visibilidade padrão dos Memo",

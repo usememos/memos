@@ -682,6 +682,9 @@
       "label": "Moj račun"
     },
     "preference": {
+      "add-location": "Dodaj lokacijo novim Memo",
+      "add-location-denied": "Dostop do lokacije je bil zavrnjen. Potrebna sta vaše dovoljenje in povezava HTTPS.",
+      "add-location-description": "Doda vašo trenutno lokacijo, ko začnete pisati. Pred shranjevanjem jo lahko odstranite.",
       "appearance-description": "Izberite, kako izgleda aplikacija in kateri jezik uporablja za vaš račun.",
       "appearance-title": "Videz",
       "default-memo-visibility": "Privzeta vidnost Memo",

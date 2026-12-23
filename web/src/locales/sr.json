@@ -846,6 +846,9 @@
       "use-tls-description": "Надоградите SMTP везу са STARTTLS. Оставите ово укључено за Gmail са портом 587."
     },
     "preference": {
+      "add-location": "Додај локацију новим Memo",
+      "add-location-denied": "Приступ локацији је одбијен. Потребни су ваша дозвола и HTTPS веза.",
+      "add-location-description": "Додаје вашу тренутну локацију када почнете да пишете. Можете је уклонити пре чувања.",
       "appearance-description": "Одаберите како апликација изгледа и који језик користи за ваш налог.",
       "appearance-title": "Изглед",
       "default-memo-visibility": "Подразумевана видљивост Memo",

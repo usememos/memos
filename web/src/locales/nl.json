@@ -680,6 +680,9 @@
       "label": "Mijn account"
     },
     "preference": {
+      "add-location": "Locatie toevoegen aan nieuwe Memos",
+      "add-location-denied": "Toegang tot je locatie is geweigerd. Hiervoor zijn je toestemming en een HTTPS-verbinding nodig.",
+      "add-location-description": "Voegt je huidige locatie toe wanneer je begint te schrijven. Je kunt deze verwijderen voordat je opslaat.",
       "appearance-description": "Kies hoe de app eruit ziet en welke taal deze gebruikt voor uw account.",
       "appearance-title": "Verschijning",
       "default-memo-visibility": "Standaard Memo zichtbaarheid",
