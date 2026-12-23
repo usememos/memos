@@ -498,7 +498,10 @@ func TestExtractTitleSeparatesAtBRTags(t *testing.T) {
 		{name: "br after a space", content: "# one <br>two", title: "one two"},
 		{name: "consecutive brs", content: "# one<br><br>two", title: "one two"},
 		{name: "br before other nodes", content: "# one<br>**two**<br>`three`", title: "one two three"},
+		{name: "br after a tab", content: "# one\t<br>two", title: "one two"},
+		{name: "br before nested text with a space", content: "# one<br><b> two</b>", title: "one two"},
 		{name: "leading and trailing br", content: "# <br>one<br>", title: "one"},
+		{name: "consecutive trailing brs", content: "# one<br><br>", title: "one"},
 		{name: "other inline tag", content: "# H<sub>2</sub>O", title: "H2O"},
 	}
 	for _, tt := range tests {
