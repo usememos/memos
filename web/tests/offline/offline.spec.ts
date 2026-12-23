@@ -2,6 +2,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync,
 import { resolve } from "node:path";
 import { type BrowserContext, expect, type Page, type Response, test } from "@playwright/test";
 import { API_PORT, PLAIN_HTTP_HOST, WEB_PORT } from "./playwright.config";
+import { apiHeaders, dismissGuide, signIn } from "./session";
 
 /**
  * One browser profile through the whole file, in order: the service worker, the database
@@ -10,9 +11,6 @@ import { API_PORT, PLAIN_HTTP_HOST, WEB_PORT } from "./playwright.config";
  */
 test.describe.configure({ mode: "serial" });
 
-const USERNAME = "offline";
-// A throwaway password for the throwaway instance this suite starts.
-const PASSWORD = "offline-suite-Password-1";
 const SW_FILE = resolve(__dirname, "../../dist/sw.js");
 const SERVER_REQUESTS = /\/(memos\.api\.|api\/|file\/|healthz)/;
 
@@ -35,24 +33,6 @@ async function writeMemo(text: string, target: Page = page) {
   await composer(target).click();
   await target.keyboard.type(text);
   await target.getByRole("button", { name: "Save", exact: true }).first().click();
-}
-
-async function signIn(target: Page) {
-  await target.getByRole("textbox", { name: "Username" }).fill(USERNAME);
-  await target.getByRole("textbox", { name: "Password" }).fill(PASSWORD);
-  await target.locator("button[type='submit']").click();
-  await expect(composer(target)).toBeVisible();
-  await dismissGuide(target);
-}
-
-/** The welcome guide opens over the timeline, a moment after it, until it has been dismissed in this browser. */
-async function dismissGuide(target: Page) {
-  const guide = target.getByRole("dialog");
-  await guide.waitFor({ state: "visible", timeout: 3_000 }).catch(() => undefined);
-  await expect(async () => {
-    if (await guide.isVisible()) await target.keyboard.press("Escape");
-    await expect(guide).toHaveCount(0, { timeout: 1_500 });
-  }).toPass({ timeout: 15_000 });
 }
 
 interface ServerMemo {
@@ -1198,6 +1178,43 @@ test("stays signed in when the server answers startup with an error of its own",
   await context.unrouteAll({ behavior: "ignoreErrors" });
   await answered;
   await expect(accountRow()).toBeVisible();
+});
+
+test("keeps a Space comment through an offline reload and syncs it once with its parent and audience", async () => {
+  const headers = await apiHeaders(page);
+  const space = await page.request.post("/api/spaces", { headers, data: { title: "Offline team" } });
+  expect(space.ok()).toBe(true);
+  const { name: spaceName } = await space.json();
+  const parent = await page.request.post("/api/memos", {
+    headers,
+    data: { content: "Team discussion", space: spaceName, visibility: "SPACE" },
+  });
+  expect(parent.ok()).toBe(true);
+  const { name } = await parent.json();
+  await page.goto(`/${name}`);
+  await expect(card("Team discussion")).toBeVisible();
+  await expect.poll(async () => (await readingCopy()).keys).toContain(JSON.stringify(["memos", "detail", name]));
+
+  const text = "Offline reply for the team";
+  await context.setOffline(true);
+  try {
+    await page.getByRole("button", { name: "Write a comment" }).last().click();
+    await composer().click();
+    await page.keyboard.insertText(text);
+    await page.getByRole("button", { name: "Comment", exact: true }).last().click();
+    await expect(card(text)).toBeVisible();
+    await page.reload();
+    await expect(card(text)).toBeVisible();
+    expect(await outbox()).toEqual({ queued: 1, rejected: 0 });
+  } finally {
+    await context.setOffline(false);
+  }
+  await expectAllSent();
+  const response = await page.request.get("/api/memos", { headers, params: { filter: `parent == "${name}"` } });
+  const { memos } = await response.json();
+  expect(memos).toHaveLength(1);
+  expect(memos[0]).toMatchObject({ parent: name, space: spaceName, visibility: "SPACE", content: expect.stringContaining(text) });
+  await page.goto("/");
 });
 
 test("leaves nothing of the account behind after signing out", async () => {

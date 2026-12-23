@@ -447,8 +447,8 @@ func editedUpdatedTs(attachment *store.Attachment) *int64 {
 	if attachment.MemoID != nil {
 		return nil
 	}
-	now := time.Now().Unix()
-	return &now
+	nowSec := time.Now().Unix()
+	return &nowSec
 }
 
 func (s *APIService) DeleteAttachment(ctx context.Context, request *apipb.DeleteAttachmentRequest) (*emptypb.Empty, error) {

@@ -20,7 +20,7 @@ export const PLAIN_HTTP_HOST = "plain.memos.test";
 
 export default defineConfig({
   testDir: ".",
-  testMatch: "offline.spec.ts",
+  testMatch: ["offline.spec.ts", "online.spec.ts"],
   workers: 1,
   fullyParallel: false,
   reporter: "list",
