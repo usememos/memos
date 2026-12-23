@@ -4,7 +4,10 @@
   --memo-header-gap: var(--mu-space-1);
   row-gap: var(--memo-header-gap);
 
-  &:has([data-slot="attachment-gallery"]:first-child, :is(.memo-content-root, .memo-editor-root) > .mbe-code:first-child) {
+  &:has(
+      [data-slot="attachment-gallery"]:first-child,
+      :is(.memo-content-root, .memo-editor-root) > :is(.mbe-code, .mbe-heading):first-child
+    ) {
     --memo-header-gap: var(--mu-space-2);
   }
 

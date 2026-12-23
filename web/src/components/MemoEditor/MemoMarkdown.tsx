@@ -1,6 +1,7 @@
 import type { Editor, EditorMode, Extension, Theme } from "@usememos/editor";
 import { MarkdownEditor, type MarkdownEditorProps } from "@usememos/editor/react";
 import "@usememos/editor/style.css";
+import "./MemoMarkdown.css";
 import { type Ref, useCallback, useMemo, useState } from "react";
 import { MEMO_MARKDOWN } from "@/lib/memo-ast";
 import { MEMO_EDITOR_THEME, memoEditorLabels, memoExtensions, memoResolveUrl, memoSanitizeHtml } from "@/lib/memo-markdown";

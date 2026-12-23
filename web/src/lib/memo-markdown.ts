@@ -256,6 +256,8 @@ export const MEMO_EDITOR_THEME: Theme = (() => {
     },
     classes: {
       heading: headingClasses,
+      bold: "font-semibold",
+      strike: "text-mu-text-secondary decoration-1",
       code: markdownStyles.inlineCode,
       codeBlock: markdownStyles.codeBlock,
       taskList: markdownStyles.taskList,
