@@ -219,6 +219,39 @@ func TestPlanNeverPrintsSecrets(t *testing.T) {
 	}
 }
 
+func TestPlanIgnorePassword(t *testing.T) {
+	reader := newFakeReader()
+	reader.users = []*store.User{{ID: 1, Username: "admin", Role: store.RoleAdmin}}
+	reader.state = &storepb.InstanceConfigurationState{Resources: []*storepb.InstanceConfigurationState_ManagedResource{
+		{Name: "users/admin", Kind: "User", ManagedFields: []string{"username", "role"}, WriteOnlyVersion: 1},
+	}}
+	desired := loadDesired(t, map[string]string{"u.json": `{"users":[{"name":"users/admin","username":"admin","role":"ADMIN","password":"new"}],
+		"lifecycle":[{"resource":"users/admin","writeOnlyVersion":2,"ignoreChanges":["password"]}]}`})
+	result := planFor(t, desired, reader)
+	require.True(t, result.Valid(), result.Message.Errors)
+	ignored := changeFor(t, result, "users/admin")
+	require.Equal(t, apipb.ResourceChange_NO_OP, ignored.Action)
+	require.Empty(t, ignored.FieldChanges, "an ignored password is not sent on update")
+	require.Equal(t, int32(1), result.next.Resources[0].WriteOnlyVersion, "the ignored version is not recorded as sent")
+
+	unignored := loadDesired(t, map[string]string{"u.json": `{"users":[{"name":"users/admin","username":"admin","role":"ADMIN","password":"new"}],
+		"lifecycle":[{"resource":"users/admin","writeOnlyVersion":2}]}`})
+	sent := planFor(t, unignored, reader)
+	require.True(t, sent.Valid(), sent.Message.Errors)
+	require.Equal(t, []*apipb.FieldChange{{Path: "password", Before: "(write-only)", After: "(write-only, version 2)"}},
+		changeFor(t, sent, "users/admin").FieldChanges, "a version that was ignored is sent once password is managed")
+	require.Equal(t, int32(2), sent.next.Resources[0].WriteOnlyVersion)
+
+	created := planFor(t, loadDesired(t, map[string]string{"u.json": `{"users":[{"name":"users/new","username":"new","role":"USER","password":"initial"}],
+		"lifecycle":[{"resource":"users/new","ignoreChanges":["password"]}]}`}), newFakeReader())
+	require.True(t, created.Valid(), created.Message.Errors)
+	require.Equal(t, []*apipb.FieldChange{
+		{Path: "username", After: `"new"`},
+		{Path: "role", After: "USER"},
+		{Path: "password", After: "(write-only, version 0)"},
+	}, changeFor(t, created, "users/new").FieldChanges, "create still writes an ignored password")
+}
+
 func TestPlanIgnoreChanges(t *testing.T) {
 	reader := newFakeReader()
 	reader.settings[storepb.InstanceSettingKey_GENERAL] = generalSetting("Edited in the UI")
