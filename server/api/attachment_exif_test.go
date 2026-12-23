@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/color"
 	"image/jpeg"
+	"strings"
 	"testing"
 
 	"github.com/disintegration/imaging"
@@ -229,4 +230,49 @@ func writePNGChunk(buf *bytes.Buffer, chunkType string, data []byte) {
 	buf.Write(data)
 	crc := crc32.ChecksumIEEE(append([]byte(chunkType), data...))
 	_ = binary.Write(buf, binary.BigEndian, crc)
+}
+
+func TestStripImageExifKeepsColorProfile(t *testing.T) {
+	t.Parallel()
+
+	var plain bytes.Buffer
+	require.NoError(t, jpeg.Encode(&plain, image.NewRGBA(image.Rect(0, 0, 8, 8)), nil))
+	segment := func(marker byte, data string) string {
+		size := len(data) + 2
+		return string([]byte{0xff, marker, byte(size >> 8), byte(size)}) + data
+	}
+	// An ICC header is 128 bytes with the color space at offset 16.
+	profile := func(colorSpace, name string) string {
+		return strings.Repeat("\x00", 16) + colorSpace + strings.Repeat("\x00", 108) + name
+	}
+	icc := func(number, count byte, data string) string {
+		return segment(0xe2, "ICC_PROFILE\x00"+string([]byte{number, count})+data)
+	}
+	displayP3 := profile("RGB ", "Display P3")
+
+	for _, tt := range []struct {
+		name string
+		icc  string
+		keep bool
+	}{
+		{name: "Display P3", icc: icc(1, 1, displayP3), keep: true},
+		{name: "two chunks", icc: icc(1, 2, displayP3[:100]) + icc(2, 2, displayP3[100:]), keep: true},
+		{name: "P3 with sRGB transfer", icc: icc(1, 1, profile("RGB ", "Display P3 Gamut with sRGB Transfer")), keep: true},
+		{name: "sRGB", icc: icc(1, 1, profile("RGB ", "s\x00R\x00G\x00B\x00"))},
+		{name: "CMYK", icc: icc(1, 1, profile("CMYK", "Coated FOGRA39"))},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			exif := segment(0xe1, "Exif\x00\x00secret location")
+			source := string(plain.Bytes()[:2]) + exif + tt.icc + string(plain.Bytes()[2:])
+			stripped, err := stripImageExif(strings.NewReader(source), "image/jpeg")
+			require.NoError(t, err)
+			assert.False(t, bytes.Contains(stripped, []byte("secret location")), "EXIF is removed")
+			assert.Equal(t, tt.keep, bytes.Contains(stripped, []byte(tt.icc)), "whole profile is kept")
+			assert.Equal(t, tt.keep, bytes.Contains(stripped, []byte("ICC_PROFILE")), "any profile data is kept")
+			_, err = jpeg.Decode(bytes.NewReader(stripped))
+			require.NoError(t, err)
+		})
+	}
 }

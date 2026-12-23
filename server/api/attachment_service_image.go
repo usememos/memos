@@ -1,10 +1,13 @@
 package api
 
 import (
+	"bufio"
 	"bytes"
 	"context"
+	"encoding/binary"
 	"io"
 	"net/http"
+	"slices"
 
 	"github.com/disintegration/imaging"
 	"github.com/pkg/errors"
@@ -89,7 +92,7 @@ func validateImageReaderPixelCount(reader io.Reader) error {
 //
 // The function preserves the correct image orientation by applying EXIF orientation tags
 // during decoding before stripping all metadata. Images are re-encoded with high quality
-// to minimize visual degradation. The re-encoded output is returned in memory; its size
+// to minimize visual degradation, and a JPEG keeps its color profile. The re-encoded output is returned in memory; its size
 // is bounded by imagelimit.MaxPixels, which the decoder already has to hold.
 //
 // Supported formats:
@@ -112,6 +115,10 @@ func stripImageExif(source io.ReadSeeker, mimeType string) ([]byte, error) {
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to decode image")
 	}
+	if _, err := source.Seek(0, io.SeekStart); err != nil {
+		return nil, errors.Wrap(err, "failed to rewind image")
+	}
+	colorProfile := readJPEGColorProfile(source)
 	var buf bytes.Buffer
 	if mimeType == "image/png" {
 		err = imaging.Encode(&buf, img, imaging.PNG)
@@ -121,5 +128,54 @@ func stripImageExif(source io.ReadSeeker, mimeType string) ([]byte, error) {
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to encode image")
 	}
+	if len(colorProfile) > 0 && mimeType != "image/png" {
+		return slices.Insert(buf.Bytes(), 2, colorProfile...), nil // Right after the SOI marker.
+	}
 	return buf.Bytes(), nil
+}
+
+// readJPEGColorProfile returns the APP2 segments that hold a JPEG's ICC color
+// profile, or nil when the re-encoded image does not need one. The pixel values
+// only mean the right colors together with that profile: without it, a Display P3
+// photo is shown as sRGB and looks dull. The decoder converts CMYK and gray
+// images to RGB, so only an RGB profile still applies, and an sRGB profile adds
+// nothing to an image that is read as sRGB anyway.
+func readJPEGColorProfile(source io.Reader) []byte {
+	reader := bufio.NewReader(source)
+	var soi [2]byte
+	if _, err := io.ReadFull(reader, soi[:]); err != nil || soi != [2]byte{0xff, 0xd8} {
+		return nil
+	}
+	var segments, profile []byte
+	for {
+		var header [4]byte // Marker and length; the length counts its own two bytes.
+		if _, err := io.ReadFull(reader, header[:]); err != nil || header[0] != 0xff {
+			return nil
+		}
+		if header[1] == 0xda { // Start of scan: no more metadata segments.
+			break
+		}
+		length := int(binary.BigEndian.Uint16(header[2:]))
+		if length < 2 {
+			return nil
+		}
+		data := make([]byte, length-2)
+		if _, err := io.ReadFull(reader, data); err != nil {
+			return nil
+		}
+		// The identifier is followed by the chunk number and the chunk count.
+		if chunk, ok := bytes.CutPrefix(data, []byte("ICC_PROFILE\x00")); ok && header[1] == 0xe2 && len(chunk) > 2 {
+			segments = append(append(segments, header[:]...), data...)
+			profile = append(profile, chunk[2:]...)
+		}
+	}
+	if len(profile) < 128 || string(profile[16:20]) != "RGB " {
+		return nil
+	}
+	// Names are ASCII or UTF-16. "Display P3 Gamut with sRGB Transfer" is not sRGB.
+	names := bytes.ReplaceAll(profile, []byte{0}, nil)
+	if bytes.Contains(names, []byte("sRGB")) && !bytes.Contains(names, []byte("P3")) {
+		return nil
+	}
+	return segments
 }
