@@ -241,25 +241,42 @@ func TestStripImageExifKeepsColorProfile(t *testing.T) {
 		size := len(data) + 2
 		return string([]byte{0xff, marker, byte(size >> 8), byte(size)}) + data
 	}
-	// An ICC header is 128 bytes with the color space at offset 16.
-	profile := func(colorSpace, name string) string {
-		return strings.Repeat("\x00", 16) + colorSpace + strings.Repeat("\x00", 108) + name
+	fixed := func(value float64) string {
+		return string(binary.BigEndian.AppendUint32(nil, uint32(int32(value*65536))))
+	}
+	// An ICC profile is its size, the color space at offset 16, a tag table at 128 and the tags' data.
+	profile := func(colorSpace, name string, red, green, blue [3]float64) string {
+		table, data := string([]byte{0, 0, 0, 3}), name+strings.Repeat("\x00", 40-len(name))
+		for i, primary := range [][3]float64{red, green, blue} {
+			table += "rgb"[i:i+1] + "XYZ" + string([]byte{0, 0, 0, byte(168 + 40 + 20*i), 0, 0, 0, 20})
+			data += "XYZ \x00\x00\x00\x00" + fixed(primary[0]) + fixed(primary[1]) + fixed(primary[2])
+		}
+		body := strings.Repeat("\x00", 12) + colorSpace + strings.Repeat("\x00", 108) + table + data
+		return string(binary.BigEndian.AppendUint32(nil, uint32(4+len(body)))) + body
 	}
 	icc := func(number, count byte, data string) string {
 		return segment(0xe2, "ICC_PROFILE\x00"+string([]byte{number, count})+data)
 	}
-	displayP3 := profile("RGB ", "Display P3")
+	p3Red, p3Green, p3Blue := [3]float64{0.5151, 0.2412, -0.0011}, [3]float64{0.2920, 0.6922, 0.0419}, [3]float64{0.1571, 0.0666, 0.7841}
+	red, green, blue := [3]float64{0.4361, 0.2225, 0.0139}, [3]float64{0.3851, 0.7169, 0.0971}, [3]float64{0.1431, 0.0606, 0.7141}
+	displayP3 := profile("RGB ", "Display P3", p3Red, p3Green, p3Blue)
+	first, second := icc(1, 2, displayP3[:100]), icc(2, 2, displayP3[100:])
 
 	for _, tt := range []struct {
 		name string
 		icc  string
-		keep bool
+		want string
 	}{
-		{name: "Display P3", icc: icc(1, 1, displayP3), keep: true},
-		{name: "two chunks", icc: icc(1, 2, displayP3[:100]) + icc(2, 2, displayP3[100:]), keep: true},
-		{name: "P3 with sRGB transfer", icc: icc(1, 1, profile("RGB ", "Display P3 Gamut with sRGB Transfer")), keep: true},
-		{name: "sRGB", icc: icc(1, 1, profile("RGB ", "s\x00R\x00G\x00B\x00"))},
-		{name: "CMYK", icc: icc(1, 1, profile("CMYK", "Coated FOGRA39"))},
+		{name: "Display P3", icc: icc(1, 1, displayP3), want: icc(1, 1, displayP3)},
+		{name: "two chunks", icc: first + second, want: first + second},
+		{name: "chunks out of order", icc: second + first, want: first + second},
+		{name: "fill byte before the marker", icc: "\xff" + icc(1, 1, displayP3), want: icc(1, 1, displayP3)},
+		{name: "sRGB transfer only", icc: icc(1, 1, profile("RGB ", "Gamut with sRGB Transfer", p3Red, p3Green, p3Blue)), want: icc(1, 1, profile("RGB ", "Gamut with sRGB Transfer", p3Red, p3Green, p3Blue))},
+		{name: "sRGB", icc: icc(1, 1, profile("RGB ", "s\x00R\x00G\x00B\x00", red, green, blue))},
+		{name: "CMYK", icc: icc(1, 1, profile("CMYK", "Coated FOGRA39", red, green, blue))},
+		{name: "missing chunk", icc: first},
+		{name: "repeated chunk", icc: first + first + second},
+		{name: "text after the profile", icc: icc(1, 1, displayP3+"secret location")},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
@@ -269,8 +286,8 @@ func TestStripImageExifKeepsColorProfile(t *testing.T) {
 			stripped, err := stripImageExif(strings.NewReader(source), "image/jpeg")
 			require.NoError(t, err)
 			assert.False(t, bytes.Contains(stripped, []byte("secret location")), "EXIF is removed")
-			assert.Equal(t, tt.keep, bytes.Contains(stripped, []byte(tt.icc)), "whole profile is kept")
-			assert.Equal(t, tt.keep, bytes.Contains(stripped, []byte("ICC_PROFILE")), "any profile data is kept")
+			assert.True(t, bytes.HasPrefix(stripped[2:], []byte(tt.want)), "whole profile is kept")
+			assert.Equal(t, strings.Count(tt.want, "ICC_PROFILE"), bytes.Count(stripped, []byte("ICC_PROFILE")), "nothing else is kept")
 			_, err = jpeg.Decode(bytes.NewReader(stripped))
 			require.NoError(t, err)
 		})

@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/binary"
 	"io"
+	"math"
 	"net/http"
 	"slices"
 
@@ -134,48 +135,115 @@ func stripImageExif(source io.ReadSeeker, mimeType string) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+var iccSegmentPrefix = []byte("ICC_PROFILE\x00")
+
 // readJPEGColorProfile returns the APP2 segments that hold a JPEG's ICC color
 // profile, or nil when the re-encoded image does not need one. The pixel values
 // only mean the right colors together with that profile: without it, a Display P3
 // photo is shown as sRGB and looks dull. The decoder converts CMYK and gray
 // images to RGB, so only an RGB profile still applies, and an sRGB profile adds
-// nothing to an image that is read as sRGB anyway.
+// nothing to an image that is read as sRGB anyway. An incomplete profile, or one
+// with bytes beyond its declared size, is dropped.
 func readJPEGColorProfile(source io.Reader) []byte {
 	reader := bufio.NewReader(source)
 	var soi [2]byte
 	if _, err := io.ReadFull(reader, soi[:]); err != nil || soi != [2]byte{0xff, 0xd8} {
 		return nil
 	}
-	var segments, profile []byte
+	var chunks [256][]byte // By chunk number, which starts at 1.
+	var count byte
 	for {
-		var header [4]byte // Marker and length; the length counts its own two bytes.
-		if _, err := io.ReadFull(reader, header[:]); err != nil || header[0] != 0xff {
+		marker, data, err := readJPEGSegment(reader)
+		if err != nil {
 			return nil
 		}
-		if header[1] == 0xda { // Start of scan: no more metadata segments.
+		if marker == 0xda { // Start of scan: no more metadata segments.
 			break
 		}
-		length := int(binary.BigEndian.Uint16(header[2:]))
-		if length < 2 {
-			return nil
-		}
-		data := make([]byte, length-2)
-		if _, err := io.ReadFull(reader, data); err != nil {
-			return nil
+		chunk, ok := bytes.CutPrefix(data, iccSegmentPrefix)
+		if marker != 0xe2 || !ok {
+			continue
 		}
 		// The identifier is followed by the chunk number and the chunk count.
-		if chunk, ok := bytes.CutPrefix(data, []byte("ICC_PROFILE\x00")); ok && header[1] == 0xe2 && len(chunk) > 2 {
-			segments = append(append(segments, header[:]...), data...)
-			profile = append(profile, chunk[2:]...)
+		if len(chunk) < 2 || chunk[0] == 0 || chunk[0] > chunk[1] || chunks[chunk[0]] != nil || (count != 0 && chunk[1] != count) {
+			return nil
 		}
+		count = chunk[1]
+		chunks[chunk[0]] = data
 	}
-	if len(profile) < 128 || string(profile[16:20]) != "RGB " {
-		return nil
+	var segments, profile []byte
+	for _, data := range chunks[1 : int(count)+1] {
+		if data == nil {
+			return nil
+		}
+		length := len(data) + 2
+		segments = append(segments, 0xff, 0xe2, byte(length>>8), byte(length))
+		segments = append(segments, data...)
+		profile = append(profile, data[len(iccSegmentPrefix)+2:]...)
 	}
-	// Names are ASCII or UTF-16. "Display P3 Gamut with sRGB Transfer" is not sRGB.
-	names := bytes.ReplaceAll(profile, []byte{0}, nil)
-	if bytes.Contains(names, []byte("sRGB")) && !bytes.Contains(names, []byte("P3")) {
+	if len(profile) < 132 || int64(binary.BigEndian.Uint32(profile)) != int64(len(profile)) || string(profile[16:20]) != "RGB " || isSRGBProfile(profile) {
 		return nil
 	}
 	return segments
+}
+
+// readJPEGSegment reads the next marker and the data of its segment.
+func readJPEGSegment(reader *bufio.Reader) (byte, []byte, error) {
+	marker, err := reader.ReadByte()
+	if err != nil || marker != 0xff {
+		return 0, nil, errors.New("missing JPEG marker")
+	}
+	for marker == 0xff { // Fill bytes may precede the marker code.
+		if marker, err = reader.ReadByte(); err != nil {
+			return 0, nil, err
+		}
+	}
+	var length [2]byte // Counts its own two bytes.
+	if _, err := io.ReadFull(reader, length[:]); err != nil {
+		return 0, nil, err
+	}
+	size := int(binary.BigEndian.Uint16(length[:])) - 2
+	if size < 0 {
+		return 0, nil, errors.New("invalid JPEG segment length")
+	}
+	data := make([]byte, size)
+	_, err = io.ReadFull(reader, data)
+	return marker, data, err
+}
+
+// srgbPrimaries are the XYZ values of red, green and blue in an sRGB profile.
+var srgbPrimaries = map[string][3]float64{
+	"rXYZ": {0.4361, 0.2225, 0.0139},
+	"gXYZ": {0.3851, 0.7169, 0.0971},
+	"bXYZ": {0.1431, 0.0606, 0.7141},
+}
+
+// isSRGBProfile reports whether an ICC profile of at least 132 bytes names sRGB
+// and has its primaries. The name alone is not enough: "Display P3 Gamut with
+// sRGB Transfer" is a different color space.
+func isSRGBProfile(profile []byte) bool {
+	// Names are ASCII or UTF-16.
+	if !bytes.Contains(bytes.ReplaceAll(profile, []byte{0}, nil), []byte("sRGB")) {
+		return false
+	}
+	found := 0
+	// The tag table holds a signature, an offset and a size per tag.
+	for tags := profile[132:]; len(tags) >= 12 && found < len(srgbPrimaries); tags = tags[12:] {
+		want, ok := srgbPrimaries[string(tags[:4])]
+		if !ok {
+			continue
+		}
+		offset := int64(binary.BigEndian.Uint32(tags[4:]))
+		if offset+20 > int64(len(profile)) {
+			return false
+		}
+		for i, value := range want { // Fixed-point numbers after an eight byte type header.
+			got := float64(int32(binary.BigEndian.Uint32(profile[offset+8+int64(i)*4:]))) / 65536
+			if math.Abs(got-value) > 0.002 {
+				return false
+			}
+		}
+		found++
+	}
+	return found == len(srgbPrimaries)
 }
