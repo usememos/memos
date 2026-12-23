@@ -6,7 +6,7 @@ The `fileserver` package serves binary content (attachments, avatars) over plain
 
 ```text
 GET /file/attachments/:uid[/:filename]   # attachment binary
-    ?thumbnail=true                      # JPEG thumbnail for supported image types
+    ?thumbnail=true                      # JPEG or PNG thumbnail for supported image types
     ?motion=true                         # embedded motion-photo video clip
     ?share_token={uid}                   # access via a memo share link
 GET /file/users/:identifier/avatar       # user avatar (by username)
