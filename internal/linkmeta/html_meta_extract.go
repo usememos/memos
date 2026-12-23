@@ -141,7 +141,8 @@ func extractOEmbedMetadata(data []byte, baseURL *url.URL) (metadataSource, error
 		image = resolveHTTPURL(baseURL, payload.URL)
 	}
 	return metadataSource{
-		title:       payload.Title,
+		// WordPress sends its rendered title, with entities such as "&#8217;".
+		title:       html.UnescapeString(payload.Title),
 		description: payload.Description,
 		image:       image,
 	}, nil
