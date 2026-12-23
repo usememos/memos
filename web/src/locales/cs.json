@@ -1562,6 +1562,7 @@
     "description-update": "Došlo k neočekávané chybě. Příčinou může být problém se sítí nebo aktualizace aplikace. Obvykle pomůže stránku znovu načíst.",
     "details": "Podrobnosti chyby",
     "reload": "Znovu načíst aplikaci",
+    "share-link-unavailable": "Tento odkaz je neplatný nebo už není aktivní.",
     "not-found": "Hledanou stránku se nepodařilo najít.",
     "permission-denied": "Přístup odepřen",
     "too-many-requests": "Příliš mnoho požadavků. Zkuste to znovu za {{wait}}.",

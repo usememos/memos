@@ -1558,6 +1558,7 @@
     "description-update": "Radās neparedzēta kļūda. To var būt izraisījusi tīkla problēma vai lietotnes atjauninājums. Parasti palīdz lapas atkārtota ielāde.",
     "details": "Kļūdas informācija",
     "reload": "Pārlādēt lietotni",
+    "share-link-unavailable": "Šī saite nav derīga vai vairs nav aktīva.",
     "not-found": "Meklētā lapa netika atrasta.",
     "permission-denied": "Piekļuve liegta",
     "too-many-requests": "Pārāk daudz pieprasījumu. Mēģiniet vēlreiz pēc {{wait}}.",

@@ -1554,6 +1554,7 @@
     "description-update": "Đã xảy ra lỗi không mong muốn. Nguyên nhân có thể là sự cố mạng hoặc ứng dụng vừa được cập nhật. Tải lại thường sẽ khắc phục được.",
     "details": "Chi tiết lỗi",
     "reload": "Tải lại ứng dụng",
+    "share-link-unavailable": "Liên kết này không hợp lệ hoặc không còn hoạt động.",
     "not-found": "Không tìm thấy trang bạn đang tìm.",
     "permission-denied": "Không có quyền truy cập",
     "too-many-requests": "Quá nhiều yêu cầu. Hãy thử lại sau {{wait}}.",

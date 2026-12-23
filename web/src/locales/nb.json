@@ -1554,6 +1554,7 @@
     "description-update": "Det oppstod en uventet feil. Dette kan skyldes et nettverksproblem eller en oppdatering av applikasjonen. Å laste inn siden på nytt løser det som regel.",
     "details": "Feildetaljer",
     "reload": "Last inn applikasjonen på nytt",
+    "share-link-unavailable": "Denne lenken er ugyldig eller ikke lenger aktiv.",
     "not-found": "Finner ikke siden du leter etter.",
     "permission-denied": "Ingen tilgang",
     "too-many-requests": "For mange forespørsler. Prøv igjen om {{wait}}.",

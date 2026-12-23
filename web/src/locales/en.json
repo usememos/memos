@@ -1554,6 +1554,7 @@
     "description-update": "An unexpected error occurred. This could be due to a network issue or an application update. Reloading usually fixes it.",
     "details": "Error details",
     "reload": "Reload application",
+    "share-link-unavailable": "This link is invalid or no longer active.",
     "not-found": "The page you are looking for can't be found.",
     "permission-denied": "Permission denied",
     "too-many-requests": "Too many requests. Try again in {{wait}}.",

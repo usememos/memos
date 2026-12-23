@@ -50,7 +50,7 @@ const AudioProgressBar = ({ filename, currentTime, duration, onSeek }: AudioProg
         value={Math.min(currentTime, duration || 0)}
         onChange={(e) => onSeek(Number(e.target.value))}
         aria-label={t("audio-player.seek", { name: filename })}
-        className="relative z-10 h-4 w-full cursor-pointer appearance-none bg-transparent outline-none disabled:cursor-default
+        className="relative z-10 h-4 w-full cursor-pointer appearance-none rounded-full border border-transparent bg-transparent mu-focus focus-visible:border-mu-focus disabled:cursor-default
           [&::-webkit-slider-runnable-track]:h-1 [&::-webkit-slider-runnable-track]:rounded-full
           [&::-webkit-slider-runnable-track]:bg-transparent
           [&::-webkit-slider-thumb]:mt-[-4px] [&::-webkit-slider-thumb]:size-3 [&::-webkit-slider-thumb]:appearance-none

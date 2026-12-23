@@ -1562,6 +1562,7 @@
     "description-update": "Vyskytla sa neočakávaná chyba. Príčinou môže byť problém so sieťou alebo aktualizácia aplikácie. Zvyčajne pomôže opätovné načítanie.",
     "details": "Podrobnosti chyby",
     "reload": "Znova načítať aplikáciu",
+    "share-link-unavailable": "Tento odkaz je neplatný alebo už nie je aktívny.",
     "not-found": "Hľadanú stránku sa nepodarilo nájsť.",
     "permission-denied": "Prístup zamietnutý",
     "too-many-requests": "Príliš veľa požiadaviek. Skúste to znova o {{wait}}.",

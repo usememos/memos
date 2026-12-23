@@ -1562,6 +1562,7 @@
     "description-update": "Prišlo je do nepričakovane napake. Vzrok je lahko težava z omrežjem ali posodobitev aplikacije. Ponovno nalaganje običajno pomaga.",
     "details": "Podrobnosti napake",
     "reload": "Znova naloži aplikacijo",
+    "share-link-unavailable": "Ta povezava je neveljavna ali ni več aktivna.",
     "not-found": "Strani, ki jo iščete, ni mogoče najti.",
     "permission-denied": "Dostop zavrnjen",
     "too-many-requests": "Preveč zahtev. Poskusite znova čez {{wait}}.",

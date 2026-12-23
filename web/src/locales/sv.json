@@ -1554,6 +1554,7 @@
     "description-update": "Ett oväntat fel uppstod. Det kan bero på ett nätverksproblem eller en uppdatering av appen. Att läsa in sidan igen brukar lösa det.",
     "details": "Felinformation",
     "reload": "Läs in appen igen",
+    "share-link-unavailable": "Den här länken är ogiltig eller inte längre aktiv.",
     "not-found": "Sidan du letar efter kunde inte hittas.",
     "permission-denied": "Åtkomst nekad",
     "too-many-requests": "För många förfrågningar. Försök igen om {{wait}}.",

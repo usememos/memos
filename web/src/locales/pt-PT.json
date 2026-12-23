@@ -1558,6 +1558,7 @@
     "description-update": "Ocorreu um erro inesperado. Pode dever-se a um problema de rede ou a uma atualização da aplicação. Normalmente, recarregar resolve.",
     "details": "Detalhes do erro",
     "reload": "Recarregar aplicação",
+    "share-link-unavailable": "Esta ligação é inválida ou já não está ativa.",
     "not-found": "Não foi possível encontrar a página que procura.",
     "permission-denied": "Permissão negada",
     "too-many-requests": "Demasiados pedidos. Tente novamente dentro de {{wait}}.",

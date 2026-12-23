@@ -1554,6 +1554,7 @@
     "description-update": "Er is een onverwachte fout opgetreden. Dit kan komen door een netwerkprobleem of een update van de applicatie. Opnieuw laden lost het meestal op.",
     "details": "Foutdetails",
     "reload": "Applicatie opnieuw laden",
+    "share-link-unavailable": "Deze link is ongeldig of niet meer actief.",
     "not-found": "De pagina die je zoekt, kan niet worden gevonden.",
     "permission-denied": "Toegang geweigerd",
     "too-many-requests": "Te veel verzoeken. Probeer het over {{wait}} opnieuw.",

@@ -1554,6 +1554,7 @@
     "description-update": "Beklenmeyen bir hata oluştu. Bunun nedeni bir ağ sorunu ya da uygulamanın güncellenmiş olması olabilir. Sayfayı yenilemek genelde sorunu çözer.",
     "details": "Hata ayrıntıları",
     "reload": "Uygulamayı yeniden yükle",
+    "share-link-unavailable": "Bu bağlantı geçersiz veya artık etkin değil.",
     "not-found": "Aradığın sayfa bulunamadı.",
     "permission-denied": "Erişim izni yok",
     "too-many-requests": "Çok fazla istek gönderildi. {{wait}} sonra tekrar dene.",

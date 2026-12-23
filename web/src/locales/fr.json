@@ -1558,6 +1558,7 @@
     "description-update": "Une erreur inattendue s'est produite. Elle peut être due à un problème réseau ou à une mise à jour de l'application. Recharger la page règle généralement le problème.",
     "details": "Détails de l'erreur",
     "reload": "Recharger l'application",
+    "share-link-unavailable": "Ce lien est invalide ou n’est plus actif.",
     "not-found": "La page que vous recherchez est introuvable.",
     "permission-denied": "Autorisation refusée",
     "too-many-requests": "Trop de requêtes. Réessayez dans {{wait}}.",

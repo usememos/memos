@@ -1554,6 +1554,7 @@
     "description-update": "Terjadi kesalahan yang tidak terduga. Ini bisa disebabkan oleh masalah jaringan atau pembaruan aplikasi. Memuat ulang biasanya dapat mengatasinya.",
     "details": "Detail kesalahan",
     "reload": "Muat ulang aplikasi",
+    "share-link-unavailable": "Tautan ini tidak valid atau sudah tidak aktif.",
     "not-found": "Halaman yang Anda cari tidak dapat ditemukan.",
     "permission-denied": "Izin ditolak",
     "too-many-requests": "Terlalu banyak permintaan. Coba lagi dalam {{wait}}.",

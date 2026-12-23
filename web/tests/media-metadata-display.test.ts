@@ -1,6 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
-import { AttachmentSchema, MediaMetadataSchema, VideoMetadataSchema } from "@/types/proto/api/attachment_service_pb";
+import { AttachmentSchema, MediaMetadataSchema, PhotoMetadataSchema, VideoMetadataSchema } from "@/types/proto/api/attachment_service_pb";
 import { buildMediaMetadataDisplay, formatExposureTime, formatMediaDuration } from "@/utils/media-metadata";
 
 describe("media metadata display formatting", () => {
@@ -31,5 +31,28 @@ describe("media metadata display formatting", () => {
       duration: "0:13",
       hasSavedMetadata: true,
     });
+  });
+
+  it.each([
+    ["Canon", "Canon EOS R5", "Canon EOS R5"],
+    [" Canon", " EOS R5", " Canon  EOS R5"],
+    ["NIKON CORPORATION", "NIKON D850", "NIKON D850"],
+    ["PENTAX Corporation", "Pentax K-1", "Pentax K-1"],
+    ["Apple", "iPhone 15 Pro", "Apple iPhone 15 Pro"],
+    ["SONY", "ILCE-7M4", "SONY ILCE-7M4"],
+    ["OM Digital Solutions", "OM-1", "OM Digital Solutions OM-1"],
+    ["Canon", "", "Canon"],
+    ["", "Canon EOS R5", "Canon EOS R5"],
+    ["", "", undefined],
+  ])("names a camera with make %j and model %j as %j", (cameraMake, cameraModel, camera) => {
+    const attachment = create(AttachmentSchema, {
+      filename: "photo.jpg",
+      type: "image/jpeg",
+      mediaMetadata: create(MediaMetadataSchema, {
+        details: { case: "photo", value: create(PhotoMetadataSchema, { cameraMake, cameraModel }) },
+      }),
+    });
+
+    expect(buildMediaMetadataDisplay([attachment], "en").camera).toBe(camera);
   });
 });

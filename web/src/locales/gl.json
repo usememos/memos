@@ -1554,6 +1554,7 @@
     "description-update": "Produciuse un erro inesperado. Pode deberse a un problema de rede ou a unha actualización da aplicación. Recargar adoita solucionalo.",
     "details": "Detalles do erro",
     "reload": "Recargar a aplicación",
+    "share-link-unavailable": "Esta ligazón non é válida ou xa non está activa.",
     "not-found": "Non se atopa a páxina que buscas.",
     "permission-denied": "Permiso denegado",
     "too-many-requests": "Demasiadas solicitudes. Téntao de novo en {{wait}}.",

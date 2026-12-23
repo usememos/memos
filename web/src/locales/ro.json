@@ -1558,6 +1558,7 @@
     "description-update": "A apărut o eroare neașteptată. Cauza poate fi o problemă de rețea sau o actualizare a aplicației. De obicei, reîncărcarea rezolvă problema.",
     "details": "Detaliile erorii",
     "reload": "Reîncărcați aplicația",
+    "share-link-unavailable": "Acest link nu este valid sau nu mai este activ.",
     "not-found": "Pagina pe care o căutați nu a fost găsită.",
     "permission-denied": "Permisiune refuzată",
     "too-many-requests": "Prea multe solicitări. Încercați din nou peste {{wait}}.",
