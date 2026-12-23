@@ -588,9 +588,11 @@ func convertUserWriteError(err error, context string) error {
 	}
 }
 
+// getDefaultUserGeneralSetting leaves locale and theme empty: the user has not chosen
+// them yet, so the client keeps the ones already in use on the device.
 func getDefaultUserGeneralSetting() *apipb.UserSetting_GeneralSetting {
 	return &apipb.UserSetting_GeneralSetting{
-		Locale:         "en",
+		Locale:         "",
 		MemoVisibility: "PRIVATE",
 		Theme:          "",
 	}
