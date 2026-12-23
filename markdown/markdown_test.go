@@ -1430,6 +1430,18 @@ func TestTruncateAtWord(t *testing.T) {
 			maxLength: 10,
 			expected:  "这是中文mixed…",
 		},
+		{
+			name:      "CJK text after an early space",
+			input:     "#日记 这是一个很长的中文句子没有空格的情况下也要正确处理",
+			maxLength: 15,
+			expected:  "#日记 这是一个很长的中文句子…",
+		},
+		{
+			name:      "long URL after an early space",
+			input:     "See https://example.com/a/very/long/path",
+			maxLength: 20,
+			expected:  "See https://example.…",
+		},
 	}
 
 	for _, tt := range tests {
