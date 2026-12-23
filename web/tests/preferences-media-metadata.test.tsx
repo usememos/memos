@@ -5,13 +5,14 @@ import { DEVICE_PREFERENCES_KEY, updateDevicePreferences } from "@/hooks/useDevi
 const mocks = vi.hoisted(() => ({
   mutate: vi.fn(),
   refetchSettings: vi.fn(),
+  locale: "en",
 }));
 
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({
     currentUser: { name: "users/alice" },
     userGeneralSetting: {
-      locale: "en",
+      locale: mocks.locale,
       memoVisibility: "PRIVATE",
       theme: "system",
       saveMediaMetadata: false,
@@ -40,6 +41,7 @@ import PreferencesSection from "@/components/Settings/PreferencesSection";
 describe("PreferencesSection", () => {
   beforeEach(() => {
     mocks.mutate.mockReset();
+    mocks.locale = "en";
     localStorage.clear();
   });
 
@@ -53,6 +55,15 @@ describe("PreferencesSection", () => {
       generalSetting: { saveMediaMetadata: true },
       updateMask: ["save_media_metadata"],
     });
+  });
+
+  it("shows the device language when the account has none", () => {
+    mocks.locale = "";
+    localStorage.setItem("memos-locale", "de");
+
+    render(<PreferencesSection />);
+
+    expect(screen.getByRole("combobox", { name: "common.language" })).toHaveValue("Deutsch");
   });
 
   it("toggles device preferences in this browser without touching the account setting", () => {
