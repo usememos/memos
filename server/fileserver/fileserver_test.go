@@ -12,6 +12,7 @@ import (
 	"image/color"
 	"image/jpeg"
 	"image/png"
+	"mime"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -1369,6 +1370,35 @@ func TestServeAttachmentFile_MissingLocalFileIsAJSONError(t *testing.T) {
 	require.JSONEq(t, `{"message":"attachment file not found"}`, rec.Body.String())
 }
 
+func TestServeAttachmentFile_DownloadFilename(t *testing.T) {
+	ctx := context.Background()
+	svc, fs, cleanup := newSharedProfileTestServices(ctx, t)
+	defer cleanup()
+
+	e := http.NewServeMux()
+	fs.RegisterRoutes(e, http.HandlerFunc(httphandler.NotFound))
+
+	for i, filename := range []string{
+		"notes.txt",
+		"meeting notes.txt",
+		`say "hi".txt`,
+		"报告.txt",
+		"Recording at 9.41.00\u202fAM.txt", // macOS puts U+202F before AM and PM.
+		"family 👨\u200d👩\u200d👧.txt",
+	} {
+		t.Run(filename, func(t *testing.T) {
+			attachment := createPublicImageMemo(ctx, t, svc, fmt.Sprintf("download-owner-%d", i), filename, "text/plain", []byte("hello"))
+			rec := httptest.NewRecorder()
+			e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, fmt.Sprintf("/file/%s", attachment.Name), nil))
+			require.Equal(t, http.StatusOK, rec.Code)
+			disposition, params, err := mime.ParseMediaType(rec.Header().Get("Content-Disposition"))
+			require.NoError(t, err)
+			require.Equal(t, "attachment", disposition)
+			require.Equal(t, filename, params["filename"])
+		})
+	}
+}
+
 func TestServeAttachmentFile_LocalIndexHTML(t *testing.T) {
 	ctx := context.Background()
 	svc, fs, cleanup := newSharedProfileTestServices(ctx, t)
@@ -1389,7 +1419,7 @@ func TestServeAttachmentFile_LocalIndexHTML(t *testing.T) {
 	require.Empty(t, rec.Header().Get("Location"))
 	require.Equal(t, htmlBody, rec.Body.Bytes())
 	require.Equal(t, "application/octet-stream", rec.Header().Get("Content-Type"))
-	require.Equal(t, `attachment; filename="index.html"`, rec.Header().Get("Content-Disposition"))
+	require.Equal(t, "attachment; filename=index.html", rec.Header().Get("Content-Disposition"))
 	require.Equal(t, "nosniff", rec.Header().Get("X-Content-Type-Options"))
 
 	rangeReq := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/file/%s/index.html", htmlAttachment.Name), nil)
