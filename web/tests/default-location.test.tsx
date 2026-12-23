@@ -105,10 +105,11 @@ describe("default location of a new memo", () => {
   });
 
   it.each([
-    { removed: true, requests: 0 },
-    { removed: false, requests: 1 },
-  ])("asks $requests times after a reload when the location was removed: $removed", ({ removed, requests }) => {
-    const key = `default-location-${removed}`;
+    { removed: true, saved: "Trip notes", requests: 0 },
+    { removed: true, saved: "", requests: 0 },
+    { removed: false, saved: "Trip notes", requests: 1 },
+  ])("asks $requests times after a reload of $saved when the location was removed: $removed", ({ removed, saved, requests }) => {
+    const key = `default-location-${removed}-${saved}`;
     const { unmount } = render(
       <EditorProvider initialEditorState={initialEditorState({ draftKey: key })}>
         <SavedDraft draftKey={key} />
@@ -119,6 +120,7 @@ describe("default location of a new memo", () => {
       setLocation(undefined);
     }
     write("Trip notes");
+    write(saved);
     unmount();
     getCurrentPosition.mockReset();
 
@@ -127,7 +129,7 @@ describe("default location of a new memo", () => {
         <Draft enabled />
       </EditorProvider>,
     );
-    expect(store.getState().content).toBe("Trip notes");
+    expect(store.getState().content).toBe(saved);
     write("");
     write("Tea instead");
     expect(getCurrentPosition).toHaveBeenCalledTimes(requests);

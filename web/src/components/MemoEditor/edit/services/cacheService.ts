@@ -244,6 +244,7 @@ function writeEntry(key: string, draft?: EditorDraft): void {
       draft.relations?.length ||
       draft.space ||
       draft.location ||
+      draft.locationRemoved ||
       draft.createTime !== undefined ||
       draft.updateTime);
   const raw = keep ? serializeDraft(draft, files) : undefined;
