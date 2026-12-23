@@ -47,7 +47,10 @@ describe("PreferencesSection", () => {
     localStorage.clear();
   });
 
-  afterEach(() => Reflect.deleteProperty(navigator, "geolocation"));
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "geolocation");
+    Reflect.deleteProperty(window, "isSecureContext");
+  });
 
   it("updates the account setting with the save_media_metadata field mask", () => {
     render(<PreferencesSection />);
@@ -97,6 +100,7 @@ describe("PreferencesSection", () => {
       code ? failure({ code, PERMISSION_DENIED: 1 }) : success(),
     );
     Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition } });
+    Object.defineProperty(window, "isSecureContext", { configurable: true, value: true });
     render(<PreferencesSection />);
 
     fireEvent.click(screen.getByRole("switch", { name: "setting.preference.add-location" }));
@@ -104,5 +108,17 @@ describe("PreferencesSection", () => {
     expect(getCurrentPosition).toHaveBeenCalledOnce();
     expect(getDevicePreferences().addLocation).toBe(on);
     expect(mocks.showErrorToast.mock.calls).toEqual(on ? [] : [["setting.preference.add-location-denied"]]);
+  });
+
+  it("turns the location switch off on a page without HTTPS", () => {
+    updateDevicePreferences({ addLocation: true });
+    Object.defineProperty(navigator, "geolocation", { configurable: true, value: {} });
+    Object.defineProperty(window, "isSecureContext", { configurable: true, value: false });
+    render(<PreferencesSection />);
+
+    const locationSwitch = screen.getByRole("switch", { name: "setting.preference.add-location" });
+    expect(locationSwitch).toHaveAttribute("aria-disabled", "true");
+    expect(locationSwitch).not.toBeChecked();
+    expect(screen.getByText("offline.needs-https")).toBeInTheDocument();
   });
 });

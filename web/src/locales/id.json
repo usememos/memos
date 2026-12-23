@@ -559,7 +559,7 @@
     },
     "preference": {
       "add-location": "Tambahkan lokasi ke Memo baru",
-      "add-location-denied": "Akses lokasi ditolak. Fitur ini memerlukan izin Anda dan koneksi HTTPS.",
+      "add-location-denied": "Akses lokasi ditolak.",
       "add-location-description": "Menambahkan lokasi Anda saat ini ketika Anda mulai menulis. Anda dapat menghapusnya sebelum menyimpan.",
       "appearance-description": "Pilih tampilan aplikasi dan bahasa yang digunakan untuk akun Anda.",
       "appearance-title": "Tampilan",

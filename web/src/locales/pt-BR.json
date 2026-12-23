@@ -560,7 +560,7 @@
     },
     "preference": {
       "add-location": "Adicionar local aos novos Memos",
-      "add-location-denied": "O acesso ao local foi negado. Ele exige sua permissão e uma conexão HTTPS.",
+      "add-location-denied": "O acesso ao local foi negado.",
       "add-location-description": "Adiciona seu local atual quando você começa a escrever. Você pode removê-lo antes de salvar.",
       "appearance-description": "Escolha a aparência do aplicativo e o idioma que ele usa para sua conta.",
       "appearance-title": "Aparência",

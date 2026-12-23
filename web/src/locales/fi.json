@@ -845,7 +845,7 @@
     },
     "preference": {
       "add-location": "Lisää sijainti uusiin Memoihin",
-      "add-location-denied": "Sijainnin käyttö estettiin. Se vaatii lupasi ja HTTPS-yhteyden.",
+      "add-location-denied": "Sijainnin käyttö estettiin.",
       "add-location-description": "Lisää nykyisen sijaintisi, kun alat kirjoittaa. Voit poistaa sen ennen tallentamista.",
       "appearance-description": "Valitse, miltä sovellus näyttää ja mitä kieltä se käyttää tilissäsi.",
       "appearance-title": "Ulkonäkö",

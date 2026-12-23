@@ -681,7 +681,7 @@
     },
     "preference": {
       "add-location": "Lägg till plats i nya Memos",
-      "add-location-denied": "Åtkomst till plats nekades. Det kräver din tillåtelse och en HTTPS-anslutning.",
+      "add-location-denied": "Åtkomst till plats nekades.",
       "add-location-description": "Lägger till din aktuella plats när du börjar skriva. Du kan ta bort den innan du sparar.",
       "appearance-description": "Välj hur appen ser ut och vilket språk den använder för ditt konto.",
       "appearance-title": "Utseende",

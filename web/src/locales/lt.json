@@ -849,7 +849,7 @@
     },
     "preference": {
       "add-location": "Pridėti vietą prie naujų Memo",
-      "add-location-denied": "Prieiga prie vietos atmesta. Reikia jūsų leidimo ir HTTPS ryšio.",
+      "add-location-denied": "Prieiga prie vietos atmesta.",
       "add-location-description": "Prideda jūsų dabartinę vietą, kai pradedate rašyti. Prieš išsaugodami galite ją pašalinti.",
       "appearance-description": "Pasirinkite, kaip programa atrodo ir kokia kalba ji naudojama jūsų paskyroje.",
       "appearance-title": "Išvaizda",

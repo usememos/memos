@@ -19,6 +19,8 @@ export interface EditorState {
     relations: MemoRelation[];
     location?: Location;
   };
+  /** The user removed this draft's location, so none is added on its own until the draft is reset. */
+  locationRemoved?: boolean;
   ui: {
     isFocusMode: boolean;
     pendingInlineImageInsertions: number;

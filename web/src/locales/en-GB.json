@@ -681,7 +681,7 @@
     },
     "preference": {
       "add-location": "Add location to new memos",
-      "add-location-denied": "Location access was denied. It needs your permission and an HTTPS connection.",
+      "add-location-denied": "Location access was denied.",
       "add-location-description": "Adds your current location when you start writing. You can remove it before saving.",
       "appearance-description": "Choose how the app looks and which language it uses for your account.",
       "appearance-title": "Appearance",

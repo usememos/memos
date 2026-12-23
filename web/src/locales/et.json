@@ -845,7 +845,7 @@
     },
     "preference": {
       "add-location": "Lisa uutele Memodele asukoht",
-      "add-location-denied": "Juurdepääs asukohale keelati. Selleks on vaja teie luba ja HTTPS-ühendust.",
+      "add-location-denied": "Juurdepääs asukohale keelati.",
       "add-location-description": "Lisab teie praeguse asukoha, kui hakkate kirjutama. Saate selle enne salvestamist eemaldada.",
       "appearance-description": "Valige, kuidas rakendus välja näeb ja millist keelt see teie konto jaoks kasutab.",
       "appearance-title": "Välimus",

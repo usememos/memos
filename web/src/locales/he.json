@@ -880,7 +880,7 @@
     },
     "preference": {
       "add-location": "הוספת מיקום ל־Memos חדשים",
-      "add-location-denied": "הגישה למיקום נדחתה. נדרשים אישור שלך וחיבור HTTPS.",
+      "add-location-denied": "הגישה למיקום נדחתה.",
       "add-location-description": "מוסיף את המיקום הנוכחי שלך כשמתחילים לכתוב. אפשר להסיר אותו לפני השמירה.",
       "appearance-description": "בחרו כיצד האפליקציה נראית ובאיזו שפה החשבון שלכם משתמש.",
       "appearance-title": "מראה",

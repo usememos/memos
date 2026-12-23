@@ -563,7 +563,7 @@
     },
     "preference": {
       "add-location": "إضافة الموقع إلى Memos الجديدة",
-      "add-location-denied": "تم رفض الوصول إلى الموقع. يتطلب ذلك إذنك واتصال HTTPS.",
+      "add-location-denied": "تم رفض الوصول إلى الموقع.",
       "add-location-description": "يضيف موقعك الحالي عند بدء الكتابة. يمكنك إزالته قبل الحفظ.",
       "appearance-description": "اختر مظهر التطبيق واللغة المستخدمة لحسابك.",
       "appearance-title": "المظهر",

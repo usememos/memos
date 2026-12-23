@@ -681,7 +681,7 @@
     },
     "preference": {
       "add-location": "新しい Memo に場所を追加",
-      "add-location-denied": "位置情報へのアクセスが拒否されました。許可と HTTPS 接続が必要です。",
+      "add-location-denied": "位置情報へのアクセスが拒否されました。",
       "add-location-description": "書き始めたときに現在地を追加します。保存する前に削除できます。",
       "appearance-description": "アプリの外観と、アカウントで使用する言語を選択します。",
       "appearance-title": "外観",

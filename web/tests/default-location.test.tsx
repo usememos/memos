@@ -87,7 +87,23 @@ describe("default location of a new memo", () => {
     await act(async () => name("Lisbon"));
     write("Coffee by the river");
     expect(location()).toBeUndefined();
+
+    write("");
+    write("Tea instead");
     expect(getCurrentPosition).toHaveBeenCalledOnce();
+
+    act(() => store.dispatch(store.actions.reset()));
+    write("Next memo");
+    expect(getCurrentPosition).toHaveBeenCalledTimes(2);
+  });
+
+  it("adds nothing after the user picked and removed a location while waiting", async () => {
+    mount();
+    write("Trip notes");
+    setLocation(place(41.1, -8.6, "Porto"));
+    setLocation(undefined);
+    await locate(0, 38.7, -9.1);
+    expect(location()).toBeUndefined();
   });
 
   it("keeps a location the user picked before the position arrived", async () => {

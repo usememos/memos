@@ -845,7 +845,7 @@
     },
     "preference": {
       "add-location": "Tilføj placering til nye Memos",
-      "add-location-denied": "Adgang til placering blev afvist. Det kræver din tilladelse og en HTTPS-forbindelse.",
+      "add-location-denied": "Adgang til placering blev afvist.",
       "add-location-description": "Tilføjer din aktuelle placering, når du begynder at skrive. Du kan fjerne den, før du gemmer.",
       "appearance-description": "Vælg, hvordan appen skal se ud, og hvilket sprog den bruger til din konto.",
       "appearance-title": "Udseende",

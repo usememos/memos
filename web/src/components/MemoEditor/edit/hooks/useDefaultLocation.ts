@@ -9,7 +9,8 @@ const MAX_POSITION_AGE_MS = 60_000;
 
 /**
  * Adds the current position to a draft when the user starts writing it. An empty composer
- * asks for nothing. A restored draft keeps the location it had, or none if the user removed it.
+ * asks for nothing. A restored draft keeps the location it had, or none, and a location the
+ * user removed does not come back to the same draft.
  */
 export const useDefaultLocation = (enabled: boolean) => {
   const { actions, dispatch, getState } = useEditorContext();
@@ -23,13 +24,14 @@ export const useDefaultLocation = (enabled: boolean) => {
     }
     if (!enabled || !startsEmptyRef.current) return;
     startsEmptyRef.current = false;
-    if (getState().metadata.location || !navigator.geolocation) return;
+    const isDecided = () => Boolean(getState().metadata.location || getState().locationRemoved);
+    if (isDecided() || !navigator.geolocation) return;
 
     // A save empties the draft, and a late answer must not reach the next one.
     let active = true;
     navigator.geolocation.getCurrentPosition(
       async ({ coords }) => {
-        if (!active || getState().metadata.location) return;
+        if (!active || isDecided()) return;
         const { latitude, longitude } = coords;
         const location = create(LocationSchema, { latitude, longitude });
         dispatch(actions.setMetadata({ location }));

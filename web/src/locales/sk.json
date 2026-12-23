@@ -849,7 +849,7 @@
     },
     "preference": {
       "add-location": "Pridávať polohu k novým Memo",
-      "add-location-denied": "Prístup k polohe bol zamietnutý. Vyžaduje vaše povolenie a pripojenie HTTPS.",
+      "add-location-denied": "Prístup k polohe bol zamietnutý.",
       "add-location-description": "Keď začnete písať, pridá vašu aktuálnu polohu. Pred uložením ju môžete odstrániť.",
       "appearance-description": "Vyberte, ako bude aplikácia vyzerať a aký jazyk bude používať pre váš účet.",
       "appearance-title": "Vzhľad",

@@ -77,18 +77,19 @@ const PreferencesSection = () => {
     );
   };
 
+  const canLocate = window.isSecureContext && "geolocation" in navigator;
+
   const handleAddLocationChange = (addLocation: boolean) => {
     updateDevicePreferences({ addLocation });
     if (!addLocation) return;
     // Ask for permission here, so the browser does not ask in the middle of writing.
-    const onDenied = () => {
-      updateDevicePreferences({ addLocation: false });
-      showErrorToast(t("setting.preference.add-location-denied"));
-    };
-    if (!navigator.geolocation) return onDenied();
     navigator.geolocation.getCurrentPosition(
       () => {},
-      (error) => error.code === error.PERMISSION_DENIED && onDenied(),
+      (error) => {
+        if (error.code !== error.PERMISSION_DENIED) return;
+        updateDevicePreferences({ addLocation: false });
+        showErrorToast(t("setting.preference.add-location-denied"));
+      },
     );
   };
 
@@ -201,10 +202,14 @@ const PreferencesSection = () => {
             />
           </SettingListItem>
 
-          <SettingListItem label={t("setting.preference.add-location")} description={t("setting.preference.add-location-description")}>
+          <SettingListItem
+            label={t("setting.preference.add-location")}
+            description={canLocate ? t("setting.preference.add-location-description") : t("offline.needs-https")}
+          >
             <Switch
               aria-label={t("setting.preference.add-location")}
-              checked={devicePreferences.addLocation}
+              checked={canLocate && devicePreferences.addLocation}
+              disabled={!canLocate}
               onCheckedChange={handleAddLocationChange}
             />
           </SettingListItem>

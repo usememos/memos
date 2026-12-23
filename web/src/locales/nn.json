@@ -1100,7 +1100,7 @@
     },
     "preference": {
       "add-location": "Legg til stad i nye Memos",
-      "add-location-denied": "Tilgang til staden vart avslått. Det krev løyvet ditt og ei HTTPS-tilkopling.",
+      "add-location-denied": "Tilgang til staden vart avslått.",
       "add-location-description": "Legg til staden du er på når du byrjar å skrive. Du kan fjerne han før du lagrar.",
       "appearance-description": "Vel korleis appen skal sjå ut, og kva språk han skal nytte for kontoen din.",
       "appearance-title": "Utsjånad",

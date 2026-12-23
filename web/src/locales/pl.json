@@ -683,7 +683,7 @@
     },
     "preference": {
       "add-location": "Dodawaj lokalizację do nowych Memo",
-      "add-location-denied": "Odmówiono dostępu do lokalizacji. Wymaga to Twojej zgody i połączenia HTTPS.",
+      "add-location-denied": "Odmówiono dostępu do lokalizacji.",
       "add-location-description": "Dodaje Twoją bieżącą lokalizację, gdy zaczynasz pisać. Możesz ją usunąć przed zapisaniem.",
       "appearance-description": "Wybierz wygląd aplikacji i język, którego używa na Twoim koncie.",
       "appearance-title": "Wygląd",

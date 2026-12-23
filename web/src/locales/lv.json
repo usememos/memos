@@ -847,7 +847,7 @@
     },
     "preference": {
       "add-location": "Pievienot atrašanās vietu jaunām Memo",
-      "add-location-denied": "Piekļuve atrašanās vietai tika liegta. Nepieciešama jūsu atļauja un HTTPS savienojums.",
+      "add-location-denied": "Piekļuve atrašanās vietai tika liegta.",
       "add-location-description": "Pievieno jūsu pašreizējo atrašanās vietu, kad sākat rakstīt. Pirms saglabāšanas to var noņemt.",
       "appearance-description": "Izvēlieties, kā lietotne izskatās un kādu valodu tā izmanto jūsu kontam.",
       "appearance-title": "Izskats",
