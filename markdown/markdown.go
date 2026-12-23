@@ -262,13 +262,16 @@ func codeSpanText(n *gast.CodeSpan, source []byte) []byte {
 	return buf
 }
 
-// extractHeadingText extracts plain text content from a heading node.
+var headingBreakPattern = regexp.MustCompile(`[ \t]*\n[ \t\n]*`)
+
+// extractHeadingText extracts plain text content from a heading node. A <br>,
+// with any whitespace around it, becomes one space between words.
 func extractHeadingText(n gast.Node, source []byte) string {
 	var buf strings.Builder
 	for child := n.FirstChild(); child != nil; child = child.NextSibling() {
 		extractTextFromNode(child, source, &buf)
 	}
-	return buf.String()
+	return strings.TrimSpace(headingBreakPattern.ReplaceAllString(buf.String(), " "))
 }
 
 // extractTextFromNode recursively extracts plain text from a node and its children.
@@ -278,6 +281,10 @@ func extractTextFromNode(n gast.Node, source []byte, buf *strings.Builder) {
 		buf.Write(textValue(node, source))
 		if node.SoftLineBreak() || node.HardLineBreak() {
 			buf.WriteByte(' ')
+		}
+	case *gast.RawHTML:
+		if isBRTag(node, source) {
+			buf.WriteByte('\n')
 		}
 	case *gast.CodeSpan:
 		buf.Write(codeSpanText(node, source))
@@ -453,7 +460,7 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 			skipChildren = true
 		case *gast.RawHTML:
 			// An inline <br> renders as a line break.
-			if brTagPattern.Match(node.Segments.Value(content)) && !strings.HasSuffix(buf.String(), " ") && !strings.HasSuffix(buf.String(), "\t") {
+			if isBRTag(node, content) && !strings.HasSuffix(buf.String(), " ") && !strings.HasSuffix(buf.String(), "\t") {
 				pendingSpace = buf.Len() > 0
 			}
 		case *gast.AutoLink:
@@ -526,6 +533,11 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 }
 
 var brTagPattern = regexp.MustCompile(`(?i)^<br[\s/>]`)
+
+// isBRTag reports whether n is an inline <br> tag.
+func isBRTag(n *gast.RawHTML, source []byte) bool {
+	return brTagPattern.Match(n.Segments.Value(source))
+}
 
 var alertMarkerPattern = regexp.MustCompile(`(?i)^\[!(?:note|tip|important|warning|caution)\]\s*$`)
 
