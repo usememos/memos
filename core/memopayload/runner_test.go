@@ -32,8 +32,8 @@ func TestBackfillRebuildsOncePerVersion(t *testing.T) {
 	require.NoError(t, err)
 	plain, err := st.CreateMemo(ctx, &store.Memo{
 		UID: "backfill-plain", CreatorID: user.ID, Visibility: store.Private,
-		Content: "no picture",
-		Payload: &storepb.MemoPayload{Property: &storepb.MemoPayload_Property{HasLink: true}},
+		Content: "# ==No picture==",
+		Payload: &storepb.MemoPayload{Property: &storepb.MemoPayload_Property{Title: "==No picture==", HasLink: true}},
 	})
 	require.NoError(t, err)
 
@@ -48,6 +48,8 @@ func TestBackfillRebuildsOncePerVersion(t *testing.T) {
 	got, err = st.GetMemo(ctx, &store.FindMemo{ID: &plain.ID})
 	require.NoError(t, err)
 	require.False(t, got.Payload.GetProperty().GetHasLink(), "stale flags are recomputed from content")
+	require.Equal(t, "No picture", got.Payload.GetProperty().GetTitle())
+	require.Equal(t, "# ==No picture==", got.Content)
 
 	basic, err := st.GetInstanceBasicSetting(ctx)
 	require.NoError(t, err)

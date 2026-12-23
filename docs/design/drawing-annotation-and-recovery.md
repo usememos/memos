@@ -173,3 +173,19 @@ looks as before.
 
 The color control follows the tool, not the selection: once a note is written, the control shows ink again, and choosing a
 color there changes the text of the selected note, not its paper.
+
+### 2026-12-23, Unreleased: Canvas 26.12.5
+
+The pin is `@usememos/canvas@26.12.5`. Scene format version 3 stays the same. A frontend on Canvas 26.12.2 through
+26.12.4 can open and edit a drawing saved by 26.12.5 without losing anything on rollback.
+
+After a rectangle, ellipse, arrow or text is created, the sheet returns to Select with the new element selected.
+Press Enter to type inside a selected rectangle or ellipse. Double-click empty paper or a background picture to
+start a text, then drag either side of the text to set its wrapping width.
+
+Canvas keeps a picture at its original resolution up to 6,220,800 pixels and 4096 pixels per side. Larger pictures
+are scaled to fit those limits. The picture takes up the same space on the paper, with more detail when zoomed in.
+
+After a pen touches or hovers over the canvas, one finger stops drawing. Two fingers still pan and zoom. Once the
+pen touches the surface, **Color and width** offers **Draw with finger** while editing. The choice lasts until the
+sheet closes.

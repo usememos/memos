@@ -116,6 +116,49 @@ test("opens an existing drawing directly from the composer", async ({ page }) =>
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
+test("opens a 26.12.3 bound arrow and saves its label as independent text", async ({ page }) => {
+  await page.goto("/tests/browser/drawing.html");
+  await page.getByRole("button", { name: "Annotate source" }).waitFor();
+  await page.evaluate(async () => {
+    // Exported by 26.12.3 with an arrow attached to two rectangles. Only its label is red.
+    const source = await fetch("/tests/fixtures/canvas/arrow-26.12.3.canvas.png");
+    const file = new File([await source.blob()], "arrow.canvas.png", { type: "image/png" });
+    const { store } = window.drawingTest;
+    store.dispatch(store.actions.setLocalFiles([{ file, previewUrl: URL.createObjectURL(file) }]));
+  });
+  await page.getByRole("button", { name: "Annotate source" }).click();
+  await expect
+    .poll(() =>
+      page
+        .getByRole("application")
+        .locator("canvas")
+        .first()
+        .evaluate((canvas: HTMLCanvasElement) => {
+          const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+          for (let i = 0; i < data.length; i += 4) {
+            if (data[i] > 180 && data[i + 1] < 100 && data[i + 2] < 100) return true;
+          }
+          return false;
+        }),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const saved = await page.evaluate(async () => {
+    const { store, readScenePng } = window.drawingTest;
+    const [{ file }] = store.getState().localFiles;
+    return { name: file.name, scene: (await readScenePng(file)).scene };
+  });
+  expect(saved.name).toMatch(/^drawing-.*\.canvas\.png$/);
+  expect(saved.scene?.version).toBe(3);
+  expect(saved.scene?.elements).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ type: "arrow", id: "arrow" }),
+      expect.objectContaining({ type: "text", text: "Next", strokeColor: "#e03131" }),
+    ]),
+  );
+});
+
 test("keeps the drawing, viewport and focus when switching between view and edit", async ({ page }, testInfo) => {
   await page.goto("/tests/browser/drawing.html");
   await page.getByRole("button", { name: "View markup", exact: true }).click();
@@ -199,6 +242,9 @@ test("keeps the drawing, viewport and focus when switching between view and edit
   await page.mouse.down();
   await page.mouse.move(bounds.x + bounds.width * 0.6, bounds.y + bounds.height * 0.7, { steps: 5 });
   await page.mouse.up();
+  await expect(page.getByRole("button", { name: "Select", exact: true })).toHaveAttribute("aria-pressed", "true");
+  const shape = testInfo.project.name === "phone" ? "Shapes" : "Rectangle";
+  await expect(page.getByRole("button", { name: shape, exact: true })).toHaveAttribute("aria-pressed", "false");
   await expect.poll(pixels).not.toEqual(fitted);
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.getByRole("button", { name: "Keep drawing", exact: true }).click();

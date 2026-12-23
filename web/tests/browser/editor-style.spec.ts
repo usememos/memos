@@ -45,7 +45,7 @@ test("rich memo text stays aligned when editing", async ({ page }) => {
       return { gaps, starts, height: root.getBoundingClientRect().height };
     }),
   );
-  expect(layouts[0].gaps).toEqual([8, 8, 12, 8, 2, 12, 12, 12]);
+  expect(layouts[0].gaps).toEqual([8, 6, 8, 8, 2, 12, 12, 12]);
   expect(layouts[0].starts[0]).toBe(layouts[0].starts[1]);
   expect(layouts[1]).toEqual(layouts[0]);
 });

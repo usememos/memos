@@ -694,6 +694,11 @@ func TestExtractAllTitle(t *testing.T) {
 			title:   "",
 		},
 		{
+			name:    "h1 with highlighted text",
+			content: "# 这是==「**重点**」==的示例",
+			title:   "这是「重点」的示例",
+		},
+		{
 			name:    "h1 with mention",
 			content: "# 1:1 with @Alice-2\n\nNotes.",
 			title:   "1:1 with @Alice-2",
@@ -1289,6 +1294,37 @@ func TestEscapedGFMEmailPreservesSource(t *testing.T) {
 	assert.Empty(t, data.Tags)
 	assert.Empty(t, data.Mentions)
 	assert.True(t, data.Property.HasLink)
+}
+
+func TestHighlightInMemos(t *testing.T) {
+	svc := NewService(WithTagExtension(), WithMentionExtension())
+	content := "==**重点** #work @alice== and ==https://example.com/#hidden=="
+	data, err := svc.ExtractAll([]byte(content))
+	require.NoError(t, err)
+	assert.Equal(t, []string{"work"}, data.Tags)
+	assert.Equal(t, []string{"alice"}, data.Mentions)
+	assert.True(t, data.Property.HasLink)
+
+	renamed, err := svc.RenameTag([]byte(content), "work", "done")
+	require.NoError(t, err)
+	assert.Equal(t, "==**重点** #done @alice== and ==https://example.com/#hidden==", renamed)
+
+	for _, tt := range []struct{ input, snippet string }{
+		{content, "重点 #work @alice and https://example.com/#hidden"},
+		{"==first== and ==second==", "first and second"},
+		{"==one\ntwo==", "one two"},
+		{"`==code==` and $==math==$", "==code== and $==math==$"},
+		{`\==literal==`, "==literal=="},
+		{"==unclosed", "==unclosed"},
+		{"==see https://example.com/?k=v==.", "see https://example.com/?k=v."},
+	} {
+		rendered, err := svc.RenderMarkdown([]byte(tt.input))
+		require.NoError(t, err)
+		assert.Equal(t, tt.input, rendered)
+		snippet, err := svc.GenerateSnippet([]byte(rendered), 100)
+		require.NoError(t, err)
+		assert.Equal(t, tt.snippet, snippet, tt.input)
+	}
 }
 
 func TestMathRenderingPreservesLiteralSource(t *testing.T) {

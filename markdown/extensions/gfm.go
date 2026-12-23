@@ -37,12 +37,37 @@ func NewGFMLinkify() goldmark.Extender {
 
 func (*gfmLinkify) Extend(markdown goldmark.Markdown) {
 	markdown.Parser().AddOptions(
-		parser.WithInlineParsers(util.Prioritized(newGFMLinkifyParser(), 999)),
+		parser.WithInlineParsers(util.Prioritized(highlightLinkifyParser{newGFMLinkifyParser()}, 999)),
 		parser.WithASTTransformers(
 			util.Prioritized(&gfmLinkifyASTTransformer{}, 900),
 			util.Prioritized(&gfmEmailASTTransformer{}, 950),
 		),
 	)
+}
+
+type highlightLinkifyParser struct{ parser.InlineParser }
+
+// A bare URL can end in ==. Only give those bytes back to the inline parser
+// when the editor would treat them as a potential closing highlight.
+func (p highlightLinkifyParser) Parse(parent ast.Node, reader text.Reader, pc parser.Context) ast.Node {
+	node := p.InlineParser.Parse(parent, reader, pc)
+	link, ok := node.(*ast.AutoLink)
+	d := pc.LastDelimiter()
+	if !ok || d == nil || d.Char != '=' || !d.CanOpen {
+		return node
+	}
+	label := link.Label(reader.Source())
+	if !bytes.HasSuffix(label, []byte("==")) || bytes.HasSuffix(label, []byte("===")) {
+		return node
+	}
+
+	line, pos := reader.Position()
+	start := pos.Start - len(label)
+	pos.Start -= 2
+	reader.SetPosition(line, pos)
+	trimmed := ast.NewAutoLink(link.AutoLinkType, ast.NewTextSegment(text.NewSegment(start, pos.Start)))
+	trimmed.Protocol = link.Protocol
+	return trimmed
 }
 
 func newGFMLinkifyParser() parser.InlineParser {

@@ -217,6 +217,11 @@ func (r *MarkdownRenderer) renderNode(node gast.Node, source []byte, depth int) 
 		r.renderChildren(n, source, depth)
 		r.buf.WriteString("~~")
 
+	case *mast.HighlightNode:
+		r.buf.WriteString("==")
+		r.renderChildren(n, source, depth)
+		r.buf.WriteString("==")
+
 	case *east.TaskCheckBox:
 		if n.IsChecked {
 			r.buf.WriteString("[x] ")

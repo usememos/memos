@@ -103,6 +103,7 @@ func NewService(opts ...Option) Service {
 	exts := []goldmark.Extender{
 		extension.Table,
 		extension.Strikethrough,
+		extensions.HighlightExtension,
 		extension.TaskList,
 		extensions.NewGFMLinkify(),
 	}

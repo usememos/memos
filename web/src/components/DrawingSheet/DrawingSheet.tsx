@@ -1,7 +1,16 @@
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
-import { type CanvasError, type CanvasHandle, drawingFileName, MAX_ZOOM, MIN_ZOOM, type Scene, type ToolName } from "@usememos/canvas";
+import {
+  type CanvasError,
+  type CanvasHandle,
+  drawingFileName,
+  MAX_ZOOM,
+  MIN_ZOOM,
+  type Scene,
+  type ToolName,
+  type ToolOptions,
+} from "@usememos/canvas";
 import { Canvas } from "@usememos/canvas/react";
-import { AlertDialog, Button, Dialog, Menu, Popover, Spinner, Toggle, ToggleGroup, Tooltip } from "@usememos/ui";
+import { AlertDialog, Button, Dialog, Field, Menu, Popover, Spinner, Switch, Toggle, ToggleGroup, Tooltip } from "@usememos/ui";
 import {
   CircleAlertIcon,
   CircleIcon,
@@ -122,6 +131,8 @@ const DrawingSheet = ({
   const editButtonRef = useRef<HTMLButtonElement>(null);
   const isViewing = mode === "view";
   const [tool, setTool] = useState<ToolName>("pen");
+  const [penUsed, setPenUsed] = useState(false);
+  const [toolOptions, setToolOptions] = useState<Pick<ToolOptions, "finger">>({ finger: "auto" });
   const [history, setHistory] = useState({ undo: false, redo: false });
   const [zoom, setZoom] = useState(1);
   const [zoomMenuOpen, setZoomMenuOpen] = useState(false);
@@ -456,6 +467,17 @@ const DrawingSheet = ({
             </ToggleGroup>
           </div>
         )}
+        {penUsed && !isViewing && (
+          <Field.Root>
+            <Field.Label className="min-h-11 items-center">
+              <Switch
+                checked={toolOptions.finger === "draw"}
+                onCheckedChange={(checked) => setToolOptions({ finger: checked ? "draw" : "auto" })}
+              />
+              {t("editor.drawing.draw-with-finger")}
+            </Field.Label>
+          </Field.Root>
+        )}
       </Popover.Popup>
     </Popover.Root>
   );
@@ -564,6 +586,9 @@ const DrawingSheet = ({
             className={cn("absolute inset-0", isPreparing && "pointer-events-none")}
             inert={isPreparing || prepareFailed || zoomMenuOpen}
             aria-busy={isPreparing || undefined}
+            onPointerDownCapture={(event) => {
+              if (event.pointerType === "pen") setPenUsed(true);
+            }}
             onPointerUp={syncHistory}
             onPointerCancel={syncHistory}
             onPointerMove={scheduleZoom}
@@ -585,6 +610,7 @@ const DrawingSheet = ({
                   initialScene={initialScene}
                   theme={theme}
                   tools={TOOL_NAMES}
+                  toolOptions={toolOptions}
                   fontFamily={fontFamily}
                   onChange={syncHistory}
                   onToolChange={setTool}
