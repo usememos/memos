@@ -1,7 +1,7 @@
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { Dialog, Input } from "@usememos/ui";
 import { LinkIcon } from "lucide-react";
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, MouseEvent } from "react";
 import { MemoPreview } from "@/components/MemoPreview";
 import { useMemoBlurs } from "@/contexts/MemoBlurContext";
 import i18n from "@/i18n";
@@ -32,6 +32,12 @@ export const LinkMemoDialog = ({
 }: LinkMemoDialogProps) => {
   const t = useTranslate();
   const blurs = useMemoBlurs(filteredMemos);
+
+  const handleRowClick = (event: MouseEvent<HTMLDivElement>, memo: Memo) => {
+    // Enter on a link inside the preview fires a click that bubbles here; it opens the link, not the row.
+    if ((event.target as Element).closest("a, button")) return;
+    onSelectMemo(memo);
+  };
 
   const handleRowKeyDown = (event: KeyboardEvent<HTMLDivElement>, memo: Memo) => {
     // A key pressed on something inside the preview belongs to that element, not to the row.
@@ -76,7 +82,7 @@ export const LinkMemoDialog = ({
                       "focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-mu-focus",
                       alreadyLinked && "opacity-40 cursor-default",
                     )}
-                    onClick={() => !alreadyLinked && onSelectMemo(memo)}
+                    onClick={(event) => !alreadyLinked && handleRowClick(event, memo)}
                     onKeyDown={(event) => !alreadyLinked && handleRowKeyDown(event, memo)}
                   >
                     <div className="w-full flex flex-col gap-1">

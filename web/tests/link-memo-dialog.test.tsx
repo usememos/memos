@@ -5,7 +5,12 @@ import { LinkMemoDialog } from "@/components/MemoMetadata/Relation/LinkMemoDialo
 import { type Memo, MemoSchema } from "@/types/proto/api/memo_service_pb";
 
 vi.mock("@/components/MemoPreview", () => ({
-  MemoPreview: ({ content }: { content: string }) => <span data-testid="preview">{content}</span>,
+  MemoPreview: ({ content }: { content: string }) => (
+    <div>
+      <span data-testid="preview">{content}</span>
+      <a href="#preview-link">Preview link</a>
+    </div>
+  ),
 }));
 vi.mock("@/utils/i18n", () => ({
   findNearestMatchedLanguage: (language: string) => language || "en",
@@ -50,6 +55,15 @@ describe("<LinkMemoDialog>", () => {
 
     fireEvent.keyDown(rowOf("First memo"), { key: "a" });
     fireEvent.keyDown(screen.getByTestId("preview"), { key: "Enter" });
+
+    expect(onSelectMemo).not.toHaveBeenCalled();
+  });
+
+  it("leaves a link activated inside the preview alone", () => {
+    const onSelectMemo = renderDialog({ memos: [memo("first", "First memo")] });
+
+    // Enter on a focused link reaches the row as a click on that link.
+    fireEvent.click(screen.getByRole("link", { name: "Preview link" }));
 
     expect(onSelectMemo).not.toHaveBeenCalled();
   });
