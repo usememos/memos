@@ -25,7 +25,10 @@ function CreateUserDialog({ open, onOpenChange, user: initialUser, onSuccess }: 
   const passwordAuthAllowed = !useInstance().generalSetting.disallowPasswordAuth;
   const fieldErrors = useFieldErrors<"username" | "password">();
   const [user, setUser] = useState(
-    create(UserSchema, initialUser ? { name: initialUser.name, username: initialUser.username, role: initialUser.role } : {}),
+    create(
+      UserSchema,
+      initialUser ? { name: initialUser.name, username: initialUser.username, role: initialUser.role } : { role: User_Role.USER },
+    ),
   );
   const requestState = useLoading(false);
   const isCreating = !initialUser;
@@ -45,7 +48,7 @@ function CreateUserDialog({ open, onOpenChange, user: initialUser, onSuccess }: 
     if (initialUser) {
       setUser(create(UserSchema, { name: initialUser.name, username: initialUser.username, role: initialUser.role }));
     } else {
-      setUser(create(UserSchema, {}));
+      setUser(create(UserSchema, { role: User_Role.USER }));
     }
   }, [open, initialUser]);
 
