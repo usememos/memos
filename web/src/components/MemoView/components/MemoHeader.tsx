@@ -65,17 +65,10 @@ const MemoHeader: React.FC<MemoHeaderProps> = ({ cardRef, timeDisplay = "relativ
         : undefined,
   };
   const canChangeSpace = Boolean(
-    showSpace &&
-      !isEditing &&
-      !isArchived &&
-      !readonly &&
-      !pending &&
-      !memo.parent &&
-      currentUser &&
-      isCreatorOrInstanceAdmin(memo, currentUser),
+    !isEditing && !readonly && !pending && !memo.parent && currentUser && isCreatorOrInstanceAdmin(memo, currentUser),
   );
-  // The card's Space is the control that changes it while selection mode is off;
-  // otherwise it stays the read-only pill beside the timestamp.
+  // Every card the viewer can place shows its Space as the control that changes it while
+  // selection mode is off; otherwise it stays the read-only pill where the feed shows it.
   const showsSpaceSelector = canChangeSpace && !selection?.selecting;
   const spaceMetadata = showSpace && memo.space && !showsSpaceSelector ? <MemoSpaceBadge spaceName={memo.space} /> : null;
   const showsCreator = Boolean(showCreator && creator);

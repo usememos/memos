@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
   creator: undefined as { username: string; displayName: string; avatarUrl: string } | undefined,
   currentUser: undefined as { name: string } | undefined,
   isEditing: false,
+  isArchived: false,
   blur: { hidden: false } as { hidden: boolean; toggle?: () => void },
   visibility: undefined as Visibility | undefined,
   spaces: [] as { name: string; title: string }[],
@@ -66,7 +67,7 @@ vi.mock("@/components/MemoView/MemoViewContext", () => ({
     creator: state.creator,
     currentUser: state.currentUser,
     parentPage: "/explore?filter=tagSearch%3Awork",
-    isArchived: false,
+    isArchived: state.isArchived,
     readonly: false,
     pending: undefined,
     isEditing: state.isEditing,
@@ -98,6 +99,7 @@ describe("MemoHeader navigation", () => {
     state.creator = undefined;
     state.currentUser = undefined;
     state.isEditing = false;
+    state.isArchived = false;
     state.visibility = Visibility.PRIVATE;
     state.spaces = [];
     state.blur = { hidden: false };
@@ -238,6 +240,36 @@ describe("MemoHeader navigation", () => {
 
     expect(screen.getByRole("button", { name: "memo-space-selector" })).toBeInTheDocument();
     expect(screen.queryByTestId("memo-space")).not.toBeInTheDocument();
+  });
+
+  it("shows the author's space selector with or without the Space metadata flag", () => {
+    state.currentUser = { name: "users/alice" };
+    const { rerender } = render(
+      <MemoryRouter>
+        <MemoHeader />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("button", { name: "memo-space-selector" })).toBeInTheDocument();
+
+    rerender(
+      <MemoryRouter>
+        <MemoHeader showSpace />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("button", { name: "memo-space-selector" })).toBeInTheDocument();
+  });
+
+  it("keeps the author's space selector on an archived card", () => {
+    state.currentUser = { name: "users/alice" };
+    state.isArchived = true;
+    render(
+      <MemoryRouter>
+        <MemoHeader showSpace />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("button", { name: "memo-space-selector" })).toBeInTheDocument();
   });
 
   it("keeps another member's Space as a read-only pill", () => {
