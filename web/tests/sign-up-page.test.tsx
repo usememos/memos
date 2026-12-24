@@ -7,6 +7,7 @@ import SignUp from "@/pages/SignUp";
 const createUser = vi.hoisted(() => vi.fn());
 const signIn = vi.hoisted(() => vi.fn());
 const navigateTo = vi.hoisted(() => vi.fn());
+const language = vi.hoisted(() => ({ current: "en" }));
 
 vi.mock("@/auth-state", () => ({ setAccessToken: vi.fn() }));
 
@@ -31,26 +32,30 @@ vi.mock("@/components/AuthPageLayout", () => ({
 }));
 
 vi.mock("@/utils/i18n", () => ({
-  useTranslate: () => (key: string) => key,
+  useTranslate: () => (key: string) => (language.current === "en" ? key : `${language.current}:${key}`),
   translate: (key: string) => key,
 }));
 
 const usernameField = () => screen.getByLabelText("common.username");
 
+const page = () => (
+  <MemoryRouter>
+    <SignUp />
+  </MemoryRouter>
+);
+
 const signUpAs = (username: string) => {
-  render(
-    <MemoryRouter>
-      <SignUp />
-    </MemoryRouter>,
-  );
+  const view = render(page());
   fireEvent.change(usernameField(), { target: { value: username } });
   fireEvent.change(screen.getByLabelText("common.password"), { target: { value: "secret" } });
   fireEvent.click(screen.getByRole("button", { name: "common.sign-up" }));
+  return view;
 };
 
 describe("<SignUp>", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    language.current = "en";
     createUser.mockResolvedValue({});
     signIn.mockResolvedValue({});
     vi.spyOn(console, "error").mockImplementation(() => {});
@@ -75,6 +80,15 @@ describe("<SignUp>", () => {
 
     fireEvent.change(usernameField(), { target: { value: "jane2" } });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("translates the username error again when the language changes", async () => {
+    const { rerender } = signUpAs("jane doe");
+    expect(await screen.findByRole("alert")).toHaveTextContent("auth.username-invalid");
+
+    language.current = "fr";
+    rerender(page());
+    expect(screen.getByRole("alert")).toHaveTextContent("fr:auth.username-invalid");
   });
 
   it("keeps showing any other failure with the server's message", async () => {

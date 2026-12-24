@@ -57,7 +57,7 @@
     "signin-unavailable-description": "Şifreyle giriş kapalı ve yapılandırılmış bir kimlik sağlayıcı yok. Bir giriş yöntemi açması için yöneticinle iletişime geç.",
     "signin-unavailable-title": "Giriş yapılamıyor",
     "signups-closed-description": "Bu sunucuda yeni kayıtlar kapalı. Erişime ihtiyacın varsa yöneticinle iletişime geç.",
-    "username-invalid": "Yalnızca harf (A–Z), rakam (0–9) ve kısa çizgi kullanın, en fazla {{max}} karakter. Ad bir harf veya rakamla başlayıp bitmelidir.",
+    "username-invalid": "Yalnızca harf (A–Z), rakam (0–9) ve kısa çizgi kullan, en fazla {{max}} karakter. Ad bir harf veya rakamla başlayıp bitmelidir.",
     "username-taken": "Bu kullanıcı adı zaten alınmış."
   },
   "calendar": {

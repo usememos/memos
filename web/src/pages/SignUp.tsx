@@ -12,7 +12,6 @@ import CredentialFields from "@/components/CredentialFields";
 import { authServiceClient, userServiceClient } from "@/connect";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
-import { useFieldErrors } from "@/hooks/useFieldErrors";
 import useLoading from "@/hooks/useLoading";
 import useNavigateTo from "@/hooks/useNavigateTo";
 import { ERROR_REASON_CHALLENGE_REQUIRED, getErrorMessage, hasConnectCode, hasErrorReason } from "@/lib/error";
@@ -35,7 +34,8 @@ const SignUp = () => {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
-  const fieldErrors = useFieldErrors<"username">();
+  // Kept as a key, so the message follows a language change in the footer.
+  const [usernameError, setUsernameError] = useState<"auth.username-invalid" | "auth.username-taken">();
   const [challengeToken, setChallengeToken] = useState<string | null>(null);
   const [challengeResetKey, setChallengeResetKey] = useState(0);
   const { initialize: initAuth } = useAuth();
@@ -61,7 +61,7 @@ const SignUp = () => {
 
     if (!isValidUsername(username)) {
       setErrorMessage("");
-      fieldErrors.set("username", t("auth.username-invalid", { max: MAX_USERNAME_LENGTH }));
+      setUsernameError("auth.username-invalid");
       return;
     }
 
@@ -102,7 +102,7 @@ const SignUp = () => {
       }
       // Sign-up sends no email, so the username is the only value that can already be in use.
       if (hasConnectCode(error, Code.AlreadyExists)) {
-        fieldErrors.set("username", t("auth.username-taken"));
+        setUsernameError("auth.username-taken");
       } else {
         setErrorMessage(getErrorMessage(error, t("error.sign-up-failed")));
       }
@@ -137,10 +137,10 @@ const SignUp = () => {
           password={password}
           passwordAutoComplete="new-password"
           readOnly={actionBtnLoadingState.isLoading}
-          usernameError={fieldErrors.errors.username}
+          usernameError={usernameError && t(usernameError, { max: MAX_USERNAME_LENGTH })}
           onUsernameChange={(value) => {
             setUsername(value);
-            fieldErrors.clear("username");
+            setUsernameError(undefined);
             setErrorMessage("");
           }}
           onPasswordChange={(value) => {
