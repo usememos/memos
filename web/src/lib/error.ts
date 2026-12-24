@@ -192,18 +192,18 @@ export function handleError(
   error: unknown,
   toast: (message: string) => void,
   options?: {
+    /** Names the failed action in the console. Untranslated, so it stays out of the toast. */
     context?: string;
     fallbackMessage?: string;
     onError?: (error: unknown) => void;
   },
 ): void {
-  const contextPrefix = options?.context ? `${options.context}: ` : "";
-  const fallback = options?.fallbackMessage;
-
-  const errorMessage = options?.context ? `${contextPrefix}${getErrorMessage(error, fallback)}` : getErrorMessage(error, fallback);
-
-  console.error(error);
-  toast(errorMessage);
+  if (options?.context) {
+    console.error(`${options.context}:`, error);
+  } else {
+    console.error(error);
+  }
+  toast(getErrorMessage(error, options?.fallbackMessage));
   options?.onError?.(error);
 }
 

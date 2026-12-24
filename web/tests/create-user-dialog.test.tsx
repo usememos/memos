@@ -206,7 +206,7 @@ describe("CreateUserDialog", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("auth.username-taken");
 
     fireEvent.click(screen.getByRole("button", { name: "common.confirm" }));
-    await waitFor(() => expect(state.toast).toHaveBeenCalledWith("Create user: database is locked"));
+    await waitFor(() => expect(state.toast).toHaveBeenCalledWith("database is locked"));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
