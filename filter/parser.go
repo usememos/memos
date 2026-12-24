@@ -475,10 +475,15 @@ func buildValueExpr(expr *exprv1.Expr, pc parseContext) (ValueExpr, error) {
 		}
 		switch call.Function {
 		case "size":
-			if len(call.Args) != 1 {
+			// CEL allows both size(x) and x.size().
+			args := call.Args
+			if call.Target != nil {
+				args = append([]*exprv1.Expr{call.Target}, args...)
+			}
+			if len(args) != 1 {
 				return nil, errors.New("size() expects one argument")
 			}
-			arg, err := buildValueExpr(call.Args[0], pc)
+			arg, err := buildValueExpr(args[0], pc)
 			if err != nil {
 				return nil, err
 			}
