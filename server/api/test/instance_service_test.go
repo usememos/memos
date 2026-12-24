@@ -959,7 +959,7 @@ func TestUpdateInstanceSetting(t *testing.T) {
 								Title:    "OpenAI",
 								Type:     apipb.InstanceSetting_OPENAI,
 								Endpoint: endpoint,
-								ApiKey:   "sk-original",
+								ApiKey:   "sk-original-provider-key",
 							},
 						},
 					},
@@ -976,7 +976,7 @@ func TestUpdateInstanceSetting(t *testing.T) {
 		provider := resp.GetAiSetting().GetProviders()[0]
 		require.Empty(t, provider.GetApiKey(), "AI provider API key must never be returned in responses")
 		require.True(t, provider.GetApiKeySet())
-		require.Equal(t, "sk-o...inal", provider.GetApiKeyHint())
+		require.Equal(t, "sk-o...-key", provider.GetApiKeyHint())
 		require.Equal(t, endpoint+"/v1", provider.GetEndpoint(), "an address without a path takes the path of its type's API")
 
 		_, err = ts.Service.UpdateInstanceSetting(adminCtx, &apipb.UpdateInstanceSettingRequest{
@@ -1002,7 +1002,7 @@ func TestUpdateInstanceSetting(t *testing.T) {
 		stored, err := ts.Store.GetInstanceAISetting(ctx)
 		require.NoError(t, err)
 		require.Len(t, stored.GetProviders(), 1)
-		require.Equal(t, "sk-original", stored.GetProviders()[0].GetApiKey(),
+		require.Equal(t, "sk-original-provider-key", stored.GetProviders()[0].GetApiKey(),
 			"existing AI provider API key must be preserved when an empty value is sent")
 		require.Equal(t, "OpenAI primary", stored.GetProviders()[0].GetTitle())
 	})
