@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { FieldMaskSchema } from "@bufbuild/protobuf/wkt";
 import { Code } from "@connectrpc/connect";
 import { Button, Dialog, Field, Input, Select } from "@usememos/ui";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { userServiceClient } from "@/connect";
 import { useInstance } from "@/contexts/InstanceContext";
 import { isFieldManaged, useManagedResource } from "@/hooks/useConfigurationQueries";
@@ -29,6 +29,8 @@ function CreateUserDialog({ open, onOpenChange, user: initialUser, onSuccess }: 
   const [user, setUser] = useState(
     create(UserSchema, initialUser ? { name: initialUser.name, username: initialUser.username, role: initialUser.role } : {}),
   );
+  // The username in the field now, so a refusal that arrives after an edit is not shown for the new one.
+  const usernameRef = useRef(user.username);
   const requestState = useLoading(false);
   const isCreating = !initialUser;
   // The password is write-only, so configuration never locks it.
@@ -44,6 +46,7 @@ function CreateUserDialog({ open, onOpenChange, user: initialUser, onSuccess }: 
     if (!open) return;
     fieldErrors.clear("username");
     fieldErrors.clear("password");
+    usernameRef.current = initialUser?.username ?? "";
     if (initialUser) {
       setUser(create(UserSchema, { name: initialUser.name, username: initialUser.username, role: initialUser.role }));
     } else {
@@ -98,7 +101,7 @@ function CreateUserDialog({ open, onOpenChange, user: initialUser, onSuccess }: 
       // This dialog sends no email, so the username is the only value that can already be in use.
       if (hasConnectCode(error, Code.AlreadyExists)) {
         requestState.setError();
-        fieldErrors.set("username", t("auth.username-taken"));
+        if (usernameRef.current === user.username) fieldErrors.set("username", t("auth.username-taken"));
         return;
       }
       handleError(error, showErrorToast, {
@@ -126,12 +129,13 @@ function CreateUserDialog({ open, onOpenChange, user: initialUser, onSuccess }: 
               placeholder={t("common.username")}
               disabled={isFieldManaged(managed, "username")}
               value={user.username}
-              onChange={(e) => (
-                fieldErrors.clear("username"),
+              onChange={(e) => {
+                usernameRef.current = e.target.value;
+                fieldErrors.clear("username");
                 setPartialUser({
                   username: e.target.value,
-                })
-              )}
+                });
+              }}
             />
             {fieldErrors.errors.username && (
               <Field.Error match role="alert">

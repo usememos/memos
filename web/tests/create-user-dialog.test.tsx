@@ -1,6 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import CreateUserDialog from "@/components/CreateUserDialog";
 import { User_Role, UserSchema } from "@/types/proto/api/user_service_pb";
@@ -186,6 +186,18 @@ describe("CreateUserDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "common.confirm" }));
     await waitFor(() => expect(state.toast).toHaveBeenCalledWith("Create user: database is locked"));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("does not call a newer username taken when an earlier one is refused", async () => {
+    let refuse: (error: unknown) => void = () => {};
+    state.createUser.mockReturnValue(new Promise((_resolve, reject) => (refuse = reject)));
+    render(<CreateUserDialog open onOpenChange={vi.fn()} />);
+    fillAndConfirm("bob");
+    fireEvent.change(screen.getByPlaceholderText("common.username"), { target: { value: "bobby" } });
+    await act(async () => refuse(new ConnectError("username is already in use", Code.AlreadyExists)));
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "common.confirm" })).toBeEnabled();
   });
 
   it("still saves other changes to a user whose username predates the format rule", async () => {

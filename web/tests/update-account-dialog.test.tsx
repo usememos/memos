@@ -189,6 +189,17 @@ describe("UpdateAccountDialog", () => {
     expect(screen.queryByText("auth.username-taken")).toBeNull();
   });
 
+  it("does not call a newer username taken when an earlier one is refused", async () => {
+    let refuse: (error: unknown) => void = () => {};
+    state.updateUser.mockReturnValue(new Promise((_resolve, reject) => (refuse = reject)));
+    render(<UpdateAccountDialog open onOpenChange={vi.fn()} />);
+    saveUsername("bob");
+    fireEvent.change(document.getElementById("username")!, { target: { value: "bobby" } });
+    await act(async () => refuse(new ConnectError("username is already in use", Code.AlreadyExists)));
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("still saves other changes when the current username predates the format rule", async () => {
     currentUser.username = "old_name";
     render(<UpdateAccountDialog open onOpenChange={vi.fn()} />);
