@@ -30,7 +30,8 @@ export const CalendarCell = memo(({ day, maxCount, tooltipText, onClick }: Calen
       type="button"
       onClick={() => onClick?.(day.date)}
       tabIndex={isInteractive ? 0 : -1}
-      aria-label={day.isSelected ? `${tooltipText} (selected)` : tooltipText}
+      aria-label={tooltipText}
+      aria-pressed={isInteractive ? day.isSelected : undefined}
       aria-current={day.isToday ? "date" : undefined}
       aria-disabled={!isInteractive}
       className={cn(CELL_CLASSES, "p-0 focus-visible:outline-none", isInteractive ? "cursor-pointer" : "cursor-default")}
