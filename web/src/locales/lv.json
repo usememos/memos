@@ -32,7 +32,9 @@
     "setup-title": "Iestatiet savu instanci",
     "signin-unavailable-description": "Paroles pierakstīšanās ir izslēgta, un nav konfigurēti identitātes nodrošinātāji. Lūdziet administratoram iespējot pierakstīšanās metodi.",
     "signin-unavailable-title": "Pierakstīšanās nav pieejama",
-    "signups-closed-description": "Šajā instancē ir atspējoti jauni konti. Ja nepieciešama piekļuve, sazinieties ar administratoru."
+    "signups-closed-description": "Šajā instancē ir atspējoti jauni konti. Ja nepieciešama piekļuve, sazinieties ar administratoru.",
+    "username-invalid": "Izmantojiet tikai burtus (A–Z), ciparus (0–9) un defises, ne vairāk kā {{max}} rakstzīmes. Vārdam jāsākas un jābeidzas ar burtu vai ciparu.",
+    "username-taken": "Šis lietotājvārds jau ir aizņemts."
   },
   "demo": {
     "banner-description": "Izmaiņas ir īslaicīgas un var tikt atiestatītas.",

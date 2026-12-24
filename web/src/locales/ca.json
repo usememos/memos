@@ -32,7 +32,9 @@
     "setup-title": "Configura la teva instància",
     "signin-unavailable-description": "L'inici de sessió amb contrasenya està desactivat i no hi ha cap proveïdor d'identitat configurat. Demana al teu administrador que activi un mètode d'inici de sessió.",
     "signin-unavailable-title": "L'inici de sessió no està disponible",
-    "signups-closed-description": "Els comptes nous estan desactivats en aquesta instància. Contacta amb el teu administrador si necessites accés."
+    "signups-closed-description": "Els comptes nous estan desactivats en aquesta instància. Contacta amb el teu administrador si necessites accés.",
+    "username-invalid": "Fes servir només lletres (A–Z), números (0–9) i guions, fins a {{max}} caràcters. Ha de començar i acabar amb una lletra o un número.",
+    "username-taken": "Aquest nom d'usuari ja està en ús."
   },
   "common": {
     "about": "Quant a",

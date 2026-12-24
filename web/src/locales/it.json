@@ -32,7 +32,9 @@
     "setup-title": "Configura la tua istanza",
     "signin-unavailable-description": "L'accesso tramite password è disabilitato e non sono configurati provider di identità. Chiedi al tuo amministratore di abilitare un metodo di accesso.",
     "signin-unavailable-title": "Accesso non disponibile",
-    "signups-closed-description": "La creazione di nuovi account è disabilitata su questa istanza. Contatta il tuo amministratore se hai bisogno di accedere."
+    "signups-closed-description": "La creazione di nuovi account è disabilitata su questa istanza. Contatta il tuo amministratore se hai bisogno di accedere.",
+    "username-invalid": "Usa solo lettere (A–Z), numeri (0–9) e trattini, fino a {{max}} caratteri. Deve iniziare e finire con una lettera o un numero.",
+    "username-taken": "Questo nome utente è già in uso."
   },
   "common": {
     "about": "Informazioni",

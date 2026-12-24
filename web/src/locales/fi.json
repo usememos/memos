@@ -32,7 +32,9 @@
     "setup-title": "Määritä instanssisi",
     "signin-unavailable-description": "Salasanakirjautuminen on poistettu käytöstä eikä identiteetintarjoajia ole määritetty. Pyydä järjestelmänvalvojaasi ottamaan sisäänkirjautumismenetelmä käyttöön.",
     "signin-unavailable-title": "Kirjautuminen ei ole käytettävissä",
-    "signups-closed-description": "Uudet tilit on poistettu käytöstä tässä instanssissa. Ota yhteyttä järjestelmänvalvojaasi, jos tarvitset käyttöoikeutta."
+    "signups-closed-description": "Uudet tilit on poistettu käytöstä tässä instanssissa. Ota yhteyttä järjestelmänvalvojaasi, jos tarvitset käyttöoikeutta.",
+    "username-invalid": "Käytä vain kirjaimia (A–Z), numeroita (0–9) ja yhdysmerkkejä, enintään {{max}} merkkiä. Aloita ja lopeta kirjaimella tai numerolla.",
+    "username-taken": "Tämä käyttäjätunnus on jo varattu."
   },
   "demo": {
     "banner-description": "Muutokset ovat väliaikaisia ​​ja ne voidaan nollata.",

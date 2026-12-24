@@ -32,7 +32,9 @@
     "setup-title": "Seadistage oma eksemplar",
     "signin-unavailable-description": "Parooliga sisselogimine on välja lülitatud ja ühtegi identiteedipakkujat pole konfigureeritud. Paluge administraatoril sisselogimismeetod lubada.",
     "signin-unavailable-title": "Sisselogimine pole saadaval",
-    "signups-closed-description": "Uued kontod on selles eksemplaris keelatud. Kui vajate juurdepääsu, võtke ühendust administraatoriga."
+    "signups-closed-description": "Uued kontod on selles eksemplaris keelatud. Kui vajate juurdepääsu, võtke ühendust administraatoriga.",
+    "username-invalid": "Kasutage ainult tähti (A–Z), numbreid (0–9) ja sidekriipse, kuni {{max}} märki. Nimi peab algama ja lõppema tähe või numbriga.",
+    "username-taken": "See kasutajanimi on juba võetud."
   },
   "demo": {
     "banner-description": "Muudatused on ajutised ja neid võidakse lähtestada.",

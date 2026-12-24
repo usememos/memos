@@ -32,7 +32,9 @@
     "setup-title": "Nastavení instance",
     "signin-unavailable-description": "Přihlašování heslem je vypnuto a nejsou nakonfigurováni žádní poskytovatelé identity. Požádejte administrátora o povolení metody přihlašování.",
     "signin-unavailable-title": "Přihlášení není k dispozici",
-    "signups-closed-description": "Nové účty jsou v této instanci zakázány. Pokud potřebujete přístup, obraťte se na administrátora."
+    "signups-closed-description": "Nové účty jsou v této instanci zakázány. Pokud potřebujete přístup, obraťte se na administrátora.",
+    "username-invalid": "Použijte pouze písmena (A–Z), číslice (0–9) a spojovníky, nejvýše {{max}} znaků. Jméno musí začínat a končit písmenem nebo číslicí.",
+    "username-taken": "Toto uživatelské jméno je již obsazené."
   },
   "common": {
     "about": "O aplikaci",

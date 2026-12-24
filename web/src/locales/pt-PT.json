@@ -32,7 +32,9 @@
     "setup-title": "Configurar a sua instância",
     "signin-unavailable-description": "O login com palavra-passe está desativado e não está configurado nenhum fornecedor de identidade. Peça ao seu administrador para ativar um método de início de sessão.",
     "signin-unavailable-title": "O login não está disponível",
-    "signups-closed-description": "As novas contas estão desativadas nesta instância. Contacte o seu administrador se precisar de acesso."
+    "signups-closed-description": "As novas contas estão desativadas nesta instância. Contacte o seu administrador se precisar de acesso.",
+    "username-invalid": "Utilize apenas letras (A–Z), números (0–9) e hífenes, até {{max}} caracteres. Comece e termine com uma letra ou um número.",
+    "username-taken": "Este nome de utilizador já está a ser utilizado."
   },
   "common": {
     "about": "Sobre",

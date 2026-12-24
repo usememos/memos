@@ -32,7 +32,9 @@
     "setup-title": "Instanz einrichten",
     "signin-unavailable-description": "Die Anmeldung mit Passwort ist deaktiviert und es sind keine Identitätsanbieter konfiguriert. Bitten Sie Ihren Administrator, eine Anmeldemethode zu aktivieren.",
     "signin-unavailable-title": "Anmeldung nicht verfügbar",
-    "signups-closed-description": "Neue Konten sind auf dieser Instanz deaktiviert. Wenden Sie sich an Ihren Administrator, wenn Sie Zugriff benötigen."
+    "signups-closed-description": "Neue Konten sind auf dieser Instanz deaktiviert. Wenden Sie sich an Ihren Administrator, wenn Sie Zugriff benötigen.",
+    "username-invalid": "Nur Buchstaben (A–Z), Ziffern (0–9) und Bindestriche, höchstens {{max}} Zeichen. Am Anfang und am Ende muss ein Buchstabe oder eine Ziffer stehen.",
+    "username-taken": "Dieser Benutzername ist bereits vergeben."
   },
   "common": {
     "about": "Über",

@@ -32,7 +32,9 @@
     "setup-title": "Példány beállítása",
     "signin-unavailable-description": "A jelszóval történő bejelentkezés ki van kapcsolva, és nincsenek identitásszolgáltatók konfigurálva. Kérje meg a rendszergazdát, hogy engedélyezze a bejelentkezési módszert.",
     "signin-unavailable-title": "Bejelentkezés nem érhető el",
-    "signups-closed-description": "Az új fiókok le vannak tiltva ezen a példányon. Hozzáférés esetén forduljon a rendszergazdához."
+    "signups-closed-description": "Az új fiókok le vannak tiltva ezen a példányon. Hozzáférés esetén forduljon a rendszergazdához.",
+    "username-invalid": "Csak betűket (A–Z), számjegyeket (0–9) és kötőjeleket használj, legfeljebb {{max}} karaktert. A névnek betűvel vagy számjeggyel kell kezdődnie és végződnie.",
+    "username-taken": "Ez a felhasználónév már foglalt."
   },
   "common": {
     "about": "Névjegy",

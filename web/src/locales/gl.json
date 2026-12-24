@@ -32,7 +32,9 @@
     "setup-title": "Configurar a túa instancia",
     "signin-unavailable-description": "O inicio de sesión con contrasinal está desactivado e non hai ningún provedor de identidade configurado. Pídelle ao teu administrador que active un método de inicio de sesión.",
     "signin-unavailable-title": "O inicio de sesión non está dispoñible",
-    "signups-closed-description": "As novas contas están desactivadas nesta instancia. Ponte en contacto co teu administrador se necesitas acceso."
+    "signups-closed-description": "As novas contas están desactivadas nesta instancia. Ponte en contacto co teu administrador se necesitas acceso.",
+    "username-invalid": "Usa só letras (A–Z), números (0–9) e guións, ata {{max}} caracteres. Debe comezar e rematar cunha letra ou un número.",
+    "username-taken": "Este identificador xa está en uso."
   },
   "common": {
     "about": "Sobre",

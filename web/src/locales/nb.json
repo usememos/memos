@@ -32,7 +32,9 @@
     "setup-title": "Konfigurer instansen din",
     "signin-unavailable-description": "Passordpålogging er slått av, og ingen identitetsleverandører er konfigurert. Be administratoren din om å aktivere en påloggingsmetode.",
     "signin-unavailable-title": "Pålogging er ikke tilgjengelig",
-    "signups-closed-description": "Nye kontoer er deaktivert på denne instansen. Kontakt administratoren din hvis du trenger tilgang."
+    "signups-closed-description": "Nye kontoer er deaktivert på denne instansen. Kontakt administratoren din hvis du trenger tilgang.",
+    "username-invalid": "Bruk bare bokstaver (A–Z), tall (0–9) og bindestreker, maks {{max}} tegn. Start og slutt med en bokstav eller et tall.",
+    "username-taken": "Dette brukernavnet er allerede tatt."
   },
   "common": {
     "about": "Om",

@@ -32,7 +32,9 @@
     "setup-title": "Konfigurera din instans",
     "signin-unavailable-description": "Lösenordsinloggning är avstängd och inga identitetsleverantörer är konfigurerade. Be administratören att aktivera en inloggningsmetod.",
     "signin-unavailable-title": "Inloggning är inte tillgänglig",
-    "signups-closed-description": "Nya konton är inaktiverade på den här instansen. Kontakta administratören om du behöver åtkomst."
+    "signups-closed-description": "Nya konton är inaktiverade på den här instansen. Kontakta administratören om du behöver åtkomst.",
+    "username-invalid": "Använd bara bokstäver (A–Z), siffror (0–9) och bindestreck, högst {{max}} tecken. Börja och sluta med en bokstav eller siffra.",
+    "username-taken": "Det här användarnamnet är redan upptaget."
   },
   "common": {
     "about": "Om",

@@ -32,7 +32,9 @@
     "setup-title": "Stel uw instantie in",
     "signin-unavailable-description": "Aanmelden met wachtwoord is uitgeschakeld en er zijn geen identiteitsproviders geconfigureerd. Vraag uw beheerder om een ​​aanmeldmethode in te schakelen.",
     "signin-unavailable-title": "Aanmelden is niet beschikbaar",
-    "signups-closed-description": "Nieuwe accounts zijn uitgeschakeld op deze instantie. Neem contact op met uw beheerder als u toegang nodig hebt."
+    "signups-closed-description": "Nieuwe accounts zijn uitgeschakeld op deze instantie. Neem contact op met uw beheerder als u toegang nodig hebt.",
+    "username-invalid": "Gebruik alleen letters (A–Z), cijfers (0–9) en koppeltekens, maximaal {{max}} tekens. Begin en eindig met een letter of cijfer.",
+    "username-taken": "Deze gebruikersnaam is al bezet."
   },
   "common": {
     "about": "Over",

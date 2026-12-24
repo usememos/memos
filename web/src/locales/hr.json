@@ -32,7 +32,9 @@
     "setup-title": "Postavi svoju instancu",
     "signin-unavailable-description": "Prijava lozinkom je isključena i nisu konfigurirani pružatelji identiteta. Zamolite administratora da omogući metodu prijave.",
     "signin-unavailable-title": "Prijava nije dostupna",
-    "signups-closed-description": "Novi računi su onemogućeni na ovoj instanci. Obratite se administratoru ako vam je potreban pristup."
+    "signups-closed-description": "Novi računi su onemogućeni na ovoj instanci. Obratite se administratoru ako vam je potreban pristup.",
+    "username-invalid": "Koristi samo slova (A–Z), brojke (0–9) i crtice, najviše {{max}} znakova. Ime mora početi i završiti slovom ili brojkom.",
+    "username-taken": "Ovo korisničko ime već je zauzeto."
   },
   "common": {
     "about": "O aplikaciji",

@@ -32,7 +32,9 @@
     "setup-title": "Nastavi svoj primerek",
     "signin-unavailable-description": "Prijava z geslom je izklopljena in noben ponudnik identitete ni konfiguriran. Prosite skrbnika, da omogoči način prijave.",
     "signin-unavailable-title": "Prijava ni na voljo",
-    "signups-closed-description": "Novi računi so v tem primerku onemogočeni. Če potrebujete dostop, se obrnite na skrbnika."
+    "signups-closed-description": "Novi računi so v tem primerku onemogočeni. Če potrebujete dostop, se obrnite na skrbnika.",
+    "username-invalid": "Uporabi samo črke (A–Z), številke (0–9) in vezaje, največ {{max}} znakov. Ime se mora začeti in končati s črko ali številko.",
+    "username-taken": "To uporabniško ime je že zasedeno."
   },
   "common": {
     "about": "O programu",

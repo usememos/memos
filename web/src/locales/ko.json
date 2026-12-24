@@ -32,7 +32,9 @@
     "setup-title": "인스턴스 설정",
     "signin-unavailable-description": "암호 로그인이 비활성화되어 있고 ID 공급자가 구성되어 있지 않습니다. 관리자에게 로그인 방법을 활성화하도록 요청하십시오.",
     "signin-unavailable-title": "로그인할 수 없습니다.",
-    "signups-closed-description": "이 인스턴스에서 새 계정이 비활성화되어 있습니다. 액세스가 필요한 경우 관리자에게 문의하십시오."
+    "signups-closed-description": "이 인스턴스에서 새 계정이 비활성화되어 있습니다. 액세스가 필요한 경우 관리자에게 문의하십시오.",
+    "username-invalid": "영문자(A–Z), 숫자(0–9), 하이픈만 사용하여 {{max}}자 이내로 입력하세요. 첫 글자와 마지막 글자는 영문자나 숫자여야 합니다.",
+    "username-taken": "이미 사용 중인 사용자 이름입니다."
   },
   "common": {
     "about": "정보",

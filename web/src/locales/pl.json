@@ -32,7 +32,9 @@
     "setup-title": "Skonfiguruj swoją instancję",
     "signin-unavailable-description": "Logowanie za pomocą hasła jest wyłączone i nie skonfigurowano żadnych dostawców tożsamości. Poproś administratora o włączenie metody logowania.",
     "signin-unavailable-title": "Logowanie jest niedostępne",
-    "signups-closed-description": "Nowe konta są wyłączone w tej instancji. Skontaktuj się z administratorem, jeśli potrzebujesz dostępu."
+    "signups-closed-description": "Nowe konta są wyłączone w tej instancji. Skontaktuj się z administratorem, jeśli potrzebujesz dostępu.",
+    "username-invalid": "Użyj tylko liter (A–Z), cyfr (0–9) i łączników, maksymalnie {{max}} znaków. Nazwa musi zaczynać się i kończyć literą lub cyfrą.",
+    "username-taken": "Ta nazwa użytkownika jest już zajęta."
   },
   "common": {
     "about": "O nas",

@@ -32,7 +32,9 @@
     "setup-title": "Thiết lập phiên bản của bạn",
     "signin-unavailable-description": "Đăng nhập bằng mật khẩu đã bị tắt và không có nhà cung cấp danh tính nào được cấu hình. Hãy yêu cầu quản trị viên của bạn bật phương thức đăng nhập.",
     "signin-unavailable-title": "Đăng nhập không khả dụng",
-    "signups-closed-description": "Tài khoản mới bị vô hiệu hóa trên phiên bản này. Liên hệ với quản trị viên của bạn nếu bạn cần quyền truy cập."
+    "signups-closed-description": "Tài khoản mới bị vô hiệu hóa trên phiên bản này. Liên hệ với quản trị viên của bạn nếu bạn cần quyền truy cập.",
+    "username-invalid": "Chỉ dùng chữ cái (A–Z), chữ số (0–9) và dấu gạch nối, tối đa {{max}} ký tự. Bắt đầu và kết thúc bằng chữ cái hoặc chữ số.",
+    "username-taken": "Tên người dùng này đã được sử dụng."
   },
   "common": {
     "about": "Giới thiệu",
