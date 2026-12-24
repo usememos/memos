@@ -104,6 +104,36 @@ func TestExtractDocumentMetadataPrecedenceAndFallbacks(t *testing.T) {
 			},
 		},
 		{
+			name: "semantic image after icons and tracking pixels",
+			markup: `<html><body><main>
+				<h1>Article</h1>
+				<img src="/pixel.gif" width="1" height="1">
+				<img src="/notice.png" width="50" height="39">
+				<img src="/badge.png" height="20px">
+				<img src="/photo.png" width="80" height="49">
+			</main></body></html>`,
+			expected: HTMLMeta{
+				Title: "Article",
+				Image: "https://example.com/photo.png",
+			},
+		},
+		{
+			name: "semantic image with a relative width",
+			markup: `<html><body><main>
+				<h1>Article</h1>
+				<img src="/photo.png" width="40%" height="auto">
+			</main></body></html>`,
+			expected: HTMLMeta{
+				Title: "Article",
+				Image: "https://example.com/photo.png",
+			},
+		},
+		{
+			name:     "semantic content with only icons",
+			markup:   `<html><body><main><h1>Article</h1><img src="/icon.svg" width="18" height="18"></main></body></html>`,
+			expected: HTMLMeta{Title: "Article"},
+		},
+		{
 			name: "line breaks in semantic content",
 			markup: `<html><body>
 				<h1>Opening<br>hours</h1>
