@@ -19,6 +19,7 @@ import { memoShareKeys } from "@/hooks/useMemoShareQueries";
 import { userKeys } from "@/hooks/useUserQueries";
 import { buildMemoCommentsFilter, buildMemoNamesFilter } from "@/lib/cel-filter";
 import { DEFAULT_LIST_MEMOS_PAGE_SIZE } from "@/lib/constants";
+import { ERROR_REASON_MEMO_SHARE_CONFLICT, hasErrorReason } from "@/lib/error";
 import { extractMemoTags } from "@/lib/memo-ast";
 import { isMemo, mapMemoCollection, memosInQueryData } from "@/lib/memo-collection";
 import { canQueueMemo, enqueueMemo, getOutboxUser, getPendingMemo, type QueuedFile, subscribeOutbox } from "@/lib/offline/outbox";
@@ -684,6 +685,7 @@ export async function applyMemoBatch(client: QueryClient, owner: string, action:
   const cache = client.getMutationCache();
   const succeeded: string[] = [];
   const failed: string[] = [];
+  let shareConflict = false;
   for (const [index, name] of names.entries()) {
     if (getOutboxUser() !== owner || getReachability() === "unreachable") {
       failed.push(...names.slice(index));
@@ -699,7 +701,8 @@ export async function applyMemoBatch(client: QueryClient, owner: string, action:
         await cache.build(client, updateMemoOptions(client, name, true)).execute({ update, updateMask });
       }
       succeeded.push(name);
-    } catch {
+    } catch (error) {
+      shareConflict ||= hasErrorReason(error, ERROR_REASON_MEMO_SHARE_CONFLICT);
       failed.push(name);
     }
   }
@@ -710,7 +713,7 @@ export async function applyMemoBatch(client: QueryClient, owner: string, action:
       if (getOutboxUser() === owner) return refreshMemoLists(client, touchesSpace);
     });
   }
-  return { succeeded, failed };
+  return { succeeded, failed, shareConflict };
 }
 
 /** The comments directly on memo `name`, newest first: the memos whose parent it is. */

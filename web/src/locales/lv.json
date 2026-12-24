@@ -846,6 +846,9 @@
       "use-tls-description": "Jauniniet SMTP savienojumu ar STARTTLS. Turiet to ieslēgtu Gmail ar portu 587."
     },
     "preference": {
+      "add-location": "Pievienot atrašanās vietu jaunām Memo",
+      "add-location-denied": "Piekļuve atrašanās vietai tika liegta.",
+      "add-location-description": "Pievieno jūsu pašreizējo atrašanās vietu, kad sākat rakstīt. Pirms saglabāšanas to var noņemt.",
       "appearance-description": "Izvēlieties, kā lietotne izskatās un kādu valodu tā izmanto jūsu kontam.",
       "appearance-title": "Izskats",
       "default-memo-visibility": "Noklusējuma Memo redzamība",
@@ -1555,6 +1558,7 @@
     "description-update": "Radās neparedzēta kļūda. To var būt izraisījusi tīkla problēma vai lietotnes atjauninājums. Parasti palīdz lapas atkārtota ielāde.",
     "details": "Kļūdas informācija",
     "reload": "Pārlādēt lietotni",
+    "share-link-unavailable": "Šī saite nav derīga vai vairs nav aktīva.",
     "not-found": "Meklētā lapa netika atrasta.",
     "permission-denied": "Piekļuve liegta",
     "too-many-requests": "Pārāk daudz pieprasījumu. Mēģiniet vēlreiz pēc {{wait}}.",

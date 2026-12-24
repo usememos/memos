@@ -31,6 +31,7 @@ import {
   useAudioRecorder,
   useAutoSave,
   useBlobUrls,
+  useDefaultLocation,
   useDrawing,
   useFocusMode,
   useInlineImageUpload,
@@ -78,7 +79,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
 }) => {
   const t = useTranslate();
   const currentUser = useCurrentUser();
-  const { fullWidth } = useDevicePreferences();
+  const { addLocation, fullWidth } = useDevicePreferences();
   const editorRef = useRef<EditorController>(null);
   const { actions, dispatch, getState } = useEditorContext();
   // Subscribe only to the low-frequency slices this component renders from, so
@@ -123,6 +124,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
 
   const { isInitialized } = useMemoInit({ editorRef, draftKey, autoFocus, mode: editorMode });
   const isComment = Boolean(parentMemoName || memo?.parent);
+  useDefaultLocation(addLocation && !memo && !isComment);
   const contextualSuggestions = memo || parentMemoName ? [] : suggestions;
   const canSuggestTags = Boolean(currentUser && !isComment && isInitialized && profile.aiFeatures?.tagSuggestions);
   const requestTags = useTagSuggestions();
@@ -171,7 +173,16 @@ export const EditSession: React.FC<EditSessionProps> = ({
     );
   }, [defaultCreateTime, memo, isInitialized, actions, dispatch]);
 
-  const insertTranscribedText = useCallback((text: string) => editorRef.current?.insertMarkdown(text), []);
+  const insertTranscribedText = useCallback(
+    (text: string) => {
+      const editor = editorRef.current;
+      if (!editor) return;
+      editor.insertMarkdown(text);
+      // Save becomes available before the editor reports this change on the next frame.
+      dispatch(actions.updateContent(editor.getMarkdown()));
+    },
+    [actions, dispatch],
+  );
 
   const { transcribeAttachment, transcribingAttachment } = useAttachmentTranscription(insertTranscribedText);
 

@@ -680,6 +680,9 @@
       "label": "アカウント設定"
     },
     "preference": {
+      "add-location": "新しい Memo に場所を追加",
+      "add-location-denied": "位置情報へのアクセスが拒否されました。",
+      "add-location-description": "書き始めたときに現在地を追加します。保存する前に削除できます。",
       "appearance-description": "アプリの外観と、アカウントで使用する言語を選択します。",
       "appearance-title": "外観",
       "default-memo-visibility": "Memoの既定の公開範囲",
@@ -1551,6 +1554,7 @@
     "description-update": "予期しないエラーが発生しました。ネットワークの問題、またはアプリケーションの更新が原因の可能性があります。通常は再読み込みで解決します。",
     "details": "エラーの詳細",
     "reload": "アプリケーションを再読み込み",
+    "share-link-unavailable": "このリンクは無効か、すでに利用できなくなっています。",
     "not-found": "お探しのページが見つかりません。",
     "permission-denied": "権限がありません",
     "too-many-requests": "リクエストが多すぎます。{{wait}}後にもう一度お試しください。",

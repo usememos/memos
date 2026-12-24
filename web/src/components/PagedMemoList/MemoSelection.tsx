@@ -140,9 +140,10 @@ function SelectionBar({ owner, archived, memos, eligible, onChange, pending, set
     const { type } = operation;
     setPending({ action: type, count });
     try {
-      const { succeeded, failed } = await applyMemoBatch(client, owner, operation);
+      const { succeeded, failed, shareConflict } = await applyMemoBatch(client, owner, operation);
       onChange(failed.length ? new Set(failed) : null);
-      const failure = t("memo.batch.failed", { count: failed.length });
+      const summary = t("memo.batch.failed", { count: failed.length });
+      const failure = shareConflict ? `${summary} · ${t("memo.batch.revoke")}` : summary;
       if (!succeeded.length) {
         showErrorToast(failure);
         return;

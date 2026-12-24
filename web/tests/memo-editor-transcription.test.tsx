@@ -38,10 +38,10 @@ vi.stubGlobal(
 beforeAll(() => preloadMemoEditing());
 
 describe("existing memo audio transcription", () => {
-  it("blocks save while transcribing, inserts into the editable draft and retains the original attachment on save", async () => {
+  it.each(["button", "shortcut"])("blocks save during transcription and saves the transcript immediately via %s", async (submit) => {
     const attachment = create(AttachmentSchema, { name: "attachments/voice", filename: "voice.wav", type: "audio/wav" });
     const memo = create(MemoSchema, {
-      name: "memos/meeting",
+      name: `memos/meeting-${submit}`,
       creator: "users/1",
       content: "Original meeting note",
       visibility: Visibility.PRIVATE,
@@ -54,24 +54,29 @@ describe("existing memo audio transcription", () => {
     // The card edits a memo a query already holds; the save still fetches the server's copy to diff.
     const client = new QueryClient();
     client.setQueryData(memoKeys.detail(memo.name), memo);
-    const { container } = render(
+    render(
       <QueryClientProvider client={client}>
         <MemoEditor mode="edit" name={memo.name} />
       </QueryClientProvider>,
     );
-    await waitFor(() => expect(container.querySelector(".memo-editor-root")?.textContent).toBe(memo.content));
+    const editor = await screen.findByRole("textbox");
+    await waitFor(() => expect(editor.textContent).toBe(memo.content));
     fireEvent.click(screen.getByRole("button", { name: "Transcribe" }));
     // Blocked Save stays focusable so its tooltip can say why, so it is aria-disabled rather than disabled.
     expect(screen.getByRole("button", { name: "Update" })).toHaveAttribute("aria-disabled", "true");
+    // Save before the editor can deliver its next animation-frame change notification.
+    const frame = vi.spyOn(window, "requestAnimationFrame").mockReturnValue(1);
     await act(async () => {
       pending.resolve("Recognized meeting discussion");
       await pending.promise;
     });
-    await waitFor(() => expect(container.querySelector(".memo-editor-root")?.textContent).toContain("Recognized meeting discussion"));
-    expect(container.querySelector(".memo-editor-root")?.textContent).toContain(memo.content);
+    await waitFor(() => expect(editor.textContent).toContain("Recognized meeting discussion"));
+    expect(editor.textContent).toContain(memo.content);
     expect(screen.getByText("voice.wav")).toBeInTheDocument();
     expect(clients.updateMemo).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Update" }));
+    if (submit === "button") fireEvent.click(screen.getByRole("button", { name: "Update" }));
+    else fireEvent.keyDown(editor, { key: "Enter", ctrlKey: true });
+    frame.mockRestore();
     await waitFor(() => expect(clients.updateMemo).toHaveBeenCalledOnce());
     const request = clients.updateMemo.mock.calls[0][0];
     expect(request.memo.content).toContain("Recognized meeting discussion");

@@ -686,6 +686,9 @@
       "try-search-indexing": "索引尚未完成，因此部分 Memo 暂时还搜不到。"
     },
     "preference": {
+      "add-location": "为新 Memo 添加位置",
+      "add-location-denied": "位置访问被拒绝。",
+      "add-location-description": "在你开始书写时添加当前位置。保存前可以移除。",
       "appearance-description": "选择当前账号使用的界面语言和外观主题。",
       "appearance-title": "外观",
       "default-memo-visibility": "默认 Memo 可见性",
@@ -1551,6 +1554,7 @@
     "description-update": "发生了意外错误，可能是网络问题或应用程序已更新。重新加载通常可以解决。",
     "details": "错误详情",
     "reload": "重新加载应用",
+    "share-link-unavailable": "此链接无效或已失效。",
     "not-found": "找不到你要访问的页面。",
     "permission-denied": "权限不足",
     "too-many-requests": "请求过于频繁，请在 {{wait}} 后重试。",

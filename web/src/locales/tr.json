@@ -865,6 +865,9 @@
       "your-spaces": "Alanların"
     },
     "preference": {
+      "add-location": "Yeni Memo'lara konum ekle",
+      "add-location-denied": "Konum erişimi reddedildi.",
+      "add-location-description": "Yazmaya başladığında geçerli konumunu ekler. Kaydetmeden önce kaldırabilirsin.",
       "appearance-description": "Uygulamanın görünümünü ve hesabın için kullanılacak arayüz dilini seç.",
       "appearance-title": "Görünüm",
       "default-memo-visibility": "Varsayılan Memo görünürlüğü",
@@ -1551,6 +1554,7 @@
     "description-update": "Beklenmeyen bir hata oluştu. Bunun nedeni bir ağ sorunu ya da uygulamanın güncellenmiş olması olabilir. Sayfayı yenilemek genelde sorunu çözer.",
     "details": "Hata ayrıntıları",
     "reload": "Uygulamayı yeniden yükle",
+    "share-link-unavailable": "Bu bağlantı geçersiz veya artık etkin değil.",
     "not-found": "Aradığın sayfa bulunamadı.",
     "permission-denied": "Erişim izni yok",
     "too-many-requests": "Çok fazla istek gönderildi. {{wait}} sonra tekrar dene.",

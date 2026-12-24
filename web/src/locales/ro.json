@@ -846,6 +846,9 @@
       "use-tls-description": "Actualizați conexiunea SMTP cu STARTTLS. Păstrați acest lucru pentru Gmail cu portul 587."
     },
     "preference": {
+      "add-location": "Adăugați locația la Memo noi",
+      "add-location-denied": "Accesul la locație a fost refuzat.",
+      "add-location-description": "Adaugă locația dvs. curentă când începeți să scrieți. O puteți elimina înainte de salvare.",
       "appearance-description": "Alegeți cum arată aplicația și ce limbă folosește pentru contul dvs.",
       "appearance-title": "Aspect",
       "default-memo-visibility": "Vizibilitatea implicită a Memo",
@@ -1555,6 +1558,7 @@
     "description-update": "A apărut o eroare neașteptată. Cauza poate fi o problemă de rețea sau o actualizare a aplicației. De obicei, reîncărcarea rezolvă problema.",
     "details": "Detaliile erorii",
     "reload": "Reîncărcați aplicația",
+    "share-link-unavailable": "Acest link nu este valid sau nu mai este activ.",
     "not-found": "Pagina pe care o căutați nu a fost găsită.",
     "permission-denied": "Permisiune refuzată",
     "too-many-requests": "Prea multe solicitări. Încercați din nou peste {{wait}}.",

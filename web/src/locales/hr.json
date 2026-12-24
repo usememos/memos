@@ -681,6 +681,9 @@
       "label": "Moj račun"
     },
     "preference": {
+      "add-location": "Dodajte lokaciju novim Memo",
+      "add-location-denied": "Pristup lokaciji je odbijen.",
+      "add-location-description": "Dodaje vašu trenutačnu lokaciju kada počnete pisati. Možete je ukloniti prije spremanja.",
       "appearance-description": "Odaberite kako aplikacija izgleda i koji jezik koristi za vaš račun.",
       "appearance-title": "Izgled",
       "default-memo-visibility": "Zadana vidljivost Memo",
@@ -1555,6 +1558,7 @@
     "description-update": "Došlo je do neočekivane pogreške. Uzrok može biti problem s mrežom ili ažuriranje aplikacije. Ponovno učitavanje obično pomaže.",
     "details": "Pojedinosti o pogrešci",
     "reload": "Ponovno učitaj aplikaciju",
+    "share-link-unavailable": "Ova poveznica nije valjana ili više nije aktivna.",
     "not-found": "Stranica koju tražite ne postoji.",
     "permission-denied": "Pristup odbijen",
     "too-many-requests": "Previše zahtjeva. Pokušajte ponovno za {{wait}}.",

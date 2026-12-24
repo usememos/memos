@@ -4,8 +4,9 @@ import { useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { updateDevicePreferences, useDevicePreferences } from "@/hooks/useDevicePreferences";
 import { useUpdateUserGeneralSetting } from "@/hooks/useUserQueries";
+import { showErrorToast } from "@/lib/toast";
 import { UserSetting_GeneralSetting, UserSetting_GeneralSettingSchema } from "@/types/proto/api/user_service_pb";
-import { loadLocale, useTranslate } from "@/utils/i18n";
+import { getLocaleWithFallback, loadLocale, useTranslate } from "@/utils/i18n";
 import { convertVisibilityFromString, DEFAULT_VISIBILITY_OPTIONS } from "@/utils/memo";
 import { loadTheme } from "@/utils/theme";
 import LocaleSelect from "../LocaleSelect";
@@ -76,11 +77,26 @@ const PreferencesSection = () => {
     );
   };
 
+  const canLocate = window.isSecureContext && "geolocation" in navigator;
+
+  const handleAddLocationChange = (addLocation: boolean) => {
+    updateDevicePreferences({ addLocation });
+    if (!addLocation) return;
+    // Ask for permission here, so the browser does not ask in the middle of writing.
+    navigator.geolocation.getCurrentPosition(
+      () => {},
+      (error) => {
+        if (error.code !== error.PERMISSION_DENIED) return;
+        updateDevicePreferences({ addLocation: false });
+        showErrorToast(t("setting.preference.add-location-denied"));
+      },
+    );
+  };
+
   // Provide default values if setting is not loaded yet
   const setting: UserSetting_GeneralSetting =
     generalSetting ||
     create(UserSetting_GeneralSettingSchema, {
-      locale: "en",
       memoVisibility: "PRIVATE",
       theme: "system",
       saveMediaMetadata: false,
@@ -91,7 +107,7 @@ const PreferencesSection = () => {
       <SettingGroup title={t("setting.preference.appearance-title")} description={t("setting.preference.appearance-description")}>
         <SettingList>
           <SettingListItem label={t("common.language")} description={t("setting.preference.language-description")}>
-            <LocaleSelect value={setting.locale} onChange={handleLocaleSelectChange} />
+            <LocaleSelect value={getLocaleWithFallback(setting.locale)} onChange={handleLocaleSelectChange} />
           </SettingListItem>
 
           <SettingListItem label={t("setting.preference.theme")} description={t("setting.preference.theme-description")}>
@@ -182,6 +198,18 @@ const PreferencesSection = () => {
               aria-label={t("setting.preference.edit-in-focus-mode")}
               checked={devicePreferences.editInFocusMode}
               onCheckedChange={(editInFocusMode) => updateDevicePreferences({ editInFocusMode })}
+            />
+          </SettingListItem>
+
+          <SettingListItem
+            label={t("setting.preference.add-location")}
+            description={canLocate ? t("setting.preference.add-location-description") : t("offline.needs-https")}
+          >
+            <Switch
+              aria-label={t("setting.preference.add-location")}
+              checked={canLocate && devicePreferences.addLocation}
+              disabled={!canLocate}
+              onCheckedChange={handleAddLocationChange}
             />
           </SettingListItem>
 

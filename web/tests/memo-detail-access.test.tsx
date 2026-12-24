@@ -15,6 +15,7 @@ import { SpaceMember_Role } from "@/types/proto/api/space_service_pb";
 const state = vi.hoisted(() => ({
   currentUser: undefined as { name: string; state?: State } | undefined,
   getMemo: vi.fn(),
+  getSharedMemo: vi.fn(),
   listMemoComments: vi.fn(),
   setMemoDetail: vi.fn(),
   toastError: vi.fn(),
@@ -39,6 +40,7 @@ function renderDetail(client: QueryClient, name = "memos/restored", from?: strin
         <Routes>
           <Route path="/calendar" element={<div>calendar</div>} />
           <Route path="/memos/:uid" element={<MemoDetail />} />
+          <Route path="/memos/shares/:token" element={<MemoDetail />} />
           <Route path="/404" element={<div>not found</div>} />
         </Routes>
       </MemoryRouter>
@@ -52,6 +54,22 @@ describe("memo detail access recovery", () => {
     vi.clearAllMocks();
     state.currentUser = undefined;
     state.listMemoComments.mockResolvedValue({ comments: [], nextPageToken: "" });
+  });
+
+  it("shows a revoked link in place for a signed-out visitor", async () => {
+    state.getSharedMemo.mockRejectedValue(new ConnectError("not found", Code.NotFound));
+    renderDetail(createClient(), "memos/shares/revoked");
+
+    expect(await screen.findByRole("status")).toHaveTextContent("error.share-link-unavailable");
+    expect(screen.queryByText("not found")).not.toBeInTheDocument();
+    expect(state.toastError).not.toHaveBeenCalled();
+  });
+
+  it("still renders a shared memo for a signed-out visitor", async () => {
+    state.getSharedMemo.mockResolvedValue(create(MemoSchema, { name: "memos/shared", content: "Available memo" }));
+    renderDetail(createClient(), "memos/shares/active");
+
+    expect(await screen.findByText("Available memo")).toBeInTheDocument();
   });
 
   it("returns a Space admin to the collection when a successful edit ends access", async () => {

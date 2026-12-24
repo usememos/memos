@@ -48,6 +48,15 @@ const setStoredLocale = (locale: Locale): void => {
   }
 };
 
+// The script a locale is normally written in, such as "Hant" for "zh-MO".
+const getLikelyScript = (locale: string): string | undefined => {
+  try {
+    return new Intl.Locale(locale).maximize().script;
+  } catch {
+    return undefined;
+  }
+};
+
 export const findNearestMatchedLanguage = (language: string): Locale => {
   if (locales.includes(language as TLocale)) {
     return language as Locale;
@@ -67,12 +76,13 @@ export const findNearestMatchedLanguage = (language: string): Locale => {
     return primaryLanguage as Locale;
   }
 
-  // Try to match "xx-YY" to existing translation for "xx-ZZ" as a last resort
+  // Try to match "xx-YY" to existing translation for "xx-ZZ" as a last resort, in the same script if
+  // there is one: "zh-MO" is written in Traditional Chinese.
   // If some match is undesired, it can be overridden in src/i18n.ts `fallbacks` option
-  for (const existing of locales) {
-    if (primaryLanguage === existing.split("-")[0]) {
-      return existing as Locale;
-    }
+  const sameLanguage = locales.filter((existing) => existing.split("-")[0] === primaryLanguage);
+  if (sameLanguage.length > 0) {
+    const script = getLikelyScript(language);
+    return (sameLanguage.find((existing) => getLikelyScript(existing) === script) ?? sameLanguage[0]) as Locale;
   }
 
   // should be "en", so the selector is not empty if there isn't a translation for current user's language

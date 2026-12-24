@@ -879,6 +879,9 @@
       "use-tls-description": "שדרגו את חיבור ה־SMTP באמצעות STARTTLS. השאירו אפשרות זו מופעלת עבור Gmail ביציאה 587."
     },
     "preference": {
+      "add-location": "הוספת מיקום ל־Memos חדשים",
+      "add-location-denied": "הגישה למיקום נדחתה.",
+      "add-location-description": "מוסיף את המיקום הנוכחי שלך כשמתחילים לכתוב. אפשר להסיר אותו לפני השמירה.",
       "appearance-description": "בחרו כיצד האפליקציה נראית ובאיזו שפה החשבון שלכם משתמש.",
       "appearance-title": "מראה",
       "default-memo-visibility": "נראות ברירת המחדל של ה־Memo",
@@ -1555,6 +1558,7 @@
     "description-update": "אירעה שגיאה בלתי צפויה. ייתכן שהסיבה היא בעיית רשת או עדכון של היישום. טעינה מחדש בדרך כלל פותרת זאת.",
     "details": "פרטי השגיאה",
     "reload": "טעינה מחדש של היישום",
+    "share-link-unavailable": "הקישור הזה אינו תקין או אינו פעיל עוד.",
     "not-found": "הדף שחיפשתם לא נמצא.",
     "permission-denied": "אין הרשאה",
     "too-many-requests": "יותר מדי בקשות. נסו שוב בעוד {{wait}}.",

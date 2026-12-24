@@ -682,6 +682,9 @@
       "label": "Moj račun"
     },
     "preference": {
+      "add-location": "Dodaj lokacijo novim Memo",
+      "add-location-denied": "Dostop do lokacije je bil zavrnjen.",
+      "add-location-description": "Doda vašo trenutno lokacijo, ko začnete pisati. Pred shranjevanjem jo lahko odstranite.",
       "appearance-description": "Izberite, kako izgleda aplikacija in kateri jezik uporablja za vaš račun.",
       "appearance-title": "Videz",
       "default-memo-visibility": "Privzeta vidnost Memo",
@@ -1559,6 +1562,7 @@
     "description-update": "Prišlo je do nepričakovane napake. Vzrok je lahko težava z omrežjem ali posodobitev aplikacije. Ponovno nalaganje običajno pomaga.",
     "details": "Podrobnosti napake",
     "reload": "Znova naloži aplikacijo",
+    "share-link-unavailable": "Ta povezava je neveljavna ali ni več aktivna.",
     "not-found": "Strani, ki jo iščete, ni mogoče najti.",
     "permission-denied": "Dostop zavrnjen",
     "too-many-requests": "Preveč zahtev. Poskusite znova čez {{wait}}.",

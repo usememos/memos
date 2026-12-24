@@ -558,6 +558,9 @@
       "label": "Akun Saya"
     },
     "preference": {
+      "add-location": "Tambahkan lokasi ke Memo baru",
+      "add-location-denied": "Akses lokasi ditolak.",
+      "add-location-description": "Menambahkan lokasi Anda saat ini ketika Anda mulai menulis. Anda dapat menghapusnya sebelum menyimpan.",
       "appearance-description": "Pilih tampilan aplikasi dan bahasa yang digunakan untuk akun Anda.",
       "appearance-title": "Tampilan",
       "default-memo-visibility": "Visibilitas Memo default",
@@ -1551,6 +1554,7 @@
     "description-update": "Terjadi kesalahan yang tidak terduga. Ini bisa disebabkan oleh masalah jaringan atau pembaruan aplikasi. Memuat ulang biasanya dapat mengatasinya.",
     "details": "Detail kesalahan",
     "reload": "Muat ulang aplikasi",
+    "share-link-unavailable": "Tautan ini tidak valid atau sudah tidak aktif.",
     "not-found": "Halaman yang Anda cari tidak dapat ditemukan.",
     "permission-denied": "Izin ditolak",
     "too-many-requests": "Terlalu banyak permintaan. Coba lagi dalam {{wait}}.",

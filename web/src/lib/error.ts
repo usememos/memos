@@ -11,6 +11,7 @@ export interface ErrorInfo {
   metadata: Record<string, string>;
 }
 
+export const ERROR_REASON_MEMO_SHARE_CONFLICT = "MEMO_SHARE_CONFLICT";
 export const ERROR_REASON_RATE_LIMITED = "RATE_LIMITED";
 export const ERROR_REASON_CHALLENGE_REQUIRED = "CHALLENGE_REQUIRED";
 export const ERROR_REASON_QUOTA_EXCEEDED = "QUOTA_EXCEEDED";

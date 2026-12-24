@@ -188,6 +188,19 @@ func TestHTMLMetaFetcherOEmbed(t *testing.T) {
 	require.EqualValues(t, 2, requests.Load())
 }
 
+func TestHTMLMetaFetcherDecodesOEmbedTitle(t *testing.T) {
+	fetcher := newTestFetcher(roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		if req.URL.Path == "/oembed" {
+			return response(req, http.StatusOK, "application/json", `{"type":"rich","title":"Q&#038;A: what&#8217;s new &amp; next, AT&T, art &copywriting &copywriting;"}`), nil
+		}
+		return htmlResponse(req, `<html><head><link rel="alternate" type="application/json+oembed" href="/oembed"></head></html>`), nil
+	}))
+
+	meta, err := fetcher.Get(context.Background(), "http://93.184.216.34/post")
+	require.NoError(t, err)
+	require.Equal(t, "Q&A: what’s new & next, AT&T, art &copywriting &copywriting;", meta.Title)
+}
+
 func TestHTMLMetaFetcherIgnoresInvalidOEmbed(t *testing.T) {
 	tests := []struct {
 		name        string

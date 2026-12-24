@@ -680,6 +680,9 @@
       "label": "Fiókom"
     },
     "preference": {
+      "add-location": "Hely hozzáadása az új Memo-bejegyzésekhez",
+      "add-location-denied": "A helyhozzáférés elutasítva.",
+      "add-location-description": "Hozzáadja a jelenlegi helyedet, amikor írni kezdesz. Mentés előtt eltávolíthatod.",
       "appearance-description": "Válassza ki, hogyan nézzen ki az alkalmazás, és melyik nyelvet használja a fiókjához.",
       "appearance-title": "Megjelenés",
       "default-memo-visibility": "Memo alapértelmezett láthatósága",
@@ -1551,6 +1554,7 @@
     "description-update": "Váratlan hiba történt. Ezt hálózati probléma vagy az alkalmazás frissítése okozhatta. Az újratöltés általában megoldja.",
     "details": "Hiba részletei",
     "reload": "Alkalmazás újratöltése",
+    "share-link-unavailable": "Ez a hivatkozás érvénytelen vagy már nem aktív.",
     "not-found": "A keresett oldal nem található.",
     "permission-denied": "Hozzáférés megtagadva",
     "too-many-requests": "Túl sok kérés. Próbáld újra {{wait}} múlva.",

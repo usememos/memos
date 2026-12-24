@@ -562,6 +562,9 @@
       "label": "حسابي"
     },
     "preference": {
+      "add-location": "إضافة الموقع إلى Memos الجديدة",
+      "add-location-denied": "تم رفض الوصول إلى الموقع.",
+      "add-location-description": "يضيف موقعك الحالي عند بدء الكتابة. يمكنك إزالته قبل الحفظ.",
       "appearance-description": "اختر مظهر التطبيق واللغة المستخدمة لحسابك.",
       "appearance-title": "المظهر",
       "default-memo-visibility": "رؤية Memo الافتراضية",
@@ -1567,6 +1570,7 @@
     "description-update": "حدث خطأ غير متوقع. قد يكون السبب مشكلة في الشبكة أو تحديثًا للتطبيق. عادةً ما تحل إعادة التحميل المشكلة.",
     "details": "تفاصيل الخطأ",
     "reload": "إعادة تحميل التطبيق",
+    "share-link-unavailable": "هذا الرابط غير صالح أو لم يعد نشطًا.",
     "not-found": "تعذر العثور على الصفحة التي تبحث عنها.",
     "permission-denied": "تم رفض الإذن",
     "too-many-requests": "طلبات كثيرة جدًا. حاول مرة أخرى بعد {{wait}}.",

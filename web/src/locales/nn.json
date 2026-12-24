@@ -1099,6 +1099,9 @@
       "use-tls-description": "Oppgrader SMTP-sambandet med STARTTLS. Lat dette vera på for Gmail med port 587."
     },
     "preference": {
+      "add-location": "Legg til stad i nye Memos",
+      "add-location-denied": "Tilgang til staden vart avslått.",
+      "add-location-description": "Legg til staden du er på når du byrjar å skrive. Du kan fjerne han før du lagrar.",
       "appearance-description": "Vel korleis appen skal sjå ut, og kva språk han skal nytte for kontoen din.",
       "appearance-title": "Utsjånad",
       "default-memo-visibility": "Standard synlegheit for Memo",
@@ -1551,6 +1554,7 @@
     "description-update": "Det oppstod ein uventa feil. Det kan kome av eit nettverksproblem eller ei oppdatering av applikasjonen. Å laste inn sida på nytt løyser det som regel.",
     "details": "Feildetaljar",
     "reload": "Last inn applikasjonen på nytt",
+    "share-link-unavailable": "Denne lenkja er ugyldig eller ikkje lenger aktiv.",
     "not-found": "Finn ikkje sida du leitar etter.",
     "permission-denied": "Ingen tilgang",
     "too-many-requests": "For mange førespurnader. Prøv att om {{wait}}.",

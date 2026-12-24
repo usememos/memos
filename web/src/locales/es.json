@@ -681,6 +681,9 @@
       "label": "Mi cuenta"
     },
     "preference": {
+      "add-location": "Agregar ubicación a los Memos nuevos",
+      "add-location-denied": "Se denegó el acceso a la ubicación.",
+      "add-location-description": "Agrega tu ubicación actual cuando empiezas a escribir. Puedes quitarla antes de guardar.",
       "appearance-description": "Elija cómo se ve la aplicación y qué idioma utiliza para su cuenta.",
       "appearance-title": "Apariencia",
       "default-memo-visibility": "Visibilidad predeterminada del Memo",
@@ -1555,6 +1558,7 @@
     "description-update": "Se produjo un error inesperado. Puede deberse a un problema de red o a una actualización de la aplicación. Recargar suele solucionarlo.",
     "details": "Detalles del error",
     "reload": "Recargar la aplicación",
+    "share-link-unavailable": "Este enlace no es válido o ya no está activo.",
     "not-found": "No se encuentra la página que buscas.",
     "permission-denied": "Permiso denegado",
     "too-many-requests": "Demasiadas solicitudes. Inténtalo de nuevo en {{wait}}.",

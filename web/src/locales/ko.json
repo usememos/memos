@@ -558,6 +558,9 @@
       "label": "내 계정"
     },
     "preference": {
+      "add-location": "새 Memo에 위치 추가",
+      "add-location-denied": "위치 접근이 거부되었습니다.",
+      "add-location-description": "쓰기 시작하면 현재 위치를 추가합니다. 저장하기 전에 제거할 수 있습니다.",
       "appearance-description": "앱의 모양과 계정에 사용할 언어를 선택하세요.",
       "appearance-title": "모양",
       "default-memo-visibility": "Memo 공개 범위 기본값",
@@ -1551,6 +1554,7 @@
     "description-update": "예기치 않은 오류가 발생했습니다. 네트워크 문제나 애플리케이션 업데이트 때문일 수 있습니다. 보통 새로고침하면 해결됩니다.",
     "details": "오류 세부 정보",
     "reload": "애플리케이션 새로고침",
+    "share-link-unavailable": "이 링크는 유효하지 않거나 더 이상 활성 상태가 아닙니다.",
     "not-found": "찾으시는 페이지를 찾을 수 없습니다.",
     "permission-denied": "권한이 없습니다",
     "too-many-requests": "요청이 너무 많습니다. {{wait}} 후에 다시 시도하세요.",

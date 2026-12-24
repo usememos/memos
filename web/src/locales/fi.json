@@ -844,6 +844,9 @@
       "use-tls-description": "Päivitä SMTP-liitäntä STARTTLS:llä. Pidä tämä päällä Gmail:lle portilla 587."
     },
     "preference": {
+      "add-location": "Lisää sijainti uusiin Memoihin",
+      "add-location-denied": "Sijainnin käyttö estettiin.",
+      "add-location-description": "Lisää nykyisen sijaintisi, kun alat kirjoittaa. Voit poistaa sen ennen tallentamista.",
       "appearance-description": "Valitse, miltä sovellus näyttää ja mitä kieltä se käyttää tilissäsi.",
       "appearance-title": "Ulkonäkö",
       "default-memo-visibility": "Memo-merkintöjen oletusnäkyvyys",
@@ -1551,6 +1554,7 @@
     "description-update": "Tapahtui odottamaton virhe. Syynä voi olla verkko-ongelma tai sovelluksen päivitys. Uudelleenlataus yleensä korjaa tilanteen.",
     "details": "Virheen tiedot",
     "reload": "Lataa sovellus uudelleen",
+    "share-link-unavailable": "Tämä linkki on virheellinen tai ei ole enää käytössä.",
     "not-found": "Etsimääsi sivua ei löydy.",
     "permission-denied": "Käyttöoikeus evätty",
     "too-many-requests": "Liian monta pyyntöä. Yritä uudelleen {{wait}} kuluttua.",

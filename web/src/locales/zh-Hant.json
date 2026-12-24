@@ -885,6 +885,9 @@
       "use-tls-description": "以 STARTTLS 升級 SMTP 連線。Gmail 搭配連接埠 587 時請保持啟用。"
     },
     "preference": {
+      "add-location": "為新 Memo 新增位置",
+      "add-location-denied": "位置存取遭拒。",
+      "add-location-description": "在你開始書寫時新增目前位置。儲存前可以移除。",
       "appearance-description": "選擇應用程式的外觀及帳號使用的語言。",
       "appearance-title": "外觀",
       "default-memo-visibility": "Memo 預設瀏覽權限",
@@ -1551,6 +1554,7 @@
     "description-update": "發生未預期的錯誤，可能是網路問題或應用程式已更新。重新載入通常即可解決。",
     "details": "錯誤詳細資料",
     "reload": "重新載入應用程式",
+    "share-link-unavailable": "此連結無效或已失效。",
     "not-found": "找不到你要找的頁面。",
     "permission-denied": "權限不足",
     "too-many-requests": "請求過於頻繁，請於 {{wait}} 後再試。",

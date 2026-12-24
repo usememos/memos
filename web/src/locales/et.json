@@ -844,6 +844,9 @@
       "use-tls-description": "Täiendage SMTP ühendust STARTTLS-ga. Hoidke see Gmail jaoks sisse lülitatud pordiga 587."
     },
     "preference": {
+      "add-location": "Lisa uutele Memodele asukoht",
+      "add-location-denied": "Juurdepääs asukohale keelati.",
+      "add-location-description": "Lisab teie praeguse asukoha, kui hakkate kirjutama. Saate selle enne salvestamist eemaldada.",
       "appearance-description": "Valige, kuidas rakendus välja näeb ja millist keelt see teie konto jaoks kasutab.",
       "appearance-title": "Välimus",
       "default-memo-visibility": "Memo vaikenähtavus",
@@ -1551,6 +1554,7 @@
     "description-update": "Ilmnes ootamatu viga. Selle põhjuseks võib olla võrguprobleem või rakenduse uuendus. Tavaliselt aitab uuesti laadimine.",
     "details": "Vea üksikasjad",
     "reload": "Laadi rakendus uuesti",
+    "share-link-unavailable": "See link on vigane või pole enam aktiivne.",
     "not-found": "Otsitavat lehte ei leitud.",
     "permission-denied": "Juurdepääs keelatud",
     "too-many-requests": "Liiga palju päringuid. Proovige uuesti {{wait}} pärast.",

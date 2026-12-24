@@ -682,6 +682,9 @@
       "label": "Moje konto"
     },
     "preference": {
+      "add-location": "Dodawaj lokalizację do nowych Memo",
+      "add-location-denied": "Odmówiono dostępu do lokalizacji.",
+      "add-location-description": "Dodaje Twoją bieżącą lokalizację, gdy zaczynasz pisać. Możesz ją usunąć przed zapisaniem.",
       "appearance-description": "Wybierz wygląd aplikacji i język, którego używa na Twoim koncie.",
       "appearance-title": "Wygląd",
       "default-memo-visibility": "Domyślna widoczność Memo",
@@ -1559,6 +1562,7 @@
     "description-update": "Wystąpił nieoczekiwany błąd. Może to być spowodowane problemem z siecią lub aktualizacją aplikacji. Zwykle pomaga ponowne załadowanie.",
     "details": "Szczegóły błędu",
     "reload": "Załaduj aplikację ponownie",
+    "share-link-unavailable": "Ten link jest nieprawidłowy lub nie jest już aktywny.",
     "not-found": "Nie można znaleźć szukanej strony.",
     "permission-denied": "Brak uprawnień",
     "too-many-requests": "Zbyt wiele żądań. Spróbuj ponownie za {{wait}}.",

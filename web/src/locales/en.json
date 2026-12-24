@@ -1062,6 +1062,9 @@
       "use-tls-description": "Upgrade the SMTP connection with STARTTLS. Keep this on for Gmail with port 587."
     },
     "preference": {
+      "add-location": "Add location to new memos",
+      "add-location-denied": "Location access was denied.",
+      "add-location-description": "Adds your current location when you start writing. You can remove it before saving.",
       "appearance-description": "Choose how the app looks and which language it uses for your account.",
       "appearance-title": "Appearance",
       "default-memo-visibility": "Default memo visibility",
@@ -1551,6 +1554,7 @@
     "description-update": "An unexpected error occurred. This could be due to a network issue or an application update. Reloading usually fixes it.",
     "details": "Error details",
     "reload": "Reload application",
+    "share-link-unavailable": "This link is invalid or no longer active.",
     "not-found": "The page you are looking for can't be found.",
     "permission-denied": "Permission denied",
     "too-many-requests": "Too many requests. Try again in {{wait}}.",

@@ -287,10 +287,10 @@ func TestWriteMemoExportCrossChunkRelations(t *testing.T) {
 	require.NoError(t, err)
 
 	const totalMemos = 501
-	baseTime := mustTime(t, "2026-03-01T00:00:00Z").Unix()
+	baseTimeSec := mustTime(t, "2026-03-01T00:00:00Z").Unix()
 	memos := make([]*store.Memo, 0, totalMemos)
 	for i := range totalMemos {
-		tsSec := baseTime + int64(i)
+		tsSec := baseTimeSec + int64(i)
 		memo, err := ts.Store.CreateMemo(ctx, &store.Memo{
 			UID:        "chunk-memo-" + strconv.Itoa(i),
 			CreatorID:  user.ID,
@@ -306,8 +306,8 @@ func TestWriteMemoExportCrossChunkRelations(t *testing.T) {
 	otherMemo, err := ts.Store.CreateMemo(ctx, &store.Memo{
 		UID:        "other-user-memo",
 		CreatorID:  other.ID,
-		CreatedTs:  baseTime,
-		UpdatedTs:  baseTime,
+		CreatedTs:  baseTimeSec,
+		UpdatedTs:  baseTimeSec,
 		RowStatus:  store.Normal,
 		Content:    "other memo",
 		Visibility: store.Public,
