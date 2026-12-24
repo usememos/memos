@@ -12,6 +12,7 @@ import { convertFileToBase64 } from "@/lib/browser";
 import { handleError, hasConnectCode } from "@/lib/error";
 import { showErrorToast, toast } from "@/lib/toast";
 import { useTranslate } from "@/utils/i18n";
+import { isValidUsername, MAX_USERNAME_LENGTH } from "@/utils/username";
 import UserAvatar from "./UserAvatar";
 
 interface Props {
@@ -140,7 +141,14 @@ function UpdateAccountDialog({ open, onOpenChange, onSuccess }: Props) {
       fieldErrors.set("username", t("message.fill-all"));
       return;
     }
+    // A username saved before the format rule stays valid until it is changed.
+    if (state.username !== currentUser?.username && !isValidUsername(state.username)) {
+      fieldErrors.set("username", t("auth.username-invalid", { max: MAX_USERNAME_LENGTH }));
+      return;
+    }
 
+    fieldErrors.clear("username");
+    setEmailError(undefined);
     try {
       const updateMask = [];
       if (!isEqual(currentUser?.username, state.username)) {
@@ -174,8 +182,13 @@ function UpdateAccountDialog({ open, onOpenChange, onSuccess }: Props) {
       onSuccess?.();
       onOpenChange(false);
     } catch (error: unknown) {
-      if (hasConnectCode(error, Code.AlreadyExists) && error.rawMessage.includes("email")) {
-        setEmailError(t("setting.account.email-in-use"));
+      // The username and the email are the only values that can already be in use.
+      if (hasConnectCode(error, Code.AlreadyExists)) {
+        if (error.rawMessage.includes("email")) {
+          setEmailError(t("setting.account.email-in-use"));
+        } else {
+          fieldErrors.set("username", t("auth.username-taken"));
+        }
         return;
       }
       await handleError(error, showErrorToast, {
@@ -233,7 +246,11 @@ function UpdateAccountDialog({ open, onOpenChange, onSuccess }: Props) {
               onChange={handleUsernameChanged}
               disabled={instanceGeneralSetting.disallowChangeUsername}
             />
-            {fieldErrors.errors.username && <Field.Error match>{fieldErrors.errors.username}</Field.Error>}
+            {fieldErrors.errors.username && (
+              <Field.Error match role="alert">
+                {fieldErrors.errors.username}
+              </Field.Error>
+            )}
           </Field.Root>
           <Field.Root>
             <Field.Label>

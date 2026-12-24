@@ -1,5 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { FieldMaskSchema } from "@bufbuild/protobuf/wkt";
+import { Code } from "@connectrpc/connect";
 import { Button, Dialog, Field, Input, Select } from "@usememos/ui";
 import { useEffect, useState } from "react";
 import { userServiceClient } from "@/connect";
@@ -7,10 +8,11 @@ import { useInstance } from "@/contexts/InstanceContext";
 import { isFieldManaged, useManagedResource } from "@/hooks/useConfigurationQueries";
 import { useFieldErrors } from "@/hooks/useFieldErrors";
 import useLoading from "@/hooks/useLoading";
-import { handleError } from "@/lib/error";
+import { handleError, hasConnectCode } from "@/lib/error";
 import { showErrorToast, toast } from "@/lib/toast";
 import { User, User_Role, UserSchema } from "@/types/proto/api/user_service_pb";
 import { useTranslate } from "@/utils/i18n";
+import { isValidUsername, MAX_USERNAME_LENGTH } from "@/utils/username";
 import ManagedByConfigurationChip from "./Settings/ManagedByConfigurationChip";
 
 interface Props {
@@ -61,9 +63,15 @@ function CreateUserDialog({ open, onOpenChange, user: initialUser, onSuccess }: 
       fieldErrors.set(!user.username ? "username" : "password", t("setting.member.username-password-required"));
       return;
     }
+    // A username saved before the format rule stays valid until it is changed.
+    if (user.username !== initialUser?.username && !isValidUsername(user.username)) {
+      fieldErrors.set("username", t("auth.username-invalid", { max: MAX_USERNAME_LENGTH }));
+      return;
+    }
 
     try {
       requestState.setLoading();
+      fieldErrors.clear("username");
       if (isCreating) {
         await userServiceClient.createUser({ user });
         toast.add({ title: t("setting.member.create-success"), type: "success" });
@@ -87,6 +95,12 @@ function CreateUserDialog({ open, onOpenChange, user: initialUser, onSuccess }: 
       onSuccess?.();
       onOpenChange(false);
     } catch (error: unknown) {
+      // This dialog sends no email, so the username is the only value that can already be in use.
+      if (hasConnectCode(error, Code.AlreadyExists)) {
+        requestState.setError();
+        fieldErrors.set("username", t("auth.username-taken"));
+        return;
+      }
       handleError(error, showErrorToast, {
         context: isCreating ? "Create user" : "Update user",
         onError: () => requestState.setError(),
@@ -119,7 +133,11 @@ function CreateUserDialog({ open, onOpenChange, user: initialUser, onSuccess }: 
                 })
               )}
             />
-            {fieldErrors.errors.username && <Field.Error match>{fieldErrors.errors.username}</Field.Error>}
+            {fieldErrors.errors.username && (
+              <Field.Error match role="alert">
+                {fieldErrors.errors.username}
+              </Field.Error>
+            )}
           </Field.Root>
           {passwordAuthAllowed && (
             <Field.Root invalid={!!fieldErrors.errors.password}>
