@@ -103,6 +103,17 @@ func TestExtractDocumentMetadataPrecedenceAndFallbacks(t *testing.T) {
 				Image:       "https://example.com/posts/semantic.png",
 			},
 		},
+		{
+			name: "line breaks in semantic content",
+			markup: `<html><body>
+				<h1>Opening<br>hours</h1>
+				<p>The museum opens at nine every morning<br/>and closes at five.</p>
+			</body></html>`,
+			expected: HTMLMeta{
+				Title:       "Opening hours",
+				Description: "The museum opens at nine every morning and closes at five.",
+			},
+		},
 	}
 
 	for _, test := range tests {

@@ -368,6 +368,8 @@ func rawNodeText(node *html.Node) string {
 	walkNodes(node, func(candidate *html.Node) {
 		if candidate.Type == html.TextNode {
 			builder.WriteString(candidate.Data)
+		} else if candidate.Type == html.ElementNode && candidate.Data == "br" {
+			builder.WriteByte('\n')
 		}
 	})
 	return builder.String()
