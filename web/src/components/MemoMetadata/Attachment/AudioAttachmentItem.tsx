@@ -144,12 +144,7 @@ const AudioAttachmentItem = ({ filename, sourceUrl, mimeType, size }: AudioAttac
   return (
     <>
       <div className={METADATA_ROW_BOX_CLASSES}>
-        <button
-          type="button"
-          className={METADATA_ROW_SLOT_BUTTON_CLASSES}
-          onClick={togglePlayback}
-          aria-label={playbackLabel}
-        >
+        <button type="button" className={METADATA_ROW_SLOT_BUTTON_CLASSES} onClick={togglePlayback} aria-label={playbackLabel}>
           <PlaybackIcon className={METADATA_ROW_ICON_CLASSES} />
         </button>
         {/* The name opens the player; an open glyph takes the detail rail's place once the row is engaged. */}
