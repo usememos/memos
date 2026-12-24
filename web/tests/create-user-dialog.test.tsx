@@ -106,6 +106,28 @@ describe("CreateUserDialog", () => {
     expect(screen.getByText("setting.member.edit-user")).toBeInTheDocument();
   });
 
+  it("shows and sends the user role by default, also when reopened after choosing admin", async () => {
+    const onOpenChange = vi.fn();
+    const { rerender } = render(<CreateUserDialog open onOpenChange={onOpenChange} />);
+    expect(screen.getByRole("combobox", { name: "common.role" })).toHaveTextContent("setting.member.user");
+
+    fireEvent.click(screen.getByRole("combobox", { name: "common.role" }));
+    const option = await screen.findByRole("option", { name: "setting.member.admin" });
+    fireEvent.pointerDown(option, { pointerType: "mouse" });
+    fireEvent.click(option);
+    expect(screen.getByRole("combobox", { name: "common.role" })).toHaveTextContent("setting.member.admin");
+    rerender(<CreateUserDialog open={false} onOpenChange={onOpenChange} />);
+    rerender(<CreateUserDialog open onOpenChange={onOpenChange} />);
+
+    expect(screen.getByRole("combobox", { name: "common.role" })).toHaveTextContent("setting.member.user");
+    fireEvent.change(screen.getByPlaceholderText("common.username"), { target: { value: "bob" } });
+    fireEvent.change(screen.getByPlaceholderText("common.password"), { target: { value: "secret" } });
+    fireEvent.click(screen.getByRole("button", { name: "common.confirm" }));
+    await waitFor(() =>
+      expect(state.createUser).toHaveBeenCalledWith({ user: expect.objectContaining({ username: "bob", role: User_Role.USER }) }),
+    );
+  });
+
   it("starts empty when reopened after creating a user", async () => {
     const onOpenChange = vi.fn();
     const { rerender } = render(<CreateUserDialog open onOpenChange={onOpenChange} />);
