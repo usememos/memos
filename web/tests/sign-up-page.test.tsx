@@ -82,6 +82,17 @@ describe("<SignUp>", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("drops the taken message when the same username is sent again", async () => {
+    createUser.mockRejectedValueOnce(new ConnectError("username is already in use", Code.AlreadyExists));
+    signIn.mockRejectedValue(new ConnectError("sign-in failed", Code.Internal));
+    signUpAs("jane");
+    expect(await screen.findByRole("alert")).toHaveTextContent("auth.username-taken");
+
+    fireEvent.click(screen.getByRole("button", { name: "common.sign-up" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("sign-in failed"));
+    expect(usernameField()).not.toHaveAttribute("aria-invalid", "true");
+  });
+
   it("translates the username error again when the language changes", async () => {
     const { rerender } = signUpAs("jane doe");
     expect(await screen.findByRole("alert")).toHaveTextContent("auth.username-invalid");

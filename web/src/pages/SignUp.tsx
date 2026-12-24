@@ -68,6 +68,7 @@ const SignUp = () => {
     try {
       actionBtnLoadingState.setLoading();
       setErrorMessage("");
+      setUsernameError(undefined);
       const user = create(UserSchema, {
         username,
         password,
