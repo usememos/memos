@@ -32,7 +32,9 @@
     "setup-title": "Nustatyti savo instanciją",
     "signin-unavailable-description": "Prisijungimas slaptažodžiu išjungtas ir nesukonfigūruoti jokie tapatybės teikėjai. Paprašykite administratoriaus įjungti prisijungimo metodą.",
     "signin-unavailable-title": "Prisijungimas negalimas",
-    "signups-closed-description": "Naujos paskyros šioje instancijoje išjungtos. Jei reikia prieigos, susisiekite su administratoriumi."
+    "signups-closed-description": "Naujos paskyros šioje instancijoje išjungtos. Jei reikia prieigos, susisiekite su administratoriumi.",
+    "username-invalid": "Naudokite tik raides (A–Z), skaitmenis (0–9) ir brūkšnelius, ne daugiau kaip {{max}} simb. Vardas turi prasidėti ir baigtis raide arba skaitmeniu.",
+    "username-taken": "Šis naudotojo vardas jau užimtas."
   },
   "demo": {
     "banner-description": "Pakeitimai yra laikini ir gali būti nustatyti iš naujo.",

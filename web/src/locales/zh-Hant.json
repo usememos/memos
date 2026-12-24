@@ -32,7 +32,9 @@
     "sign-up-tip": "還沒有帳號嗎？",
     "signin-unavailable-description": "已停用密碼登入，且尚未設定任何身分識別提供者。請要求管理員啟用登入方式。",
     "signin-unavailable-title": "無法登入",
-    "signups-closed-description": "此實例已停用新帳號註冊。如需存取權限，請聯絡管理員。"
+    "signups-closed-description": "此實例已停用新帳號註冊。如需存取權限，請聯絡管理員。",
+    "username-invalid": "只能使用字母（A–Z）、數字（0–9）和連字號，最多 {{max}} 個字元，且開頭和結尾必須是字母或數字。",
+    "username-taken": "此使用者名稱已被使用。"
   },
   "calendar": {
     "more-memos": "還有 {{count}} 則",

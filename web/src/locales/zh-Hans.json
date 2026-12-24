@@ -56,7 +56,9 @@
     "sign-up-tip": "还没有账号？",
     "signin-unavailable-description": "密码登录已关闭，且未配置身份提供商。请联系管理员启用登录方式。",
     "signin-unavailable-title": "无法登录",
-    "signups-closed-description": "此实例已禁用新账号注册。如需访问，请联系管理员。"
+    "signups-closed-description": "此实例已禁用新账号注册。如需访问，请联系管理员。",
+    "username-invalid": "只能使用字母（A–Z）、数字（0–9）和连字符，最多 {{max}} 个字符，且开头和结尾必须是字母或数字。",
+    "username-taken": "此用户名已被使用。"
   },
   "calendar": {
     "more-memos": "还有 {{count}} 条",

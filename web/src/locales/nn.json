@@ -98,7 +98,9 @@
     "sign-up-tip": "Har du ikkje konto enno?",
     "signin-unavailable-description": "Passordinnlogging er slått av, og ingen identitetstilbydarar er sette opp. Be administratoren din om å slå på ein innloggingsmåte.",
     "signin-unavailable-title": "Innlogging er ikkje tilgjengeleg",
-    "signups-closed-description": "Nye kontoar er ikkje tillatne på denne instansen. Ta kontakt med administratoren din dersom du treng åtgang."
+    "signups-closed-description": "Nye kontoar er ikkje tillatne på denne instansen. Ta kontakt med administratoren din dersom du treng åtgang.",
+    "username-invalid": "Bruk berre bokstavar (A–Z), tal (0–9) og bindestrekar, maks {{max}} teikn. Start og slutt med ein bokstav eller eit tal.",
+    "username-taken": "Dette brukarnamnet er alt teke."
   },
   "calendar": {
     "more-memos": "+{{count}} til",

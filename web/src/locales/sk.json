@@ -32,7 +32,9 @@
     "setup-title": "Nastavte si inštanciu",
     "signin-unavailable-description": "Prihlásenie heslom je vypnuté a nie sú nakonfigurovaní žiadni poskytovatelia identít. Požiadajte svojho administrátora o povolenie metódy prihlásenia.",
     "signin-unavailable-title": "Prihlásenie nie je k dispozícii",
-    "signups-closed-description": "Nové účty sú v tejto inštancii zakázané. Ak potrebujete prístup, kontaktujte svojho administrátora."
+    "signups-closed-description": "Nové účty sú v tejto inštancii zakázané. Ak potrebujete prístup, kontaktujte svojho administrátora.",
+    "username-invalid": "Použite iba písmená (A–Z), číslice (0–9) a spojovníky, najviac {{max}} znakov. Meno musí začínať a končiť písmenom alebo číslicou.",
+    "username-taken": "Toto používateľské meno je už obsadené."
   },
   "demo": {
     "banner-description": "Zmeny sú dočasné a možno ich resetovať.",

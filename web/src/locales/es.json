@@ -32,7 +32,9 @@
     "setup-title": "Configurar la instancia",
     "signin-unavailable-description": "El inicio de sesión con contraseña está desactivado y no hay proveedores de identidad configurados. Solicite a su administrador que habilite un método de inicio de sesión.",
     "signin-unavailable-title": "El inicio de sesión no está disponible",
-    "signups-closed-description": "Las nuevas cuentas están deshabilitadas en esta instancia. Póngase en contacto con su administrador si necesita acceso."
+    "signups-closed-description": "Las nuevas cuentas están deshabilitadas en esta instancia. Póngase en contacto con su administrador si necesita acceso.",
+    "username-invalid": "Usa solo letras (A–Z), números (0–9) y guiones, hasta {{max}} caracteres. Debe empezar y terminar con una letra o un número.",
+    "username-taken": "Este nombre de usuario ya está en uso."
   },
   "common": {
     "about": "Acerca de",

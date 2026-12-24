@@ -1,5 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
+import { Code } from "@connectrpc/connect";
 import { Button } from "@usememos/ui";
 import { useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
@@ -11,9 +12,10 @@ import CredentialFields from "@/components/CredentialFields";
 import { authServiceClient, userServiceClient } from "@/connect";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
+import { useFieldErrors } from "@/hooks/useFieldErrors";
 import useLoading from "@/hooks/useLoading";
 import useNavigateTo from "@/hooks/useNavigateTo";
-import { ERROR_REASON_CHALLENGE_REQUIRED, getErrorMessage, hasErrorReason } from "@/lib/error";
+import { ERROR_REASON_CHALLENGE_REQUIRED, getErrorMessage, hasConnectCode, hasErrorReason } from "@/lib/error";
 import { ROUTES } from "@/router/routes";
 import { User_Role, UserSchema } from "@/types/proto/api/user_service_pb";
 import {
@@ -24,6 +26,7 @@ import {
   getSafeRedirectPath,
 } from "@/utils/auth-redirect";
 import { useTranslate } from "@/utils/i18n";
+import { isValidUsername, MAX_USERNAME_LENGTH } from "@/utils/username";
 
 const SignUp = () => {
   const t = useTranslate();
@@ -32,6 +35,7 @@ const SignUp = () => {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const fieldErrors = useFieldErrors<"username">();
   const [challengeToken, setChallengeToken] = useState<string | null>(null);
   const [challengeResetKey, setChallengeResetKey] = useState(0);
   const { initialize: initAuth } = useAuth();
@@ -52,6 +56,12 @@ const SignUp = () => {
     }
 
     if (actionBtnLoadingState.isLoading) {
+      return;
+    }
+
+    if (!isValidUsername(username)) {
+      setErrorMessage("");
+      fieldErrors.set("username", t("auth.username-invalid", { max: MAX_USERNAME_LENGTH }));
       return;
     }
 
@@ -90,7 +100,12 @@ const SignUp = () => {
       if (hasErrorReason(error, ERROR_REASON_CHALLENGE_REQUIRED)) {
         setChallengeResetKey((key) => key + 1);
       }
-      setErrorMessage(getErrorMessage(error, t("error.sign-up-failed")));
+      // Sign-up sends no email, so the username is the only value that can already be in use.
+      if (hasConnectCode(error, Code.AlreadyExists)) {
+        fieldErrors.set("username", t("auth.username-taken"));
+      } else {
+        setErrorMessage(getErrorMessage(error, t("error.sign-up-failed")));
+      }
     }
     actionBtnLoadingState.setFinish();
   };
@@ -122,8 +137,10 @@ const SignUp = () => {
           password={password}
           passwordAutoComplete="new-password"
           readOnly={actionBtnLoadingState.isLoading}
+          usernameError={fieldErrors.errors.username}
           onUsernameChange={(value) => {
             setUsername(value);
+            fieldErrors.clear("username");
             setErrorMessage("");
           }}
           onPasswordChange={(value) => {

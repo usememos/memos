@@ -32,7 +32,9 @@
     "setup-title": "Set up your instance",
     "signin-unavailable-description": "Password sign-in is turned off and no identity providers are configured. Ask your administrator to enable a sign-in method.",
     "signin-unavailable-title": "Sign-in is unavailable",
-    "signups-closed-description": "New accounts are disabled on this instance. Contact your administrator if you need access."
+    "signups-closed-description": "New accounts are disabled on this instance. Contact your administrator if you need access.",
+    "username-invalid": "Use only letters (A–Z), numbers (0–9) and hyphens, up to {{max}} characters. Start and end with a letter or number.",
+    "username-taken": "This username is already taken."
   },
   "common": {
     "about": "About",

@@ -32,7 +32,9 @@
     "setup-title": "Siapkan instance Anda",
     "signin-unavailable-description": "Masuk dengan kata sandi dimatikan dan tidak ada penyedia identitas yang dikonfigurasi. Minta administrator Anda untuk mengaktifkan metode masuk.",
     "signin-unavailable-title": "Masuk tidak tersedia",
-    "signups-closed-description": "Akun baru dinonaktifkan pada instance ini. Hubungi administrator Anda jika Anda memerlukan akses."
+    "signups-closed-description": "Akun baru dinonaktifkan pada instance ini. Hubungi administrator Anda jika Anda memerlukan akses.",
+    "username-invalid": "Gunakan hanya huruf (A–Z), angka (0–9), dan tanda hubung, maksimal {{max}} karakter. Awali dan akhiri dengan huruf atau angka.",
+    "username-taken": "Nama pengguna ini sudah dipakai."
   },
   "common": {
     "about": "Tentang",

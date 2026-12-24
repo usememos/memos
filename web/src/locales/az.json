@@ -56,7 +56,9 @@
     "sign-up-tip": "Hələ hesabınız yoxdur?",
     "signin-unavailable-description": "Parolla giriş deaktiv edilib və heç bir kimlik provayderi tənzimlənməyib. Giriş üsulunu aktivləşdirmək üçün administratorunuza müraciət edin.",
     "signin-unavailable-title": "Giriş əlçatan deyil",
-    "signups-closed-description": "Bu instansda yeni hesablar deaktiv edilib. Giriş lazımdırsa, administratorunuzla əlaqə saxlayın."
+    "signups-closed-description": "Bu instansda yeni hesablar deaktiv edilib. Giriş lazımdırsa, administratorunuzla əlaqə saxlayın.",
+    "username-invalid": "Yalnız hərflərdən (A–Z), rəqəmlərdən (0–9) və defislərdən istifadə edin, ən çoxu {{max}} simvol. Ad hərf və ya rəqəmlə başlamalı və bitməlidir.",
+    "username-taken": "Bu istifadəçi adı artıq tutulub."
   },
   "calendar": {
     "more-memos": "+{{count}} daha",

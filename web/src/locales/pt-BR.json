@@ -32,7 +32,9 @@
     "setup-title": "Configurar sua instância",
     "signin-unavailable-description": "O login com senha está desativado e nenhum provedor de identidade está configurado. Peça ao seu administrador para habilitar um método de login.",
     "signin-unavailable-title": "O login não está disponível",
-    "signups-closed-description": "Novas contas estão desativadas nesta instância. Entre em contato com seu administrador se precisar de acesso."
+    "signups-closed-description": "Novas contas estão desativadas nesta instância. Entre em contato com seu administrador se precisar de acesso.",
+    "username-invalid": "Use apenas letras (A–Z), números (0–9) e hifens, com até {{max}} caracteres. Comece e termine com uma letra ou um número.",
+    "username-taken": "Este nome de usuário já está em uso."
   },
   "common": {
     "about": "Sobre",

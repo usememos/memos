@@ -32,7 +32,9 @@
     "setup-title": "Konfigurer din instans",
     "signin-unavailable-description": "Adgangskodelogin er deaktiveret, og der er ingen konfigurerede identitetsudbydere. Bed din administrator om at aktivere en loginmetode.",
     "signin-unavailable-title": "Login er ikke tilgængelig",
-    "signups-closed-description": "Nye konti er deaktiveret på denne instans. Kontakt din administrator, hvis du har brug for adgang."
+    "signups-closed-description": "Nye konti er deaktiveret på denne instans. Kontakt din administrator, hvis du har brug for adgang.",
+    "username-invalid": "Brug kun bogstaver (A–Z), tal (0–9) og bindestreger, højst {{max}} tegn. Start og slut med et bogstav eller et tal.",
+    "username-taken": "Dette brugernavn er allerede taget."
   },
   "demo": {
     "banner-description": "Ændringer er midlertidige og kan blive nulstillet.",

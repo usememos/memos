@@ -11,6 +11,8 @@ interface Props {
   readOnly?: boolean;
   // Marks both fields, for a server answer that rejects the pair rather than one of them.
   invalid?: boolean;
+  // Shown under the username, for a problem with that field alone.
+  usernameError?: string;
   onUsernameChange: (username: string) => void;
   onPasswordChange: (password: string) => void;
 }
@@ -23,6 +25,7 @@ const CredentialFields = ({
   passwordAutoComplete,
   readOnly,
   invalid = false,
+  usernameError,
   onUsernameChange,
   onPasswordChange,
 }: Props) => {
@@ -32,7 +35,7 @@ const CredentialFields = ({
 
   return (
     <>
-      <Field.Root invalid={invalid}>
+      <Field.Root invalid={invalid || !!usernameError}>
         <Field.Label>{t("common.username")}</Field.Label>
         <Input
           id={`${idPrefix}-username`}
@@ -45,6 +48,11 @@ const CredentialFields = ({
           onChange={(e) => onUsernameChange(e.target.value)}
           required
         />
+        {usernameError && (
+          <Field.Error match role="alert">
+            {usernameError}
+          </Field.Error>
+        )}
       </Field.Root>
       <Field.Root invalid={invalid}>
         <Field.Label>{t("common.password")}</Field.Label>

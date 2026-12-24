@@ -32,7 +32,9 @@
     "setup-title": "Configurați instanța",
     "signin-unavailable-description": "Conectarea prin parolă este dezactivată și nu sunt configurați furnizori de identitate. Solicitați administratorului să activeze o metodă de conectare.",
     "signin-unavailable-title": "Conectarea nu este disponibilă",
-    "signups-closed-description": "Conturile noi sunt dezactivate pe această instanță. Contactați administratorul dacă aveți nevoie de acces."
+    "signups-closed-description": "Conturile noi sunt dezactivate pe această instanță. Contactați administratorul dacă aveți nevoie de acces.",
+    "username-invalid": "Folosiți doar litere (A–Z), cifre (0–9) și cratime, cel mult {{max}} de caractere. Numele trebuie să înceapă și să se termine cu o literă sau o cifră.",
+    "username-taken": "Acest nume de utilizator este deja folosit."
   },
   "demo": {
     "banner-description": "Modificările sunt temporare și pot fi resetate.",
