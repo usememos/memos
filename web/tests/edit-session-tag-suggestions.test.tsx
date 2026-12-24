@@ -55,7 +55,7 @@ vi.mock("@/hooks/useSourceMode", () => ({
 }));
 vi.mock("@/utils/i18n", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/utils/i18n")>()),
-  useTranslate: () => (key: string) => key,
+  useTranslate: () => (key: string, params?: { name?: string }) => (params?.name ? `${key} ${params.name}` : key),
 }));
 vi.mock("@/components/MemoEditor/edit/Editor", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/components/MemoEditor/edit/Editor")>();
@@ -146,12 +146,12 @@ describe("EditSession AI tag suggestions for existing memos (#6710)", () => {
       { content: "Existing note #already", candidateTags: ["work", "already"] },
       { signal: expect.anything() },
     );
-    expect(screen.queryByRole("button", { name: "common.add #already" })).not.toBeInTheDocument();
-    const chip = screen.getByRole("button", { name: "common.add #fresh-tag" });
+    expect(screen.queryByRole("button", { name: "common.add-name #already" })).not.toBeInTheDocument();
+    const chip = screen.getByRole("button", { name: "common.add-name #fresh-tag" });
     fireEvent.click(chip);
 
     await waitFor(() => expect(mocks.getEditorContent?.()).toContain("#fresh-tag"));
-    expect(screen.queryByRole("button", { name: "common.add #fresh-tag" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "common.add-name #fresh-tag" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "common.cancel" }));
     expect(onCancel).toHaveBeenCalledOnce();

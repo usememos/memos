@@ -109,7 +109,11 @@ vi.mock("@/components/ConfirmDialog", () => ({
 }));
 
 vi.mock("@/utils/i18n", () => ({
-  useTranslate: () => (key: string, params?: Record<string, string>) => (params?.space ? `${key} ${params.space}` : key),
+  useTranslate: () => (key: string, params?: Record<string, string>) => {
+    if (params?.space) return `${key} ${params.space}`;
+    if (params?.name && params?.id) return `${key} ${params.name} (${params.id})`;
+    return key;
+  },
 }));
 
 const adminSpace: Space = {
@@ -210,10 +214,10 @@ describe("SpacesSection", () => {
     expect(within(joinedSection!).getByText("Product")).toBeInTheDocument();
     expect(within(joinedSection!).queryByText("Research")).not.toBeInTheDocument();
 
-    fireEvent.click(within(invitationsSection!).getByRole("button", { name: "setting.spaces.accept Research (research)" }));
+    fireEvent.click(within(invitationsSection!).getByRole("button", { name: "setting.spaces.accept-invitation Research (research)" }));
     await waitFor(() => expect(state.acceptInvitation).toHaveBeenCalledWith({ name: "spaces/research/invitations/alice" }));
 
-    fireEvent.click(within(invitationsSection!).getByRole("button", { name: "setting.spaces.decline Research (research)" }));
+    fireEvent.click(within(invitationsSection!).getByRole("button", { name: "setting.spaces.decline-invitation Research (research)" }));
     await waitFor(() => expect(state.declineInvitation).toHaveBeenCalledWith({ name: "spaces/research/invitations/alice" }));
   });
 

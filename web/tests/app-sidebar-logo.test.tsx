@@ -156,7 +156,7 @@ vi.mock("@/i18n", () => ({
 }));
 
 vi.mock("@/utils/i18n", () => ({
-  useTranslate: () => (key: string) => key,
+  useTranslate: () => (key: string, params?: { name?: string }) => (params?.name ? `${key} ${params.name}` : key),
 }));
 
 const render = (ui: Parameters<typeof testingLibraryRender>[0]) =>
@@ -674,7 +674,7 @@ describe("App sidebar logo", () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "common.edit testgp" }));
+    fireEvent.click(screen.getByRole("button", { name: "common.edit-name testgp" }));
 
     const menu = await screen.findByRole("menu");
     expect(menu).toHaveClass("mu-s-sm");

@@ -143,7 +143,7 @@ const TagItem = ({ tag, depth, activeTag, expanded, onTagClick, onToggle }: TagI
           // the disclosure is actually reachable.
           <button
             type="button"
-            aria-label={`${open ? t("common.collapse") : t("common.expand")} #${tag.text}`}
+            aria-label={t(open ? "common.collapse-name" : "common.expand-name", { name: `#${tag.text}` })}
             aria-expanded={open}
             className={SIDEBAR_ROW_SLOT_BUTTON_CLASSES}
             onClick={() => onToggle(tag.text)}
@@ -172,7 +172,7 @@ const TagItem = ({ tag, depth, activeTag, expanded, onTagClick, onToggle }: TagI
           // disclosure — one control, rather than a row and a chevron doing the same thing.
           <button
             type="button"
-            aria-label={`${open ? t("common.collapse") : t("common.expand")} ${tag.text}`}
+            aria-label={t(open ? "common.collapse-name" : "common.expand-name", { name: tag.text })}
             aria-expanded={open}
             className={SIDEBAR_ROW_LABEL_CLASSES}
             onClick={() => onToggle(tag.text)}
