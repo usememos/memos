@@ -1348,6 +1348,20 @@ func TestServeAttachmentFile_ThumbnailKeepsColorProfile(t *testing.T) {
 	}
 }
 
+// A motion photo is stored with all of its metadata, which can push the color
+// profile past the probe.
+func TestProbeThumbnailSource_FindsLateColorProfile(t *testing.T) {
+	icc := "\xff\xe2\x00\x90ICC_PROFILE\x00\x01\x01\x00\x00\x00\x80" + strings.Repeat("\x00", 12) + "RGB " + strings.Repeat("\x00", 108)
+	metadata := strings.Repeat("\xff\xe1\xff\xff"+strings.Repeat("\x00", 0xffff-2), 17)
+	require.Greater(t, len(metadata), thumbnailMetadataProbeSize)
+	blob := []byte("\xff\xd8" + metadata + icc + "\xff\xda\x00\x02")
+
+	colorProfile, useOriginal, err := (&FileServerService{}).probeThumbnailSource(context.Background(), &store.Attachment{Type: "image/jpeg", Blob: blob})
+	require.NoError(t, err)
+	require.False(t, useOriginal)
+	require.Equal(t, icc, string(colorProfile))
+}
+
 // Deleting an attachment removes the cached thumbnail written for it.
 func TestDeleteAttachmentRemovesCachedThumbnail(t *testing.T) {
 	ctx := context.Background()

@@ -563,7 +563,8 @@ func (s *FileServerService) probeThumbnailSource(ctx context.Context, attachment
 		return nil, false, errors.Wrap(err, "failed to read image metadata probe")
 	}
 
-	colorProfile = jpegicc.Extract(bytes.NewReader(probe))
+	// The profile can come after the probe, behind other metadata.
+	colorProfile = jpegicc.Extract(io.MultiReader(bytes.NewReader(probe), reader))
 	return colorProfile, hasThumbnailSensitiveMetadata(bytes.Replace(probe, colorProfile, nil, 1)), nil
 }
 
