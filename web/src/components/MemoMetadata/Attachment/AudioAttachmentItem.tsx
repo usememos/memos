@@ -146,7 +146,7 @@ const AudioAttachmentItem = ({ filename, sourceUrl, mimeType, size }: AudioAttac
       <div className={METADATA_ROW_BOX_CLASSES}>
         <button
           type="button"
-          className={METADATA_ROW_SLOT_BUTTON_CLASSES}
+          className={cn(METADATA_ROW_SLOT_BUTTON_CLASSES, isPlaying && "text-mu-primary")}
           onClick={togglePlayback}
           aria-label={playbackLabel}
         >
