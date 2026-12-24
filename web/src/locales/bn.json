@@ -1068,9 +1068,6 @@
       "use-tls-description": "STARTTLS দিয়ে SMTP সংযোগ আপগ্রেড করুন। পোর্ট 587-সহ Gmail-এর জন্য এটি চালু রাখুন।"
     },
     "preference": {
-      "add-location": "নতুন Memo-তে লোকেশন যোগ করুন",
-      "add-location-denied": "লোকেশন ব্যবহারের অনুমতি দেওয়া হয়নি।",
-      "add-location-description": "লেখা শুরু করলে আপনার বর্তমান লোকেশন যোগ করে। সংরক্ষণের আগে আপনি এটি সরাতে পারেন।",
       "appearance-description": "অ্যাপটি কেমন দেখাবে এবং আপনার অ্যাকাউন্টে কোন ভাষা ব্যবহার হবে, তা বেছে নিন।",
       "appearance-title": "অবয়ব",
       "default-memo-visibility": "Memo-এর ডিফল্ট দৃশ্যমানতা",

@@ -852,9 +852,6 @@
       "use-tls-description": "Inovujte pripojenie SMTP pomocou STARTTLS. Nechajte to zapnuté pre Gmail s portom 587."
     },
     "preference": {
-      "add-location": "Pridávať polohu k novým Memo",
-      "add-location-denied": "Prístup k polohe bol zamietnutý.",
-      "add-location-description": "Keď začnete písať, pridá vašu aktuálnu polohu. Pred uložením ju môžete odstrániť.",
       "appearance-description": "Vyberte, ako bude aplikácia vyzerať a aký jazyk bude používať pre váš účet.",
       "appearance-title": "Vzhľad",
       "default-memo-visibility": "Predvolená viditeľnosť Memo",

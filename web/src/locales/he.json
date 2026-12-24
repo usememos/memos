@@ -883,9 +883,6 @@
       "use-tls-description": "שדרגו את חיבור ה־SMTP באמצעות STARTTLS. השאירו אפשרות זו מופעלת עבור Gmail ביציאה 587."
     },
     "preference": {
-      "add-location": "הוספת מיקום ל־Memos חדשים",
-      "add-location-denied": "הגישה למיקום נדחתה.",
-      "add-location-description": "מוסיף את המיקום הנוכחי שלך כשמתחילים לכתוב. אפשר להסיר אותו לפני השמירה.",
       "appearance-description": "בחרו כיצד האפליקציה נראית ובאיזו שפה החשבון שלכם משתמש.",
       "appearance-title": "מראה",
       "default-memo-visibility": "נראות ברירת המחדל של ה־Memo",

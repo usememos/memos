@@ -100,8 +100,6 @@ When text generation is configured, the `#` picker in new and existing top-level
 
 **Preferences → This device → Edit in focus mode** controls how an existing top-level memo opens for editing. It defaults to inline editing. Choosing **Focus mode** or clicking the minimize button during an edit updates the same browser preference. Escape and backdrop clicks return to inline editing for this session only. Saving, cancelling, composing a new memo and editing comments leave the preference unchanged.
 
-**Preferences → This device → Add location to new memos** is off by default. `useDefaultLocation` asks the browser for the position when an empty top-level draft gets its first text or file, and adds it like a location picked by hand. A location removed from the draft stays removed. Comments and edits never get one.
-
 Escape dismisses the innermost editor popup first. Leaving focus mode in a calendar or map panel keeps the panel open. The inline toolbar and attachment previews sit outside the closed focus dialog so their own dialogs can show a backdrop.
 
 Both use the reading typography and column width (42rem, or the available content width with Full width). The frame grows down until its body has to scroll. On mobile it fills the visual viewport. The header names a fixed Space when the audience menu cannot change it.

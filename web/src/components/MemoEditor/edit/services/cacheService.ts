@@ -52,10 +52,8 @@ export interface EditorDraft {
   drawingNeedsMemoUpdate?: boolean;
   space?: string;
   visibility?: Visibility;
-  /** Undefined for legacy drafts; null when the draft has no location. */
+  /** Undefined for legacy drafts; null explicitly remembers a removed location. */
   location?: Location | null;
-  /** The user removed the location of this draft. */
-  locationRemoved?: boolean;
   /**
    * Only on the draft of an edit: the memo's update time when the edit began, as an ISO
    * string. A different time on the memo later means it was saved again in between.
@@ -105,7 +103,6 @@ function deserializeDraft(raw: string, bytes = new Map<string, StoredFileBytes>(
       createTime?: number | null;
       updateTime?: number;
       drawingNeedsMemoUpdate?: boolean;
-      locationRemoved?: boolean;
     };
     if (parsed.kind === STRUCTURED_CACHE_ENTRY_KIND && parsed.version === 1 && typeof parsed.content === "string") {
       return { content: parsed.content, attachments: [] };
@@ -149,7 +146,6 @@ function deserializeDraft(raw: string, bytes = new Map<string, StoredFileBytes>(
           else if (typeof parsed.createTime === "number") extra.createTime = new Date(parsed.createTime);
           if (typeof parsed.updateTime === "number") extra.updateTime = new Date(parsed.updateTime);
           if (parsed.drawingNeedsMemoUpdate) extra.drawingNeedsMemoUpdate = true;
-          if (parsed.locationRemoved) extra.locationRemoved = true;
           extra.relations = parsed.relations?.map((value) => fromJson(MemoRelationSchema, value, { ignoreUnknownFields: true }));
           const descriptors = parsed.files ?? [];
           const { localFiles, previews } = restoreFiles(descriptors, bytes, createUrl);
@@ -213,7 +209,6 @@ function serializeDraft(draft: EditorDraft, files: Map<string, File>): string {
     createTime: draft.createTime === null ? null : draft.createTime?.getTime(),
     updateTime: draft.updateTime?.getTime(),
     drawingNeedsMemoUpdate: draft.drawingNeedsMemoUpdate,
-    locationRemoved: draft.locationRemoved,
   });
 }
 
@@ -244,7 +239,6 @@ function writeEntry(key: string, draft?: EditorDraft): void {
       draft.relations?.length ||
       draft.space ||
       draft.location ||
-      draft.locationRemoved ||
       draft.createTime !== undefined ||
       draft.updateTime);
   const raw = keep ? serializeDraft(draft, files) : undefined;

@@ -850,9 +850,6 @@
       "use-tls-description": "Actualizați conexiunea SMTP cu STARTTLS. Păstrați acest lucru pentru Gmail cu portul 587."
     },
     "preference": {
-      "add-location": "Adăugați locația la Memo noi",
-      "add-location-denied": "Accesul la locație a fost refuzat.",
-      "add-location-description": "Adaugă locația dvs. curentă când începeți să scrieți. O puteți elimina înainte de salvare.",
       "appearance-description": "Alegeți cum arată aplicația și ce limbă folosește pentru contul dvs.",
       "appearance-title": "Aspect",
       "default-memo-visibility": "Vizibilitatea implicită a Memo",

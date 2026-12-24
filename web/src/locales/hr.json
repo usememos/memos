@@ -685,9 +685,6 @@
       "label": "Moj račun"
     },
     "preference": {
-      "add-location": "Dodajte lokaciju novim Memo",
-      "add-location-denied": "Pristup lokaciji je odbijen.",
-      "add-location-description": "Dodaje vašu trenutačnu lokaciju kada počnete pisati. Možete je ukloniti prije spremanja.",
       "appearance-description": "Odaberite kako aplikacija izgleda i koji jezik koristi za vaš račun.",
       "appearance-title": "Izgled",
       "default-memo-visibility": "Zadana vidljivost Memo",

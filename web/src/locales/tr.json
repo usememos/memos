@@ -871,9 +871,6 @@
       "your-spaces": "Alanların"
     },
     "preference": {
-      "add-location": "Yeni Memo'lara konum ekle",
-      "add-location-denied": "Konum erişimi reddedildi.",
-      "add-location-description": "Yazmaya başladığında geçerli konumunu ekler. Kaydetmeden önce kaldırabilirsin.",
       "appearance-description": "Uygulamanın görünümünü ve hesabın için kullanılacak arayüz dilini seç.",
       "appearance-title": "Görünüm",
       "default-memo-visibility": "Varsayılan Memo görünürlüğü",

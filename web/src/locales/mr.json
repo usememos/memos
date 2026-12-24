@@ -562,9 +562,6 @@
       "label": "माझे खाते"
     },
     "preference": {
-      "add-location": "नवीन Memo मध्ये स्थान जोडा",
-      "add-location-denied": "स्थानाचा प्रवेश नाकारला गेला.",
-      "add-location-description": "तुम्ही लिहायला सुरुवात करता तेव्हा तुमचे सध्याचे स्थान जोडते. जतन करण्यापूर्वी तुम्ही ते काढू शकता.",
       "appearance-description": "तुमच्या खात्यासाठी ॲप कसे दिसेल आणि कोणती भाषा वापरेल ते निवडा.",
       "appearance-title": "स्वरूप",
       "default-memo-visibility": "डीफॉल्ट Memo दृश्यमानता",

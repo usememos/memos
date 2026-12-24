@@ -1068,9 +1068,6 @@
       "use-tls-description": "SMTP bağlantısını STARTTLS ilə təkmilləşdirin. 587 portu ilə Gmail üçün bunu açıq saxlayın."
     },
     "preference": {
-      "add-location": "Yeni Memo-lara məkan əlavə et",
-      "add-location-denied": "Məkana giriş rədd edildi.",
-      "add-location-description": "Yazmağa başlayanda cari məkanınızı əlavə edir. Yadda saxlamazdan əvvəl onu çıxara bilərsiniz.",
       "appearance-description": "Tətbiqin necə görünəcəyini və hesabınız üçün hansı dildən istifadə edəcəyini seçin.",
       "appearance-title": "Görünüş",
       "default-memo-visibility": "Defolt Memo görünürlüyü",

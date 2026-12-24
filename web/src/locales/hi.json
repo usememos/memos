@@ -562,9 +562,6 @@
       "label": "मेरा खाता"
     },
     "preference": {
-      "add-location": "नए Memos में स्थान जोड़ें",
-      "add-location-denied": "स्थान की पहुँच अस्वीकार कर दी गई।",
-      "add-location-description": "लिखना शुरू करने पर आपका मौजूदा स्थान जोड़ता है। सहेजने से पहले आप इसे हटा सकते हैं।",
       "appearance-description": "चुनें कि ऐप कैसा दिखता है और आपके अकाउंट के लिए वह कौन सी भाषा इस्तेमाल करता है।",
       "appearance-title": "अपीयरेंस",
       "default-memo-visibility": "डिफ़ॉल्ट Memo दृश्यता",

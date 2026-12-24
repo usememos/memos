@@ -562,9 +562,6 @@
       "label": "บัญชีผู้ใช้ของฉัน"
     },
     "preference": {
-      "add-location": "เพิ่มตำแหน่งใน Memo ใหม่",
-      "add-location-denied": "การเข้าถึงตำแหน่งถูกปฏิเสธ",
-      "add-location-description": "เพิ่มตำแหน่งปัจจุบันของคุณเมื่อเริ่มเขียน คุณลบออกได้ก่อนบันทึก",
       "appearance-description": "เลือกลักษณะการแสดงผลของแอปและภาษาที่ใช้สำหรับบัญชีของคุณ",
       "appearance-title": "ลักษณะการแสดงผล",
       "default-memo-visibility": "การมองเห็น Memo เริ่มต้น",

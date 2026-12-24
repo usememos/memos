@@ -562,9 +562,6 @@
       "label": "حساب من"
     },
     "preference": {
-      "add-location": "افزودن مکان به Memoهای جدید",
-      "add-location-denied": "دسترسی به مکان رد شد.",
-      "add-location-description": "وقتی شروع به نوشتن می‌کنید، مکان فعلی شما را اضافه می‌کند. می‌توانید پیش از ذخیره آن را حذف کنید.",
       "appearance-description": "نحوه نمایش برنامه و زبانی که برای حساب شما استفاده می‌کند را انتخاب کنید.",
       "appearance-title": "ظاهر",
       "default-memo-visibility": "قابلیت مشاهده پیش‌فرض Memo",

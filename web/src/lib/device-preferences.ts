@@ -11,8 +11,6 @@ export interface DevicePreferences {
   doubleClickEdit: boolean;
   /** Start edits of existing top-level memos in focus mode. */
   editInFocusMode: boolean;
-  /** Add the current position to new top-level memos. The browser grants location access per device too. */
-  addLocation: boolean;
   /** Collapse longer memos in every memo list. A grid layout collapses them regardless. */
   compactMode: boolean;
   /** Let memos use the whole width of the window, in every memo list and on a memo's own page. */
@@ -32,7 +30,6 @@ export const DEFAULT_DEVICE_PREFERENCES: DevicePreferences = {
   linkPreview: true,
   doubleClickEdit: false,
   editInFocusMode: false,
-  addLocation: false,
   compactMode: false,
   fullWidth: false,
   includeComments: false,
@@ -49,7 +46,6 @@ const parse = (raw: string | null): DevicePreferences => {
       linkPreview: readBoolean(data.linkPreview, DEFAULT_DEVICE_PREFERENCES.linkPreview),
       doubleClickEdit: readBoolean(data.doubleClickEdit, DEFAULT_DEVICE_PREFERENCES.doubleClickEdit),
       editInFocusMode: readBoolean(data.editInFocusMode, DEFAULT_DEVICE_PREFERENCES.editInFocusMode),
-      addLocation: readBoolean(data.addLocation, DEFAULT_DEVICE_PREFERENCES.addLocation),
       compactMode: readBoolean(data.compactMode, DEFAULT_DEVICE_PREFERENCES.compactMode),
       fullWidth: readBoolean(data.fullWidth, DEFAULT_DEVICE_PREFERENCES.fullWidth),
       includeComments: readBoolean(data.includeComments, DEFAULT_DEVICE_PREFERENCES.includeComments),

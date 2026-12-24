@@ -685,9 +685,6 @@
       "label": "Il mio account"
     },
     "preference": {
-      "add-location": "Aggiungi la posizione ai nuovi Memo",
-      "add-location-denied": "L'accesso alla posizione è stato negato.",
-      "add-location-description": "Aggiunge la tua posizione attuale quando inizi a scrivere. Puoi rimuoverla prima di salvare.",
       "appearance-description": "Scegli l'aspetto dell'app e la lingua da utilizzare per il tuo account.",
       "appearance-title": "Aspetto",
       "default-memo-visibility": "Visibilità Memo predefinita",

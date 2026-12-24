@@ -684,9 +684,6 @@
       "label": "Min konto"
     },
     "preference": {
-      "add-location": "Legg til plassering i nye Memos",
-      "add-location-denied": "Tilgang til plassering ble avslått.",
-      "add-location-description": "Legger til din nåværende plassering når du begynner å skrive. Du kan fjerne den før du lagrer.",
       "appearance-description": "Velg hvordan appen ser ut og hvilket språk den bruker for kontoen din.",
       "appearance-title": "Utseende",
       "default-memo-visibility": "Standard synlighet for Memo",

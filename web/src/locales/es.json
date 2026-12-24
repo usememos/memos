@@ -685,9 +685,6 @@
       "label": "Mi cuenta"
     },
     "preference": {
-      "add-location": "Agregar ubicación a los Memos nuevos",
-      "add-location-denied": "Se denegó el acceso a la ubicación.",
-      "add-location-description": "Agrega tu ubicación actual cuando empiezas a escribir. Puedes quitarla antes de guardar.",
       "appearance-description": "Elija cómo se ve la aplicación y qué idioma utiliza para su cuenta.",
       "appearance-title": "Apariencia",
       "default-memo-visibility": "Visibilidad predeterminada del Memo",
