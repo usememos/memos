@@ -1608,6 +1608,8 @@
     "play-live-photo": "Ukázaním alebo stlačením prehráte živú fotografiu"
   },
   "audio-player": {
+    "play": "Prehrať {{name}}",
+    "pause": "Pozastaviť {{name}}",
     "seek": "Posun v {{name}}",
     "back": "Späť o {{seconds}} sekúnd",
     "forward": "Dopredu o {{seconds}} sekúnd",

@@ -1600,6 +1600,8 @@
     "play-live-photo": "ホバーまたは押してライブフォトを再生"
   },
   "audio-player": {
+    "play": "{{name}} を再生",
+    "pause": "{{name}} を一時停止",
     "seek": "{{name}} の再生位置",
     "back": "{{seconds}} 秒戻る",
     "forward": "{{seconds}} 秒進む",

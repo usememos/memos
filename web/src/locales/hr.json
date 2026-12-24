@@ -1604,6 +1604,8 @@
     "play-live-photo": "Zadržite pokazivač ili pritisnite za reprodukciju slike uživo"
   },
   "audio-player": {
+    "play": "Reproduciraj {{name}}",
+    "pause": "Pauziraj {{name}}",
     "seek": "Premotavanje: {{name}}",
     "back": "Natrag {{seconds}} sekundi",
     "forward": "Naprijed {{seconds}} sekundi",

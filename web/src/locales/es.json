@@ -1604,6 +1604,8 @@
     "play-live-photo": "Pasa el cursor o pulsa para reproducir la foto en vivo"
   },
   "audio-player": {
+    "play": "Reproducir {{name}}",
+    "pause": "Pausar {{name}}",
     "seek": "Desplazarse en {{name}}",
     "back": "Retroceder {{seconds}} segundos",
     "forward": "Avanzar {{seconds}} segundos",

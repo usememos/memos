@@ -1600,6 +1600,8 @@
     "play-live-photo": "Live Photo esitamiseks liikuge kursoriga peale või vajutage"
   },
   "audio-player": {
+    "play": "Esita {{name}}",
+    "pause": "Peata {{name}}",
     "seek": "Keri faili {{name}}",
     "back": "{{seconds}} sekundit tagasi",
     "forward": "{{seconds}} sekundit edasi",

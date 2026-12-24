@@ -1600,6 +1600,8 @@
     "play-live-photo": "लाइव फ़ोटो चलाने के लिए होवर करें या दबाएँ"
   },
   "audio-player": {
+    "play": "{{name}} चलाएँ",
+    "pause": "{{name}} को विराम दें",
     "seek": "{{name}} में आगे-पीछे जाएँ",
     "back": "{{seconds}} सेकंड पीछे",
     "forward": "{{seconds}} सेकंड आगे",

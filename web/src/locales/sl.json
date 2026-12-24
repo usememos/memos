@@ -1608,6 +1608,8 @@
     "play-live-photo": "Premaknite kazalec nad sliko ali pritisnite za predvajanje slike v živo"
   },
   "audio-player": {
+    "play": "Predvajaj {{name}}",
+    "pause": "Začasno ustavi {{name}}",
     "seek": "Premikanje po {{name}}",
     "back": "Nazaj za {{seconds}} sekund",
     "forward": "Naprej za {{seconds}} sekund",

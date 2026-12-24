@@ -1600,6 +1600,8 @@
     "play-live-photo": "Beweeg erover of druk om de live-foto af te spelen"
   },
   "audio-player": {
+    "play": "{{name}} afspelen",
+    "pause": "{{name}} pauzeren",
     "seek": "Afspeelpositie van {{name}}",
     "back": "{{seconds}} seconden terug",
     "forward": "{{seconds}} seconden vooruit",

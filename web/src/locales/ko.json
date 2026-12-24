@@ -1600,6 +1600,8 @@
     "play-live-photo": "마우스를 올리거나 눌러서 라이브 포토 재생"
   },
   "audio-player": {
+    "play": "{{name}} 재생",
+    "pause": "{{name}} 일시 정지",
     "seek": "{{name}} 재생 위치",
     "back": "{{seconds}}초 뒤로",
     "forward": "{{seconds}}초 앞으로",

@@ -1600,6 +1600,8 @@
     "play-live-photo": "Di chuột hoặc nhấn để phát ảnh trực tiếp"
   },
   "audio-player": {
+    "play": "Phát {{name}}",
+    "pause": "Tạm dừng {{name}}",
     "seek": "Tua {{name}}",
     "back": "Lùi {{seconds}} giây",
     "forward": "Tiến {{seconds}} giây",

@@ -1600,6 +1600,8 @@
     "play-live-photo": "Toista live-valokuva viemällä osoitin sen päälle tai painamalla"
   },
   "audio-player": {
+    "play": "Toista {{name}}",
+    "pause": "Keskeytä {{name}}",
     "seek": "Siirry kohdassa {{name}}",
     "back": "{{seconds}} sekuntia taaksepäin",
     "forward": "{{seconds}} sekuntia eteenpäin",

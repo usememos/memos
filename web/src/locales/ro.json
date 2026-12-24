@@ -1604,6 +1604,8 @@
     "play-live-photo": "Treceți cu cursorul sau apăsați pentru a reda fotografia live"
   },
   "audio-player": {
+    "play": "Redați {{name}}",
+    "pause": "Puneți pe pauză {{name}}",
     "seek": "Derulați {{name}}",
     "back": "Înapoi {{seconds}} secunde",
     "forward": "Înainte {{seconds}} secunde",
