@@ -1,4 +1,6 @@
 import { create } from "@bufbuild/protobuf";
+import { BinaryWriter } from "@bufbuild/protobuf/wire";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useContext } from "react";
@@ -7,6 +9,8 @@ import { MemoSelectionProvider } from "@/components/PagedMemoList/MemoSelection"
 import { SelectedMemoNamesContext, useMemoSelection } from "@/components/PagedMemoList/MemoSelectionContext";
 import { memoKeys } from "@/hooks/useMemoQueries";
 import { type OutboxItem, setOutboxUser } from "@/lib/offline/outbox";
+import { shouldRetry } from "@/lib/query-client";
+import { showErrorToast } from "@/lib/toast";
 import { State } from "@/types/proto/api/common_pb";
 import { MemoSchema, Visibility } from "@/types/proto/api/memo_service_pb";
 
@@ -126,7 +130,7 @@ const mixed = [
 ];
 
 async function editSelection(action: "move" | "visibility", loaded = mixed) {
-  const client = new QueryClient();
+  const client = new QueryClient({ defaultOptions: { mutations: { retry: shouldRetry, retryDelay: 0 } } });
   render(list(client, "home", loaded));
   click("memos/1");
   click("memos/2");
@@ -193,12 +197,45 @@ it("shows the shared audience once and only opens other choices on request", asy
   }
 });
 
+it.each([
+  { conflicts: 1, message: "message.update-succeed · memo.batch.failed 1 · memo.batch.revoke" },
+  { conflicts: 2, message: "memo.batch.failed 2 · memo.batch.revoke" },
+])("reports $conflicts share conflicts without retrying and keeps only failed memos selected", async ({ conflicts, message }) => {
+  const loaded = mixed.map((memo) => ({ ...memo, space: "spaces/research", visibility: Visibility.PRIVATE }));
+  const { dialog } = await editSelection("visibility", loaded);
+  fireEvent.click(dialog.getByRole("radio", { name: "memo.visibility.space-description Research" }));
+  const conflict = new ConnectError("active share", Code.FailedPrecondition);
+  conflict.details.push({ type: "google.rpc.ErrorInfo", value: new BinaryWriter().tag(1, 2).string("MEMO_SHARE_CONFLICT").finish() });
+  for (let i = 0; i < conflicts; i++) api.updateMemo.mockRejectedValueOnce(conflict);
+  api.updateMemo.mockResolvedValue(mixed[1]);
+  click("common.update (2)");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(api.updateMemo.mock.calls.map(([request]) => request.memo.name)).toEqual(["memos/1", "memos/2"]);
+  expect(showErrorToast).toHaveBeenCalledWith(message);
+  expect(screen.getByRole("button", { name: "memos/1" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "memos/2" })).toHaveAttribute("aria-pressed", String(conflicts === 2));
+});
+
+it("still retries a temporary failure when changing visibility", async () => {
+  const { dialog } = await editSelection("visibility");
+  fireEvent.click(dialog.getByRole("radio", { name: "memo.audience.private" }));
+  api.updateMemo
+    .mockRejectedValueOnce(new ConnectError("offline", Code.Unavailable))
+    .mockResolvedValue({ ...mixed[1], visibility: Visibility.PRIVATE });
+  click("common.update (1)");
+  await waitFor(() => expect(toast.add).toHaveBeenCalledOnce());
+  expect(api.updateMemo).toHaveBeenCalledTimes(2);
+  expect(showErrorToast).not.toHaveBeenCalled();
+});
+
 it("keeps individual audiences on move, confirms changed members and refreshes only once", async () => {
   const { client, dialog } = await editSelection("move");
   await chooseOption("space.current", "Design");
   expect(dialog.getByText(/memo.audience.private \(1\).*Design \(1\)/)).toBeVisible();
   const refresh = vi.spyOn(client, "invalidateQueries");
-  api.updateMemo.mockResolvedValueOnce({ ...mixed[0], space: "spaces/design" }).mockRejectedValueOnce(new Error("refused"));
+  api.updateMemo
+    .mockResolvedValueOnce({ ...mixed[0], space: "spaces/design" })
+    .mockRejectedValueOnce(new ConnectError("refused", Code.PermissionDenied));
   click("memo.batch.move-confirm (2)");
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(api.updateMemo.mock.calls.map(([request]) => request)).toMatchObject([
@@ -206,6 +243,7 @@ it("keeps individual audiences on move, confirms changed members and refreshes o
     { memo: { name: "memos/2", space: "spaces/design", visibility: Visibility.SPACE }, updateMask: { paths: ["space", "visibility"] } },
   ]);
   expect(refresh.mock.calls.filter(([filters]) => filters?.queryKey === memoKeys.all)).toHaveLength(1);
+  expect(showErrorToast).toHaveBeenCalledWith("message.update-succeed · memo.batch.failed 1");
   expect(screen.getByRole("button", { name: "memos/2" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: "memos/1" })).toHaveAttribute("aria-pressed", "false");
 });

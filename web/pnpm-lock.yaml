@@ -39,11 +39,11 @@ importers:
         specifier: ^5.108.4
         version: 5.108.4(@tanstack/react-query@5.108.4(@types/react@19.3.2)(react@19.3.1))(@types/react@19.3.2)(react@19.3.1)
       '@usememos/canvas':
+        specifier: 26.12.5
+        version: 26.12.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@usememos/editor':
         specifier: 26.12.3
         version: 26.12.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@usememos/editor':
-        specifier: 26.12.2
-        version: 26.12.2(patch_hash=79e15b6fd39602886c3fe292791be1f3a7a772c6a63707d4c3d6fc841c2990b3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@usememos/ui':
         specifier: 26.12.2
         version: 26.12.2(@base-ui/react@1.9.0(@types/react@19.3.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(lucide-react@1.80.0(@types/react@19.3.2)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1043,8 +1043,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@usememos/canvas@26.12.3':
-    resolution: {integrity: sha512-wq8vugN2fdUAjdG5/IgOLiOMTQbEvk3uIqrkyrucL90ABmpOHKFIf+EbJn11HTmYvlT7dGsIJhG5OH0gE29M2w==}
+  '@usememos/canvas@26.12.5':
+    resolution: {integrity: sha512-8e31+SXt0szGGKbLurEzRMq3juafEDN+9a/6dxFbiBOezrZrk5ctfUIYgf8D5FS4V+4/KGs0Pxjmyj1yxug4SA==}
     peerDependencies:
       react: '>=18'
       react-dom: '>=18'
@@ -1054,8 +1054,8 @@ packages:
       react-dom:
         optional: true
 
-  '@usememos/editor@26.12.2':
-    resolution: {integrity: sha512-pVhgl2I47TkMpHgVvaytRPlL/YND1KYanV6yv3g5+oAuHK8AjQSzGT/kb6IzrT8Hn+5x+qYLIXi6SN8smwogOg==}
+  '@usememos/editor@26.12.3':
+    resolution: {integrity: sha512-DiwtYin01W9I2rxnH6w81b69dI7eOMs8hIL3rRMvY14p1u6bMoQQHY27mbRkrMkICpLXJwA3/qPlJWgzE0pudA==}
     peerDependencies:
       react: '>=18'
       react-dom: '>=18'
@@ -2635,12 +2635,12 @@ snapshots:
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
-  '@usememos/canvas@26.12.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@usememos/canvas@26.12.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     optionalDependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@usememos/editor@26.12.2(patch_hash=79e15b6fd39602886c3fe292791be1f3a7a772c6a63707d4c3d6fc841c2990b3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@usememos/editor@26.12.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     optionalDependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)

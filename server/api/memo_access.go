@@ -5,6 +5,7 @@ import (
 	stderrors "errors"
 
 	"github.com/pkg/errors"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -188,7 +189,12 @@ func mapMemoWriteError(err error, operation string) error {
 		stderrors.Is(err, store.ErrSpacePermissionDenied):
 		return status.Error(codes.PermissionDenied, "permission denied")
 	case stderrors.Is(err, store.ErrMemoShareConflict):
-		return status.Error(codes.FailedPrecondition, "revoke active shares before using the SPACE audience")
+		st := status.New(codes.FailedPrecondition, "revoke active shares before using the SPACE audience")
+		detailed, detailErr := st.WithDetails(&errdetails.ErrorInfo{Reason: "MEMO_SHARE_CONFLICT", Domain: errorInfoDomain})
+		if detailErr != nil {
+			return st.Err()
+		}
+		return detailed.Err()
 	default:
 		return status.Errorf(codes.Internal, "%s: %v", operation, err)
 	}

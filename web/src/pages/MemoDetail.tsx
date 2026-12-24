@@ -145,8 +145,9 @@ const MemoDetail = () => {
     return { ...memo, attachments: withShareAttachmentLinks(memo.attachments as Attachment[], shareToken!) };
   }, [isShareMode, memo, shareToken]);
 
+  const missingShare = isShareMode && shareError instanceof ConnectError && shareError.code === Code.NotFound;
   useMemoDetailError({
-    error: error as Error | null,
+    error: missingShare ? null : (error as Error | null),
   });
 
   const {
@@ -237,8 +238,14 @@ const MemoDetail = () => {
   }
 
   if (isShareMode) {
-    const isNotFound = error instanceof ConnectError && (error.code === Code.NotFound || error.code === Code.Unauthenticated);
-    if (isNotFound || (!isLoading && !memo)) {
+    if (missingShare) {
+      return (
+        <p role="status" className="py-10 text-center text-mu-text">
+          {t("error.share-link-unavailable")}
+        </p>
+      );
+    }
+    if ((error instanceof ConnectError && error.code === Code.Unauthenticated) || (!isLoading && !memo)) {
       return <Navigate to="/404" replace />;
     }
   }

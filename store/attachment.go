@@ -398,10 +398,12 @@ func AttachmentNeedsInstanceStorageSetting(attachment *Attachment) bool {
 
 // DeleteAttachmentDerivedCaches removes every derived asset the file server
 // may have written for the attachment: the current thumbnail, its failure
-// marker, the pre-v2 thumbnail name, and the extracted motion clip. The names
+// marker, the older thumbnail names, and the extracted motion clip. The names
 // must match server/fileserver.
 func (s *Store) DeleteAttachmentDerivedCaches(attachment *Attachment) {
 	for _, cachePath := range []string{
+		filepath.Join(s.profile.Data, thumbnailCacheFolder, attachment.UID+".v3"),
+		filepath.Join(s.profile.Data, thumbnailCacheFolder, attachment.UID+".v3.failed"),
 		filepath.Join(s.profile.Data, thumbnailCacheFolder, attachment.UID+".v2.jpeg"),
 		filepath.Join(s.profile.Data, thumbnailCacheFolder, attachment.UID+".v2.jpeg.failed"),
 		filepath.Join(s.profile.Data, thumbnailCacheFolder, attachment.UID+".jpeg"),

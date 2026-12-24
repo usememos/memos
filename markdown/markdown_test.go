@@ -266,6 +266,12 @@ func TestGenerateSnippet(t *testing.T) {
 			expected:  "Check out https://usememos.com for more info.",
 		},
 		{
+			name:      "www autolink keeps its text as written",
+			content:   "Docs at www.usememos.com today",
+			maxLength: 100,
+			expected:  "Docs at www.usememos.com today",
+		},
+		{
 			name:      "backslash escapes",
 			content:   "Tom \\& Jerry \\*not emphasis\\*",
 			maxLength: 100,
@@ -692,6 +698,11 @@ func TestExtractAllTitle(t *testing.T) {
 			name:    "h1 not first",
 			content: "Intro\n\n# Late Heading",
 			title:   "",
+		},
+		{
+			name:    "h1 with highlighted text",
+			content: "# 这是==「**重点**」==的示例",
+			title:   "这是「重点」的示例",
 		},
 		{
 			name:    "h1 with mention",
@@ -1291,6 +1302,37 @@ func TestEscapedGFMEmailPreservesSource(t *testing.T) {
 	assert.True(t, data.Property.HasLink)
 }
 
+func TestHighlightInMemos(t *testing.T) {
+	svc := NewService(WithTagExtension(), WithMentionExtension())
+	content := "==**重点** #work @alice== and ==https://example.com/#hidden=="
+	data, err := svc.ExtractAll([]byte(content))
+	require.NoError(t, err)
+	assert.Equal(t, []string{"work"}, data.Tags)
+	assert.Equal(t, []string{"alice"}, data.Mentions)
+	assert.True(t, data.Property.HasLink)
+
+	renamed, err := svc.RenameTag([]byte(content), "work", "done")
+	require.NoError(t, err)
+	assert.Equal(t, "==**重点** #done @alice== and ==https://example.com/#hidden==", renamed)
+
+	for _, tt := range []struct{ input, snippet string }{
+		{content, "重点 #work @alice and https://example.com/#hidden"},
+		{"==first== and ==second==", "first and second"},
+		{"==one\ntwo==", "one two"},
+		{"`==code==` and $==math==$", "==code== and $==math==$"},
+		{`\==literal==`, "==literal=="},
+		{"==unclosed", "==unclosed"},
+		{"==see https://example.com/?k=v==.", "see https://example.com/?k=v."},
+	} {
+		rendered, err := svc.RenderMarkdown([]byte(tt.input))
+		require.NoError(t, err)
+		assert.Equal(t, tt.input, rendered)
+		snippet, err := svc.GenerateSnippet([]byte(rendered), 100)
+		require.NoError(t, err)
+		assert.Equal(t, tt.snippet, snippet, tt.input)
+	}
+}
+
 func TestMathRenderingPreservesLiteralSource(t *testing.T) {
 	svc := NewService(WithTagExtension())
 	for _, content := range []string{
@@ -1429,6 +1471,18 @@ func TestTruncateAtWord(t *testing.T) {
 			input:     "这是中文mixed with English文字",
 			maxLength: 10,
 			expected:  "这是中文mixed…",
+		},
+		{
+			name:      "CJK text after an early space",
+			input:     "#日记 这是一个很长的中文句子没有空格的情况下也要正确处理",
+			maxLength: 15,
+			expected:  "#日记 这是一个很长的中文句子…",
+		},
+		{
+			name:      "long URL after an early space",
+			input:     "See https://example.com/a/very/long/path",
+			maxLength: 20,
+			expected:  "See https://example.…",
 		},
 	}
 

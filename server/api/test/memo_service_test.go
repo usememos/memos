@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
@@ -1065,6 +1066,13 @@ func TestSpaceAdminsCanManageSharedMemos(t *testing.T) {
 	require.Equal(t, codes.FailedPrecondition, status.Code(err))
 	share, err := ts.Service.CreateMemoShare(editorCtx, &apipb.CreateMemoShareRequest{Parent: adminMemo.Name})
 	require.NoError(t, err)
+	_, err = update(editorCtx, &apipb.Memo{Name: adminMemo.Name, Visibility: apipb.Visibility_SPACE}, "visibility")
+	require.Equal(t, codes.FailedPrecondition, status.Code(err))
+	require.Len(t, status.Convert(err).Details(), 1)
+	info, ok := status.Convert(err).Details()[0].(*errdetails.ErrorInfo)
+	require.True(t, ok)
+	require.Equal(t, "MEMO_SHARE_CONFLICT", info.GetReason())
+	require.Equal(t, "memos.api", info.GetDomain())
 	shares, err := ts.Service.ListMemoShares(editorCtx, &apipb.ListMemoSharesRequest{Parent: adminMemo.Name})
 	require.NoError(t, err)
 	require.Len(t, shares.MemoShares, 1)

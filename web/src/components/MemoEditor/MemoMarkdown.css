@@ -1,17 +1,26 @@
 /* Shared rich-text theme. The editor's layout rules are unlayered, so keep
    the overrides here, scoped to the two memo surfaces and out of source mode. */
 :is(.memo-content-root, .memo-editor-root).mbe-root:not(.mbe-source-mode) {
+  --memo-heading-gap: 6px;
   --memo-tight-gap: var(--mu-space-2);
 
   /* Adjacent block margins collapse to the larger one. Tighten both sides
-     of each pair, keeping the full paragraph gap around panels and images. */
-  & > .mbe-heading:has(+ :is(p.mbe-paragraph:not(.mbe-image-block), .mbe-list-item)),
-  & > p.mbe-paragraph:not(.mbe-image-block):has(+ [data-list-start]),
+     of each pair, keeping the full block gap around panels and images. */
+  & > .mbe-heading:has(+ p.mbe-paragraph:not(.mbe-image-block)) {
+    margin-bottom: var(--memo-heading-gap);
+  }
+
+  & > .mbe-heading + p.mbe-paragraph:not(.mbe-image-block) {
+    margin-top: var(--memo-heading-gap);
+  }
+
+  & > .mbe-heading:has(+ .mbe-list-item),
+  & > p.mbe-paragraph:not(.mbe-image-block):has(+ :is(p.mbe-paragraph:not(.mbe-image-block), [data-list-start])),
   & > .mbe-details:not([data-collapsed]):has(+ [data-in-section]) {
     margin-bottom: var(--memo-tight-gap);
   }
 
-  & > .mbe-heading + p.mbe-paragraph:not(.mbe-image-block),
+  & > p.mbe-paragraph:not(.mbe-image-block) + p.mbe-paragraph:not(.mbe-image-block),
   & > :is(.mbe-heading, p.mbe-paragraph:not(.mbe-image-block)) + .mbe-list-item[data-list-start],
   & > .mbe-details:not([data-collapsed]) + [data-in-section] {
     margin-top: var(--memo-tight-gap);

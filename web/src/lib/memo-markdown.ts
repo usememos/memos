@@ -220,9 +220,8 @@ export const memoResolveUrl =
  * The editor's look on @usememos/ui's tokens. Every color is one of the package's
  * CSS variables, set once for both schemes (`colors`), since the variables already
  * follow the active memos theme; `inherit` follows the `color-scheme` the theme sets
- * on the document. No `highlight` token: memos' HTML sanitizer drops `<mark>`, and
- * should it ever pass, the editor's yellow is what a highlighter means, where a
- * tint of the primary color would read as a tag pill or a selection.
+ * on the document. Keep the editor's yellow for `==highlight==` so it stays
+ * distinct from a tag or a selection.
  */
 export const MEMO_EDITOR_THEME: Theme = (() => {
   const colors = {

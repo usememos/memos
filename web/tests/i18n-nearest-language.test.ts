@@ -14,6 +14,8 @@ describe("findNearestMatchedLanguage", () => {
     ["zh-TW", "zh-Hant"],
     ["zh-HK", "zh-Hant"],
     ["zh", "zh-Hans"],
+    ["no", "nb"],
+    ["no-NO", "nb"],
   ])("follows the configured fallback for %s", (language, locale) => {
     expect(findNearestMatchedLanguage(language)).toBe(locale);
   });
@@ -31,6 +33,16 @@ describe("findNearestMatchedLanguage", () => {
     ["pt", "pt-BR"],
     ["zh-CN", "zh-Hans"],
   ])("matches %s to a regional translation of the same language", (language, locale) => {
+    expect(findNearestMatchedLanguage(language)).toBe(locale);
+  });
+
+  it.each([
+    ["zh-MO", "zh-Hant"],
+    ["zh-Hant-TW", "zh-Hant"],
+    ["zh-Hant-HK", "zh-Hant"],
+    ["zh-SG", "zh-Hans"],
+    ["zh-Hans-CN", "zh-Hans"],
+  ])("matches %s to the translation in the same script", (language, locale) => {
     expect(findNearestMatchedLanguage(language)).toBe(locale);
   });
 

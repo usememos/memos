@@ -1246,8 +1246,8 @@ func TestServeAttachmentFile_ThumbnailRefusesOversizedImage(t *testing.T) {
 		require.Equal(t, bomb, rec.Body.Bytes(), "original is served instead of a thumbnail")
 	}
 	uid := strings.TrimPrefix(attachment.Name, "attachments/")
-	require.NoFileExists(t, filepath.Join(fs.Profile.Data, thumbnailCacheFolder, uid+".v2.jpeg"))
-	require.FileExists(t, filepath.Join(fs.Profile.Data, thumbnailCacheFolder, uid+".v2.jpeg"+thumbnailFailedMarkerSuffix))
+	require.NoFileExists(t, filepath.Join(fs.Profile.Data, thumbnailCacheFolder, uid+".v3"))
+	require.FileExists(t, filepath.Join(fs.Profile.Data, thumbnailCacheFolder, uid+".v3"+thumbnailFailedMarkerSuffix))
 }
 
 // newSharedProfileTestServices builds the API service, file server, and
@@ -1280,6 +1280,88 @@ func newSharedProfileTestServices(ctx context.Context, t *testing.T) (*api.APISe
 	return apiService, NewFileServerService(testProfile, testStore, secret), func() { testStore.Close() }
 }
 
+// A transparent image keeps its transparency in the thumbnail, both when it is
+// generated and when it comes from the cache; an opaque one stays a JPEG.
+func TestServeAttachmentFile_ThumbnailKeepsTransparency(t *testing.T) {
+	ctx := context.Background()
+	svc, fs, cleanup := newSharedProfileTestServices(ctx, t)
+	defer cleanup()
+	e := http.NewServeMux()
+	fs.RegisterRoutes(e, http.HandlerFunc(httphandler.NotFound))
+
+	for _, tt := range []struct {
+		name       string
+		background color.NRGBA
+		wantType   string
+	}{
+		{name: "transparent", background: color.NRGBA{}, wantType: "image/png"},
+		{name: "opaque", background: color.NRGBA{R: 255, G: 255, B: 255, A: 255}, wantType: "image/jpeg"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			img := image.NewNRGBA(image.Rect(0, 0, 8, 8))
+			for i := range 64 {
+				img.SetNRGBA(i%8, i/8, tt.background)
+			}
+			var encoded bytes.Buffer
+			require.NoError(t, png.Encode(&encoded, img))
+			attachment := createPublicImageMemo(ctx, t, svc, tt.name+"-owner", "logo.png", "image/png", encoded.Bytes())
+
+			for _, source := range []string{"generated", "cached"} {
+				rec := httptest.NewRecorder()
+				e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, fmt.Sprintf("/file/%s/logo.png?thumbnail=true", attachment.Name), nil))
+				require.Equal(t, http.StatusOK, rec.Code, source)
+				require.Equal(t, tt.wantType, rec.Header().Get("Content-Type"), source)
+				thumbnail, _, err := image.Decode(rec.Body)
+				require.NoError(t, err, source)
+				require.Equal(t, tt.background, color.NRGBAModel.Convert(thumbnail.At(0, 0)), source)
+			}
+		})
+	}
+}
+
+// A photo with a color profile gets a thumbnail that keeps the profile, both when
+// it is generated and when it comes from the cache.
+func TestServeAttachmentFile_ThumbnailKeepsColorProfile(t *testing.T) {
+	ctx := context.Background()
+	svc, fs, cleanup := newSharedProfileTestServices(ctx, t)
+	defer cleanup()
+	e := http.NewServeMux()
+	fs.RegisterRoutes(e, http.HandlerFunc(httphandler.NotFound))
+
+	var encoded bytes.Buffer
+	require.NoError(t, jpeg.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 1200, 900)), nil))
+	// An RGB profile with its size, the color space at offset 16 and a name that
+	// would otherwise make the file server fall back to the original.
+	profile := "\x00\x00\x00\x8a" + strings.Repeat("\x00", 12) + "RGB " + strings.Repeat("\x00", 108) + "Display P3"
+	icc := "\xff\xe2\x00\x9aICC_PROFILE\x00\x01\x01" + profile
+	source := encoded.String()[:2] + icc + encoded.String()[2:]
+	attachment := createPublicImageMemo(ctx, t, svc, "photo-owner", "photo.jpg", "image/jpeg", []byte(source))
+
+	for _, served := range []string{"generated", "cached"} {
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, fmt.Sprintf("/file/%s/photo.jpg?thumbnail=true", attachment.Name), nil))
+		require.Equal(t, http.StatusOK, rec.Code, served)
+		require.Equal(t, 1, strings.Count(rec.Body.String(), icc), served)
+		config, err := jpeg.DecodeConfig(rec.Body)
+		require.NoError(t, err, served)
+		require.Equal(t, thumbnailMaxSize, config.Width, served)
+	}
+}
+
+// A motion photo is stored with all of its metadata, which can push the color
+// profile past the probe.
+func TestProbeThumbnailSource_FindsLateColorProfile(t *testing.T) {
+	icc := "\xff\xe2\x00\x90ICC_PROFILE\x00\x01\x01\x00\x00\x00\x80" + strings.Repeat("\x00", 12) + "RGB " + strings.Repeat("\x00", 108)
+	metadata := strings.Repeat("\xff\xe1\xff\xff"+strings.Repeat("\x00", 0xffff-2), 17)
+	require.Greater(t, len(metadata), thumbnailMetadataProbeSize)
+	blob := []byte("\xff\xd8" + metadata + icc + "\xff\xda\x00\x02")
+
+	colorProfile, useOriginal, err := (&FileServerService{}).probeThumbnailSource(context.Background(), &store.Attachment{Type: "image/jpeg", Blob: blob})
+	require.NoError(t, err)
+	require.False(t, useOriginal)
+	require.Equal(t, icc, string(colorProfile))
+}
+
 // Deleting an attachment removes the cached thumbnail written for it.
 func TestDeleteAttachmentRemovesCachedThumbnail(t *testing.T) {
 	ctx := context.Background()
@@ -1287,7 +1369,7 @@ func TestDeleteAttachmentRemovesCachedThumbnail(t *testing.T) {
 	defer cleanup()
 
 	var pngBuf bytes.Buffer
-	require.NoError(t, png.Encode(&pngBuf, image.NewRGBA(image.Rect(0, 0, 8, 8))))
+	require.NoError(t, png.Encode(&pngBuf, image.NewGray(image.Rect(0, 0, 8, 8))))
 	attachment := createPublicImageMemo(ctx, t, svc, "thumb-owner", "small.png", "image/png", pngBuf.Bytes())
 	owner, err := svc.Store.GetUser(ctx, &store.FindUser{Username: func() *string { s := "thumb-owner"; return &s }()})
 	require.NoError(t, err)
@@ -1299,7 +1381,7 @@ func TestDeleteAttachmentRemovesCachedThumbnail(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Equal(t, "image/jpeg", rec.Header().Get("Content-Type"))
 	uid := strings.TrimPrefix(attachment.Name, "attachments/")
-	thumbnailPath := filepath.Join(fs.Profile.Data, thumbnailCacheFolder, uid+".v2.jpeg")
+	thumbnailPath := filepath.Join(fs.Profile.Data, thumbnailCacheFolder, uid+".v3")
 	require.FileExists(t, thumbnailPath)
 
 	ownerCtx := context.WithValue(ctx, auth.UserIDContextKey, owner.ID)
@@ -1317,7 +1399,7 @@ func TestThumbnailFailureMarkerOnlyForUnsupportedImages(t *testing.T) {
 	configureLocalStorage(ctx, t, svc.Store)
 
 	var pngBuf bytes.Buffer
-	require.NoError(t, png.Encode(&pngBuf, image.NewRGBA(image.Rect(0, 0, 8, 8))))
+	require.NoError(t, png.Encode(&pngBuf, image.NewGray(image.Rect(0, 0, 8, 8))))
 	attachment := createPublicImageMemo(ctx, t, svc, "transient-owner", "gone.png", "image/png", pngBuf.Bytes())
 	uid := strings.TrimPrefix(attachment.Name, "attachments/")
 	stored, err := svc.Store.GetAttachment(ctx, &store.FindAttachment{UID: &uid})
@@ -1330,7 +1412,7 @@ func TestThumbnailFailureMarkerOnlyForUnsupportedImages(t *testing.T) {
 	fs.RegisterRoutes(e, http.HandlerFunc(httphandler.NotFound))
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, fmt.Sprintf("/file/%s/gone.png?thumbnail=true", attachment.Name), nil))
-	marker := filepath.Join(fs.Profile.Data, thumbnailCacheFolder, uid+".v2.jpeg"+thumbnailFailedMarkerSuffix)
+	marker := filepath.Join(fs.Profile.Data, thumbnailCacheFolder, uid+".v3"+thumbnailFailedMarkerSuffix)
 	require.NoFileExists(t, marker, "a read failure is not a verdict on the image")
 
 	// Once the bytes are back, the thumbnail is generated normally.

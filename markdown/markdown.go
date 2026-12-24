@@ -103,6 +103,7 @@ func NewService(opts ...Option) Service {
 	exts := []goldmark.Extender{
 		extension.Table,
 		extension.Strikethrough,
+		extensions.HighlightExtension,
 		extension.TaskList,
 		extensions.CJKEmphasisExtension,
 		extensions.NewGFMLinkify(),
@@ -465,7 +466,7 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 				pendingSpace = buf.Len() > 0
 			}
 		case *gast.AutoLink:
-			writeBytes(node.URL(content))
+			writeBytes(node.Label(content))
 			skipChildren = true
 		case *mast.TagNode:
 			if len(node.Source) > 0 {
@@ -769,8 +770,10 @@ func uniquePreserveCase(strs []string) []string {
 }
 
 // truncateAtWord truncates a string at the last word boundary before maxLength and marks the cut
-// with an ellipsis. maxLength is treated as a rune (character) count to properly handle UTF-8
-// multi-byte characters; the ellipsis is not counted.
+// with an ellipsis. A boundary in the first half of the limit is ignored, because text without
+// spaces, such as Chinese or a long URL, would lose nearly everything after it. maxLength is treated
+// as a rune (character) count to properly handle UTF-8 multi-byte characters; the ellipsis is not
+// counted.
 func truncateAtWord(s string, maxLength int) string {
 	// Convert to runes to properly handle multi-byte UTF-8 characters
 	runes := []rune(s)
@@ -778,14 +781,14 @@ func truncateAtWord(s string, maxLength int) string {
 		return s
 	}
 
-	// Truncate to max length (by character count, not byte count)
-	truncated := string(runes[:maxLength])
-
 	// Find last space to avoid cutting in the middle of a word
-	lastSpace := strings.LastIndexAny(truncated, " \t\n\r")
-	if lastSpace > 0 {
-		truncated = truncated[:lastSpace]
+	cut := maxLength
+	for i := maxLength - 1; i > 0 && i*2 >= maxLength; i-- {
+		if strings.ContainsRune(" \t\n\r", runes[i]) {
+			cut = i
+			break
+		}
 	}
 
-	return strings.TrimRight(truncated, " \t\n\r") + "…"
+	return strings.TrimRight(string(runes[:cut]), " \t\n\r") + "…"
 }

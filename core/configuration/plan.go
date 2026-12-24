@@ -393,7 +393,10 @@ func (p *planner) planUsers() error {
 		optional := p.desired.UserFields[name]
 		version := lifecycle.GetWriteOnlyVersion()
 		recorded := p.managed[name].GetWriteOnlyVersion()
-		sendPassword := actual == nil || version > recorded
+		// ignoreChanges leaves the stored password alone on update; creating the
+		// user still writes the declared one, as the lifecycle field documents.
+		ignorePassword := actual != nil && slices.Contains(lifecycle.GetIgnoreChanges(), "password")
+		sendPassword := actual == nil || (version > recorded && !ignorePassword)
 		// A user with a declared linked identity signs in through its provider,
 		// so it may be created without a password, as SSO provisioning creates
 		// users: with a random password nobody knows.
@@ -412,10 +415,16 @@ func (p *planner) planUsers() error {
 
 		managedView := managedUserView(declared, optional)
 		changes := p.userChanges(managedView, actual, sendPassword, version)
+		writeOnlyVersion := max(version, recorded)
+		if ignorePassword {
+			// A version whose password was ignored was not sent, so leave the
+			// recorded version for a later apply that manages the password.
+			writeOnlyVersion = recorded
+		}
 		entry := &storepb.InstanceConfigurationState_ManagedResource{
 			ManagedFields:    append([]string{"username", "role"}, optional...),
 			Digest:           digest(managedView, lifecycle),
-			WriteOnlyVersion: max(version, recorded),
+			WriteOnlyVersion: writeOnlyVersion,
 		}
 		op := &operation{user: managedView, actualUser: actual, randomPassword: randomPassword}
 		p.declared(rankUser, name, KindUser, actual != nil, changes, entry, op)

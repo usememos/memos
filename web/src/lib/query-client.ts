@@ -1,6 +1,6 @@
 import { Code } from "@connectrpc/connect";
 import { onlineManager, QueryClient } from "@tanstack/react-query";
-import { hasConnectCode } from "@/lib/error";
+import { ERROR_REASON_MEMO_SHARE_CONFLICT, hasConnectCode, hasErrorReason } from "@/lib/error";
 import { getReachability, subscribeReachability } from "@/lib/offline/reachability";
 import { startViewStore } from "@/lib/offline/reading-copy";
 
@@ -21,6 +21,8 @@ onlineManager.setEventListener((setOnline) => {
 // already in progress.
 export const shouldRetry = (failureCount: number, error: unknown): boolean => {
   if (hasConnectCode(error, Code.InvalidArgument, Code.PermissionDenied, Code.Unauthenticated)) return false;
+  // A Space audience needs the author to revoke active share links first.
+  if (hasErrorReason(error, ERROR_REASON_MEMO_SHARE_CONFLICT)) return false;
   return failureCount < 1;
 };
 
