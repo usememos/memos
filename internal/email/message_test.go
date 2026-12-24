@@ -27,7 +27,7 @@ func TestMessageFormatEncodesBodyForSevenBitTransport(t *testing.T) {
 		if string(decoded) != body {
 			t.Fatal("encoding changed the message body")
 		}
-		for _, line := range strings.Split(formatted, "\r\n") {
+		for line := range strings.SplitSeq(formatted, "\r\n") {
 			if len(line) > 998 {
 				t.Fatalf("message exceeds SMTP line limit: %d bytes", len(line))
 			}
