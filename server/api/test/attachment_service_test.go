@@ -411,6 +411,59 @@ func TestCreateAttachmentMemoPermission(t *testing.T) {
 	})
 }
 
+func TestUpdateAttachmentRejectsUnsupportedUpdateMask(t *testing.T) {
+	ctx := context.Background()
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+
+	user, err := ts.CreateRegularUser(ctx, "attachment-mask-user")
+	require.NoError(t, err)
+	userCtx := ts.CreateUserContext(ctx, user.ID)
+	attachment, err := ts.Service.CreateAttachment(userCtx, &apipb.CreateAttachmentRequest{Attachment: &apipb.Attachment{
+		Filename: "original.txt",
+		Type:     "text/plain",
+		Content:  []byte("content"),
+	}})
+	require.NoError(t, err)
+	uid, err := api.ExtractAttachmentUIDFromName(attachment.Name)
+	require.NoError(t, err)
+	update := func(filename string, paths ...string) (*apipb.Attachment, error) {
+		return ts.Service.UpdateAttachment(userCtx, &apipb.UpdateAttachmentRequest{
+			Attachment: &apipb.Attachment{Name: attachment.Name, Filename: filename},
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: paths},
+		})
+	}
+
+	updated, err := update("renamed.txt", "filename")
+	require.NoError(t, err)
+	require.Equal(t, "renamed.txt", updated.Filename)
+	stored, err := ts.Store.GetAttachment(ctx, &store.FindAttachment{UID: &uid})
+	require.NoError(t, err)
+	require.NotNil(t, stored)
+	historicalTs := int64(1_700_000_000)
+	require.NoError(t, ts.Store.UpdateAttachment(ctx, &store.UpdateAttachment{ID: stored.ID, UpdatedTs: &historicalTs}))
+	before, err := ts.Store.GetAttachment(ctx, &store.FindAttachment{UID: &uid})
+	require.NoError(t, err)
+	require.Equal(t, historicalTs, before.UpdatedTs)
+
+	for name, paths := range map[string][]string{
+		"single unsupported path": {"type"},
+		"mixed supported path":    {"filename", "type"},
+		"unknown path":            {"unknown"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := update("must-not-apply.txt", paths...)
+			require.Equal(t, codes.InvalidArgument, status.Code(err))
+			require.Contains(t, err.Error(), "unsupported update mask path: "+paths[len(paths)-1])
+			after, err := ts.Store.GetAttachment(ctx, &store.FindAttachment{UID: &uid})
+			require.NoError(t, err)
+			require.Equal(t, before.Filename, after.Filename)
+			require.Equal(t, before.Type, after.Type)
+			require.Equal(t, before.UpdatedTs, after.UpdatedTs)
+		})
+	}
+}
+
 func TestLinkedAttachmentMutationsRevalidateMemoSpaceMembership(t *testing.T) {
 	ctx := context.Background()
 	ts := NewTestService(t)
