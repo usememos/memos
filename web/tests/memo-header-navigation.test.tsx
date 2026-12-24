@@ -42,6 +42,13 @@ vi.mock("@/components/UserAvatar", () => ({
 vi.mock("@/components/MemoView/components/MemoSpaceBadge", () => ({
   default: ({ spaceName }: { spaceName?: string }) => <span data-testid="memo-space">{spaceName}</span>,
 }));
+vi.mock("@/components/MemoView/components/MemoSpaceSelector", () => ({
+  default: ({ memo }: { memo: { space?: string } }) => (
+    <button type="button" aria-label="memo-space-selector">
+      {memo.space}
+    </button>
+  ),
+}));
 
 vi.mock("@/contexts/NewMemoContext", () => ({
   useNewMemo: () => ({ newMemoName: undefined }),
@@ -55,7 +62,7 @@ vi.mock("@/hooks/useSpaceQueries", () => ({
 
 vi.mock("@/components/MemoView/MemoViewContext", () => ({
   useMemoViewContext: () => ({
-    memo: { name: "memos/123", visibility: state.visibility, pinned: false, space: "spaces/product" },
+    memo: { name: "memos/123", creator: "users/alice", visibility: state.visibility, pinned: false, space: "spaces/product" },
     creator: state.creator,
     currentUser: state.currentUser,
     parentPage: "/explore?filter=tagSearch%3Awork",
@@ -219,6 +226,30 @@ describe("MemoHeader navigation", () => {
 
     expect(screen.queryByRole("link", { name: "time" })).not.toBeInTheDocument();
     expect(screen.getByText("time").closest("a, button")).toBeNull();
+  });
+
+  it("replaces the read-only Space pill with the author's space selector", () => {
+    state.currentUser = { name: "users/alice" };
+    render(
+      <MemoryRouter>
+        <MemoHeader showSpace />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("button", { name: "memo-space-selector" })).toBeInTheDocument();
+    expect(screen.queryByTestId("memo-space")).not.toBeInTheDocument();
+  });
+
+  it("keeps another member's Space as a read-only pill", () => {
+    state.currentUser = { name: "users/bob" };
+    render(
+      <MemoryRouter>
+        <MemoHeader showSpace />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTestId("memo-space")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "memo-space-selector" })).not.toBeInTheDocument();
   });
 
   it.each([false, true])("keeps the Space pill beside the timestamp when showCreator=%s", (showCreator) => {
