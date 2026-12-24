@@ -86,6 +86,30 @@ describe("emphasis next to CJK text", () => {
     expect(spans("这是**（前沿）*模型")).toEqual([{ text: "这是**（前沿）*模型", marks: [] }]);
   });
 
+  it("treats script-shared characters and Bopomofo like the Go parser", () => {
+    // Bopomofo (including the extended block) promotes on both sides.
+    expect(spans("**ㄅ。**ㄅ")).toEqual([
+      { text: "ㄅ。", marks: ["bold"] },
+      { text: "ㄅ", marks: [] },
+    ]);
+    expect(spans("**前沿。**ㆠ")).toContainEqual({ text: "前沿。", marks: ["bold"] });
+    expect(spans("**前沿。**ˊ")).toContainEqual({ text: "前沿。", marks: ["bold"] });
+    // Characters shared between scripts (Script_Extensions): prolonged
+    // sound and iteration marks, including halfwidth forms.
+    expect(spans("コーヒー**（温）**です")).toContainEqual({ text: "（温）", marks: ["bold"] });
+    expect(spans("ｰ**（温）**です")).toContainEqual({ text: "（温）", marks: ["bold"] });
+    expect(spans("かﾞ**（温）**です")).toContainEqual({ text: "（温）", marks: ["bold"] });
+    expect(spans("**前沿。**〆")).toContainEqual({ text: "前沿。", marks: ["bold"] });
+    expect(spans("**前沿。**〱")).toContainEqual({ text: "前沿。", marks: ["bold"] });
+    expect(spans("**前沿。**〼")).toContainEqual({ text: "前沿。", marks: ["bold"] });
+    expect(spans("**前沿。**々")).toContainEqual({ text: "前沿。", marks: ["bold"] });
+    expect(spans("**前沿。**ｦ")).toContainEqual({ text: "前沿。", marks: ["bold"] });
+    expect(spans("**전。**ㄱ")).toContainEqual({ text: "전。", marks: ["bold"] });
+    // Non-letters (enclosed forms, ideographic zero) never promote.
+    expect(spans("**前沿。**㈠")).toEqual([{ text: "**前沿。**㈠", marks: [] }]);
+    expect(spans("**前沿。**〇")).toEqual([{ text: "**前沿。**〇", marks: [] }]);
+  });
+
   it("keeps the CommonMark rules for Latin text and spaces", () => {
     expect(spans("a**（b）**c")).toEqual([{ text: "a**（b）**c", marks: [] }]);
     expect(spans("foo_bar_baz")).toEqual([{ text: "foo_bar_baz", marks: [] }]);

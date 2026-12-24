@@ -172,10 +172,35 @@ func scanDelimiter(line []byte, before rune, strikethrough bool) *parser.Delimit
 	return parser.NewDelimiter(canOpen, canClose, j, c, processor)
 }
 
+// isCJKLetter mirrors the editor's classifier: a letter whose Unicode
+// Script_Extensions include Han, Hiragana, Katakana, Hangul, or
+// Bopomofo. Go's tables carry Script only, so the letters shared
+// between scripts are listed explicitly: Bopomofo tone marks, the
+// ideographic closing and masu marks, vertical kana repeat marks, the
+// prolonged sound mark, and the halfwidth prolonged/voiced marks. The
+// letter check keeps non-letters in those script tables (enclosed
+// forms, ideographic zero) from promoting, as in the editor.
 func isCJKLetter(r rune) bool {
-	return unicode.Is(unicode.Han, r) ||
+	if !unicode.IsLetter(r) {
+		return false
+	}
+	if unicode.Is(unicode.Han, r) ||
 		unicode.Is(unicode.Hiragana, r) ||
 		unicode.Is(unicode.Katakana, r) ||
 		unicode.Is(unicode.Hangul, r) ||
-		unicode.Is(unicode.Bopomofo, r)
+		unicode.Is(unicode.Bopomofo, r) {
+		return true
+	}
+	switch {
+	case r == 0x02C7, // ˇ caron (Bopomofo tone)
+		0x02C9 <= r && r <= 0x02CB, // ˉ ˊ ˋ (Bopomofo tones)
+		r == 0x3006,                // 〆 ideographic closing mark
+		0x3031 <= r && r <= 0x3035, // 〱-〵 vertical kana repeat marks
+		r == 0x303C,                // 〼 masu mark
+		r == 0x30FC,                // ー prolonged sound mark
+		r == 0xFF70,                // ｰ halfwidth prolonged sound mark
+		0xFF9E <= r && r <= 0xFF9F: // ﾞ ﾟ halfwidth voiced marks
+		return true
+	}
+	return false
 }

@@ -40,6 +40,26 @@ func TestSnippetCJKEmphasis(t *testing.T) {
 		{"in link text", "[**前沿。**这种](https://example.com)", "前沿。这种"},
 		{"single tilde strikethrough", "~前沿。~这种", "前沿。这种"},
 		{"bopomofo", "**前沿。**ㄓㄜˋ", "前沿。ㄓㄜˋ"},
+		{"bopomofo both sides", "**ㄅ。**ㄅ", "ㄅ。ㄅ"},
+		{"bopomofo extended", "**前沿。**ㆠ", "前沿。ㆠ"},
+		{"bopomofo tone mark", "**前沿。**ˊ", "前沿。ˊ"},
+		// Characters shared between scripts (Unicode Script_Extensions)
+		// count in the editor, so they count here too: the prolonged
+		// sound mark, iteration marks, and their halfwidth forms.
+		{"prolonged sound mark", "コーヒー**（温）**です", "コーヒー（温）です"},
+		{"halfwidth prolonged sound mark", "ｰ**（温）**です", "ｰ（温）です"},
+		{"halfwidth voiced mark", "かﾞ**（温）**です", "かﾞ（温）です"},
+		{"ideographic closing mark", "**前沿。**〆", "前沿。〆"},
+		{"vertical kana repeat", "**前沿。**〱", "前沿。〱"},
+		{"masu mark", "**前沿。**〼", "前沿。〼"},
+		{"iteration mark", "**前沿。**々", "前沿。々"},
+		{"halfwidth katakana", "**前沿。**ｦ", "前沿。ｦ"},
+		{"hangul compat letter", "**전。**ㄱ", "전。ㄱ"},
+		// Non-letters in CJK script tables (enclosed forms,
+		// ideographic number zero) are not letters in the editor, so
+		// they do not promote here either.
+		{"enclosed stays literal", "**前沿。**㈠", "**前沿。**㈠"},
+		{"ideographic zero stays literal", "**前沿。**〇", "**前沿。**〇"},
 		{"mixed script close", "**中文**abc", "中文abc"},
 		{"mixed script open", "abc**中文**", "abc中文"},
 		{"mixed script italic close", "*中文*abc", "中文abc"},
