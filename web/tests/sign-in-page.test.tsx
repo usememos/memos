@@ -79,5 +79,7 @@ describe("<SignIn>", () => {
     renderPage();
 
     expect(screen.getByText("auth.signin-unavailable-title")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("password-sign-in")).not.toBeInTheDocument();
   });
 });

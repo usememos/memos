@@ -1,14 +1,17 @@
-import { type ReactNode, Suspense, useState } from "react";
+import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCanManageMemo } from "@/hooks/useCanManageMemo";
 import useCurrentUser from "@/hooks/useCurrentUser";
+import { getDevicePreferences } from "@/hooks/useDevicePreferences";
 import { useMemoByName, useMemoRecord, useUpdateMemo } from "@/hooks/useMemoQueries";
 import type { MemoSuggestion } from "@/lib/memo-suggestions";
 import { cn } from "@/lib/utils";
+import { State } from "@/types/proto/api/common_pb";
 import type { Location, Memo } from "@/types/proto/api/memo_service_pb";
 import { lazyWithReload } from "@/utils/lazy";
 import { convertVisibilityFromString } from "@/utils/memo";
-import { canManageMemo } from "@/utils/user";
 import { draftKeyFor, type MemoEditIdentity, migrateLegacyDraft } from "./edit/draftKey";
+import { useBlobUrls } from "./edit/hooks/useBlobUrls";
 import { canChooseSpaceFor, defaultVisibilityFor, initialEditorState } from "./edit/initialState";
 import { cacheService } from "./edit/services/cacheService";
 import { EditorProvider } from "./edit/state";
@@ -113,8 +116,9 @@ export type MemoEditorProps = MemoEditorViewProps | MemoEditorEditProps | MemoEd
 /**
  * A memo, shown or edited. In view mode it reads the memo by name from whatever query
  * already holds it (a list, a comment page, a detail) and shows it read-only; a viewer
- * who can manage the memo ticks its task items, and each tick is saved through the memo
- * mutation, so every copy of the memo on the page follows at once. In edit mode, for an
+ * who can edit its content ticks its task items, and each tick is saved through the memo
+ * mutation, so every copy of the memo on the page follows at once. An archived memo's
+ * tasks cannot be ticked until it is restored. In edit mode, for an
  * existing memo by name or a new memo from a draft seed, it owns the draft store,
  * initialized once from the memo or the persisted draft, and renders the editing
  * session over it. The parent owns the mode and hears back through `onConfirm` and
@@ -129,6 +133,7 @@ export const MemoEditor = (props: MemoEditorProps) => {
 const MemoEditorView = ({ name, compact, parentPage, className, contentClassName, onClick, onDoubleClick }: MemoEditorViewProps) => {
   const { data: memo } = useMemoByName(name);
   const currentUser = useCurrentUser();
+  const canManage = useCanManageMemo(memo, currentUser);
   const { mutate: updateMemo } = useUpdateMemo(name);
   if (!memo) return null;
 
@@ -141,7 +146,7 @@ const MemoEditorView = ({ name, compact, parentPage, className, contentClassName
       attachments={memo.attachments}
       parentPage={parentPage}
       compact={compact}
-      onTaskToggle={canManageMemo(memo, currentUser) ? handleTaskToggle : undefined}
+      onTaskToggle={canManage && memo.state !== State.ARCHIVED ? handleTaskToggle : undefined}
       className={className}
       contentClassName={contentClassName}
       onClick={onClick}
@@ -152,8 +157,8 @@ const MemoEditorView = ({ name, compact, parentPage, className, contentClassName
 
 const MemoEditorEdit = ({ name, ...editing }: MemoEditorEditProps) => {
   const { data: memo } = useMemoByName(name);
-  // The memo stays readable while the session's code loads, and until the memo itself has.
-  const fallback = <MemoEditorView name={name} className={editing.className} />;
+  // A card keeps its own reading surface until the session mounts.
+  const fallback = editing.frameless ? null : <MemoEditorView name={name} className={editing.className} />;
   if (!memo) return fallback;
   const identity: MemoEditIdentity = { kind: "edit", name };
   return (
@@ -170,15 +175,16 @@ const MemoEditorDraft = ({ draft, ...editing }: MemoEditorDraftProps) => {
   // While the session's code loads, a still of the empty composer: the same frame, the
   // placeholder line and the toolbar's height, so the page below does not move when the
   // session takes its place.
-  const fallback = editing.frameless ? null : (
-    <div
-      aria-hidden
-      className={cn("flex w-full flex-col gap-2 rounded-mu-lg border border-mu-line/70 bg-mu-surface px-4 py-3", editing.className)}
-    >
-      <div className="w-full text-base leading-6 text-mu-text-secondary">{editing.placeholder ?? " "}</div>
-      <div className="h-9 w-full" />
-    </div>
-  );
+  const fallback =
+    editing.frameless || editing.onFocusModeExit ? null : (
+      <div
+        aria-hidden
+        className={cn("flex w-full flex-col gap-2 rounded-mu-lg border border-mu-line/70 bg-mu-surface px-4 py-3", editing.className)}
+      >
+        <div className="w-full text-base leading-6 text-mu-text-secondary">{editing.placeholder ?? " "}</div>
+        <div className="h-9 w-full" />
+      </div>
+    );
   return (
     <Suspense fallback={fallback}>
       {draft.parent ? (
@@ -220,13 +226,24 @@ interface EditingSessionProps extends MemoEditingProps {
  */
 const EditingSession = (props: EditingSessionProps) => {
   const currentUser = useCurrentUser();
-  const [generation, setGeneration] = useState(0);
+  // Read the device default once. Replacing a restored draft keeps the current view.
+  const [{ generation, initialFocusMode }, setSession] = useState(() => ({
+    generation: 0,
+    initialFocusMode: Boolean(props.onFocusModeExit || (props.memo && !props.memo.parent && getDevicePreferences().editInFocusMode)),
+  }));
   const draftKey = cacheService.key(currentUser?.name ?? "", draftKeyFor(props.identity));
-  const useCurrentMemo = () => {
-    cacheService.clear(draftKey);
-    setGeneration((value) => value + 1);
+  const useCurrentMemo = (isFocusMode: boolean) => {
+    setSession({ generation: generation + 1, initialFocusMode: isFocusMode });
   };
-  return <EditingSessionBody key={generation} {...props} draftKey={draftKey} onUseCurrentMemo={props.memo ? useCurrentMemo : undefined} />;
+  return (
+    <EditingSessionBody
+      key={`${draftKey}:${generation}`}
+      {...props}
+      draftKey={draftKey}
+      initialFocusMode={initialFocusMode}
+      onUseCurrentMemo={props.memo ? useCurrentMemo : undefined}
+    />
+  );
 };
 
 /** The draft store is created once per mount, so a new identity or a restart is a new key. */
@@ -239,9 +256,10 @@ const EditingSessionBody = ({
   defaultLocation,
   defaultCreateTime,
   draftKey,
+  initialFocusMode,
   onUseCurrentMemo,
   ...editing
-}: EditingSessionProps & { draftKey: string; onUseCurrentMemo?: () => void }) => {
+}: EditingSessionProps & { draftKey: string; initialFocusMode: boolean; onUseCurrentMemo?: (isFocusMode: boolean) => void }) => {
   const currentUser = useCurrentUser();
   const { userGeneralSetting } = useAuth();
   const username = currentUser?.name ?? "";
@@ -250,29 +268,50 @@ const EditingSessionBody = ({
     space: defaultSpace,
     parent: parentMemo,
   });
-  const [initialState] = useState(() => {
+  const { createBlobUrl } = useBlobUrls();
+  const [options] = useState(() => {
     migrateLegacyDraft(username, identity);
-    return initialEditorState({
+    return {
       memo,
       draftKey,
-      // A hosted editor starts in focus mode and stays there.
-      initialFocusMode: Boolean(editing.onFocusModeExit),
+      initialFocusMode,
       defaultVisibility,
       defaultCreateTime,
       defaultLocation,
       canChooseSpace: canChooseSpaceFor({ memo, currentUser, parentMemoName, defaultSpace }),
-    });
+    };
   });
+  // Restoring a draft is asynchronous. Filters may rebuild an equivalent
+  // Date while it loads. Preserve the seed identity for the whole selected
+  // day, so only an explicit choice in the picker fixes a time of day.
+  const [calendarDay, setCalendarDay] = useState(options.defaultCreateTime);
+  if (calendarDay?.toDateString() !== defaultCreateTime?.toDateString()) setCalendarDay(defaultCreateTime);
+  const [initialState, setInitialState] = useState(() => (typeof indexedDB === "undefined" ? initialEditorState(options) : undefined));
+  useEffect(() => {
+    if (typeof indexedDB === "undefined") return;
+    let active = true;
+    // Start the editor only once the files are ready. A late restore must never replace new typing.
+    void cacheService
+      .restore(draftKey, (file) => (active ? createBlobUrl(file) : ""))
+      .then((draft) => {
+        if (active) setInitialState(initialEditorState({ ...options, draft }));
+      });
+    return () => {
+      active = false;
+    };
+  }, [createBlobUrl, draftKey, options]);
+  if (!initialState) return null;
   const EditSession = loadedEditSession ?? LazyEditSession;
   return (
     <EditorProvider initialEditorState={initialState}>
       <EditSession
         memo={memo}
+        initialMemo={options.memo}
         parentMemoName={parentMemoName}
         parentSpace={parentMemo?.space}
         defaultSpace={defaultSpace}
         defaultVisibility={defaultVisibility}
-        defaultCreateTime={defaultCreateTime}
+        defaultCreateTime={calendarDay}
         draftKey={draftKey}
         onUseCurrentMemo={onUseCurrentMemo}
         {...editing}

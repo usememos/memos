@@ -1,7 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import type { Attachment, MediaMetadata, MotionMedia } from "@/types/proto/api/attachment_service_pb";
 import { AttachmentSchema, MotionMediaFamily, MotionMediaRole } from "@/types/proto/api/attachment_service_pb";
-import { getAttachmentThumbnailUrl, getAttachmentType, getAttachmentUrl } from "@/utils/attachment";
+import { getAttachmentThumbnailUrl, getAttachmentType, getAttachmentUrl, isImage, isMidiFile } from "@/utils/attachment";
 import { buildAttachmentVisualItems } from "@/utils/media-item";
 
 export type FileCategory = "image" | "video" | "motion" | "audio" | "document";
@@ -85,11 +85,14 @@ export const getAudioRecordingTimeLabel = (filename: string): string | undefined
   return undefined;
 };
 
+// Follows getAttachmentType, which the memo view reads: a file the browser cannot show or play
+// (a Photoshop document, a MIDI file) is a document here too, so it gets a row rather than a
+// broken picture or player.
 function categorizeFile(mimeType: string, motionMedia?: MotionMedia): FileCategory {
   if (motionMedia) return "motion";
-  if (mimeType.startsWith("image/")) return "image";
+  if (isImage(mimeType)) return "image";
   if (mimeType.startsWith("video/")) return "video";
-  if (mimeType.startsWith("audio/")) return "audio";
+  if (mimeType.startsWith("audio/") && !isMidiFile(mimeType)) return "audio";
   return "document";
 }
 

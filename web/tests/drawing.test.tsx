@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { create } from "@bufbuild/protobuf";
 import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
-import { insertSceneChunk, type Scene } from "@usememos/canvas";
+import { insertSceneChunk, normalizeScene, type Scene } from "@usememos/canvas";
 import type { ReactNode } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { isDrawingFilename } from "@/components/DrawingSheet";
@@ -14,8 +14,23 @@ import { AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
 import { User_Role, UserSchema } from "@/types/proto/api/user_service_pb";
 import { getAttachmentUrl } from "@/utils/attachment";
 
+const canvas = vi.hoisted(() => ({ newerFormat: false, showErrorToast: vi.fn() }));
 const auth = vi.hoisted(() => ({ currentUser: undefined as unknown }));
 vi.mock("@/hooks/useCurrentUser", () => ({ default: () => auth.currentUser }));
+
+// The real package, except that a test can make a file read as one from a later scene format.
+vi.mock("@usememos/canvas", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@usememos/canvas")>();
+  return {
+    ...actual,
+    readScenePng: async (file: Blob) =>
+      canvas.newerFormat ? { scene: null, reason: "version-too-high" as const } : actual.readScenePng(file),
+  };
+});
+vi.mock("@/lib/toast", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/toast")>()),
+  showErrorToast: canvas.showErrorToast,
+}));
 
 // A 4 × 4 PNG exported by @usememos/canvas (its tests/fixtures/png/v1.canvas.png).
 const fixturePng = new Uint8Array(readFileSync(resolve(__dirname, "fixtures/canvas/v1.canvas.png")));
@@ -132,6 +147,8 @@ beforeAll(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   auth.currentUser = artist;
+  canvas.newerFormat = false;
+  canvas.showErrorToast.mockClear();
 });
 
 auth.currentUser = artist;
@@ -215,7 +232,8 @@ describe("drawing attachments", () => {
       ["f1", "freedraw"],
       ["t1", "text"],
     ]);
-    expect(reopened?.elements).toEqual(scene.elements.map((element) => expect.objectContaining(element)));
+    // The scene above is format version 1; it comes back in the current format with nothing else changed.
+    expect(reopened?.elements).toEqual(normalizeScene(scene).elements);
 
     const edited = new File([exported], "drawing-20261106-130000.canvas.png", { type: "image/png" });
     await act(() => result.current.drawing.done(edited));
@@ -316,6 +334,21 @@ describe("drawing attachments", () => {
     const state = result.current.editor.getState();
     expect(state.metadata.attachments).toEqual([drawingAttachment]);
     expect(state.localFiles.map((item) => [item.file.name, item.replaces])).toEqual([["drawing-2.canvas.png", undefined]]);
+  });
+
+  it("says to update, and opens nothing, for a drawing from a later scene format", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(fixturePng)),
+    );
+    canvas.newerFormat = true;
+    const { result } = renderDrawing();
+
+    await act(() => result.current.drawing.openExisting({ kind: "attachment", attachment: drawingAttachment }));
+
+    expect(canvas.showErrorToast).toHaveBeenCalledWith("This drawing is from a newer version of Memos. Update Memos to edit it.");
+    expect(result.current.drawing.session).toBeUndefined();
+    expect(result.current.drawing.opening).toBeUndefined();
   });
 
   it("swaps an edited local drawing in place and opens a picture without a scene as a background", async () => {

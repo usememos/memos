@@ -8,7 +8,10 @@ const state = vi.hoisted(() => ({
   createUser: vi.fn(),
   updateUser: vi.fn(),
   managed: false,
+  disallowPasswordAuth: false,
 }));
+
+vi.mock("@/contexts/InstanceContext", () => ({ useInstance: () => ({ generalSetting: state }) }));
 
 vi.mock("@/connect", () => ({
   userServiceClient: { createUser: state.createUser, updateUser: state.updateUser },
@@ -33,6 +36,7 @@ describe("CreateUserDialog", () => {
 
   beforeEach(() => {
     state.managed = false;
+    state.disallowPasswordAuth = false;
     state.createUser.mockReset().mockResolvedValue(undefined);
     state.updateUser.mockReset().mockResolvedValue(undefined);
   });
@@ -52,6 +56,23 @@ describe("CreateUserDialog", () => {
       expect(state.updateUser).toHaveBeenCalledWith({
         user: expect.objectContaining({ name: "users/alice", role: User_Role.ADMIN }),
         updateMask: expect.objectContaining({ paths: ["role"] }),
+      }),
+    );
+  });
+
+  it("drops pending password changes when password sign-in is disabled and still saves other fields", async () => {
+    const props = { open: true, onOpenChange: vi.fn(), user };
+    const { rerender } = render(<CreateUserDialog {...props} />);
+    fireEvent.change(screen.getByPlaceholderText("common.password"), { target: { value: "do-not-send" } });
+    state.disallowPasswordAuth = true;
+    rerender(<CreateUserDialog {...props} />);
+    expect(screen.queryByPlaceholderText("common.password")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText("common.username"), { target: { value: "renamed" } });
+    fireEvent.click(screen.getByRole("button", { name: "common.confirm" }));
+    await waitFor(() =>
+      expect(state.updateUser).toHaveBeenCalledWith({
+        user: expect.objectContaining({ name: "users/alice", username: "renamed", password: "" }),
+        updateMask: expect.objectContaining({ paths: ["username"] }),
       }),
     );
   });

@@ -103,6 +103,7 @@ func NewService(opts ...Option) Service {
 	exts := []goldmark.Extender{
 		extension.Table,
 		extension.Strikethrough,
+		extensions.HighlightExtension,
 		extension.TaskList,
 		extensions.NewGFMLinkify(),
 	}
@@ -262,13 +263,16 @@ func codeSpanText(n *gast.CodeSpan, source []byte) []byte {
 	return buf
 }
 
-// extractHeadingText extracts plain text content from a heading node.
+var headingBreakPattern = regexp.MustCompile(`[ \t]*\n[ \t\n]*`)
+
+// extractHeadingText extracts plain text content from a heading node. A <br>,
+// with any whitespace around it, becomes one space between words.
 func extractHeadingText(n gast.Node, source []byte) string {
 	var buf strings.Builder
 	for child := n.FirstChild(); child != nil; child = child.NextSibling() {
 		extractTextFromNode(child, source, &buf)
 	}
-	return buf.String()
+	return strings.TrimSpace(headingBreakPattern.ReplaceAllString(buf.String(), " "))
 }
 
 // extractTextFromNode recursively extracts plain text from a node and its children.
@@ -278,6 +282,10 @@ func extractTextFromNode(n gast.Node, source []byte, buf *strings.Builder) {
 		buf.Write(textValue(node, source))
 		if node.SoftLineBreak() || node.HardLineBreak() {
 			buf.WriteByte(' ')
+		}
+	case *gast.RawHTML:
+		if isBRTag(node, source) {
+			buf.WriteByte('\n')
 		}
 	case *gast.CodeSpan:
 		buf.Write(codeSpanText(node, source))
@@ -373,7 +381,7 @@ func (s *service) RenderMarkdown(content []byte) (string, error) {
 	return mdRenderer.Render(root, content), nil
 }
 
-// GenerateSnippet creates a plain text summary from markdown content.
+// GenerateSnippet creates a plain text summary, separating nonempty blocks with a space.
 func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error) {
 	root, err := s.parse(content)
 	if err != nil {
@@ -382,15 +390,29 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 
 	var buf strings.Builder
 	var runeCount int
-	var lastNodeWasBlock bool
+	var pendingSpace bool
 	// The first line of a GitHub alert, such as "[!NOTE]", which renders as the callout's title.
 	var alertMarker text.Segment
 
+	// Line breaks and block boundaries share one separator. Count it only
+	// when text follows so empty blocks never use up the snippet limit.
+	writePendingSpace := func() {
+		if pendingSpace {
+			buf.WriteByte(' ')
+			runeCount++
+			pendingSpace = false
+		}
+	}
 	writeBytes := func(b []byte) {
+		if len(b) == 0 {
+			return
+		}
+		writePendingSpace()
 		buf.Write(b)
 		runeCount += utf8.RuneCount(b)
 	}
 	writeByte := func(c byte) {
+		writePendingSpace()
 		buf.WriteByte(c)
 		runeCount++
 	}
@@ -408,38 +430,15 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 			default:
 				// Continue walking for other node types
 			}
-
-			// Add space before block elements (except first)
+		} else {
 			switch n.Kind() {
-			case gast.KindParagraph, gast.KindTextBlock, gast.KindHeading, gast.KindListItem, east.KindTableCell, east.KindTableRow, east.KindTableHeader:
-				if buf.Len() > 0 && lastNodeWasBlock {
-					writeByte(' ')
-				}
-				lastNodeWasBlock = false
-			default:
-				// No space needed for other node types
-			}
-		}
-
-		if !entering {
-			// Mark that we just exited a block element
-			switch n.Kind() {
-			case gast.KindParagraph, gast.KindTextBlock, gast.KindHeading, gast.KindListItem, east.KindTableCell, east.KindTableRow, east.KindTableHeader:
-				lastNodeWasBlock = true
+			case gast.KindParagraph, gast.KindTextBlock, gast.KindHeading, gast.KindListItem, east.KindTableCell, east.KindTableRow, east.KindTableHeader, mast.KindBlockMath:
+				pendingSpace = buf.Len() > 0
 			default:
 				// Not a block element
 			}
 			return gast.WalkContinue, nil
 		}
-
-		// Containers such as quotes and lists write nothing themselves, so the
-		// space before their first block still follows the block before them.
-		textStart := buf.Len()
-		defer func() {
-			if buf.Len() > textStart {
-				lastNodeWasBlock = false
-			}
-		}()
 
 		// Extract text from various node types
 		skipChildren := false
@@ -449,13 +448,22 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 			if alertMarker.Len() > 0 && segment.Start >= alertMarker.Start && segment.Stop <= alertMarker.Stop {
 				return gast.WalkContinue, nil
 			}
-			writeBytes(textValue(node, content))
+			value := textValue(node, content)
+			if len(value) > 0 && (value[0] == ' ' || value[0] == '\t') {
+				pendingSpace = false // the text after a <br> brings its own separator
+			}
+			writeBytes(value)
 			if node.SoftLineBreak() || node.HardLineBreak() {
-				writeByte(' ')
+				pendingSpace = buf.Len() > 0
 			}
 		case *gast.CodeSpan:
 			writeBytes(codeSpanText(node, content))
 			skipChildren = true
+		case *gast.RawHTML:
+			// An inline <br> renders as a line break.
+			if isBRTag(node, content) && !strings.HasSuffix(buf.String(), " ") && !strings.HasSuffix(buf.String(), "\t") {
+				pendingSpace = buf.Len() > 0
+			}
 		case *gast.AutoLink:
 			writeBytes(node.URL(content))
 			skipChildren = true
@@ -478,7 +486,21 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 		case *mast.InlineMathNode:
 			writeBytes(node.Source)
 		case *mast.BlockMathNode:
-			writeBytes(node.Source)
+			// Treat CRLF as one line ending and lone CR or LF as one space each.
+			src := bytes.TrimRight(node.Source, "\r\n")
+			for len(src) > 0 && runeCount <= maxLength*2 {
+				i := bytes.IndexAny(src, "\r\n")
+				if i < 0 {
+					writeBytes(src)
+					break
+				}
+				writeBytes(src[:i])
+				writeByte(' ')
+				if src[i] == '\r' && i+1 < len(src) && src[i+1] == '\n' {
+					i++
+				}
+				src = src[i+1:]
+			}
 			skipChildren = true
 		default:
 			// Ignore other node types.
@@ -509,6 +531,13 @@ func (s *service) GenerateSnippet(content []byte, maxLength int) (string, error)
 	}
 
 	return strings.TrimSpace(snippet), nil
+}
+
+var brTagPattern = regexp.MustCompile(`(?i)^<br[\s/>]`)
+
+// isBRTag reports whether n is an inline <br> tag.
+func isBRTag(n *gast.RawHTML, source []byte) bool {
+	return brTagPattern.Match(n.Segments.Value(source))
 }
 
 var alertMarkerPattern = regexp.MustCompile(`(?i)^\[!(?:note|tip|important|warning|caution)\]\s*$`)
@@ -740,8 +769,10 @@ func uniquePreserveCase(strs []string) []string {
 }
 
 // truncateAtWord truncates a string at the last word boundary before maxLength and marks the cut
-// with an ellipsis. maxLength is treated as a rune (character) count to properly handle UTF-8
-// multi-byte characters; the ellipsis is not counted.
+// with an ellipsis. A boundary in the first half of the limit is ignored, because text without
+// spaces, such as Chinese or a long URL, would lose nearly everything after it. maxLength is treated
+// as a rune (character) count to properly handle UTF-8 multi-byte characters; the ellipsis is not
+// counted.
 func truncateAtWord(s string, maxLength int) string {
 	// Convert to runes to properly handle multi-byte UTF-8 characters
 	runes := []rune(s)
@@ -749,14 +780,14 @@ func truncateAtWord(s string, maxLength int) string {
 		return s
 	}
 
-	// Truncate to max length (by character count, not byte count)
-	truncated := string(runes[:maxLength])
-
 	// Find last space to avoid cutting in the middle of a word
-	lastSpace := strings.LastIndexAny(truncated, " \t\n\r")
-	if lastSpace > 0 {
-		truncated = truncated[:lastSpace]
+	cut := maxLength
+	for i := maxLength - 1; i > 0 && i*2 >= maxLength; i-- {
+		if strings.ContainsRune(" \t\n\r", runes[i]) {
+			cut = i
+			break
+		}
 	}
 
-	return strings.TrimRight(truncated, " \t\n\r") + "…"
+	return strings.TrimRight(string(runes[:cut]), " \t\n\r") + "…"
 }

@@ -6,13 +6,13 @@ import { formatFileSize, getFileTypeLabel } from "@/utils/format";
 import { useTranslate } from "@/utils/i18n";
 import {
   METADATA_ROW_BOX_CLASSES,
-  METADATA_ROW_CONTENT_TEXT_CLASSES,
   METADATA_ROW_HINT_CLASSES,
   METADATA_ROW_ICON_CLASSES,
   METADATA_ROW_LABEL_CLASSES,
   METADATA_ROW_SLOT_BUTTON_CLASSES,
   MetadataRowDetail,
 } from "../MetadataSection";
+import AttachmentFilename from "./AttachmentFilename";
 import { formatAudioTime, toggleAudioPlayback } from "./attachmentHelpers";
 
 const AUDIO_PLAYBACK_RATES = [0.5, 0.75, 1, 1.5, 2] as const;
@@ -50,7 +50,7 @@ const AudioProgressBar = ({ filename, currentTime, duration, onSeek }: AudioProg
         value={Math.min(currentTime, duration || 0)}
         onChange={(e) => onSeek(Number(e.target.value))}
         aria-label={t("audio-player.seek", { name: filename })}
-        className="relative z-10 h-4 w-full cursor-pointer appearance-none bg-transparent outline-none disabled:cursor-default
+        className="relative z-10 h-4 w-full cursor-pointer appearance-none rounded-full border border-transparent bg-transparent mu-focus focus-visible:border-mu-focus disabled:cursor-default
           [&::-webkit-slider-runnable-track]:h-1 [&::-webkit-slider-runnable-track]:rounded-full
           [&::-webkit-slider-runnable-track]:bg-transparent
           [&::-webkit-slider-thumb]:mt-[-4px] [&::-webkit-slider-thumb]:size-3 [&::-webkit-slider-thumb]:appearance-none
@@ -155,7 +155,7 @@ const AudioAttachmentItem = ({ filename, sourceUrl, mimeType, size }: AudioAttac
         </button>
         {/* The name opens the player; an open glyph takes the detail rail's place once the row is engaged. */}
         <button type="button" className={OPEN_PLAYER_CLASSES} onClick={() => handlePlayerOpenChange(true)} title={filename}>
-          <span className={METADATA_ROW_CONTENT_TEXT_CLASSES}>{filename}</span>
+          <AttachmentFilename filename={filename} />
           <MetadataRowDetail parts={[duration > 0 ? getDurationLabel(duration) : undefined, fileTypeLabel, fileSizeLabel]} yields />
           <Maximize2Icon aria-hidden="true" className={METADATA_ROW_HINT_CLASSES} />
         </button>

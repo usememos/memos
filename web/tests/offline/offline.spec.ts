@@ -2,6 +2,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync,
 import { resolve } from "node:path";
 import { type BrowserContext, expect, type Page, type Response, test } from "@playwright/test";
 import { API_PORT, PLAIN_HTTP_HOST, WEB_PORT } from "./playwright.config";
+import { apiHeaders, dismissGuide, signIn } from "./session";
 
 /**
  * One browser profile through the whole file, in order: the service worker, the database
@@ -10,9 +11,6 @@ import { API_PORT, PLAIN_HTTP_HOST, WEB_PORT } from "./playwright.config";
  */
 test.describe.configure({ mode: "serial" });
 
-const USERNAME = "offline";
-// A throwaway password for the throwaway instance this suite starts.
-const PASSWORD = "offline-suite-Password-1";
 const SW_FILE = resolve(__dirname, "../../dist/sw.js");
 const SERVER_REQUESTS = /\/(memos\.api\.|api\/|file\/|healthz)/;
 
@@ -37,24 +35,6 @@ async function writeMemo(text: string, target: Page = page) {
   await target.getByRole("button", { name: "Save", exact: true }).first().click();
 }
 
-async function signIn(target: Page) {
-  await target.getByRole("textbox", { name: "Username" }).fill(USERNAME);
-  await target.getByRole("textbox", { name: "Password" }).fill(PASSWORD);
-  await target.locator("button[type='submit']").click();
-  await expect(composer(target)).toBeVisible();
-  await dismissGuide(target);
-}
-
-/** The welcome guide opens over the timeline, a moment after it, until it has been dismissed in this browser. */
-async function dismissGuide(target: Page) {
-  const guide = target.getByRole("dialog");
-  await guide.waitFor({ state: "visible", timeout: 3_000 }).catch(() => undefined);
-  await expect(async () => {
-    if (await guide.isVisible()) await target.keyboard.press("Escape");
-    await expect(guide).toHaveCount(0, { timeout: 1_500 });
-  }).toPass({ timeout: 15_000 });
-}
-
 interface ServerMemo {
   name: string;
   content: string;
@@ -71,6 +51,23 @@ async function serverMemos(text: string, target: Page = page): Promise<ServerMem
       .filter((memo) => memo.content.includes(needle))
       .map((memo) => ({ name: memo.name, content: memo.content, attachments: memo.attachments ?? [] }));
   }, text);
+}
+
+/** Compare file IDs across the handoff from a draft to a queued memo. */
+async function localFiles() {
+  return page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((done, fail) => {
+      const request = indexedDB.open("memos-offline");
+      request.onsuccess = () => done(request.result);
+      request.onerror = () => fail(request.error);
+    });
+    const keys = await new Promise<IDBValidKey[]>((done) => {
+      const request = database.transaction("outbox-files").objectStore("outbox-files").getAllKeys();
+      request.onsuccess = () => done(request.result);
+    });
+    database.close();
+    return keys;
+  });
 }
 
 /** How many memos of each state wait in the outbox, read from the browser's database. */
@@ -409,9 +406,16 @@ test("turning the device switch off deletes the kept copy and keeps unsent memos
   await writeMemo("Unsent when the switch went off");
   await expect(card("Unsent when the switch went off").locator(WAITING)).toBeVisible();
 
-  await page.goto("/setting#preference");
+  await page.goto("/setting#offline");
   const keep = page.getByRole("switch", { name: "Offline reading" });
   await expect(keep).toBeChecked();
+  // Each figure is a name over its value. One memo waits; the copy has a size.
+  const waiting = page.getByRole("group", { name: "Waiting to sync" });
+  await expect(waiting.getByRole("term")).toHaveText(["Memos", "Size"]);
+  await expect(waiting.getByRole("definition").first()).toHaveText("1");
+  const keptFigures = page.getByRole("group", { name: "Kept on this device" });
+  await expect(keptFigures.getByRole("term")).toHaveText(["Memos", "Comments", "Images", "Size"]);
+  await expect(keptFigures.getByRole("definition").last()).toContainText("≈");
   // The page loads what it can and says nothing about the rest: the status row already says
   // the app is offline, and the browser's own words for it are not shown.
   await expect(offlineStatus()).toBeVisible();
@@ -449,6 +453,9 @@ test("turning the device switch off deletes the kept copy and keeps unsent memos
   }
   expect(await image).toBe(200);
   await expect(keep).not.toBeChecked();
+  // Nothing is kept, so nothing is measured.
+  await expect(keptFigures).toHaveCount(0);
+  await expect(waiting.getByRole("definition").first()).toHaveText("1");
   await expect.poll(kept).toEqual({ views: 0, snapshots: 0, images: false });
   expect(await outbox()).toEqual({ queued: 1, rejected: 0 });
 
@@ -469,7 +476,7 @@ test("turning the device switch off deletes the kept copy and keeps unsent memos
   expect(await serverMemos("Unsent when the switch went off")).toHaveLength(1);
 
   // Back on for the rest of the suite.
-  await page.goto("/setting#preference");
+  await page.goto("/setting#offline");
   await page.getByRole("switch", { name: "Offline reading" }).click();
   await expect(page.getByRole("switch", { name: "Offline reading" })).toBeChecked();
   // The account and the instance are kept from this moment, not from the next start.
@@ -480,25 +487,27 @@ test("turning the device switch off deletes the kept copy and keeps unsent memos
   await expect.poll(async () => (await kept()).images).toBe(true);
 });
 
-test("does not duplicate a memo when the reply to its creation is lost", async () => {
-  let dropped = false;
-  await context.route(/MemoService\/CreateMemo/, async (route) => {
-    if (dropped) return route.continue();
-    dropped = true;
-    // The server creates the memo; only its answer never reaches the app.
-    await route.fetch();
-    await route.abort("connectionreset");
-  });
+/** Let one create commit and drop only its response. The next attempt reaches the real server. */
+async function dropNextCreateReply() {
+  let status: number | undefined;
+  await context.route(
+    /MemoService\/CreateMemo/,
+    async (route) => {
+      status = (await route.fetch()).status();
+      await route.abort("connectionreset");
+    },
+    { times: 1 },
+  );
+  return () => status;
+}
 
+test("does not duplicate a memo when the reply to its creation is lost", async () => {
+  const droppedStatus = await dropNextCreateReply();
   await writeMemo("Reply was lost");
   await expect(card("Reply was lost")).toBeVisible();
-  // The first attempt reached the server and got no answer, so the memo is still queued.
-  await expect.poll(() => dropped).toBe(true);
+  await expect.poll(droppedStatus).toBe(200);
   await expectAllSent();
   await expect(card("Reply was lost").locator(WAITING)).toHaveCount(0);
-  await context.unrouteAll({ behavior: "ignoreErrors" });
-
-  expect(dropped).toBe(true);
   expect(await serverMemos("Reply was lost")).toHaveLength(1);
 });
 
@@ -654,7 +663,7 @@ test("warns before signing out with an unsent memo, and keeps it when the user s
 
   await accountRow().click();
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByText("Sign out and discard unsynced memos?")).toBeVisible();
+  await expect(page.getByText("Sign out and discard unsynced memos and comments?")).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
   await page.keyboard.press("Escape");
 
@@ -895,7 +904,42 @@ test("serves a static file on direct navigation while offline", async () => {
   }
 });
 
-test("keeps an image placed in the text with no network, through a reload, and sends it with the memo", async () => {
+test("opens dotted legacy author links from the app shell online and offline", async () => {
+  const target = await context.newPage();
+  const expectRedirect = async (username: string) => {
+    await expect
+      .poll(() => {
+        const url = new URL(target.url());
+        return {
+          pathname: url.pathname,
+          filter: url.searchParams.get("filter"),
+          creator: url.searchParams.get("creator"),
+          hash: url.hash,
+        };
+      })
+      .toEqual({ pathname: "/", filter: "tagSearch:kept", creator: username, hash: "#memo" });
+  };
+  try {
+    for (const [path, username] of [
+      ["/u/john.doe", "john.doe"],
+      ["/u/john.doe/", "john.doe"],
+      ["/u/alice%40example.com", "alice@example.com"],
+      ["/u/x.css", "x.css"],
+    ] as const) {
+      await target.goto(`${path}?filter=tagSearch:kept#memo`);
+      await expectRedirect(username);
+    }
+
+    await context.setOffline(true);
+    await target.goto("/u/john.doe/?filter=tagSearch:kept#memo");
+    await expectRedirect("john.doe");
+  } finally {
+    await context.setOffline(false);
+    await target.close();
+  }
+});
+
+test("keeps an offline inline image through reload and a lost create reply", async () => {
   const picture = await png(120, 60, "#9f6f2f");
   await page.goto("/");
   await stopServer();
@@ -910,6 +954,13 @@ test("keeps an image placed in the text with no network, through a reload, and s
 
   // The upload gets no answer; the image is placed all the same, from its local bytes.
   await expect.poll(() => composer().locator("img").first().evaluate(naturalWidth)).toBeGreaterThan(0);
+  // Reload before saving: the editor must recover the file behind the Markdown reference.
+  await expect.poll(localFiles).toHaveLength(1);
+  const ids = await localFiles();
+  await page.reload();
+  await expect(composer()).toContainText("Image in the text");
+  await expect.poll(() => composer().locator("img").first().evaluate(naturalWidth)).toBeGreaterThan(0);
+  expect(await outbox()).toEqual({ queued: 0, rejected: 0 });
   await page.getByRole("button", { name: "Save", exact: true }).first().click();
   await expect(card("Image in the text").locator(WAITING)).toBeVisible();
   await expect.poll(() => card("Image in the text").locator("img").first().evaluate(naturalWidth)).toBeGreaterThan(0);
@@ -920,8 +971,13 @@ test("keeps an image placed in the text with no network, through a reload, and s
   await expect.poll(() => card("Image in the text").locator("img").first().evaluate(naturalWidth)).toBeGreaterThan(0);
   expect(await outbox()).toEqual({ queued: 1, rejected: 0 });
 
-  await startServer();
+  await expect(composer()).not.toContainText("Image in the text");
+  expect(await localFiles()).toEqual(ids);
+  const droppedStatus = await dropNextCreateReply();
+  await context.unroute(SERVER_REQUESTS);
+  await expect.poll(droppedStatus).toBe(200);
   await expectAllSent();
+  await expect.poll(localFiles).toHaveLength(0);
   const sent = await serverMemos("Image in the text");
   // Exactly one memo with one attachment, and the text refers to that attachment.
   expect(sent).toHaveLength(1);
@@ -1124,13 +1180,60 @@ test("stays signed in when the server answers startup with an error of its own",
   await expect(accountRow()).toBeVisible();
 });
 
+test("keeps a Space comment through an offline reload and syncs it once with its parent and audience", async () => {
+  const headers = await apiHeaders(page);
+  const space = await page.request.post("/api/spaces", { headers, data: { title: "Offline team" } });
+  expect(space.ok()).toBe(true);
+  const { name: spaceName } = await space.json();
+  const parent = await page.request.post("/api/memos", {
+    headers,
+    data: { content: "Team discussion", space: spaceName, visibility: "SPACE" },
+  });
+  expect(parent.ok()).toBe(true);
+  const { name } = await parent.json();
+  await page.goto(`/${name}`);
+  await expect(card("Team discussion")).toBeVisible();
+  await expect.poll(async () => (await readingCopy()).keys).toContain(JSON.stringify(["memos", "detail", name]));
+
+  const text = "Offline reply for the team";
+  await context.setOffline(true);
+  try {
+    await page.getByRole("button", { name: "Write a comment" }).last().click();
+    await composer().click();
+    await page.keyboard.insertText(text);
+    await page.getByRole("button", { name: "Comment", exact: true }).last().click();
+    await expect(card(text)).toBeVisible();
+    await page.reload();
+    await expect(card(text)).toBeVisible();
+    expect(await outbox()).toEqual({ queued: 1, rejected: 0 });
+  } finally {
+    await context.setOffline(false);
+  }
+  await expectAllSent();
+  const response = await page.request.get("/api/memos", { headers, params: { filter: `parent == "${name}"` } });
+  const { memos } = await response.json();
+  expect(memos).toHaveLength(1);
+  expect(memos[0]).toMatchObject({ parent: name, space: spaceName, visibility: "SPACE", content: expect.stringContaining(text) });
+  await page.goto("/");
+});
+
 test("leaves nothing of the account behind after signing out", async () => {
+  await composer().click();
+  await page
+    .locator("input[type='file']")
+    .first()
+    .setInputFiles({ name: "private.txt", mimeType: "text/plain", buffer: Buffer.from("private") });
+  await expect.poll(localFiles).toHaveLength(1);
   await accountRow().click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toBeVisible();
   // Signing out ends with a fresh load of the sign-in page. The form shows before that load,
   // so waiting for the form alone would look at a page that is about to go away.
-  await Promise.all([page.waitForEvent("load"), page.getByRole("button", { name: "Sign out" }).click()]);
+  await Promise.all([page.waitForEvent("load"), dialog.getByRole("button", { name: "Sign out" }).click()]);
   await expect(page.getByRole("textbox", { name: "Username" })).toBeVisible();
 
+  expect(await localFiles()).toEqual([]);
   // The account's copy is gone. The app itself, which holds no user data, stays installed.
   expect(await kept()).toEqual({ views: 0, snapshots: 0, images: false });
   expect(await outbox()).toEqual({ queued: 0, rejected: 0 });
@@ -1184,7 +1287,7 @@ test("queues and sends on a plain-HTTP origin, where nothing can be kept for rea
     expect(await serverMemos("Written on plain HTTP", plain)).toHaveLength(1);
 
     // The switch is there, off, and says why.
-    await plain.goto("/setting#preference");
+    await plain.goto("/setting#offline");
     const keep = plain.getByRole("switch", { name: "Offline reading" });
     await expect(keep).toBeDisabled();
     await expect(keep).not.toBeChecked();

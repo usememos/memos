@@ -25,7 +25,7 @@ const normalizeSources = (root: ParentNode): void => {
   }
 };
 
-/** Memo-view styling and safe defaults for the few elements that need them; false drops the element. */
+/** Memo-view styling and safe defaults for the few elements that need them; false tells the editor to show source. */
 const finishElement = (element: Element): boolean => {
   switch (element.localName) {
     case "a":
@@ -72,12 +72,15 @@ purify.addHook("uponSanitizeAttribute", (node, data) => {
 });
 
 /**
- * Raw HTML in a memo, such as a `<details>` section or a trusted video embed, as the memo
- * view shows it: the editor's `sanitizeHtml`. Gets the HTML parsed into a fragment that is
- * not in the page and removes, in place, what memos does not allow; text stays, so the
- * Markdown between the tags, which the editor renders itself, keeps its place.
+ * Return null to let the editor show the original HTML block or inline run when
+ * sanitizing would discard its contents. Serializing the parsed DOM would add
+ * missing end tags and rewrite the author's attributes. Ordinary wrappers such
+ * as picture still go through DOMPurify so their allowed children survive.
  */
-export function sanitizeMemoHtml(tree: DocumentFragment): DocumentFragment {
+export function sanitizeMemoHtml(tree: DocumentFragment): DocumentFragment | null {
+  // A lone closing tag can leave an empty fragment after browser parsing.
+  if (!tree.hasChildNodes()) return null;
+  if (tree.querySelector("embed, math, noembed, noframes, noscript, object, plaintext, script, style, svg, template, xmp")) return null;
   normalizeSources(tree);
   // DOMPurify sanitizes an element in place, not a fragment, so the tree goes into one for the pass.
   const root = (tree.ownerDocument ?? document).createElement("div");
@@ -86,7 +89,7 @@ export function sanitizeMemoHtml(tree: DocumentFragment): DocumentFragment {
   // the script-capable ones, so a custom URI such as `obsidian://` keeps its `href`.
   purify.sanitize(root, { ALLOWED_TAGS, ALLOWED_ATTR: ALLOWED_ATTRIBUTES, IN_PLACE: true, ALLOW_UNKNOWN_PROTOCOLS: true });
   for (const element of Array.from(root.querySelectorAll("*"))) {
-    if (!finishElement(element)) element.remove();
+    if (!finishElement(element)) return null;
   }
   tree.append(...root.childNodes);
   return tree;

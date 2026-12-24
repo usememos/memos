@@ -63,6 +63,7 @@ func TestProtectedMethodsRequireAuth(t *testing.T) {
 		// AI Service - provider descriptions and listings are for administrators
 		"/memos.api.AIService/ListAIProviderTypes",
 		"/memos.api.AIService/ListAIProviderModels",
+		"/memos.api.AIService/GetEmbeddingIndexStatus",
 		// User Service - modification operations
 		"/memos.api.UserService/ListUsers",
 		"/memos.api.UserService/UpdateUser",
@@ -71,6 +72,7 @@ func TestProtectedMethodsRequireAuth(t *testing.T) {
 		"/memos.api.MemoService/CreateMemo",
 		"/memos.api.MemoService/UpdateMemo",
 		"/memos.api.MemoService/DeleteMemo",
+		"/memos.api.MemoService/SemanticSearchMemos",
 		// Space Service - every operation requires an authenticated member.
 		"/memos.api.SpaceService/CreateSpace",
 		"/memos.api.SpaceService/ListSpaces",
@@ -91,13 +93,14 @@ func TestProtectedMethodsRequireAuth(t *testing.T) {
 		// Attachment Service - write operations
 		"/memos.api.AttachmentService/CreateAttachment",
 		"/memos.api.AttachmentService/DeleteAttachment",
-		// User Service - saved memo views
+		// User Service - saved memo views and Space order
 		"/memos.api.UserService/CreateMemoView",
 		"/memos.api.UserService/GetMemoView",
 		"/memos.api.UserService/ListMemoViews",
 		"/memos.api.UserService/UpdateMemoView",
 		"/memos.api.UserService/DeleteMemoView",
 		"/memos.api.UserService/ReorderMemoViews",
+		"/memos.api.UserService/ReorderSpaces",
 	}
 
 	for _, method := range protectedMethods {

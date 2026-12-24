@@ -3,8 +3,10 @@ package fileserver
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
+	"image/color"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -93,6 +95,61 @@ func TestServeMemoExport_AdminStreamsAnotherUsersArchive(t *testing.T) {
 	ownArchive, err := memoexport.Read(bytes.NewReader(own.Body.Bytes()), int64(own.Body.Len()))
 	require.NoError(t, err)
 	require.Equal(t, "export-admin", ownArchive.Manifest.Scope.User.Username)
+}
+
+// A legacy username that is not URL-safe is percent-encoded by the web client.
+// RoutingRequest keeps the escaped spelling in PathValue, so both user file
+// routes must decode it; a literal-percent username must not be decoded twice.
+func TestUserFileRoutes_PercentEncodedUsername(t *testing.T) {
+	ctx := context.Background()
+	f, cleanup := newMemoExportFixture(ctx, t)
+	defer cleanup()
+
+	for i, test := range []struct{ username, encoded, email string }{
+		{"alice@example.com", "alice%40example.com", "alice@example.com"},
+		{"alice+tag@example.com", "alice%2Btag%40example.com", "alice+tag@example.com"},
+		{"alice%40example.com", "alice%2540example.com", "literal-percent@example.com"},
+	} {
+		t.Run(test.username, func(t *testing.T) {
+			// Distinct images catch a lookup that succeeds against the wrong account.
+			imageURI := makePNGDataURI(t, color.RGBA{R: uint8(i), A: 255})
+			_, err := f.stores.CreateUser(ctx, &store.User{Username: test.username, Role: store.RoleUser, Email: test.email, AvatarURL: imageURI})
+			require.NoError(t, err)
+
+			req := httptest.NewRequest(http.MethodGet, "/file/users/"+test.encoded+"/export", nil)
+			req.AddCookie(newRefreshTokenCookie(ctx, t, f.stores, f.admin.ID, f.svc.Secret))
+			recorder := httptest.NewRecorder()
+			f.mux.ServeHTTP(recorder, httphandler.RoutingRequest(req))
+			require.Equal(t, http.StatusOK, recorder.Code)
+			require.Equal(t, memoexport.MediaType, recorder.Header().Get("Content-Type"))
+			disposition := recorder.Header().Get("Content-Disposition")
+			require.Contains(t, disposition, "memos-export-"+test.username+"-")
+			require.Regexp(t, `\d{8}T\d{6}Z\.zip"?$`, disposition)
+			archive, err := memoexport.Read(bytes.NewReader(recorder.Body.Bytes()), int64(recorder.Body.Len()))
+			require.NoError(t, err)
+			require.Equal(t, test.username, archive.Manifest.Scope.User.Username)
+
+			user, err := f.svc.GetUser(ctx, &apipb.GetUserRequest{Name: api.BuildUserName(test.username)})
+			require.NoError(t, err)
+			for _, path := range []string{user.AvatarUrl, "/file/users/" + test.encoded + "/avatar"} {
+				avatar := httptest.NewRecorder()
+				f.mux.ServeHTTP(avatar, httphandler.RoutingRequest(httptest.NewRequest(http.MethodGet, path, nil)))
+				require.Equal(t, http.StatusOK, avatar.Code)
+				require.Equal(t, "image/png", avatar.Header().Get("Content-Type"))
+				require.Equal(t, imageURI, "data:image/png;base64,"+base64.StdEncoding.EncodeToString(avatar.Body.Bytes()), path)
+			}
+		})
+	}
+
+	// A malformed escape is refused, not looked up. A parsed URL cannot hold
+	// one, so the route value is set directly.
+	malformed := httptest.NewRequest(http.MethodGet, "/file/users/bad/export", nil)
+	malformed.AddCookie(newRefreshTokenCookie(ctx, t, f.stores, f.admin.ID, f.svc.Secret))
+	malformed.SetPathValue("identifier", "bad%zz")
+	malformed.URL.RawPath = "/file/users/bad%zz/export"
+	recorder := httptest.NewRecorder()
+	httphandler.Func(f.fs.serveMemoExport).ServeHTTP(recorder, malformed)
+	require.Equal(t, http.StatusBadRequest, recorder.Code)
 }
 
 func TestServeMemoExport_RefusesMembersAndAnonymous(t *testing.T) {

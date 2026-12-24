@@ -1,9 +1,12 @@
 import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { editDraftBaseOf, useAutoSave } from "@/components/MemoEditor/edit/hooks/useAutoSave";
+import { useMemoSave } from "@/components/MemoEditor/edit/hooks/useMemoSave";
 import { initialEditorState, memoUpdateTimeKey } from "@/components/MemoEditor/edit/initialState";
+import { memoService } from "@/components/MemoEditor/edit/services";
 import { cacheService } from "@/components/MemoEditor/edit/services/cacheService";
 import { EditorProvider, useEditorContext } from "@/components/MemoEditor/edit/state";
 import { type Memo, MemoSchema, Visibility } from "@/types/proto/api/memo_service_pb";
@@ -122,6 +125,17 @@ describe("the draft of an edit", () => {
       expect(draft.baseUpdateTime).toBe(memoUpdateTimeKey(memo));
     });
 
+    it("keeps a timestamp-only change and leaves an untouched server timestamp alone", () => {
+      const memo = memoOf();
+      const date = new Date("2024-01-01T12:00:00Z");
+      const view = open(memo);
+      act(() => api.dispatch(api.actions.setTimestamps({ createTime: date })));
+      view.unmount();
+      expect(cacheService.loadDraft(KEY).updateTime).toBeUndefined();
+      const state = initialEditorState({ memo, draftKey: KEY });
+      expect(state.timestamps).toEqual({ createTime: date, updateTime: SAVED_AT });
+    });
+
     it("drops the draft again when the text is put back as it was", () => {
       const view = open(memoOf());
       act(() => api.dispatch(api.actions.updateContent("changed")));
@@ -138,6 +152,35 @@ describe("the draft of an edit", () => {
       view.unmount();
 
       expect(cacheService.has(KEY)).toBe(false);
+    });
+
+    it("leaves nothing behind once a save has reset the editor", async () => {
+      vi.spyOn(memoService, "save").mockResolvedValue({ hasChanges: true, memoName: "memos/abc" } as Awaited<
+        ReturnType<typeof memoService.save>
+      >);
+      const memo = memoOf();
+      let save!: () => Promise<void>;
+      const SavingProbe = () => {
+        const { discardDraft } = useAutoSave(KEY, true, editDraftBaseOf(memo));
+        save = useMemoSave({ memoName: memo.name, discardDraft });
+        const { dispatch, actions } = useEditorContext();
+        api = { dispatch, actions, discardDraft };
+        return null;
+      };
+      const view = render(
+        <QueryClientProvider client={new QueryClient()}>
+          <EditorProvider initialEditorState={initialEditorState({ memo, draftKey: KEY })}>
+            <SavingProbe />
+          </EditorProvider>
+        </QueryClientProvider>,
+      );
+      act(() => api.dispatch(api.actions.updateContent("about to be saved")));
+
+      await act(async () => save());
+      view.unmount();
+
+      expect(cacheService.has(KEY)).toBe(false);
+      vi.restoreAllMocks();
     });
   });
 });

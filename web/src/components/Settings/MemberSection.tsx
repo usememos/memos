@@ -3,14 +3,14 @@ import { FieldMaskSchema } from "@bufbuild/protobuf/wkt";
 import { Badge, Button, List, Menu, Tooltip } from "@usememos/ui";
 import { sortBy } from "lodash-es";
 import { EllipsisIcon, PlusIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import InfoChip from "@/components/Settings/InfoChip";
 import UserAvatar from "@/components/UserAvatar";
 import { userServiceClient } from "@/connect";
+import { useInstance } from "@/contexts/InstanceContext";
 import { findManagedResource, useConfigurationStatus } from "@/hooks/useConfigurationQueries";
 import useCurrentUser from "@/hooks/useCurrentUser";
-import { useDialog } from "@/hooks/useDialog";
 import { useDeleteUser, useListUsers } from "@/hooks/useUserQueries";
 import { handleError } from "@/lib/error";
 import { showErrorToast, toast } from "@/lib/toast";
@@ -25,13 +25,13 @@ import { useExportMemos } from "./useExportMemos";
 
 const MemberSection = () => {
   const t = useTranslate();
+  const passwordAuthAllowed = !useInstance().generalSetting.disallowPasswordAuth;
   const configurationStatus = useConfigurationStatus();
   const currentUser = useCurrentUser();
   const { data: users = [], refetch: refetchUsers } = useListUsers();
   const deleteUserMutation = useDeleteUser();
   const { exportMemos, exporting } = useExportMemos();
-  const createDialog = useDialog();
-  const editDialog = useDialog();
+  const [dialogOpen, setDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User | undefined>();
   const sortedUsers = useMemo(() => sortBy(users, "id"), [users]);
   const [archiveTarget, setArchiveTarget] = useState<User | undefined>(undefined);
@@ -39,15 +39,14 @@ const MemberSection = () => {
 
   const stringifyUserRole = (role: User_Role) => (role === User_Role.ADMIN ? t("setting.member.admin") : t("setting.member.user"));
 
-  const handleCreateUser = () => {
-    setEditingUser(undefined);
-    createDialog.open();
+  const openUserDialog = (user?: User) => {
+    setEditingUser(user);
+    setDialogOpen(true);
   };
 
-  const handleEditUser = (user: User) => {
-    setEditingUser(user);
-    editDialog.open();
-  };
+  useEffect(() => {
+    if (!passwordAuthAllowed && !editingUser) setDialogOpen(false);
+  }, [passwordAuthAllowed, editingUser]);
 
   const handleArchiveUserClick = (user: User) => {
     setArchiveTarget(user);
@@ -112,9 +111,11 @@ const MemberSection = () => {
     <SettingSection
       title={t("setting.member.list-title")}
       actions={
-        <Button variant="primary" onClick={handleCreateUser} icon={<PlusIcon />}>
-          {t("common.create")}
-        </Button>
+        passwordAuthAllowed && (
+          <Button variant="primary" onClick={() => openUserDialog()} icon={<PlusIcon />}>
+            {t("common.create")}
+          </Button>
+        )
       }
     >
       {sortedUsers.length === 0 ? (
@@ -171,7 +172,7 @@ const MemberSection = () => {
                       <Tooltip.Popup>{t("common.more")}</Tooltip.Popup>
                     </Tooltip.Root>
                     <Menu.Popup align="end">
-                      <Menu.Item onClick={() => handleEditUser(user)}>{t("common.update")}</Menu.Item>
+                      <Menu.Item onClick={() => openUserDialog(user)}>{t("common.update")}</Menu.Item>
                       <Menu.Item disabled={exporting} onClick={() => exportMemos(user.username)}>
                         {t("setting.member.export-memos")}
                       </Menu.Item>
@@ -196,11 +197,7 @@ const MemberSection = () => {
         </SettingList>
       )}
 
-      {/* Create User Dialog */}
-      <CreateUserDialog open={createDialog.isOpen} onOpenChange={createDialog.setOpen} onSuccess={refetchUsers} />
-
-      {/* Edit User Dialog */}
-      <CreateUserDialog open={editDialog.isOpen} onOpenChange={editDialog.setOpen} user={editingUser} onSuccess={refetchUsers} />
+      <CreateUserDialog open={dialogOpen} onOpenChange={setDialogOpen} user={editingUser} onSuccess={refetchUsers} />
 
       <ConfirmDialog
         open={!!archiveTarget}

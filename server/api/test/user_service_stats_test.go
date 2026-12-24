@@ -462,11 +462,13 @@ func TestUserStatsSpaceFilter(t *testing.T) {
 	})
 	require.Equal(t, codes.Unauthenticated, status.Code(err))
 
-	_, err = ts.Service.GetUserStats(ownerCtx, &apipb.GetUserStatsRequest{
+	ownerPlacedStats, err := ts.Service.GetUserStats(ownerCtx, &apipb.GetUserStatsRequest{
 		Name:   ownerName,
 		Filter: `space != null`,
 	})
-	require.Equal(t, codes.InvalidArgument, status.Code(err))
+	require.NoError(t, err)
+	require.Equal(t, int32(3), ownerPlacedStats.TotalMemoCount)
+	require.NotContains(t, ownerPlacedStats.TagCounts, "unassigned")
 }
 
 func TestGetUserStats_AttachmentStorage(t *testing.T) {

@@ -76,7 +76,7 @@
     --pele-bg: var(--mu-surface);
     --pele-fg: var(--mu-text);
     --pele-muted: var(--mu-text-secondary);
-    --pele-line: var(--mu-text);
+    --pele-line: var(--mu-text-secondary);
     --pele-surface: var(--mu-well);
     --pele-surface-alt: var(--mu-hover);
     --pele-border: var(--mu-line);

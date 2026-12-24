@@ -22,6 +22,8 @@ const (
 	CapabilityTextGeneration Capability = "text_generation"
 	// CapabilityTranscription turns speech into text.
 	CapabilityTranscription Capability = "transcription"
+	// CapabilityEmbedding turns text into an embedding, used for semantic search.
+	CapabilityEmbedding Capability = "embedding"
 )
 
 // CapabilitySpec is one capability a provider type serves.
@@ -57,6 +59,9 @@ func (s ProviderSpec) Supports(capability Capability) bool {
 	return slices.ContainsFunc(s.Capabilities, func(c CapabilitySpec) bool { return c.Capability == capability })
 }
 
+// DeepSeek uses a fixed ASR endpoint with no model parameter.
+const deepSeekASRModel = "asr"
+
 var catalog = []ProviderSpec{
 	{
 		Type:            ProviderOpenAI,
@@ -67,6 +72,7 @@ var catalog = []ProviderSpec{
 		Capabilities: []CapabilitySpec{
 			{CapabilityTextGeneration, "gpt-5-mini"},
 			{CapabilityTranscription, "gpt-transcribe"},
+			{CapabilityEmbedding, "text-embedding-3-small"},
 		},
 	},
 	{
@@ -88,6 +94,7 @@ var catalog = []ProviderSpec{
 		Capabilities: []CapabilitySpec{
 			{CapabilityTextGeneration, "gemini-2.5-flash"},
 			{CapabilityTranscription, "gemini-2.5-flash"},
+			{CapabilityEmbedding, "gemini-embedding-001"},
 		},
 	},
 	{
@@ -98,6 +105,7 @@ var catalog = []ProviderSpec{
 		APIKeyURL:       "https://platform.deepseek.com/api_keys",
 		Capabilities: []CapabilitySpec{
 			{CapabilityTextGeneration, "deepseek-flash"},
+			{CapabilityTranscription, deepSeekASRModel},
 		},
 	},
 	{
@@ -109,6 +117,7 @@ var catalog = []ProviderSpec{
 		Capabilities: []CapabilitySpec{
 			{CapabilityTextGeneration, "openai/gpt-5-mini"},
 			{CapabilityTranscription, ""},
+			{CapabilityEmbedding, "openai/text-embedding-3-small"},
 		},
 		// Structured output support differs per routed model.
 		LenientJSON: true,
@@ -120,6 +129,7 @@ var catalog = []ProviderSpec{
 		Local:           true,
 		Capabilities: []CapabilitySpec{
 			{CapabilityTextGeneration, ""},
+			{CapabilityEmbedding, ""},
 		},
 		LenientJSON: true,
 	},
@@ -129,6 +139,7 @@ var catalog = []ProviderSpec{
 		Capabilities: []CapabilitySpec{
 			{CapabilityTextGeneration, ""},
 			{CapabilityTranscription, ""},
+			{CapabilityEmbedding, ""},
 		},
 		LenientJSON: true,
 	},

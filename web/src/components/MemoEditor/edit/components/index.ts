@@ -3,5 +3,5 @@
 export * from "./AudioRecorderPanel";
 export * from "./EditorContent";
 export * from "./EditorMetadata";
-export { FocusModeExitButton, FocusModeOverlay } from "./FocusModeOverlay";
+export { FixedSpace, FocusModeExitButton, FocusModeFrame } from "./FocusModeFrame";
 export { TimestampPopover } from "./TimestampPopover";

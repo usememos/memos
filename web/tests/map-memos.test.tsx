@@ -3,8 +3,10 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useMapMemos } from "@/components/MapView/useMapMemos";
+import { MemoBlurProvider } from "@/contexts/MemoBlurContext";
 import { memoDetailQueryOptions, useDeleteMemo, useUpdateMemo } from "@/hooks/useMemoQueries";
 import { MemoSchema } from "@/types/proto/api/memo_service_pb";
 
@@ -12,7 +14,9 @@ const state = vi.hoisted(() => ({ list: vi.fn(), update: vi.fn(), delete: vi.fn(
 vi.mock("@/connect", () => ({
   memoServiceClient: { listMemos: state.list, updateMemo: state.update, deleteMemo: state.delete, getMemo: state.get },
 }));
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ isUserSettingsInitialized: state.settingsReady }) }));
+vi.mock("@/contexts/AuthContext", () => ({
+  useAuth: () => ({ isUserSettingsInitialized: state.settingsReady, userTagsSetting: { tags: { work: { blurContent: true } } } }),
+}));
 vi.mock("@/contexts/SpaceContext", () => ({ useSpaceContext: () => ({ memoFilter: 'space == "spaces/travel"' }) }));
 vi.mock("@/contexts/ViewContext", () => ({ useView: () => ({ timeBasis: "create_time" }) }));
 vi.mock("@/hooks/useCurrentUser", () => ({ default: () => ({ name: "users/qa" }) }));
@@ -20,7 +24,13 @@ vi.mock("@/hooks/useMemoFilters", () => ({ useMemoFilters: () => state.filter })
 
 function setup() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <MemoBlurProvider>{children}</MemoBlurProvider>
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
   return { client, wrapper, ...renderHook(() => useMapMemos(), { wrapper }) };
 }
 const page = (offset: number, count: number, nextPageToken = "") => ({
@@ -50,6 +60,21 @@ describe("map pagination", () => {
     expect(request.filter).toContain('space == "spaces/travel"');
     expect(request.filter).toContain("has_location");
   });
+  it("counts blurred memos and waits for a reply’s parent before finalizing pins", async () => {
+    const located = page(0, 2);
+    located.memos[0].tags = ["work"];
+    located.memos[1].parent = "memos/parent";
+    const lookup = Promise.withResolvers<{ memos: ReturnType<typeof page>["memos"] }>();
+    state.list.mockResolvedValueOnce(located).mockReturnValueOnce(lookup.promise);
+    const { result } = setup();
+    await waitFor(() => expect(result.current.loadedCount).toBe(2));
+    expect(result.current.memos).toHaveLength(0);
+    expect(result.current.complete).toBe(false);
+    lookup.resolve({ memos: [create(MemoSchema, { name: "memos/parent" })] });
+    await waitFor(() => expect(result.current.complete).toBe(true));
+    expect(result.current.memos).toEqual([located.memos[1]]);
+  });
+
   it("retains partial results without claiming completion and retries the failed page", async () => {
     state.list
       .mockResolvedValueOnce(page(0, 500, "second"))

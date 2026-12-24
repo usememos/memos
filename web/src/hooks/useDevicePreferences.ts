@@ -8,7 +8,7 @@ import {
 
 // The store itself has no React in it and lives in `lib`, where code outside components reads it.
 export {
-  carryOverTimelineCompactMode,
+  carryOverTimelineChoices,
   DEVICE_PREFERENCES_KEY,
   type DevicePreferences,
   getDevicePreferences,

@@ -45,6 +45,7 @@ CREATE TABLE `space_member` (
   `user_id` INT NOT NULL,
   `status` VARCHAR(256) NOT NULL,
   `role` VARCHAR(256) NOT NULL CHECK (`role` IN ('ADMIN', 'USER')),
+  `sort_order` INT NOT NULL DEFAULT 0,
   PRIMARY KEY (`space_id`, `user_id`)
 );
 
@@ -155,3 +156,12 @@ CREATE TABLE `user_identity` (
 );
 
 CREATE INDEX `idx_user_identity_user_id` ON `user_identity`(`user_id`);
+
+-- memo_embedding
+CREATE TABLE `memo_embedding` (
+  `memo_id`         INT        NOT NULL PRIMARY KEY,
+  `model`           TEXT       NOT NULL,
+  `content_hash`    CHAR(64)   NOT NULL,
+  `embedding`       MEDIUMBLOB NOT NULL,
+  `memo_updated_ts` BIGINT     NOT NULL
+);

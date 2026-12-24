@@ -39,9 +39,10 @@ service UserService {
     };
   }
 
-  // CreateUser creates a user. The first user of an instance becomes an admin.
-  // Otherwise, unless an admin calls it, the instance must allow user
-  // registration and password sign-up, and the new user gets the USER role.
+  // CreateUser requires password authentication to be enabled, including for
+  // admin calls and first-time setup. The first user becomes an admin.
+  // After setup, only admins can create users when registration is closed.
+  // Self-registration always grants the USER role.
   rpc CreateUser(CreateUserRequest) returns (User) {
     option (google.api.http) = {
       post: "/api/users"
@@ -51,7 +52,8 @@ service UserService {
   }
 
   // UpdateUser updates a user. Users may update themselves; admins may update
-  // anyone. Changing the password ends the user's other sessions.
+  // anyone. Password changes require password authentication to be enabled
+  // and end the user's other sessions.
   rpc UpdateUser(UpdateUserRequest) returns (User) {
     option (google.api.http) = {
       patch: "/api/{user.name=users/*}"
@@ -156,6 +158,16 @@ service UserService {
   rpc ReorderMemoViews(ReorderMemoViewsRequest) returns (ReorderMemoViewsResponse) {
     option (google.api.http) = {
       post: "/api/{parent=users/*}/views:reorder"
+      body: "*"
+    };
+    option (google.api.method_signature) = "parent,names";
+  }
+
+  // ReorderSpaces sets the order in which ListSpaces returns the user's
+  // Spaces. Only the user may call it.
+  rpc ReorderSpaces(ReorderSpacesRequest) returns (ReorderSpacesResponse) {
+    option (google.api.http) = {
+      post: "/api/{parent=users/*}/spaces:reorder"
       body: "*"
     };
     option (google.api.method_signature) = "parent,names";
@@ -839,6 +851,7 @@ message UpdateMemoViewRequest {
   MemoView memo_view = 1 [(google.api.field_behavior) = REQUIRED];
 
   // Optional. The fields to update. Supported paths: title, filter, icon. The
+  // paths icon.emoji and icon.lucide also set the icon, but cannot clear it. The
   // service rejects an empty mask.
   google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];
 }
@@ -877,6 +890,27 @@ message ReorderMemoViewsResponse {
   // The memo views in their new order.
   repeated MemoView memo_views = 1;
 }
+
+// Request message for UserService.ReorderSpaces.
+message ReorderSpacesRequest {
+  // Required. The user whose Spaces are reordered. Must be the authenticated user.
+  // Format: users/{user}
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "memos.api/User"}
+  ];
+
+  // Required. List every Space the user actively belongs to exactly once,
+  // in the desired order. Pending invitations are excluded.
+  // Format: spaces/{space}
+  repeated string names = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "memos.api/Space"}
+  ];
+}
+
+// Response message for UserService.ReorderSpaces.
+message ReorderSpacesResponse {}
 
 // UserNotification is a notification delivered to a user.
 message UserNotification {

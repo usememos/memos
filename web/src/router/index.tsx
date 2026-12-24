@@ -12,7 +12,6 @@ import { LegacyProfileRedirect } from "./LegacyProfileRedirect";
 import { CALENDAR_ROUTE_PATTERN, getCollectionCreator, ROUTES, SPACE_ROUTE_PATTERN, withCollectionCreator } from "./routes";
 import { SpaceRoute } from "./SpaceRoute";
 
-const AdminSignIn = lazyWithReload(() => import("@/pages/AdminSignIn"));
 const About = lazyWithReload(() => import("@/pages/About"));
 const Archived = lazyWithReload(() => import("@/pages/Archived"));
 const AuthCallback = lazyWithReload(() => import("@/pages/AuthCallback"));
@@ -80,7 +79,6 @@ export const routeConfig: RouteObject[] = [
                 element: <RequireGuestRoute />,
                 children: [
                   { path: "", element: <SignIn /> },
-                  { path: "admin", element: <AdminSignIn /> },
                   { path: "signup", element: <SignUp /> },
                 ],
               },

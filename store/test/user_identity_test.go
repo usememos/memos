@@ -243,6 +243,30 @@ func TestCreateUserWithIdentityIsAtomic(t *testing.T) {
 	})
 }
 
+func TestCreateUserWithIdentityDoesNotShareCachedUser(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	ts := NewTestingStore(ctx, t)
+	defer ts.Close()
+
+	user, err := ts.CreateUserWithIdentity(ctx, &store.User{
+		Username: "cache-isolated-user",
+		Role:     store.RoleUser,
+	}, &store.UserIdentity{
+		Provider:  "cache-provider",
+		ExternUID: "cache-subject",
+	})
+	require.NoError(t, err)
+
+	// Mutating the returned pointer must not change the cached user.
+	user.Role = store.RoleAdmin
+
+	fetched, err := ts.GetUser(ctx, &store.FindUser{ID: &user.ID})
+	require.NoError(t, err)
+	require.NotNil(t, fetched)
+	require.Equal(t, store.RoleUser, fetched.Role)
+}
+
 func TestUserIdentityDeleteByUserAndProvider(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()

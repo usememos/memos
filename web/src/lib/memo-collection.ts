@@ -23,6 +23,18 @@ export function memosOfPage(page: unknown): Memo[] | undefined {
   return undefined;
 }
 
+export function* memosInQueryData(data: unknown): Generator<Memo> {
+  if (isMemo(data)) {
+    yield data;
+    return;
+  }
+  const pages = isInfiniteData(data) ? data.pages : [data];
+  for (const page of pages) {
+    const memos = memosOfPage(page);
+    if (memos) yield* memos;
+  }
+}
+
 /** Replaces a page's memos, keeping the page's reference when the memos did not change. */
 function withMemos<T>(page: T, memos: Memo[]): T {
   if (memosOfPage(page) === memos) return page;

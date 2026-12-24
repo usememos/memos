@@ -14,6 +14,7 @@ export type EditorSelection = SelectionJSON;
  */
 export interface EditorController {
   focus(): void;
+  scrollIntoView(): void;
   hasFocus(): boolean;
   /** Whitespace-only content counts as empty. */
   isEmpty(): boolean;

@@ -227,3 +227,9 @@ Adaptive challenges shown only after failures, per-scope tuning in the admin UI,
 provider. Transcription has a separate budget. The AI settings page has no test calls of its own: its playgrounds call
 `Transcribe` and `SuggestTags` and charge those budgets, and the model listing that checks a changed provider on save is
 not charged.
+
+### 2026-12-17 (Unreleased) — Disabled password sign-in
+
+After reserving the sign-in budgets, the server checks the instance policy before the challenge, user lookup and bcrypt.
+When password sign-in is disabled, it rejects all password attempts with the same permission error and refunds both
+reservations because it checked no credential. SSO continues to use the existing sign-in budget.

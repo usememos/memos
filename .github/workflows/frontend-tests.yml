@@ -69,6 +69,12 @@ jobs:
         working-directory: web
         run: pnpm exec playwright install --with-deps chromium
 
+      - name: Run drawing and editor style browser tests
+        working-directory: web
+        run: |
+          pnpm test:drawings
+          pnpm exec playwright test --config tests/browser/editor-style.config.ts
+
       - name: Run offline browser tests
         working-directory: web
         run: pnpm test:offline

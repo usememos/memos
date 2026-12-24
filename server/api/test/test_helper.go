@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/usememos/memos/core/memoembedding"
 	"github.com/usememos/memos/internal/profile"
 	"github.com/usememos/memos/markdown"
 	storepb "github.com/usememos/memos/proto/gen/store"
@@ -61,6 +62,7 @@ func NewTestService(t *testing.T) *TestService {
 		Store:           testStore,
 		MarkdownService: markdownService,
 		SSEHub:          api.NewSSEHub(),
+		MemoEmbedding:   memoembedding.NewRunner(testStore),
 	}
 
 	return &TestService{

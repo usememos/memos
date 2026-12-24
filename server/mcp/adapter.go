@@ -128,10 +128,22 @@ func substitutePathParameters(operation *openAPIOperation, arguments map[string]
 			continue
 		}
 		id := trimResourceNamePrefix(operation.Path, name, valueToString(value), resolved)
+		if !isSinglePathSegment(id) {
+			return "", errors.Errorf(`invalid path parameter "%s": expected one resource name or ID`, name)
+		}
 		resolved[name] = id
 		path = strings.ReplaceAll(path, "{"+name+"}", url.PathEscape(id))
 	}
 	return path, nil
+}
+
+// isSinglePathSegment reports whether id fills exactly one path segment of the
+// tool's route. The gateway decodes an escaped "/" before it matches a route
+// and reads ":" in the last segment as a custom verb, so either one would send
+// the request to a route other than the tool's own. "." and ".." name no
+// resource.
+func isSinglePathSegment(id string) bool {
+	return id != "." && id != ".." && !strings.ContainsAny(id, "/:")
 }
 
 // pathPlaceholderNames returns the "{name}" placeholder names in the order they

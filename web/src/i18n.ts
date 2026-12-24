@@ -6,6 +6,7 @@ import { findNearestMatchedLanguage } from "./utils/i18n";
 export const locales = orderBy([
   "ar",
   "az",
+  "be",
   "bg",
   "bn",
   "ca",
@@ -54,6 +55,8 @@ export const locales = orderBy([
 ]);
 
 const fallbacks = {
+  no: ["nb", "en"],
+  "no-NO": ["nb", "en"],
   "zh-HK": ["zh-Hant", "en"],
   "zh-TW": ["zh-Hant", "en"],
   zh: ["zh-Hans", "en"],

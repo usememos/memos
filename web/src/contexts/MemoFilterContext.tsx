@@ -7,6 +7,7 @@ export type FilterFactor =
   | "visibility"
   | "contentSearch"
   | "celSearch"
+  | "aboutSearch"
   | "displayTime"
   | "pinned"
   | "property.hasLink"
@@ -50,8 +51,13 @@ export const getFilterSearch = (filters: MemoFilter[]): string => {
   return filterQuery ? `?${new URLSearchParams({ filter: filterQuery })}` : "";
 };
 
-/** Search filters carry the user's query itself (plain words or a CEL expression), as opposed to facets. */
-export const isSearchFilter = (filter: MemoFilter): boolean => filter.factor === "contentSearch" || filter.factor === "celSearch";
+/** Search filters carry the user's query itself (plain words, a CEL expression or an AI search), as opposed to facets. */
+export const isSearchFilter = (filter: MemoFilter): boolean =>
+  filter.factor === "contentSearch" || filter.factor === "celSearch" || filter.factor === "aboutSearch";
+
+/** The phrase of an AI search ("Find memos about …"), which the server matches by meaning, not as a filter. */
+export const getAboutSearchQuery = (filters: MemoFilter[]): string | undefined =>
+  filters.find((filter) => filter.factor === "aboutSearch")?.value || undefined;
 
 export const replaceFiltersByFactor = (filters: MemoFilter[], factor: FilterFactor, replacements: MemoFilter[]): MemoFilter[] => [
   ...filters.filter((filter) => filter.factor !== factor),

@@ -1,4 +1,6 @@
 import { toBlob } from "html-to-image";
+import { getMemoLabel } from "@/lib/memo-label";
+import type { MemoViewContextValue } from "../MemoView/MemoViewContext";
 
 const WINDOW_HORIZONTAL_MARGIN = 32;
 const PREVIEW_HORIZONTAL_PADDING_IN_DIALOG = 40;
@@ -73,6 +75,11 @@ export const buildMemoShareImageFileName = (memoName: string) => {
   return `memo-${suffix}.png`;
 };
 
+export const buildMemoShareImageData = (blob: Blob, { memo, blur }: Pick<MemoViewContextValue, "memo" | "blur">): ShareData => {
+  const file = new File([blob], buildMemoShareImageFileName(memo.name), { type: "image/png" });
+  return blur.hidden ? { files: [file] } : { files: [file], title: getMemoLabel(memo, 60) };
+};
+
 export const getMemoSharePreviewWidth = (cardWidth: number) => {
   const viewportWidth =
     typeof window === "undefined" ? MEMO_SHARE_IMAGE_CONFIG.maxWidth : window.innerWidth - MEMO_SHARE_IMAGE_CONFIG.viewportMargin;
@@ -106,7 +113,8 @@ export const createMemoShareImageBlob = async (node: HTMLElement) => {
   const height = Math.ceil(rect.height || node.offsetHeight || node.clientHeight);
 
   const blob = await toBlob(node, {
-    cacheBust: true,
+    // cacheBust appends a timestamp, which invalidates blob: URLs.
+    fetchRequestInit: { cache: "no-store" },
     height,
     pixelRatio: Math.max(2, Math.min(window.devicePixelRatio || 1, 3)),
     width,

@@ -40,6 +40,10 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
           ...state.metadata,
           ...action.payload,
         },
+        locationRemoved:
+          "location" in action.payload
+            ? !action.payload.location && Boolean(state.locationRemoved || state.metadata.location)
+            : state.locationRemoved,
       };
 
     case "ADD_LOCAL_FILE":
@@ -92,7 +96,8 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         ...state,
         ui: {
           ...state.ui,
-          pendingInlineImageInsertions: action.payload,
+          pendingInlineImageInsertions: action.payload.count,
+          pendingInlineFiles: action.payload.files,
         },
       };
 

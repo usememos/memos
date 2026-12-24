@@ -18,6 +18,7 @@ import (
 	"github.com/usememos/memos/provider/ai/audiollm"
 	audiollmgemini "github.com/usememos/memos/provider/ai/audiollm/gemini"
 	"github.com/usememos/memos/provider/ai/stt"
+	"github.com/usememos/memos/provider/ai/stt/deepseek"
 	sttopenai "github.com/usememos/memos/provider/ai/stt/openai"
 )
 
@@ -125,6 +126,9 @@ func (s *APIService) transcribeAudio(ctx context.Context, provider ai.ProviderCo
 	if !spec.Supports(ai.CapabilityTranscription) {
 		return "", status.Errorf(codes.FailedPrecondition, "provider type %q cannot transcribe", provider.Type)
 	}
+	if provider.Type == ai.ProviderDeepSeek {
+		return deepseek.Transcribe(ctx, provider, content, contentType)
+	}
 	switch spec.Protocol {
 	case ai.ProtocolOpenAI:
 		return s.transcribeViaSTT(ctx, provider, persisted, model, content, filename, contentType)
@@ -214,7 +218,7 @@ func (*APIService) resolveAIProvider(setting *storepb.InstanceAISetting, provide
 		if provider == nil {
 			continue
 		}
-		providers = append(providers, convertAIProviderConfigFromStore(provider))
+		providers = append(providers, ai.ProviderFromStore(provider))
 	}
 
 	provider, err := ai.FindProvider(providers, providerID)
@@ -250,5 +254,6 @@ func (s *APIService) aiFeatures(ctx context.Context) (*apipb.InstanceProfile_AIF
 	return &apipb.InstanceProfile_AIFeatures{
 		Transcription:  ready(setting.GetTranscription().GetProviderId(), setting.GetTranscription().GetModel()),
 		TagSuggestions: ready(setting.GetTextGeneration().GetProviderId(), setting.GetTextGeneration().GetModel()),
+		SemanticSearch: ready(setting.GetEmbedding().GetProviderId(), setting.GetEmbedding().GetModel()),
 	}, nil
 }

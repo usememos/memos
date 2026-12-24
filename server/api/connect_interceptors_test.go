@@ -49,6 +49,29 @@ func TestMetadataInterceptorForwardsSecurityHeaders(t *testing.T) {
 	}
 }
 
+func TestMetadataInterceptorForwardsMultipleCookieHeaders(t *testing.T) {
+	interceptor := NewMetadataInterceptor()
+	req := connect.NewRequest(&emptypb.Empty{})
+	req.Header().Add("Cookie", "theme=dark")
+	req.Header().Add("Cookie", "memos_refresh=token-123")
+
+	handler := interceptor.WrapUnary(func(ctx context.Context, _ connect.AnyRequest) (connect.AnyResponse, error) {
+		md, ok := metadata.FromIncomingContext(ctx)
+		if !ok {
+			t.Fatal("expected metadata in context")
+		}
+		got := md.Get("cookie")
+		if len(got) != 2 || got[0] != "theme=dark" || got[1] != "memos_refresh=token-123" {
+			t.Fatalf("unexpected cookie metadata: %v", got)
+		}
+		return connect.NewResponse(&emptypb.Empty{}), nil
+	})
+
+	if _, err := handler(context.Background(), req); err != nil {
+		t.Fatalf("metadata interceptor returned error: %v", err)
+	}
+}
+
 func TestNewAuthorizationConnectErrorMapsFailureClass(t *testing.T) {
 	unauthenticated := newAuthorizationConnectError(ErrUnauthenticated)
 	if got := unauthenticated.Code(); got != connect.CodeUnauthenticated {

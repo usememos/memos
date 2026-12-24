@@ -9,7 +9,7 @@ import {
   type UploadAttachmentSpec,
   UploadAttachmentSpecSchema,
 } from "@/types/proto/api/attachment_service_pb";
-import { type CreateMemoRequest, CreateMemoRequestSchema, LocationSchema, type Memo, MemoSchema } from "@/types/proto/api/memo_service_pb";
+import { LocationSchema, type Memo, MemoSchema } from "@/types/proto/api/memo_service_pb";
 import {
   attachmentNameOf,
   beginOutboxCreate,
@@ -111,7 +111,7 @@ export function classifyFailure(error: unknown): FailureVerdict {
 }
 
 /** Called for each memo the server has confirmed, so caches can take it in. */
-export type OutboxSink = (memo: Memo, request: CreateMemoRequest) => void | Promise<void>;
+export type OutboxSink = (memo: Memo) => void | Promise<void>;
 
 /** Uploads one stored file under its spec. Always from the first byte. */
 export type OutboxUploader = (spec: UploadAttachmentSpec, file: Blob) => Promise<Attachment>;
@@ -163,98 +163,88 @@ const STOP: StepResult = { stop: true };
  */
 const unanswered = (): StepResult => (getReachability() === "online" ? { stop: true, retryInMs: RETRY_BASE_DELAY_MS } : STOP);
 
-async function confirmSent(record: OutboxRecord, memo: Memo, request: CreateMemoRequest): Promise<StepResult> {
-  // The server has the files now: stop showing them from local bytes before any view draws
-  // the created memo, or it would keep a local URL that is about to go away.
-  releaseOutboxFiles(record.id);
-  // Caches first, the record last: the card never disappears between the two. The caches
-  // are the signed-in account's: a send that outlived its own account's session is
-  // confirmed without them.
-  if (record.user === getOutboxUser()) await sink(memo, request);
-  // Only the revision the server confirmed is removed. A memo edited while the caches were
-  // being brought up to date stays queued, and the next pass sends the edit as an update.
-  await removeOutboxRecord(record.id, record.request);
-  return CONTINUE;
-}
-
-/**
- * The server already has a memo under this ID. Almost always that is this very memo: an
- * earlier attempt succeeded and its reply was lost. Only when the memo belongs to someone
- * else did the ID collide, and the item needs a new one.
- */
-async function resolveExisting(record: OutboxRecord, request: CreateMemoRequest): Promise<StepResult> {
+/** A duplicate ID can be a lost reply or a collision with someone else's memo. */
+async function resolveExisting(record: OutboxRecord, wanted: Memo): Promise<StepResult> {
   let existing: Memo | undefined;
   try {
     existing = await memoServiceClient.getMemo({ name: memoNameOf(record.id) });
   } catch (error) {
-    if (isTransportFailure(error)) return unanswered();
-    // Not readable by this user: it is someone else's memo.
-    if (!hasConnectCode(error, Code.NotFound, Code.PermissionDenied)) {
-      return { stop: true, retryInMs: RETRY_BASE_DELAY_MS };
-    }
+    if (!hasConnectCode(error, Code.NotFound, Code.PermissionDenied)) return handleFailure(record, error);
   }
-  if (existing && existing.creator === record.user) {
-    // Looked up once more before the server's copy is touched: a tab that has not yet heard
-    // that another tab sent this memo must not write its older text over what came after.
-    const current = await syncOutboxRecord(record.id);
-    if (!current || !sameRequest(current.request, record.request)) return CONTINUE;
-    const wanted = request.memo ?? create(MemoSchema);
-    const differences = changedPaths(existing, wanted);
-    if (!current.editedPaths && differences.length) {
-      // A pre-upgrade record cannot tell us which side changed. Keep both versions.
-      await rejectOutboxRecord(
-        record.id,
-        { code: Code.FailedPrecondition, message: "This memo also changed on the server. Review your local changes before syncing" },
-        record.request,
-      );
-      return CONTINUE;
-    }
-    const paths = differences.filter(
-      (path) => current.editedPaths?.includes(path) || (path === "visibility" && current.editedPaths?.includes("space")),
+  if (record.user !== getOutboxUser()) return STOP;
+  if (!existing || existing.creator !== record.user) {
+    await renewOutboxRecordId(record.id);
+    return CONTINUE;
+  }
+
+  // With no local edits since the first attempt, the server's copy wins as is.
+  const edited = record.editedPaths;
+  if (edited?.length === 0) return settle(record, existing);
+  const differences = changedPaths(existing, wanted);
+  if (!edited && differences.length) {
+    // A pre-upgrade record cannot tell us which side changed. Keep both versions.
+    await rejectOutboxRecord(
+      record.id,
+      { code: Code.FailedPrecondition, message: "This memo also changed on the server. Review your local changes before syncing" },
+      record.request,
     );
-    if (paths.length === 0) return settle(record, existing, request);
-    // The server's copy is from an attempt made before the memo was edited here. Confirming
-    // it as it is would drop that edit, so the memo is brought up to date first.
-    let updated: Memo;
-    try {
-      updated = await memoServiceClient.updateMemo({
-        memo: create(MemoSchema, {
-          name: existing.name,
-          content: wanted.content,
-          createTime: wanted.createTime,
-          visibility: wanted.visibility,
-          space: wanted.space,
-          location: wanted.location,
-          attachments: wanted.attachments.map((attachment) => create(AttachmentSchema, { name: attachment.name })),
-        }),
-        updateMask: create(FieldMaskSchema, { paths }),
-      });
-    } catch (error) {
-      return handleFailure(record, error);
-    }
-    return settle(record, updated, request);
+    return CONTINUE;
   }
-  await renewOutboxRecordId(record.id);
-  return CONTINUE;
+  const paths = differences.filter((path) => edited?.includes(path));
+  // A move must include its audience even when the visibility is unchanged.
+  if (paths.includes("space") && !paths.includes("visibility")) paths.push("visibility");
+  // With no explicit timestamp, only timestamp an edit that still needs applying.
+  if (
+    !wanted.updateTime &&
+    edited?.includes("update_time") &&
+    paths.some((path) => ["content", "attachments", "relations", "location"].includes(path))
+  ) {
+    paths.push("update_time");
+  }
+  if (!paths.length) return settle(record, existing);
+
+  // Another tab may have confirmed or edited the memo during the lookup.
+  const current = await syncOutboxRecord(record.id);
+  if (!current || current.state !== "queued" || !sameRequest(current.request, record.request)) return CONTINUE;
+  if (current.user !== getOutboxUser()) return STOP;
+  let updated: Memo;
+  try {
+    updated = await memoServiceClient.updateMemo({
+      memo: { ...wanted, name: existing.name },
+      updateMask: create(FieldMaskSchema, { paths }),
+    });
+  } catch (error) {
+    return handleFailure(record, error);
+  }
+  return settle(record, updated);
 }
 
 /** What a queued memo differs in from the copy the server holds, as update-mask paths. */
 function changedPaths(existing: Memo, wanted: Memo): string[] {
-  const paths = new Set<string>();
-  if (existing.content !== wanted.content) paths.add("content");
-  if (existing.visibility !== wanted.visibility) paths.add("visibility");
-  // A move always states the audience it lands with.
-  if ((existing.space || "") !== (wanted.space || "")) paths.add("space").add("visibility");
+  const paths: string[] = [];
+  if (existing.content !== wanted.content) paths.push("content");
+  if (existing.visibility !== wanted.visibility) paths.push("visibility");
+  if ((existing.space || "") !== (wanted.space || "")) paths.push("space");
+  if (existing.pinned !== wanted.pinned) paths.push("pinned");
   const names = (memo: Memo) => memo.attachments.map((attachment) => attachment.name).join("\n");
-  if (names(existing) !== names(wanted)) paths.add("attachments");
+  if (names(existing) !== names(wanted)) paths.push("attachments");
+  // Compare outgoing targets only. GetMemo also supplies backlinks and display snippets.
+  const targets = (memo: Memo) =>
+    memo.relations
+      .filter((relation) => !relation.memo?.name || relation.memo.name === existing.name)
+      .map((relation) => relation.relatedMemo?.name)
+      .sort()
+      .join("\n");
+  if (targets(existing) !== targets(wanted)) paths.push("relations");
   const sameLocation =
     existing.location && wanted.location
       ? equals(LocationSchema, existing.location, wanted.location)
       : !existing.location && !wanted.location;
-  if (!sameLocation) paths.add("location");
+  if (!sameLocation) paths.push("location");
   // The server keeps the time a memo was written to the second.
-  if (wanted.createTime && wanted.createTime.seconds !== existing.createTime?.seconds) paths.add("create_time");
-  return [...paths];
+  if (wanted.createTime && wanted.createTime.seconds !== existing.createTime?.seconds) paths.push("create_time");
+  if (wanted.updateTime && wanted.updateTime.seconds !== existing.updateTime?.seconds) paths.push("update_time");
+  return paths;
 }
 
 /**
@@ -305,13 +295,6 @@ async function uploadFiles(recordId: string) {
   }
 }
 
-/** The request as the server wants it: attachments by name only. */
-function toServerRequest(request: CreateMemoRequest): CreateMemoRequest {
-  if (!request.memo || request.memo.attachments.length === 0) return request;
-  const attachments = request.memo.attachments.map((attachment) => create(AttachmentSchema, { name: attachment.name }));
-  return create(CreateMemoRequestSchema, { ...request, memo: { ...request.memo, attachments } });
-}
-
 async function sendRecord(record: OutboxRecord): Promise<StepResult> {
   try {
     await uploadFiles(record.id);
@@ -329,15 +312,18 @@ async function sendRecord(record: OutboxRecord): Promise<StepResult> {
   // every file it names is on the server; the next pass uploads what is left.
   if (sent.files?.some((file) => file.state !== "uploaded")) return CONTINUE;
   if (!(await beginOutboxCreate(sent)) || sent.user !== getOutboxUser()) return CONTINUE;
+  // Both create and replay use the same payload, with attachments reduced to names.
   const request = decodeOutboxRequest(sent);
+  const wanted = request.memo ?? create(MemoSchema);
+  wanted.attachments = wanted.attachments.map(({ name }) => create(AttachmentSchema, { name }));
   let memo: Memo;
   try {
-    memo = await memoServiceClient.createMemo(toServerRequest(request));
+    memo = await memoServiceClient.createMemo(request);
   } catch (error) {
-    if (hasConnectCode(error, Code.AlreadyExists)) return resolveExisting(sent, request);
+    if (hasConnectCode(error, Code.AlreadyExists)) return resolveExisting(sent, wanted);
     return handleFailure(sent, error);
   }
-  return settle(sent, memo, request);
+  return settle(sent, memo);
 }
 
 /**
@@ -345,14 +331,19 @@ async function sendRecord(record: OutboxRecord): Promise<StepResult> {
  * record may have changed while that request was out, and the user's last word wins over
  * the request that happened to be in flight.
  */
-async function settle(sent: OutboxRecord, memo: Memo, request: CreateMemoRequest): Promise<StepResult> {
+async function settle(sent: OutboxRecord, memo: Memo): Promise<StepResult> {
   const now = await syncOutboxRecord(sent.id);
   if (!now) return CONTINUE;
   if (now.discardedAt) return undoDiscardedCreate(now, memo);
   // Edited meanwhile: the server holds the older text. The record stays in the queue, and
   // the next pass finds the memo on the server and brings it up to date.
   if (!sameRequest(now.request, sent.request)) return CONTINUE;
-  return confirmSent(now, memo, request);
+  // Switch to the server's files before rendering. Keep the card until the caches
+  // are ready, then remove only the revision confirmed by this response.
+  releaseOutboxFiles(now.id);
+  if (now.user === getOutboxUser()) await sink(memo);
+  await removeOutboxRecord(now.id, sent.request);
+  return CONTINUE;
 }
 
 /** An explicit discard survives a lost create reply and a page reload. */
@@ -376,7 +367,7 @@ async function undoDiscardedCreate(record: OutboxRecord, created?: Memo): Promis
       }
     } else if (memo && !hasConnectCode(error, Code.NotFound)) {
       // Keep the server's copy accessible if the compensating delete fails.
-      if (record.user === getOutboxUser()) await sink(memo, create(CreateMemoRequestSchema, { memo }));
+      if (record.user === getOutboxUser()) await sink(memo);
     } else if (!memo) {
       return unanswered();
     }

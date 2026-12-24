@@ -2,12 +2,13 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { create } from "@bufbuild/protobuf";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { insertSceneChunk, type Scene } from "@usememos/canvas";
+import { insertSceneChunk, normalizeScene, type Scene } from "@usememos/canvas";
 import { forwardRef, useImperativeHandle } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import DrawingViewer from "@/components/DrawingSheet/DrawingViewer";
 import { AttachmentGallery } from "@/components/MemoMetadata/Attachment/AttachmentListView";
 import { AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
+import { State } from "@/types/proto/api/common_pb";
 import { MemoSchema } from "@/types/proto/api/memo_service_pb";
 import { User_Role, UserSchema } from "@/types/proto/api/user_service_pb";
 
@@ -16,8 +17,20 @@ const mocks = vi.hoisted(() => ({
   uploadFile: vi.fn(),
   updateMemo: vi.fn(),
   getMemo: vi.fn(),
+  showErrorToast: vi.fn(),
   currentUser: undefined as unknown,
 }));
+
+const canvas = vi.hoisted(() => ({ newerFormat: false }));
+// The real package, except that a test can make a file read as one from a later scene format.
+vi.mock("@usememos/canvas", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@usememos/canvas")>();
+  return {
+    ...actual,
+    readScenePng: async (file: Blob) =>
+      canvas.newerFormat ? { scene: null, reason: "version-too-high" as const } : actual.readScenePng(file),
+  };
+});
 
 const handle = {
   setTool: vi.fn(),
@@ -45,6 +58,7 @@ vi.mock("@usememos/canvas/react", () => ({
   }),
 }));
 vi.mock("@/components/MemoEditor/edit/services/uploadService", () => ({ uploadService: { uploadFile: mocks.uploadFile } }));
+vi.mock("@/lib/toast", () => ({ showErrorToast: mocks.showErrorToast }));
 vi.mock("@/hooks/useMemoQueries", () => ({ useUpdateMemo: () => ({ mutateAsync: mocks.updateMemo }) }));
 vi.mock("@/connect", () => ({ memoServiceClient: { getMemo: mocks.getMemo } }));
 vi.mock("@/hooks/useCurrentUser", () => ({ default: () => mocks.currentUser }));
@@ -54,6 +68,7 @@ vi.mock("@/utils/i18n", async (importOriginal) => ({
 }));
 
 const fixturePng = new Uint8Array(readFileSync(resolve(__dirname, "fixtures/canvas/v1.canvas.png")));
+// Stored as scene format version 1; the reader hands back the current format (normalizeScene).
 const scene = {
   type: "memos-canvas",
   version: 1,
@@ -121,6 +136,8 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  canvas.newerFormat = false;
+  mocks.showErrorToast.mockClear();
 });
 
 describe("DrawingViewer", () => {
@@ -162,7 +179,7 @@ describe("DrawingViewer", () => {
     fireEvent.click(screen.getByRole("button", { name: "common.close" }));
     fireEvent.click(await screen.findByRole("button", { name: "editor.drawing.discard" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "common.edit" })).toHaveFocus());
-    expect(handle.setScene).toHaveBeenCalledWith(kind === "replacement" ? edited : scene);
+    expect(handle.setScene).toHaveBeenCalledWith(normalizeScene(kind === "replacement" ? edited : scene));
     expect(mocks.canvasProps.at(-1)?.readOnly).toBe(true);
   });
 
@@ -176,7 +193,7 @@ describe("DrawingViewer", () => {
     fireEvent.click(await screen.findByRole("button", { name: "editor.drawing.discard" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "common.edit" })).toHaveFocus());
     expect(screen.getByRole("img")).toBe(surface);
-    expect(handle.setScene).toHaveBeenCalledWith(scene);
+    expect(handle.setScene).toHaveBeenCalledWith(normalizeScene(scene));
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "common.close" }));
     expect(onClose).toHaveBeenCalledOnce();
@@ -199,6 +216,34 @@ describe("DrawingViewer", () => {
     expect(screen.queryByRole("button", { name: "common.edit" })).not.toBeInTheDocument();
   });
 
+  it("shows a drawing from a later scene format as a picture and tells an editor to update", async () => {
+    canvas.newerFormat = true;
+    const onNoScene = vi.fn();
+    render(<DrawingViewer attachment={drawing} memo={memo} canEdit onClose={vi.fn()} onNoScene={onNoScene} />);
+
+    await waitFor(() => expect(onNoScene).toHaveBeenCalled());
+    expect(mocks.showErrorToast).toHaveBeenCalledWith("editor.drawing.newer-version");
+  });
+
+  it("shows a drawing from a later scene format as a picture, without a message, to someone who can only view", async () => {
+    canvas.newerFormat = true;
+    const onNoScene = vi.fn();
+    render(<DrawingViewer attachment={drawing} memo={memo} canEdit={false} onClose={vi.fn()} onNoScene={onNoScene} />);
+
+    await waitFor(() => expect(onNoScene).toHaveBeenCalled());
+    expect(mocks.showErrorToast).not.toHaveBeenCalled();
+  });
+
+  it("does not offer a later-format drawing as a picture to draw on", async () => {
+    canvas.newerFormat = true;
+    const onClose = vi.fn();
+    render(<DrawingViewer attachment={drawing} memo={memo} canEdit annotate onClose={onClose} onNoScene={vi.fn()} />);
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(mocks.showErrorToast).toHaveBeenCalledWith("editor.drawing.newer-version");
+    expect(handle.insertImage).not.toHaveBeenCalled();
+  });
+
   it("hands a file without a scene back to the image viewer", async () => {
     vi.stubGlobal(
       "fetch",
@@ -208,6 +253,19 @@ describe("DrawingViewer", () => {
     render(<DrawingViewer attachment={drawing} memo={memo} canEdit onClose={vi.fn()} onNoScene={onNoScene} />);
 
     await waitFor(() => expect(onNoScene).toHaveBeenCalled());
+  });
+
+  it("does not save an edit once the server says the memo is archived", async () => {
+    mocks.getMemo.mockResolvedValue(create(MemoSchema, { ...memo, state: State.ARCHIVED }));
+    handle.exportPng.mockResolvedValue(new Blob([await withScene()], { type: "image/png" }));
+    render(<DrawingViewer attachment={drawing} memo={memo} canEdit onClose={vi.fn()} onNoScene={vi.fn()} />);
+
+    await startEditing();
+    fireEvent.click(await screen.findByRole("button", { name: "common.save" }));
+
+    await waitFor(() => expect(mocks.showErrorToast).toHaveBeenCalledWith("editor.drawing.unavailable"));
+    expect(mocks.uploadFile).not.toHaveBeenCalled();
+    expect(mocks.updateMemo).not.toHaveBeenCalled();
   });
 
   it("checks the server's scene before replacing a cached drawing", async () => {

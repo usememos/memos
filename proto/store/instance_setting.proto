@@ -62,7 +62,7 @@ message InstanceBasicSetting {
 message InstanceGeneralSetting {
   // disallow_user_registration disallows user registration.
   bool disallow_user_registration = 1;
-  // disallow_password_auth disallows password authentication.
+  // Disable password sign-in and password management through the API for all users, including admins.
   bool disallow_password_auth = 2;
   // additional_script is the additional script.
   string additional_script = 3;
@@ -192,10 +192,21 @@ message InstanceAISetting {
 
   // The text generation capability. Unset means off.
   TextGenerationConfig text_generation = 3;
+
+  // The text embedding capability, used by semantic search. Unset means off.
+  EmbeddingConfig embedding = 4;
 }
 
 // TextGenerationConfig selects the provider and model for text generation. Both are set whenever it is.
 message TextGenerationConfig {
+  // The ID of an entry in InstanceAISetting.providers.
+  string provider_id = 1;
+  // The provider's model identifier.
+  string model = 2;
+}
+
+// EmbeddingConfig selects the provider and model for text embedding. Both are set whenever it is.
+message EmbeddingConfig {
   // The ID of an entry in InstanceAISetting.providers.
   string provider_id = 1;
   // The provider's model identifier.

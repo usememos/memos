@@ -2,11 +2,12 @@ import { create } from "@bufbuild/protobuf";
 import { FieldMaskSchema } from "@bufbuild/protobuf/wkt";
 import { Code, type ConnectError } from "@connectrpc/connect";
 import { type QueryClient, type QueryKey, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { spaceServiceClient } from "@/connect";
+import { spaceServiceClient, userServiceClient } from "@/connect";
 import { attachmentKeys } from "@/hooks/useAttachmentQueries";
 import { memoKeys } from "@/hooks/useMemoQueries";
 import { userKeys } from "@/hooks/useUserQueries";
 import { hasConnectCode } from "@/lib/error";
+import { orderSpacesByName } from "@/lib/space-display";
 import {
   type Space,
   type SpaceInvitation,
@@ -212,6 +213,24 @@ export function useUserSpaceInvitations(viewerName: string | undefined, options?
   });
 }
 
+export function useReorderSpaces(viewerName: string) {
+  const queryClient = useQueryClient();
+  const queryKey = spaceKeys.list(viewerName);
+  return useMutation({
+    // A stale membership set needs a refresh before the user can save again.
+    retry: false,
+    mutationFn: (names: string[]) => userServiceClient.reorderSpaces({ parent: viewerName, names }),
+    onSuccess: (_, names) => {
+      queryClient.setQueryData<Space[]>(queryKey, (spaces) => spaces && orderSpacesByName(spaces, names));
+      // Restart any membership refresh that began before the new order was saved.
+      if (queryClient.isFetching({ queryKey, exact: true })) {
+        return queryClient.invalidateQueries({ queryKey, exact: true });
+      }
+    },
+    onError: () => queryClient.invalidateQueries({ queryKey, exact: true }),
+  });
+}
+
 export function useCreateSpace(viewerName: string) {
   const queryClient = useQueryClient();
 
@@ -224,6 +243,8 @@ export function useCreateSpace(viewerName: string) {
     onSuccess: (space) => {
       queryClient.setQueryData(spaceKeys.space(viewerName, space.name), space);
       queryClient.setQueryData<Space[]>(spaceKeys.list(viewerName), (spaces = []) => upsertByName(spaces, space));
+      // Only the server knows where the unranked Spaces start.
+      void queryClient.invalidateQueries({ queryKey: spaceKeys.list(viewerName), exact: true });
     },
   });
 }

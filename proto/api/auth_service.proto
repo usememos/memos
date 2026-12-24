@@ -60,7 +60,7 @@ message SignInRequest {
   }
 
   // PasswordCredentials are a username and password.
-  // Regular users cannot use them when the instance disallows password sign-in.
+  // Disabling password sign-in applies to all users, including admins.
   message PasswordCredentials {
     // Required. The username to sign in with.
     string username = 1 [(google.api.field_behavior) = REQUIRED];

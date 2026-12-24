@@ -3,6 +3,7 @@ import { FieldMaskSchema } from "@bufbuild/protobuf/wkt";
 import { Button, Dialog, Field, Input, Select } from "@usememos/ui";
 import { useEffect, useState } from "react";
 import { userServiceClient } from "@/connect";
+import { useInstance } from "@/contexts/InstanceContext";
 import { isFieldManaged, useManagedResource } from "@/hooks/useConfigurationQueries";
 import { useFieldErrors } from "@/hooks/useFieldErrors";
 import useLoading from "@/hooks/useLoading";
@@ -21,6 +22,7 @@ interface Props {
 
 function CreateUserDialog({ open, onOpenChange, user: initialUser, onSuccess }: Props) {
   const t = useTranslate();
+  const passwordAuthAllowed = !useInstance().generalSetting.disallowPasswordAuth;
   const fieldErrors = useFieldErrors<"username" | "password">();
   const [user, setUser] = useState(
     create(UserSchema, initialUser ? { name: initialUser.name, username: initialUser.username, role: initialUser.role } : {}),
@@ -66,17 +68,18 @@ function CreateUserDialog({ open, onOpenChange, user: initialUser, onSuccess }: 
         await userServiceClient.createUser({ user });
         toast.add({ title: t("setting.member.create-success"), type: "success" });
       } else {
+        const password = passwordAuthAllowed ? user.password : "";
         const updateMask = [];
-        if (user.username !== initialUser?.username) {
+        if (user.username !== initialUser.username) {
           updateMask.push("username");
         }
-        if (user.password) {
+        if (password) {
           updateMask.push("password");
         }
-        if (user.role !== initialUser?.role) {
+        if (user.role !== initialUser.role) {
           updateMask.push("role");
         }
-        const userToUpdate = create(UserSchema, { ...user, name: initialUser?.name ?? user.name });
+        const userToUpdate = create(UserSchema, { ...user, password });
         await userServiceClient.updateUser({ user: userToUpdate, updateMask: create(FieldMaskSchema, { paths: updateMask }) });
         toast.add({ title: t("setting.member.update-success"), type: "success" });
       }
@@ -118,23 +121,25 @@ function CreateUserDialog({ open, onOpenChange, user: initialUser, onSuccess }: 
             />
             {fieldErrors.errors.username && <Field.Error match>{fieldErrors.errors.username}</Field.Error>}
           </Field.Root>
-          <Field.Root invalid={!!fieldErrors.errors.password}>
-            <Field.Label>{t("common.password")}</Field.Label>
-            <Input
-              id="password"
-              type="password"
-              placeholder={t("common.password")}
-              autoComplete="off"
-              value={user.password}
-              onChange={(e) => (
-                fieldErrors.clear("password"),
-                setPartialUser({
-                  password: e.target.value,
-                })
-              )}
-            />
-            {fieldErrors.errors.password && <Field.Error match>{fieldErrors.errors.password}</Field.Error>}
-          </Field.Root>
+          {passwordAuthAllowed && (
+            <Field.Root invalid={!!fieldErrors.errors.password}>
+              <Field.Label>{t("common.password")}</Field.Label>
+              <Input
+                id="password"
+                type="password"
+                placeholder={t("common.password")}
+                autoComplete="off"
+                value={user.password}
+                onChange={(e) => (
+                  fieldErrors.clear("password"),
+                  setPartialUser({
+                    password: e.target.value,
+                  })
+                )}
+              />
+              {fieldErrors.errors.password && <Field.Error match>{fieldErrors.errors.password}</Field.Error>}
+            </Field.Root>
+          )}
           <Field.Root>
             <Field.Label>{t("common.role")}</Field.Label>
             <Select.Root

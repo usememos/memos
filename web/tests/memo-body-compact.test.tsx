@@ -1,19 +1,19 @@
+import { create } from "@bufbuild/protobuf";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CLAMP_PREVIEW_HEIGHT_PX, CLAMP_TRIGGER_HEIGHT_PX } from "@/components/ClampedSection";
 import MemoBody from "@/components/MemoView/components/MemoBody";
+import { type Attachment, AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
 
 const mockState = vi.hoisted(() => ({
   memo: {
     name: "memos/1",
     content: "",
     relations: [],
-    attachments: [],
+    attachments: [] as Attachment[],
     reactions: [] as Array<{ reactionType: string; creator: string }>,
   },
   blurred: false,
-  showBlurredContent: false,
-  toggleBlurVisibility: vi.fn(),
   reactionClick: vi.fn(),
 }));
 
@@ -21,8 +21,6 @@ vi.mock("@/utils/i18n", () => ({
   findNearestMatchedLanguage: (language: string) => language || "en",
   useTranslate: () => (key: string) => key,
 }));
-
-vi.mock("@/hooks/useCurrentUser", () => ({ default: () => undefined }));
 
 vi.mock("@/contexts/MentionResolutionContext", () => ({
   useResolvedMentionUsernames: () => new Set<string>(),
@@ -36,8 +34,8 @@ vi.mock("@/hooks/useMemoQueries", () => ({
   useUpdateMemo: () => ({ mutate: vi.fn() }),
 }));
 
-vi.mock("@/components/MemoMetadata", () => ({
-  AttachmentGallery: () => null,
+vi.mock("@/components/MemoMetadata", async () => ({
+  AttachmentGallery: (await import("@/components/MemoMetadata/Attachment/AttachmentListView")).AttachmentGallery,
   MemoMetadataRows: () => null,
 }));
 
@@ -61,13 +59,11 @@ vi.mock("@/components/MemoView/MemoViewContext", () => ({
   useMemoViewContext: () => ({
     memo: mockState.memo,
     parentPage: "",
-    showBlurredContent: mockState.showBlurredContent,
-    blurred: mockState.blurred,
-    readonly: false,
+    blur: { hidden: mockState.blurred },
+    readonly: true,
     pending: undefined,
     openEditor: vi.fn(),
     openPreview: vi.fn(),
-    toggleBlurVisibility: mockState.toggleBlurVisibility,
   }),
 }));
 
@@ -81,8 +77,6 @@ const createMemo = (content: string, reactions: Array<{ reactionType: string; cr
 
 afterEach(() => {
   mockState.blurred = false;
-  mockState.showBlurredContent = false;
-  mockState.toggleBlurVisibility.mockReset();
   mockState.reactionClick.mockReset();
   vi.restoreAllMocks();
 });
@@ -128,30 +122,24 @@ describe("<MemoBody /> compact body clamp", () => {
     expect(screen.queryByRole("button", { name: /memo\.show-more/ })).toBeNull();
   });
 
-  it("renders the sensitive-content action as a button", () => {
+  it("keeps text and gallery tiles mounted and inert together until revealed", () => {
     mockState.blurred = true;
     mockState.memo = createMemo("sensitive content");
+    mockState.memo.attachments = [create(AttachmentSchema, { name: "attachments/photo", filename: "photo.png", type: "image/png" })];
+    const { rerender } = render(<MemoBody compact />);
+    const text = screen.getByTestId("memo-text");
+    const image = screen.getByAltText("photo.png");
+    const body = text.closest("[data-slot=memo-body]");
+    expect(body).toHaveAttribute("inert");
+    expect(body?.querySelector('[data-slot="spoiler"]')).toHaveAttribute("aria-hidden", "true");
+    expect(body?.querySelector('[data-slot="clamped-content"] > [data-slot="attachment-gallery"]')).toContainElement(image);
 
-    render(<MemoBody compact={false} />);
-
-    const revealButton = screen.getByRole("button", { name: "memo.click-to-show-sensitive-content" });
-    expect(revealButton.className).not.toMatch(/ring-/);
-
-    fireEvent.click(revealButton);
-    expect(mockState.toggleBlurVisibility).toHaveBeenCalledOnce();
-  });
-
-  it("scopes the sensitive-content overlay to the memo body", () => {
-    mockState.blurred = true;
-    mockState.memo = createMemo("sensitive content");
-
-    render(<MemoBody compact={false} />);
-
-    const revealButton = screen.getByRole("button", { name: "memo.click-to-show-sensitive-content" });
-    const memoBody = revealButton.closest('[data-slot="memo-body"]');
-
-    expect(memoBody).not.toBeNull();
-    expect(memoBody).toHaveClass("relative", "w-full");
+    mockState.blurred = false;
+    rerender(<MemoBody compact />);
+    expect(screen.getByTestId("memo-text")).toBe(text);
+    expect(screen.getByAltText("photo.png")).toBe(image);
+    expect(body).not.toHaveAttribute("inert");
+    expect(body?.querySelector('[data-slot="spoiler"]')).toBeNull();
   });
 
   it("keeps reactions interactive while sensitive content is blurred", () => {
@@ -161,7 +149,7 @@ describe("<MemoBody /> compact body clamp", () => {
     render(<MemoBody compact={false} />);
 
     const reaction = screen.getByRole("button", { name: "memo-reaction" });
-    const blurredContent = screen.getByText("sensitive content").closest(".blur-lg");
+    const blurredContent = screen.getByText("sensitive content").closest("[inert]");
 
     expect(blurredContent).not.toBeNull();
     expect(blurredContent).not.toContainElement(reaction);

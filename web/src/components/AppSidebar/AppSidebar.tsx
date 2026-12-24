@@ -1,8 +1,8 @@
 import { Button, Drawer, Tooltip } from "@usememos/ui";
 import {
-  ArchiveIcon,
   BellIcon,
   CalendarDaysIcon,
+  CheckCheckIcon,
   FileAudioIcon,
   FileTextIcon,
   ImageIcon,
@@ -170,8 +170,8 @@ const InboxSidebarContent = () => {
     },
     {
       value: "archived",
-      icon: ArchiveIcon,
-      label: t("common.archived"),
+      icon: CheckCheckIcon,
+      label: t("inbox.read"),
       count: notifications.filter((item) => item.status === UserNotification_Status.ARCHIVED).length,
     },
   ];
@@ -240,7 +240,6 @@ const MemoDetailSidebarContent = () => {
       parentPage={memoDetail.from}
       commentCount={memoDetail.commentCount}
       forceReadonly={memoDetail.readonly}
-      contentHidden={memoDetail.contentHidden}
       onEdit={runAndClose(memoDetail.onEdit)}
       onCommentsOpen={runAndClose(memoDetail.onCommentsOpen)}
       onCommentCreate={runAndClose(memoDetail.onCommentCreate)}

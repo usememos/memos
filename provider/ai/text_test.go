@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -122,4 +123,12 @@ func TestClassifyAnthropicFailure(t *testing.T) {
 	require.Equal(t, FailureAuth, failure.Kind)
 	require.Equal(t, http.StatusUnauthorized, failure.Status)
 	require.Equal(t, "authentication_error", failure.Code)
+}
+
+func TestTextGenerationTimeoutGivesLocalModelsTimeToLoad(t *testing.T) {
+	ollama, _ := LookupSpec(ProviderOllama)
+	require.Equal(t, 5*time.Minute, textGenerationTimeout(ollama))
+
+	openAI, _ := LookupSpec(ProviderOpenAI)
+	require.Equal(t, 45*time.Second, textGenerationTimeout(openAI))
 }

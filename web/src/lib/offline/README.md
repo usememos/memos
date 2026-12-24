@@ -8,6 +8,7 @@ that read it are `useReachability` and `useOutbox` in `web/src/hooks/`.
 | ------------------ | ---------------------------------------------------------------------------------------------------------- |
 | `reachability.ts`  | Whether the server is answering, the fetch wrapper that reports it, and the `/healthz` probe               |
 | `db.ts`            | The one IndexedDB database, and a helper that resolves only when a write is durable                        |
+| `drafts.ts`        | Draft records, file bytes shared with the outbox and cleanup after the last reference is gone              |
 | `ids.ts`           | Memo and attachment IDs made in the browser                                                                |
 | `outbox.ts`        | Unsent memos and comments: the stored records, their files, and the in-memory view the interface reads     |
 | `outbox-drain.ts`  | Sending the outbox, and what each reply from the server means for an item                                  |
@@ -27,13 +28,17 @@ and the attachment images that were shown, and never an API response.
   a token, or set an unsent memo aside. One exception: a memo whose failure stays unclear (a server error) after five tries is
   set aside too, with Retry offered, so it does not hold up the ones behind it. At startup a server error is not a refusal
   either: `AuthContext` keeps the session and the app tries again.
+- **Drafts belong to an account and editor.** The editor restores a draft before accepting input. Local files keep a stable
+  ID across reloads and the handoff to the outbox. Clear their bytes only after checking both stores in the same transaction.
+  Turning off offline reading keeps drafts. Explicit sign-out discards them after confirmation.
 - **A new memo is written to the outbox before any network call**, online or not, and removed only after the server confirms
   it. There is no separate offline path, so a save that fails while the browser reports online is covered by the same code.
-- **A create carries an ID made here.** A retry that the server already served is answered with `AlreadyExists`, which
-  `outbox-drain.ts` treats as sent once it has checked the memo is this user's.
-- **Only the answer to a record's current text settles it.** A memo edited while it was being sent, or after a lost reply, is
-  brought up to date with `UpdateMemo` for fields edited locally after the first create attempt. A missing record can mean
-  another tab confirmed it. Only an explicit discard undoes a create on the server. Rate-limit deadlines apply across tabs.
+- **A create carries an ID made here.** A committed create returns `AlreadyExists` on retry even if it bound the files
+  or used the last quota slot. The drain fetches the memo and verifies ownership before accepting the result.
+- **Only the answer to the current request settles it.** After a lost reply, `UpdateMemo` applies only outstanding local
+  edits, including outgoing references and custom timestamps. A missing record can mean another tab confirmed it.
+  Discarding a queued create can undo it on the server. Discarding a rejected change only removes the local record.
+  Rate-limit deadlines apply across tabs.
 - **A memo still in the outbox is never fetched.** Its name does not exist on the server yet. `findMemoRecord` and the detail
   query answer it from the outbox; a `NotFound` would strip it from every cached view.
 - **Mutations use `networkMode: "always"`.** A write that cannot reach the server fails at once and the editor keeps the draft.
@@ -63,7 +68,7 @@ and the attachment images that were shown, and never an API response.
 ## Tests
 
 Unit tests are `tests/reachability.test.ts`, `outbox.test.ts`, `outbox-drain.test.ts`, `reading-copy.test.ts`,
-`memo-save-queue.test.ts`, `memo-record-pending.test.ts` and `edit-draft.test.tsx`, on `fake-indexeddb`. The browser suite in
+`memo-save-queue.test.ts`, `memo-record-pending.test.ts` `edit-draft.test.tsx` and `editor-draft-files.test.ts`, on `fake-indexeddb`. The browser suite in
 `tests/offline/` runs the built app with its service worker against a server on an empty data directory: `pnpm test:offline`
 from `web/` (after `pnpm exec playwright install chromium`, or with `PLAYWRIGHT_CHANNEL=chrome`).
 Safari, iOS Safari and Firefox are checked with the scripted walk in `tests/offline/cross-browser/`; see its README.

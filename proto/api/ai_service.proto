@@ -6,6 +6,7 @@ import "api/instance_service.proto";
 import "google/api/annotations.proto";
 import "google/api/client.proto";
 import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
 
 option go_package = "gen/api";
 
@@ -39,6 +40,11 @@ service AIService {
   rpc ListAIProviderModels(ListAIProviderModelsRequest) returns (ListAIProviderModelsResponse) {
     option (google.api.http) = {get: "/api/ai/providers/{provider_id}/models"};
     option (google.api.method_signature) = "provider_id";
+  }
+  // GetEmbeddingIndexStatus reports how far the instance has indexed its memos for
+  // MemoService.SemanticSearchMemos. The caller must be an administrator.
+  rpc GetEmbeddingIndexStatus(GetEmbeddingIndexStatusRequest) returns (EmbeddingIndexStatus) {
+    option (google.api.http) = {get: "/api/ai/embeddingIndexStatus"};
   }
 }
 
@@ -88,6 +94,8 @@ enum AICapabilityKind {
   TEXT_GENERATION = 1;
   // Speech to text, used by AIService.Transcribe.
   TRANSCRIPTION = 2;
+  // Text embedding, used by MemoService.SemanticSearchMemos.
+  EMBEDDING = 3;
 }
 
 // Request message for AIService.ListAIProviderModels.
@@ -100,6 +108,26 @@ message ListAIProviderModelsRequest {
 message ListAIProviderModelsResponse {
   // The model identifiers the provider reports, sorted. Empty when the provider does not list its models.
   repeated string models = 1;
+}
+
+// Request message for AIService.GetEmbeddingIndexStatus.
+message GetEmbeddingIndexStatusRequest {}
+
+// EmbeddingIndexStatus is the progress of the index that MemoService.SemanticSearchMemos reads.
+message EmbeddingIndexStatus {
+  // The number of memos on the instance, comments and archived memos included.
+  int32 memo_count = 1;
+
+  // The number of memos indexed with the current embedding model and text. Zero when the embedding capability
+  // is off.
+  int32 indexed_count = 2;
+
+  // The AI failure reason of the indexer's last failed provider call, as in the errors of AIService.SuggestTags.
+  // Empty when its last call succeeded or none has failed since the server started.
+  string last_failure_reason = 3;
+
+  // When the last failed provider call happened. Unset when last_failure_reason is empty.
+  google.protobuf.Timestamp last_failure_time = 4;
 }
 
 // Request message for AIService.SuggestTags.

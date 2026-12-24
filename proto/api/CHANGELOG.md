@@ -29,6 +29,20 @@ instead, and update `core/configuration/testdata/compat/` in the same change. Af
 
 ### Breaking
 
+- When `disallowPasswordAuth` is true, `AuthService.SignIn` rejects password sign-in for everyone, including admins.
+  `UserService.CreateUser` (including first-time setup) and `UserService.UpdateUser` with a password update also return
+  `PERMISSION_DENIED`. Before upgrading, verify that an admin can sign in through SSO. The `/auth/admin` page is gone.
+  Existing sessions and personal access tokens remain valid. For setup and recovery, see the
+  [configuration amendment](../../docs/design/declarative-configuration.md#amendments).
+- `MemoService.CreateMemo` and `MemoService.UpdateMemo` return HTTP 413 instead of 429 on the REST API when memo
+  content exceeds the byte limit. The message includes the limit. Clients can still identify this refusal by
+  `QUOTA_EXCEEDED` with metric `MEMO_CONTENT_BYTES`.
+- Existing Space `ADMIN` members can now manage other users' `NORMAL` memos and comments in their Space with
+  `SPACE`, `PROTECTED`, or `PUBLIC` visibility. This includes changing visibility, moving, archiving, and deleting
+  memos and managing share links where allowed. Review Space roles before upgrading. When a Space admin archives
+  another user's memo or makes it private, `MemoService.UpdateMemo` returns only the memo name.
+- When an administrator edits another user's memo, new mentions identify the editor as the sender. Update and
+  deletion webhooks use the author's read permissions and are skipped if the author cannot read the memo.
 - `AuthService.SignIn` with `sso_credentials` and `UserService.CreateLinkedIdentity` reject a `redirect_uri` that is not
   `/auth/callback` on the configured instance URL. Instances without an instance URL accept any redirect URI, as before.
 - When changing an AI provider's type or endpoint through `UpdateInstanceSetting`, supply its API key again.
@@ -79,6 +93,18 @@ instead, and update `core/configuration/testdata/compat/` in the same change. Af
     `Memo.comment_count` for the number of comments on a memo.
   - The MCP tools `memo_list_memo_comments` and `memo_create_memo_comment` are removed; `memo_list_memos` and
     `memo_create_memo` cover them.
+- `IdentityProviderService.UpdateIdentityProvider` returns `INVALID_ARGUMENT` for an `update_mask` path other than
+  `title`, `identifier_filter` or `config`. Such paths were ignored before.
+- `UserService.UpdateUserNotification` and `DeleteUserNotification` return `INVALID_ARGUMENT` for a notification ID that
+  is not a positive 32-bit integer. An ID from -2147483648 through 0 returned `NOT_FOUND` before. An ID outside the
+  32-bit range was truncated to 32 bits, so the call returned `NOT_FOUND` or `PERMISSION_DENIED`, or acted on another of
+  the caller's own notifications.
+- `AttachmentService.DeleteAttachment` lets an instance admin delete another user's attachment, as
+  `BatchDeleteAttachments` does. A caller who is neither the uploader nor an admin gets `PERMISSION_DENIED` instead of
+  `NOT_FOUND`.
+- `UserService.CreatePersonalAccessToken` returns `INVALID_ARGUMENT` for a negative `expires_in_days`, which created a
+  token that never expires before, and for a value that puts the expiry after the year 9999, which returned `INTERNAL`
+  before.
 
 ## 26.10.0
 

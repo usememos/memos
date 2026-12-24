@@ -38,7 +38,7 @@ func (s *APIService) validateFilterSpaceAccess(ctx context.Context, filterText s
 	}
 
 	spaceNames := map[string]struct{}{}
-	if err := collectSpaceFilterNames(program.ConditionTree(), false, spaceNames); err != nil {
+	if err := collectSpaceFilterNames(program.ConditionTree(), spaceNames); err != nil {
 		return status.Errorf(codes.InvalidArgument, "invalid filter: %v", err)
 	}
 	if len(spaceNames) == 0 {
@@ -61,46 +61,51 @@ func (s *APIService) validateFilterSpaceAccess(ctx context.Context, filterText s
 	return nil
 }
 
-func collectSpaceFilterNames(condition filterpkg.Condition, negated bool, names map[string]struct{}) error {
+// collectSpaceFilterNames adds every Space that condition names to names, so the
+// caller's membership can be checked. A Space counts as named wherever it
+// appears, including under a negation or in a comparison that excludes it.
+func collectSpaceFilterNames(condition filterpkg.Condition, names map[string]struct{}) error {
 	switch condition := condition.(type) {
 	case *filterpkg.LogicalCondition:
-		if err := collectSpaceFilterNames(condition.Left, negated, names); err != nil {
+		if err := collectSpaceFilterNames(condition.Left, names); err != nil {
 			return err
 		}
-		return collectSpaceFilterNames(condition.Right, negated, names)
+		return collectSpaceFilterNames(condition.Right, names)
 	case *filterpkg.NotCondition:
-		return collectSpaceFilterNames(condition.Expr, true, names)
+		return collectSpaceFilterNames(condition.Expr, names)
 	case *filterpkg.ComparisonCondition:
 		if !valueReferencesSpace(condition.Left) && !valueReferencesSpace(condition.Right) {
 			return nil
 		}
 		field, ok := condition.Left.(*filterpkg.FieldRef)
-		if !ok || field.Name != "space" || negated || condition.Operator != filterpkg.CompareEq {
-			return errors.New("space only supports a non-negated equality comparison")
+		if !ok || field.Name != "space" || (condition.Operator != filterpkg.CompareEq && condition.Operator != filterpkg.CompareNeq) {
+			return errors.New("space only supports the ==, !=, and in operators")
 		}
-		literal, ok := condition.Right.(*filterpkg.LiteralValue)
-		if !ok {
-			return errors.New("space must be compared with a resource name or null")
-		}
-		if literal.Value == nil {
+		if literal, ok := condition.Right.(*filterpkg.LiteralValue); ok && literal.Value == nil {
 			return nil
 		}
-		name, ok := literal.Value.(string)
+		name, ok := spaceNameLiteral(condition.Right)
 		if !ok {
 			return errors.New("space must be compared with a resource name or null")
 		}
 		names[name] = struct{}{}
-		return nil
 	case *filterpkg.InCondition:
-		if valueReferencesSpace(condition.Left) {
-			return errors.New("space does not support the in operator")
-		}
 		if slices.ContainsFunc(condition.Values, valueReferencesSpace) {
-			return errors.New("space does not support the in operator")
+			return errors.New("space must be on the left side of the in operator")
+		}
+		if !valueReferencesSpace(condition.Left) {
+			return nil
+		}
+		for _, value := range condition.Values {
+			name, ok := spaceNameLiteral(value)
+			if !ok {
+				return errors.New("space in only accepts a list of resource names")
+			}
+			names[name] = struct{}{}
 		}
 	case *filterpkg.ElementInCondition:
 		if condition.Field == "space" || valueReferencesSpace(condition.Element) {
-			return errors.New("space does not support the in operator")
+			return errors.New("space must be on the left side of the in operator")
 		}
 	case *filterpkg.FieldPredicateCondition:
 		if condition.Field == "space" {
@@ -122,6 +127,16 @@ func collectSpaceFilterNames(condition filterpkg.Condition, negated bool, names 
 		// Other condition types cannot reference a space.
 	}
 	return nil
+}
+
+// spaceNameLiteral returns the string that value holds as a literal.
+func spaceNameLiteral(value filterpkg.ValueExpr) (string, bool) {
+	literal, ok := value.(*filterpkg.LiteralValue)
+	if !ok {
+		return "", false
+	}
+	name, ok := literal.Value.(string)
+	return name, ok
 }
 
 func valueReferencesSpace(value filterpkg.ValueExpr) bool {

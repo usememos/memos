@@ -76,6 +76,14 @@ describe("outbox", () => {
     expect(memo.name).toBe(`memos/${item.record.id}`);
   });
 
+  it("derives tags for local display without putting them in the request", async () => {
+    const memo = await enqueueMemo(requestFor("#work/client and `#code`"), "users/alice");
+    expect(memo.tags).toEqual(["work", "work/client"]);
+    expect(decodeOutboxRequest(getOutboxItems()[0].record).memo?.tags).toEqual([]);
+    await reload();
+    expect(getPendingMemo(memo.name)?.tags).toEqual(["work", "work/client"]);
+  });
+
   it("keeps a time the memo already had, such as a day chosen on the calendar", async () => {
     const chosen = timestampFromDate(new Date("2026-03-01T09:00:00Z"));
     const request = create(CreateMemoRequestSchema, { memo: create(MemoSchema, { content: "Trip", createTime: chosen }) });

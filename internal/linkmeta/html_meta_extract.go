@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"mime"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode"
@@ -13,6 +14,8 @@ import (
 	"github.com/pkg/errors"
 	"golang.org/x/net/html"
 )
+
+var htmlEntityRegexp = regexp.MustCompile(`&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);`)
 
 const (
 	maxTitleRunes        = 200
@@ -141,7 +144,8 @@ func extractOEmbedMetadata(data []byte, baseURL *url.URL) (metadataSource, error
 		image = resolveHTTPURL(baseURL, payload.URL)
 	}
 	return metadataSource{
-		title:       payload.Title,
+		// WordPress sends its rendered title, with entities such as "&#8217;".
+		title:       htmlEntityRegexp.ReplaceAllStringFunc(payload.Title, decodeHTMLEntity),
 		description: payload.Description,
 		image:       image,
 	}, nil
@@ -442,4 +446,14 @@ func resolveDocumentBase(pageURL *url.URL, baseHref string) *url.URL {
 		return pageURL
 	}
 	return resolved
+}
+
+// decodeHTMLEntity decodes a complete entity and returns any other text as it is.
+// UnescapeString also reads the "&copy" in "&copywriting;" as an entity. No entity
+// stands for more than two characters, so a longer result has text left over.
+func decodeHTMLEntity(entity string) string {
+	if decoded := html.UnescapeString(entity); utf8.RuneCountInString(decoded) <= 2 {
+		return decoded
+	}
+	return entity
 }

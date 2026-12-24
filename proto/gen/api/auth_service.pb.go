@@ -391,7 +391,7 @@ func (*SignOutRequest) Descriptor() ([]byte, []int) {
 }
 
 // PasswordCredentials are a username and password.
-// Regular users cannot use them when the instance disallows password sign-in.
+// Disabling password sign-in applies to all users, including admins.
 type SignInRequest_PasswordCredentials struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Required. The username to sign in with.

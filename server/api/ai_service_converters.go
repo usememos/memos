@@ -2,21 +2,8 @@ package api
 
 import (
 	apipb "github.com/usememos/memos/proto/gen/api"
-	storepb "github.com/usememos/memos/proto/gen/store"
 	"github.com/usememos/memos/provider/ai"
 )
-
-// convertAIProviderConfigFromStore returns the callable form of a stored
-// provider, with its endpoint resolved to the type's default when empty.
-func convertAIProviderConfigFromStore(provider *storepb.AIProviderConfig) ai.ProviderConfig {
-	return ai.ProviderConfig{
-		ID:       provider.GetId(),
-		Title:    provider.GetTitle(),
-		Type:     ai.TypeFromStore(provider.GetType()),
-		Endpoint: ai.ResolveEndpoint(provider),
-		APIKey:   provider.GetApiKey(),
-	}
-}
 
 func convertAIProviderSpecToProto(spec ai.ProviderSpec) *apipb.AIProviderTypeInfo {
 	info := &apipb.AIProviderTypeInfo{
@@ -41,6 +28,8 @@ func convertAICapabilityToProto(capability ai.Capability) apipb.AICapabilityKind
 		return apipb.AICapabilityKind_TEXT_GENERATION
 	case ai.CapabilityTranscription:
 		return apipb.AICapabilityKind_TRANSCRIPTION
+	case ai.CapabilityEmbedding:
+		return apipb.AICapabilityKind_EMBEDDING
 	default:
 		return apipb.AICapabilityKind_AI_CAPABILITY_KIND_UNSPECIFIED
 	}

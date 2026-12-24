@@ -1,7 +1,7 @@
 import { useQueries } from "@tanstack/react-query";
 import { createContext, type ReactNode, useContext, useMemo, useRef } from "react";
 import { userDetailQueryOptions, useUsersByUsernames } from "@/hooks/useUserQueries";
-import { extractMentionUsernames } from "@/lib/memo-markdown";
+import { extractMentionUsernames } from "@/lib/memo-ast";
 import { extractUsernameFromName } from "@/lib/resource-names";
 import type { User } from "@/types/proto/api/user_service_pb";
 

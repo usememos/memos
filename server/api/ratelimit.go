@@ -118,16 +118,7 @@ func quotaExceededDescription(refusal *usagelimit.Refusal) string {
 
 // isQuotaExceeded reports whether err is a usage limit refusal.
 func isQuotaExceeded(err error) bool {
-	st, ok := status.FromError(err)
-	if !ok || st.Code() != codes.ResourceExhausted {
-		return false
-	}
-	for _, detail := range st.Details() {
-		if info, ok := detail.(*errdetails.ErrorInfo); ok && info.GetReason() == reasonQuotaExceeded {
-			return true
-		}
-	}
-	return false
+	return limitErrorInfo(status.Convert(err), reasonQuotaExceeded) != nil
 }
 
 // newChallengeRequiredError builds the refusal for a missing or failed challenge
@@ -142,13 +133,13 @@ func newChallengeRequiredError(message string) error {
 	return detailed.Err()
 }
 
-// rateLimitErrorInfo returns the ErrorInfo of a rate-limit refusal, or nil.
-func rateLimitErrorInfo(st *status.Status) *errdetails.ErrorInfo {
+// limitErrorInfo returns the ErrorInfo for a refusal with the given reason, or nil.
+func limitErrorInfo(st *status.Status, reason string) *errdetails.ErrorInfo {
 	if st == nil || st.Code() != codes.ResourceExhausted {
 		return nil
 	}
 	for _, detail := range st.Details() {
-		if info, ok := detail.(*errdetails.ErrorInfo); ok && info.GetReason() == reasonRateLimited {
+		if info, ok := detail.(*errdetails.ErrorInfo); ok && info.GetReason() == reason {
 			return info
 		}
 	}
@@ -159,7 +150,7 @@ func rateLimitErrorInfo(st *status.Status) *errdetails.ErrorInfo {
 // Retry-After, and the RateLimit and RateLimit-Policy structured fields from
 // draft-ietf-httpapi-ratelimit-headers. It returns nil for any other error.
 func rateLimitHTTPHeaders(st *status.Status) http.Header {
-	info := rateLimitErrorInfo(st)
+	info := limitErrorInfo(st, reasonRateLimited)
 	if info == nil {
 		return nil
 	}

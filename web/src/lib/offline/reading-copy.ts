@@ -1,7 +1,8 @@
 import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
 import { getDevicePreferences } from "@/lib/device-preferences";
-import { withoutMemo } from "@/lib/memo-collection";
+import { memosInQueryData, withoutMemo } from "@/lib/memo-collection";
 import { memoNamePrefix } from "@/lib/resource-names";
+import type { UserSetting_TagsSetting } from "@/types/proto/api/user_service_pb";
 import { SNAPSHOT_STORE, VIEWS_STORE, withStore, withTransaction } from "./db";
 import { getPendingMemo } from "./outbox";
 
@@ -154,6 +155,20 @@ function getClearingChannel(): BroadcastChannel | null {
   return clearingChannel;
 }
 
+const changeListeners = new Set<() => void>();
+
+/** Calls `listener` whenever this page writes to the copy or clears it. Returns the way to stop. */
+export function subscribeReadingCopy(listener: () => void): () => void {
+  changeListeners.add(listener);
+  return () => {
+    changeListeners.delete(listener);
+  };
+}
+
+function noteCopyChanged() {
+  for (const listener of changeListeners) listener();
+}
+
 // Views written since the last trim, so a long-lived tab keeps to the cap too.
 let writesSinceTrim = 0;
 const TRIM_AFTER_WRITES = 25;
@@ -201,8 +216,38 @@ export async function saveSnapshot(kind: SnapshotKind, user: string, value: unkn
       // seen here, and one that begins later runs after this write and removes it.
       if (isStill(since)) transaction.objectStore(SNAPSHOT_STORE).put(snapshot);
     });
+    noteCopyChanged();
   } catch (error) {
     console.warn("Could not keep the reading copy snapshot:", error);
+  }
+}
+
+/** Only sign-in can change the owner. Check and patch the existing copy in one transaction. */
+export async function updateSnapshotTags(user: string, userTagsSetting: UserSetting_TagsSetting | undefined): Promise<boolean> {
+  if (!isReadingCopyEnabled()) return true;
+  const since = clearings;
+  const update = (discard: boolean) =>
+    withTransaction(SNAPSHOT_STORE, "readwrite", (transaction) => {
+      const store = transaction.objectStore(SNAPSHOT_STORE);
+      const request = store.get("account");
+      request.onsuccess = () => {
+        const snapshot: StoredSnapshot | undefined = request.result;
+        if (!isStill(since) || !snapshot || snapshot.user !== user || !isCurrent(snapshot)) return;
+        if (discard) store.delete("account");
+        else store.put({ ...snapshot, value: { ...(snapshot.value as object), userTagsSetting } });
+      };
+    });
+
+  try {
+    if (!(await copyIsUsable())) return false;
+    await update(false);
+    noteCopyChanged();
+    return true;
+  } catch (error) {
+    // If the new rules won't fit, don't start offline with stale rules. Leave views and drafts intact.
+    console.warn("Could not update offline tag settings:", error);
+    await update(true).catch((cause) => console.warn("Could not discard stale account snapshot:", cause));
+    return false;
   }
 }
 
@@ -276,6 +321,7 @@ async function writeView(query: Query) {
     // Data that cannot be stored, or a full disk: the view is simply not kept.
     return;
   }
+  noteCopyChanged();
   if (++writesSinceTrim >= TRIM_AFTER_WRITES) void trimViews();
 }
 
@@ -458,6 +504,66 @@ export function startViewStore(queryClient: QueryClient): () => void {
 // Images and clearing
 // ---------------------------------------------------------------------------
 
+async function measureImages() {
+  // Only the worker with Web Locks support can populate this cache. Inspecting an
+  // empty cache must not create it: its existence enables offline image storage.
+  const cache =
+    typeof caches !== "undefined" && navigator.locks
+      ? await navigator.locks.request(IMAGE_CACHE, { mode: "shared" }, async () =>
+          (await caches.has(IMAGE_CACHE)) ? caches.open(IMAGE_CACHE) : undefined,
+        )
+      : undefined;
+  let imageCount = 0;
+  let imageBytes = 0;
+  if (cache) {
+    for (const key of await cache.keys()) {
+      const response = await cache.match(key);
+      if (!response) continue;
+      const length = Number(response.headers.get("content-length"));
+      imageBytes += Number.isFinite(length) && length > 0 ? length : (await response.blob()).size;
+      imageCount++;
+    }
+  }
+  return { imageCount, imageBytes };
+}
+
+/** Estimates stored payload sizes; counts each memo once even when several views contain it. */
+export async function measureReadingCopy(user: string) {
+  if (!(await copyIsUsable())) throw new Error("Reading copy is closed until its clearing finishes");
+  const since = clearings;
+  const [views, snapshots, images] = await Promise.all([
+    withStore<StoredView[]>(VIEWS_STORE, "readonly", (store) => store.getAll()),
+    withStore<StoredSnapshot[]>(SNAPSHOT_STORE, "readonly", (store) => store.getAll()),
+    measureImages(),
+  ]);
+  if (user !== viewUser || since !== clearings || snapshots?.some((s) => s.kind === "account" && s.user !== user)) {
+    throw new Error("Reading copy changed while measuring");
+  }
+  const memos = new Set<string>();
+  const comments = new Set<string>();
+  const encoder = new TextEncoder();
+  // IndexedDB has no per-store byte counter. Estimate the UTF-8 record size,
+  // including repeated list entries and metadata, separately from unique counts.
+  const recordBytes = (value: unknown) => {
+    const json = JSON.stringify(value, (_, field) => {
+      if (field instanceof Map) return Array.from(field.entries());
+      return typeof field === "bigint" ? field.toString() : field;
+    });
+    return encoder.encode(json).byteLength;
+  };
+  let dataBytes = 0;
+  for (const snapshot of snapshots ?? []) dataBytes += recordBytes(snapshot);
+  for (const view of views ?? []) {
+    if (view.user !== user) continue;
+    dataBytes += recordBytes(view);
+    if (view.key[0] !== "memos" || !isFresh(view.updatedAt) || !isCurrent(view)) continue;
+    for (const memo of memosInQueryData(view.data)) {
+      if (memo?.name?.startsWith(memoNamePrefix)) (memo.parent ? comments : memos).add(memo.name);
+    }
+  }
+  return { dataBytes, memoCount: memos.size, commentCount: comments.size, ...images };
+}
+
 // The worker takes the same lock while obtaining a handle. A deletion cannot fall
 // between its existence check and open(), which would recreate the cache.
 async function setImageCacheEnabled(enabled: boolean): Promise<void> {
@@ -522,6 +628,7 @@ async function runClearing(recovering: boolean): Promise<void> {
     if (!clearingFailed) markClearing(false);
     clearingFailed = false;
   }
+  noteCopyChanged();
 }
 
 /** Test seam: forgets everything held in memory, as a fresh page load would. */
@@ -530,6 +637,7 @@ export function resetReadingCopyForTests() {
   clearingsUnderWay.clear();
   clearingFailed = false;
   writesSinceTrim = 0;
+  changeListeners.clear();
   viewUser = undefined;
   heldInstance = undefined;
   lastInstance = undefined;

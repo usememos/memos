@@ -21,8 +21,10 @@ export interface EditSessionProps {
    * that was not finished, and keeps a draft while the edit differs from the memo.
    */
   memo?: Memo;
+  /** The copy of `memo` the session's first state was built from; saves diff the draft against it. Defaults to `memo`. */
+  initialMemo?: Memo;
   /** Drops a restored draft and starts the edit again from the memo as it is now. */
-  onUseCurrentMemo?: () => void;
+  onUseCurrentMemo?: (isFocusMode: boolean) => void;
   parentMemoName?: string;
   /** The parent's Space, when the commenter is given it: a comment shared with a Space is filed there. */
   parentSpace?: string;
@@ -62,20 +64,13 @@ export interface EditSessionProps {
 }
 
 export interface EditorContentProps {
+  onFocusModeExit?: () => void;
   onSuggestTags?: (content: string) => void;
   placeholder?: string;
   sourceMode: EditorSourceModeToggle;
   /** Invoked by the in-editor save shortcut (Cmd/Ctrl+Enter). */
   onSubmit: () => void;
   onFiles: (files: File[], origin: EditorFileOrigin) => void;
-}
-
-/**
- * The ＋ menu's view toggles. They change how the editor presents itself
- * inline, so a hosted editor omits the whole group.
- */
-export interface EditorViewToggles {
-  onToggleFocusMode: () => void;
 }
 
 /** The composer's source-mode switch: a checked item in the ＋ menu. The text itself shows the mode. */
@@ -85,9 +80,11 @@ export interface EditorSourceModeToggle {
 }
 
 export interface EditorToolbarProps {
+  onExpand?: () => void;
   onSave: () => void;
   onCancel?: () => void;
   memoName?: string;
+  creator?: string;
   /** Set when the editor composes a comment on this memo; picks the commit verb. */
   parentMemoName?: string;
   /** The Space that owns the memo being created or edited, if any. */
@@ -97,7 +94,6 @@ export interface EditorToolbarProps {
   /** The audience the draft started with: a new memo placed in a Space leaves it for the Space's members, and returns to it. */
   defaultVisibility?: Visibility;
   onAudioRecorderClick: () => void;
-  viewToggles?: EditorViewToggles;
   sourceMode: EditorSourceModeToggle;
   onInsertImages: (files: File[]) => void;
   /** Opens the drawing sheet for a new drawing. */
@@ -129,11 +125,6 @@ export interface AudioRecorderPanelProps {
   isTranscribing?: boolean;
 }
 
-export interface FocusModeOverlayProps {
-  isActive: boolean;
-  onToggle: () => void;
-}
-
 export interface FocusModeExitButtonProps {
   /** "minimize" collapses inline focus mode back into the page; "close" dismisses a host-owned frame. */
   action: "minimize" | "close";
@@ -141,13 +132,13 @@ export interface FocusModeExitButtonProps {
 }
 
 export interface InsertMenuProps {
+  onExpand?: () => void;
   isUploading?: boolean;
   isSaving?: boolean;
   location?: Location;
   onLocationChange: (location?: Location) => void;
   memoName?: string;
   onAudioRecorderClick?: () => void;
-  viewToggles?: EditorViewToggles;
   sourceMode: EditorSourceModeToggle;
   onInsertImages: (files: File[]) => void;
   onDrawingClick?: () => void;
@@ -155,6 +146,7 @@ export interface InsertMenuProps {
 
 export interface AudienceMenuProps {
   value: Visibility;
+  creator?: string;
   onChange: (visibility: Visibility) => void;
   /** The memo's actual placement; independent of the ambient collection scope. */
   space?: string;

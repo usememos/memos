@@ -1,10 +1,21 @@
-import { type CanvasError, type CanvasHandle, drawingFileName, MAX_ZOOM, MIN_ZOOM, type Scene, type ToolName } from "@usememos/canvas";
+import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
+import {
+  type CanvasError,
+  type CanvasHandle,
+  drawingFileName,
+  MAX_ZOOM,
+  MIN_ZOOM,
+  type Scene,
+  type ToolName,
+  type ToolOptions,
+} from "@usememos/canvas";
 import { Canvas } from "@usememos/canvas/react";
-import { AlertDialog, Button, Dialog, Menu, Popover, Spinner, Toggle, ToggleGroup, Tooltip } from "@usememos/ui";
+import { AlertDialog, Button, Dialog, Field, Menu, Popover, Spinner, Switch, Toggle, ToggleGroup, Tooltip } from "@usememos/ui";
 import {
   CircleAlertIcon,
   CircleIcon,
   EraserIcon,
+  HighlighterIcon,
   ImagePlusIcon,
   MinusIcon,
   MousePointer2Icon,
@@ -15,12 +26,14 @@ import {
   Redo2Icon,
   RotateCcwIcon,
   ScanSearchIcon,
+  ShapesIcon,
   SquareIcon,
+  StickyNoteIcon,
   TypeIcon,
   Undo2Icon,
   XIcon,
 } from "lucide-react";
-import { type ClipboardEvent, type ReactElement, useEffect, useRef, useState } from "react";
+import { type ClipboardEvent, type MouseEvent, type ReactElement, useEffect, useRef, useState } from "react";
 import useMediaQuery from "@/hooks/useMediaQuery";
 import { showErrorToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -28,19 +41,39 @@ import { type Translations, useTranslate } from "@/utils/i18n";
 import { primaryModifierGlyph } from "@/utils/platform";
 import { DrawingDialogPopup, FloatingAction, FloatingBar, FloatingRow } from "./DrawingFrame";
 import { DrawingActionError } from "./drawing";
-import { DRAWING_HUES, useCanvasTheme } from "./useCanvasTheme";
+import { DRAWING_HIGHLIGHTS, DRAWING_HUES, DRAWING_NOTE_PAPERS, useCanvasTheme } from "./useCanvasTheme";
 
-const TOOLS: { name: ToolName; label: Translations; shortcut: string; icon: ReactElement }[] = [
+interface Tool {
+  name: ToolName;
+  label: Translations;
+  shortcut: string;
+  icon: ReactElement;
+}
+
+const TOOLS: Tool[] = [
   { name: "select", label: "editor.drawing.tool-select", shortcut: "V", icon: <MousePointer2Icon /> },
   { name: "pen", label: "editor.drawing.tool-pen", shortcut: "P", icon: <PencilIcon /> },
+  { name: "highlighter", label: "editor.drawing.tool-highlighter", shortcut: "M", icon: <HighlighterIcon /> },
   { name: "eraser", label: "editor.drawing.tool-eraser", shortcut: "E", icon: <EraserIcon /> },
   { name: "rectangle", label: "editor.drawing.tool-rectangle", shortcut: "R", icon: <SquareIcon /> },
   { name: "ellipse", label: "editor.drawing.tool-ellipse", shortcut: "O", icon: <CircleIcon /> },
   { name: "arrow", label: "editor.drawing.tool-arrow", shortcut: "A", icon: <MoveUpRightIcon /> },
   { name: "text", label: "editor.drawing.tool-text", shortcut: "T", icon: <TypeIcon /> },
+  { name: "note", label: "editor.drawing.tool-note", shortcut: "N", icon: <StickyNoteIcon /> },
 ];
 // One stable list, so the canvas does not reset its tools on every render.
 const TOOL_NAMES = TOOLS.map((tool) => tool.name);
+/**
+ * On a phone these share one control, which opens them in a bar above it. Nine controls 44px
+ * apart do not fit a 360px screen; with the shapes together the bar holds seven.
+ */
+const SHAPE_TOOLS: readonly ToolName[] = ["rectangle", "ellipse", "arrow", "note"];
+
+/** A color choice; the key names it in `editor.drawing.color-<key>`. */
+interface Swatch {
+  key: "ink" | (typeof DRAWING_HUES)[number]["key"] | (typeof DRAWING_HIGHLIGHTS)[number]["key"];
+  value: string;
+}
 
 const WIDTHS: { value: number; label: Translations }[] = [
   { value: 1, label: "editor.drawing.width-thin" },
@@ -73,7 +106,7 @@ export interface DrawingSheetProps {
  * The drawing sheet: the paper fills the drawing dialog, with the controls floating on it.
  * `@usememos/canvas` draws and edits the scene; everything around it (the controls, strings,
  * theme, discard prompt) is memos'. On a phone the tools float at the bottom, in thumb
- * reach, with each control 44 px apart.
+ * reach, with each control 44 px apart and the shapes behind one control.
  */
 const DrawingSheet = ({
   mode,
@@ -98,13 +131,19 @@ const DrawingSheet = ({
   const editButtonRef = useRef<HTMLButtonElement>(null);
   const isViewing = mode === "view";
   const [tool, setTool] = useState<ToolName>("pen");
+  const [penUsed, setPenUsed] = useState(false);
+  const [toolOptions, setToolOptions] = useState<Pick<ToolOptions, "finger">>({ finger: "auto" });
   const [history, setHistory] = useState({ undo: false, redo: false });
   const [zoom, setZoom] = useState(1);
   const [zoomMenuOpen, setZoomMenuOpen] = useState(false);
   const zoomFrame = useRef<number | undefined>(undefined);
   // Null follows the theme's ink, so a drawing started in one theme keeps reading in the other.
   const [color, setColor] = useState<string | null>(background ? "#e03131" : null);
+  // The highlighter and the sticky note keep colors of their own, apart from the pen's.
+  const [highlight, setHighlight] = useState<string>(DRAWING_HIGHLIGHTS[0].value);
+  const [paper, setPaper] = useState<string>(DRAWING_NOTE_PAPERS[0].value);
   const [width, setWidth] = useState(2);
+  const [shapesOpen, setShapesOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   // Drawing waits for a background picture, so no stroke can land before it and be marked saved with it.
@@ -261,29 +300,103 @@ const DrawingSheet = ({
     }
   };
 
+  const controlsDisabled = isExporting || isPreparing || prepareFailed || submissionPending;
+  const toolToggle = (item: Tool, onChosen?: () => void) => (
+    <Tooltip.Root key={item.name}>
+      <Tooltip.Trigger
+        render={
+          <Toggle
+            size={size}
+            aria-label={t(item.label)}
+            icon={item.icon}
+            disabled={controlsDisabled}
+            pressed={tool === item.name}
+            onPressedChange={() => {
+              chooseTool(item.name);
+              onChosen?.();
+            }}
+          />
+        }
+      />
+      <Tooltip.Popup shortcut={item.shortcut}>{t(item.label)}</Tooltip.Popup>
+    </Tooltip.Root>
+  );
+  const shapeTools = TOOLS.filter((item) => SHAPE_TOOLS.includes(item.name));
+  const activeShape = shapeTools.find((item) => item.name === tool);
+  // The phone's one control for the shapes: it wears the shape in use, and opens the choice in
+  // a bar of the same kind as the one it sits in.
+  const shapesControl = (
+    <PopoverPrimitive.Root key="shapes" open={shapesOpen} onOpenChange={setShapesOpen}>
+      <Tooltip.Root>
+        <Tooltip.Trigger
+          render={
+            <PopoverPrimitive.Trigger
+              render={
+                <Toggle
+                  size={size}
+                  aria-label={t("editor.drawing.tool-shapes")}
+                  icon={activeShape?.icon ?? <ShapesIcon />}
+                  disabled={controlsDisabled}
+                  pressed={Boolean(activeShape)}
+                />
+              }
+            />
+          }
+        />
+        <Tooltip.Popup>{t("editor.drawing.tool-shapes")}</Tooltip.Popup>
+      </Tooltip.Root>
+      <PopoverPrimitive.Portal>
+        <PopoverPrimitive.Positioner className="mu-positioner" side="top" sideOffset={10}>
+          <PopoverPrimitive.Popup
+            data-theme="light"
+            aria-label={t("editor.drawing.tool-shapes")}
+            className="mu-popup-motion flex items-center gap-3 rounded-mu-lg border border-mu-edge bg-mu-surface p-1"
+          >
+            {shapeTools.map((item) => toolToggle(item, () => setShapesOpen(false)))}
+          </PopoverPrimitive.Popup>
+        </PopoverPrimitive.Positioner>
+      </PopoverPrimitive.Portal>
+    </PopoverPrimitive.Root>
+  );
   const toolRow = (
     <div role="group" aria-label={t("editor.drawing.tools")} className={cn("flex items-center", isWide ? "gap-0.5" : "gap-3")}>
-      {TOOLS.map((item) => (
-        <Tooltip.Root key={item.name}>
-          <Tooltip.Trigger
-            render={
-              <Toggle
-                size={size}
-                aria-label={t(item.label)}
-                icon={item.icon}
-                disabled={isExporting || isPreparing || prepareFailed || submissionPending}
-                pressed={tool === item.name}
-                onPressedChange={() => chooseTool(item.name)}
-              />
-            }
-          />
-          <Tooltip.Popup shortcut={item.shortcut}>{t(item.label)}</Tooltip.Popup>
-        </Tooltip.Root>
-      ))}
+      {isWide
+        ? TOOLS.map((item) => toolToggle(item))
+        : TOOLS.map((item) => (SHAPE_TOOLS.includes(item.name) ? (item.name === SHAPE_TOOLS[0] ? shapesControl : null) : toolToggle(item)))}
     </div>
   );
 
-  const swatches = [{ key: "ink", value: ink }, ...DRAWING_HUES.map((hue) => ({ key: hue.key, value: hue.value }))] as const;
+  // The color control follows the tool: ink for drawing, and the highlighter's and the note's own colors.
+  const palette = tool === "highlighter" ? "highlight" : tool === "note" ? "paper" : "ink";
+  const swatches: readonly Swatch[] =
+    palette === "highlight"
+      ? DRAWING_HIGHLIGHTS
+      : palette === "paper"
+        ? DRAWING_NOTE_PAPERS
+        : [{ key: "ink", value: ink }, ...DRAWING_HUES];
+  const activeColor = palette === "highlight" ? highlight : palette === "paper" ? paper : currentColor;
+  // A pale paper would vanish on the white bar, so its swatch gets a darker edge of the same hue.
+  const swatchStyle = (value: string) => ({
+    color: palette === "paper" ? `color-mix(in oklch, ${value} 78%, black)` : value,
+    fill: value,
+  });
+  // A press on a color control, Undo or Redo must not take the keyboard focus from text that is being typed:
+  // an open note would close before its paper is set, and Undo would remove it instead of taking back typing.
+  // The keyboard still reaches the controls.
+  const keepTextOpen = (event: MouseEvent) => event.preventDefault();
+  const focusForKeyboardOnly = (type: string) => type === "keyboard";
+  const chooseColor = (swatch: Swatch) => {
+    if (palette === "highlight") {
+      canvasRef.current?.setStyle({ highlightColor: swatch.value });
+      setHighlight(swatch.value);
+    } else if (palette === "paper") {
+      canvasRef.current?.setStyle({ noteColor: swatch.value });
+      setPaper(swatch.value);
+    } else {
+      canvasRef.current?.setStyle({ strokeColor: swatch.value });
+      setColor(swatch.key === "ink" ? null : swatch.value);
+    }
+  };
   const styleControl = (
     <Popover.Root>
       <Tooltip.Root>
@@ -294,9 +407,10 @@ const DrawingSheet = ({
                 <Button
                   variant="ghost"
                   size={size}
-                  disabled={isExporting || isPreparing || prepareFailed || submissionPending}
+                  disabled={controlsDisabled}
                   aria-label={t("editor.drawing.style")}
-                  icon={<CircleIcon style={{ color: currentColor, fill: currentColor }} />}
+                  icon={<CircleIcon style={swatchStyle(activeColor)} />}
+                  onMouseDown={keepTextOpen}
                 />
               }
             />
@@ -304,7 +418,12 @@ const DrawingSheet = ({
         />
         <Tooltip.Popup>{t("editor.drawing.style")}</Tooltip.Popup>
       </Tooltip.Root>
-      <Popover.Popup side={isWide ? "bottom" : "top"} aria-label={t("editor.drawing.style")}>
+      <Popover.Popup
+        side={isWide ? "bottom" : "top"}
+        aria-label={t("editor.drawing.style")}
+        initialFocus={focusForKeyboardOnly}
+        finalFocus={focusForKeyboardOnly}
+      >
         <div className="flex flex-col gap-2">
           <span className="mu-label-sm text-mu-text-secondary">{t("editor.drawing.color")}</span>
           <div
@@ -318,12 +437,10 @@ const DrawingSheet = ({
                   render={
                     <Toggle
                       aria-label={t(`editor.drawing.color-${swatch.key}`)}
-                      pressed={currentColor.toLowerCase() === swatch.value.toLowerCase()}
-                      onPressedChange={() => {
-                        canvasRef.current?.setStyle({ strokeColor: swatch.value });
-                        setColor(swatch.key === "ink" ? null : swatch.value);
-                      }}
-                      icon={<CircleIcon style={{ color: swatch.value, fill: swatch.value }} />}
+                      pressed={activeColor.toLowerCase() === swatch.value.toLowerCase()}
+                      onPressedChange={() => chooseColor(swatch)}
+                      onMouseDown={keepTextOpen}
+                      icon={<CircleIcon style={swatchStyle(swatch.value)} />}
                     />
                   }
                 />
@@ -332,21 +449,35 @@ const DrawingSheet = ({
             ))}
           </div>
         </div>
-        <div className="flex flex-col gap-2">
-          <span className="mu-label-sm text-mu-text-secondary">{t("editor.drawing.width")}</span>
-          <ToggleGroup
-            fullWidth
-            aria-label={t("editor.drawing.width")}
-            value={[String(width)]}
-            onValueChange={([next]) => next && applyWidth(Number(next))}
-          >
-            {WIDTHS.map((option) => (
-              <Toggle key={option.value} value={String(option.value)}>
-                {t(option.label)}
-              </Toggle>
-            ))}
-          </ToggleGroup>
-        </div>
+        {/* A sticky note has no outline, so it has no width to choose. */}
+        {palette !== "paper" && (
+          <div className="flex flex-col gap-2">
+            <span className="mu-label-sm text-mu-text-secondary">{t("editor.drawing.width")}</span>
+            <ToggleGroup
+              fullWidth
+              aria-label={t("editor.drawing.width")}
+              value={[String(width)]}
+              onValueChange={([next]) => next && applyWidth(Number(next))}
+            >
+              {WIDTHS.map((option) => (
+                <Toggle key={option.value} value={String(option.value)}>
+                  {t(option.label)}
+                </Toggle>
+              ))}
+            </ToggleGroup>
+          </div>
+        )}
+        {penUsed && !isViewing && (
+          <Field.Root>
+            <Field.Label className="min-h-11 items-center">
+              <Switch
+                checked={toolOptions.finger === "draw"}
+                onCheckedChange={(checked) => setToolOptions({ finger: checked ? "draw" : "auto" })}
+              />
+              {t("editor.drawing.draw-with-finger")}
+            </Field.Label>
+          </Field.Root>
+        )}
       </Popover.Popup>
     </Popover.Root>
   );
@@ -360,7 +491,8 @@ const DrawingSheet = ({
           label={t("editor.drawing.undo")}
           shortcut={`${modifier} Z`}
           icon={<Undo2Icon />}
-          disabled={!history.undo || isExporting || isPreparing || prepareFailed || submissionPending}
+          disabled={!history.undo || controlsDisabled}
+          onMouseDown={keepTextOpen}
           onClick={() => {
             canvasRef.current?.undo();
             syncHistory();
@@ -374,7 +506,8 @@ const DrawingSheet = ({
           label={t("editor.drawing.redo")}
           shortcut={`⇧ ${modifier} Z`}
           icon={<Redo2Icon />}
-          disabled={!history.redo || isExporting || isPreparing || prepareFailed || submissionPending}
+          disabled={!history.redo || controlsDisabled}
+          onMouseDown={keepTextOpen}
           onClick={() => {
             canvasRef.current?.redo();
             syncHistory();
@@ -453,6 +586,9 @@ const DrawingSheet = ({
             className={cn("absolute inset-0", isPreparing && "pointer-events-none")}
             inert={isPreparing || prepareFailed || zoomMenuOpen}
             aria-busy={isPreparing || undefined}
+            onPointerDownCapture={(event) => {
+              if (event.pointerType === "pen") setPenUsed(true);
+            }}
             onPointerUp={syncHistory}
             onPointerCancel={syncHistory}
             onPointerMove={scheduleZoom}
@@ -474,6 +610,7 @@ const DrawingSheet = ({
                   initialScene={initialScene}
                   theme={theme}
                   tools={TOOL_NAMES}
+                  toolOptions={toolOptions}
                   fontFamily={fontFamily}
                   onChange={syncHistory}
                   onToolChange={setTool}
@@ -644,6 +781,7 @@ const IconAction = ({
   size,
   shortcut,
   disabled,
+  onMouseDown,
   onClick,
 }: {
   label: string;
@@ -651,10 +789,23 @@ const IconAction = ({
   size?: "sm";
   shortcut?: string;
   disabled?: boolean;
+  onMouseDown?: (event: MouseEvent) => void;
   onClick: () => void;
 }) => (
   <Tooltip.Root>
-    <Tooltip.Trigger render={<Button variant="ghost" size={size} aria-label={label} icon={icon} disabled={disabled} onClick={onClick} />} />
+    <Tooltip.Trigger
+      render={
+        <Button
+          variant="ghost"
+          size={size}
+          aria-label={label}
+          icon={icon}
+          disabled={disabled}
+          onMouseDown={onMouseDown}
+          onClick={onClick}
+        />
+      }
+    />
     <Tooltip.Popup shortcut={shortcut}>{label}</Tooltip.Popup>
   </Tooltip.Root>
 );

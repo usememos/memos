@@ -2,6 +2,7 @@ package configuration
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
@@ -10,6 +11,7 @@ import (
 
 	"github.com/usememos/memos/internal/profile"
 	"github.com/usememos/memos/internal/version"
+	apipb "github.com/usememos/memos/proto/gen/api"
 	storepb "github.com/usememos/memos/proto/gen/store"
 	"github.com/usememos/memos/store"
 	"github.com/usememos/memos/store/db/sqlite"
@@ -17,7 +19,12 @@ import (
 
 func newTestStore(t *testing.T) *store.Store {
 	t.Helper()
-	instanceProfile := &profile.Profile{Data: t.TempDir(), Driver: "sqlite", Version: version.GetCurrentVersion()}
+	return newTestStoreAt(t, t.TempDir())
+}
+
+func newTestStoreAt(t *testing.T, data string) *store.Store {
+	t.Helper()
+	instanceProfile := &profile.Profile{Data: data, Driver: "sqlite", Version: version.GetCurrentVersion()}
 	require.NoError(t, instanceProfile.Validate())
 	driver, err := sqlite.NewDB(instanceProfile)
 	require.NoError(t, err)
@@ -103,6 +110,24 @@ func TestApplyLifecycle(t *testing.T) {
 	}
 }
 
+func TestApplyPasswordPolicyAndRecovery(t *testing.T) {
+	ctx := context.Background()
+	// The CLI and the running server share a database but have separate caches.
+	cli := newTestStore(t)
+	server := newTestStoreAt(t, cli.GetDataDir())
+	files := instanceFiles("Company", "admin-password", "1")
+	for _, disabled := range []bool{true, false} {
+		files["general.json"] = fmt.Sprintf(`{"instanceSettings":[{"name":"instance/settings/GENERAL","generalSetting":{"disallowPasswordAuth":%t}}]}`, disabled)
+		plan, _ := applyFor(t, loadDesired(t, files), cli)
+		require.True(t, plan.Valid(), plan.Message.Errors)
+
+		general, err := server.GetInstanceGeneralSetting(ctx)
+		require.NoError(t, err)
+		require.Equal(t, disabled, general.DisallowPasswordAuth)
+		requirePassword(t, cli, "admin", "admin-password")
+	}
+}
+
 func TestApplyInvalidPlanWritesNothing(t *testing.T) {
 	ctx := context.Background()
 	s := newTestStore(t)
@@ -120,6 +145,47 @@ func TestApplyInvalidPlanWritesNothing(t *testing.T) {
 	require.Zero(t, record.Serial)
 }
 
+func TestApplyIgnorePassword(t *testing.T) {
+	s := newTestStore(t)
+	files := instanceFiles("Company", "first-password", "1")
+	plan, _ := applyFor(t, loadDesired(t, files), s)
+	require.True(t, plan.Valid(), plan.Message.Errors)
+	requirePassword(t, s, "admin", "first-password")
+
+	files["users.json"] = `{"users":[{"name":"users/admin","username":"admin","role":"ADMIN","password":"ignored-password"}],
+		"lifecycle":[{"resource":"users/admin","writeOnlyVersion":2,"ignoreChanges":["password"]}]}`
+	plan, state := applyFor(t, loadDesired(t, files), s)
+	require.True(t, plan.Valid(), plan.Message.Errors)
+	require.Empty(t, changeFor(t, plan, "users/admin").FieldChanges)
+	requirePassword(t, s, "admin", "first-password")
+	for _, resource := range state.Resources {
+		if resource.Name == "users/admin" {
+			require.Equal(t, int32(1), resource.WriteOnlyVersion)
+		}
+	}
+
+	files["users.json"] = `{"users":[{"name":"users/admin","username":"admin","role":"ADMIN","password":"second-password"}],
+		"lifecycle":[{"resource":"users/admin","writeOnlyVersion":2}]}`
+	plan, state = applyFor(t, loadDesired(t, files), s)
+	require.True(t, plan.Valid(), plan.Message.Errors)
+	require.Equal(t, []*apipb.FieldChange{{Path: "password", Before: "(write-only)", After: "(write-only, version 2)"}},
+		changeFor(t, plan, "users/admin").FieldChanges)
+	requirePassword(t, s, "admin", "second-password")
+	for _, resource := range state.Resources {
+		if resource.Name == "users/admin" {
+			require.Equal(t, int32(2), resource.WriteOnlyVersion)
+		}
+	}
+
+	fresh := newTestStore(t)
+	initial := instanceFiles("Company", "initial-password", "1")
+	initial["users.json"] = `{"users":[{"name":"users/admin","username":"admin","role":"ADMIN","password":"initial-password"}],
+		"lifecycle":[{"resource":"users/admin","writeOnlyVersion":1,"ignoreChanges":["password"]}]}`
+	plan, _ = applyFor(t, loadDesired(t, initial), fresh)
+	require.True(t, plan.Valid(), plan.Message.Errors)
+	requirePassword(t, fresh, "admin", "initial-password")
+}
+
 func TestApplyKeepsIgnoredFields(t *testing.T) {
 	ctx := context.Background()
 	s := newTestStore(t)
@@ -135,6 +201,93 @@ func TestApplyKeepsIgnoredFields(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, general.DisallowUserRegistration, "managed fields are written")
 	require.Equal(t, "Chosen in the UI", general.GetCustomProfile().GetTitle(), "ignored fields keep their stored value")
+}
+
+func TestCopyFieldsUnsetPathsAndCloning(t *testing.T) {
+	t.Run("unset nested submessage is not materialized", func(t *testing.T) {
+		dst := &apipb.InstanceSetting{
+			Name: "instance/settings/AI",
+			Value: &apipb.InstanceSetting_AiSetting{
+				AiSetting: &apipb.InstanceSetting_AISetting{},
+			},
+		}
+		src := &apipb.InstanceSetting{
+			Name: "instance/settings/AI",
+			Value: &apipb.InstanceSetting_AiSetting{
+				AiSetting: &apipb.InstanceSetting_AISetting{},
+			},
+		}
+		copyFields(dst, src, []string{"aiSetting.transcription.prompt"})
+		require.Nil(t, dst.GetAiSetting().GetTranscription())
+	})
+
+	t.Run("mismatched oneof path does not clobber active oneof", func(t *testing.T) {
+		dst := &apipb.InstanceSetting{
+			Name: "instance/settings/STORAGE",
+			Value: &apipb.InstanceSetting_StorageSetting_{
+				StorageSetting: &apipb.InstanceSetting_StorageSetting{
+					DefaultStorageId: "local-1",
+				},
+			},
+		}
+		src := &apipb.InstanceSetting{
+			Name: "instance/settings/STORAGE",
+			Value: &apipb.InstanceSetting_StorageSetting_{
+				StorageSetting: &apipb.InstanceSetting_StorageSetting{
+					DefaultStorageId: "local-2",
+				},
+			},
+		}
+		copyFields(dst, src, []string{"generalSetting.customProfile.title"})
+		require.NotNil(t, dst.GetStorageSetting())
+		require.Equal(t, "local-1", dst.GetStorageSetting().GetDefaultStorageId())
+	})
+
+	t.Run("clears leaf when destination submessage exists and source lacks it", func(t *testing.T) {
+		dst := &apipb.InstanceSetting{
+			Name: "instance/settings/GENERAL",
+			Value: &apipb.InstanceSetting_GeneralSetting_{
+				GeneralSetting: &apipb.InstanceSetting_GeneralSetting{
+					CustomProfile: &apipb.InstanceSetting_GeneralSetting_CustomProfile{
+						Title:       "Desired",
+						Description: "Keep me",
+					},
+				},
+			},
+		}
+		src := &apipb.InstanceSetting{
+			Name: "instance/settings/GENERAL",
+			Value: &apipb.InstanceSetting_GeneralSetting_{
+				GeneralSetting: &apipb.InstanceSetting_GeneralSetting{},
+			},
+		}
+		copyFields(dst, src, []string{"generalSetting.customProfile.title"})
+		require.Empty(t, dst.GetGeneralSetting().GetCustomProfile().GetTitle())
+		require.Equal(t, "Keep me", dst.GetGeneralSetting().GetCustomProfile().GetDescription())
+	})
+
+	t.Run("repeated message field is deep-copied without aliasing src", func(t *testing.T) {
+		src := &apipb.InstanceSetting{
+			Name: "instance/settings/AI",
+			Value: &apipb.InstanceSetting_AiSetting{
+				AiSetting: &apipb.InstanceSetting_AISetting{
+					Providers: []*apipb.InstanceSetting_AIProviderConfig{
+						{Id: "p1", Title: "Provider 1"},
+					},
+				},
+			},
+		}
+		dst := &apipb.InstanceSetting{
+			Name: "instance/settings/AI",
+			Value: &apipb.InstanceSetting_AiSetting{
+				AiSetting: &apipb.InstanceSetting_AISetting{},
+			},
+		}
+		copyFields(dst, src, []string{"aiSetting.providers"})
+		require.Len(t, dst.GetAiSetting().GetProviders(), 1)
+		dst.GetAiSetting().GetProviders()[0].Title = "Mutated"
+		require.Equal(t, "Provider 1", src.GetAiSetting().GetProviders()[0].Title)
+	})
 }
 
 func TestApplyRemovals(t *testing.T) {

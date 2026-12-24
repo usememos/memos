@@ -69,6 +69,33 @@ func TestUpsertMemoReactionRequiresReaction(t *testing.T) {
 	require.Equal(t, codes.InvalidArgument, status.Code(err))
 }
 
+func TestUpsertMemoReactionRejectsBlankType(t *testing.T) {
+	ctx := context.Background()
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+
+	user, err := ts.CreateRegularUser(ctx, "reaction-blank-user")
+	require.NoError(t, err)
+	userCtx := ts.CreateUserContext(ctx, user.ID)
+	memo, err := ts.Service.CreateMemo(userCtx, &apipb.CreateMemoRequest{
+		MemoId: "reaction-blank-memo",
+		Memo:   &apipb.Memo{Content: "blank reaction", Visibility: apipb.Visibility_PRIVATE},
+	})
+	require.NoError(t, err)
+
+	for _, reactionType := range []string{"", "   ", "\t\n"} {
+		_, err = ts.Service.UpsertMemoReaction(userCtx, &apipb.UpsertMemoReactionRequest{
+			Parent:   memo.Name,
+			Reaction: &apipb.Reaction{ReactionType: reactionType},
+		})
+		require.Equal(t, codes.InvalidArgument, status.Code(err), "reaction type %q", reactionType)
+	}
+
+	listed, err := ts.Service.ListMemoReactions(userCtx, &apipb.ListMemoReactionsRequest{Parent: memo.Name})
+	require.NoError(t, err)
+	require.Empty(t, listed.Reactions)
+}
+
 func TestListCommentsIncludesReactionResourceNames(t *testing.T) {
 	ctx := context.Background()
 	ts := NewTestService(t)

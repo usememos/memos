@@ -50,7 +50,7 @@ const ClampedSection = ({ enabled, children }: ClampedSectionProps) => {
         className={cn("relative w-full", collapsed && "overflow-hidden")}
         style={collapsed ? { maxHeight: CLAMP_PREVIEW_HEIGHT_PX } : undefined}
       >
-        <div ref={measureRef} className="w-full flex flex-col justify-start items-start gap-2">
+        <div ref={measureRef} data-slot="clamped-content" className="w-full flex flex-col justify-start items-start gap-2">
           {children}
         </div>
         {collapsed && (

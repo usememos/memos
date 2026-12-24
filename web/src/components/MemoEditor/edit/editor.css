@@ -15,7 +15,7 @@
   &[data-focus-mode] .memo-editor-scroller {
     display: flex;
     flex-direction: column;
-    height: 100%;
+    overscroll-behavior: contain;
     max-height: none;
   }
   &[data-focus-mode] .memo-editor-root {
@@ -30,45 +30,49 @@
   }
 }
 
-/*
- * Focus mode's toggle (useFocusMode): the frame's box moves and resizes between its
- * place on the page and the sheet, its two looks cross-fading inside it at their
- * own size, top-left anchored and clipped to the box, so text never stretches.
- * The page cross-fades under it (the default root fade), which fades the backdrop in and out.
- */
-::view-transition-group(memo-focus-mode) {
-  animation-duration: 280ms;
-  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
-  overflow: clip;
-  border-radius: var(--mu-radius-lg);
-}
-::view-transition-old(memo-focus-mode),
-::view-transition-new(memo-focus-mode) {
-  height: 100%;
-  object-fit: none;
-  object-position: left top;
-}
-::view-transition-old(memo-focus-mode) {
-  animation: 120ms ease-out both memo-focus-mode-fade-out;
-}
-::view-transition-new(memo-focus-mode) {
-  animation: 200ms ease-out 60ms both memo-focus-mode-fade-in;
-}
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(memo-focus-mode),
-  ::view-transition-old(memo-focus-mode),
-  ::view-transition-new(memo-focus-mode) {
-    animation: none !important;
+.memo-focus-frame {
+  --room: var(--memo-viewport, 100dvh);
+  --inset: clamp(28px, calc(var(--room) * 0.08), 80px);
+  inset-inline: 0;
+  margin-inline: auto;
+  top: calc(var(--memo-offset, 0px) + var(--inset));
+  width: calc(100% - var(--app-sidebar-width, 0px) - 3rem);
+  max-height: calc(var(--room) - var(--inset) * 2);
+  box-shadow: 0 4px 20px -10px rgb(0 0 0 / 12%);
+  outline: none;
+
+  & .memo-editor-root {
+    min-height: min(6rem, 20dvh);
+  }
+
+  & .memo-focus-metadata {
+    flex-shrink: 0;
+    max-height: 30vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    &:not(:has(> :not(:empty))) {
+      display: none;
+    }
+  }
+
+  @media (width < 48rem) {
+    top: var(--memo-offset, 0px);
+    width: 100%;
+    height: var(--room);
+    max-height: var(--room);
+    border: none;
+    border-radius: 0;
+    padding-block: max(0.75rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-bottom));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: memo-focus-enter 150ms var(--mu-ease-out);
   }
 }
-@keyframes memo-focus-mode-fade-out {
-  to {
-    opacity: 0;
-  }
-}
-@keyframes memo-focus-mode-fade-in {
+@keyframes memo-focus-enter {
   from {
     opacity: 0;
+    transform: translateY(4px);
   }
 }
 

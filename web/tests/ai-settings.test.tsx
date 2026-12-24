@@ -30,6 +30,12 @@ const text = (suggestedModel = "") => ({ kind: AICapabilityKind.TEXT_GENERATION,
 const speech = (suggestedModel = "") => ({ kind: AICapabilityKind.TRANSCRIPTION, suggestedModel });
 const catalog = [
   create(AIProviderTypeInfoSchema, {
+    type: ProviderType.DEEPSEEK,
+    defaultEndpoint: "https://api.deepseek.com",
+    apiKeyRequired: true,
+    capabilities: [text("deepseek-flash"), speech("asr")],
+  }),
+  create(AIProviderTypeInfoSchema, {
     type: ProviderType.OPENAI,
     defaultEndpoint: "https://api.openai.com/v1",
     apiKeyRequired: true,
@@ -51,7 +57,16 @@ const catalog = [
   create(AIProviderTypeInfoSchema, { type: ProviderType.OPENAI_COMPATIBLE, capabilities: [text(), speech()] }),
 ];
 let modelListing: { isPending: boolean; error: unknown; data?: string[] } = { isPending: false, error: null, data: [] };
-vi.mock("@/hooks/useAIQueries", () => ({ useAIProviderTypes: () => catalog, useAIProviderModels: () => modelListing }));
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-query")>()),
+  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+}));
+vi.mock("@/hooks/useAIQueries", () => ({
+  aiKeys: { embeddingIndexStatus: ["aiEmbeddingIndexStatus"] },
+  useAIProviderTypes: () => catalog,
+  useAIProviderModels: () => modelListing,
+  useEmbeddingIndexStatus: () => ({ data: undefined }),
+}));
 
 beforeEach(() => {
   aiSetting = create(InstanceSetting_AISettingSchema);
@@ -221,7 +236,7 @@ it("tries the saved settings in each feature's playground", async () => {
   expect(tags.getByText("Voice · saved")).toBeVisible();
   expect(tags.getByText("Uses the saved settings. Save to try your changes.")).toBeVisible();
   expect(tags.getByRole("button", { name: "Suggest tags" })).toBeDisabled();
-  fireEvent.change(tags.getByLabelText("Note"), { target: { value: "Planted tomatoes today." } });
+  fireEvent.change(tags.getByLabelText("Sample text"), { target: { value: "Planted tomatoes today." } });
   suggest.mockResolvedValueOnce(create(SuggestTagsResponseSchema, { tags: ["garden"] }));
   fireEvent.click(tags.getByRole("button", { name: "Suggest tags" }));
   expect(await tags.findByText("garden")).toBeVisible();
@@ -236,6 +251,7 @@ it("tries the saved settings in each feature's playground", async () => {
   fireEvent.click(form("Transcription").getByRole("button", { name: "Try it" }));
   const audio = within(await screen.findByRole("dialog", { name: "Try transcription" }));
   expect(audio.getByText("The transcript will appear here")).toBeVisible();
+  expect(audio.getByText(/MP3.*25 MB/)).toBeVisible();
   transcribe.mockResolvedValueOnce(create(TranscribeResponseSchema, { text: "Water the tomatoes." }));
   const input = screen.getByRole("dialog").querySelector<HTMLInputElement>('input[type="file"]')!;
   fireEvent.change(input, { target: { files: [new File(["RIFF"], "note.wav", { type: "audio/wav" })] } });
@@ -245,6 +261,54 @@ it("tries the saved settings in each feature's playground", async () => {
   expect(updateSetting).not.toHaveBeenCalled();
   suggest.mockRestore();
   transcribe.mockRestore();
+});
+
+it("keeps unsaved transcription fields across a DeepSeek round trip without sending them to DeepSeek", async () => {
+  aiSetting = create(InstanceSetting_AISettingSchema, {
+    providers: [
+      { id: "ds", title: "DeepSeek", type: ProviderType.DEEPSEEK, apiKeySet: true },
+      { id: "p", title: "Voice", type: ProviderType.OPENAI, apiKeySet: true },
+    ],
+    transcription: { providerId: "p", model: "saved" },
+  });
+  render(<AISection />);
+  const panel = form("Transcription");
+  const model = () => panel.getByRole("combobox", { name: "Model" });
+  const language = () => panel.getByPlaceholderText("auto-detect");
+  const prompt = () => panel.getByPlaceholderText(/Alice, Bob/);
+  fireEvent.change(model(), { target: { value: "draft" } });
+  fireEvent.change(language(), { target: { value: "de" } });
+  fireEvent.change(prompt(), { target: { value: "Memos" } });
+  await chooseProvider("Transcription", "DeepSeek");
+  await chooseProvider("Transcription", "Voice");
+  expect(model()).toHaveValue("draft");
+  expect(language()).toHaveValue("de");
+  expect(prompt()).toHaveValue("Memos");
+  await chooseProvider("Transcription", "DeepSeek");
+  fireEvent.click(panel.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(lastSavedAISetting().transcription).toMatchObject({ providerId: "ds", model: "asr", language: "", prompt: "" }),
+  );
+});
+
+it("uses the saved DeepSeek upload limits even when the transcription draft selects another provider", async () => {
+  aiSetting = create(InstanceSetting_AISettingSchema, {
+    providers: [
+      { id: "ds", title: "DeepSeek", type: ProviderType.DEEPSEEK, apiKeySet: true },
+      { id: "p", title: "Voice", type: ProviderType.OPENAI, apiKeySet: true },
+    ],
+    transcription: { providerId: "ds", model: "asr" },
+  });
+  render(<AISection />);
+  await chooseProvider("Transcription", "Voice");
+  expect(form("Transcription").getByRole("combobox", { name: "Model" })).toHaveValue("");
+  fireEvent.click(form("Transcription").getByRole("button", { name: "Try it" }));
+  const dialog = await screen.findByRole("dialog", { name: "Try transcription" });
+  expect(within(dialog).getByText(/120 s.*8 MiB.*Ogg Opus.*PCM WAV.*WebM Opus/)).toBeVisible();
+  expect(within(dialog).queryByText(/MP3/)).toBeNull();
+  const accept = dialog.querySelector<HTMLInputElement>('input[type="file"]')!.accept.split(",");
+  expect(accept).toEqual(expect.arrayContaining(["audio/wav", "audio/ogg", "audio/webm"]));
+  expect(accept).not.toContain("audio/*");
 });
 
 it("offers a playground only for a saved capability", () => {
@@ -278,11 +342,11 @@ it("says why a stored key no longer applies, and saves the provider dialog with 
 
   fireEvent.change(dialog.getByLabelText("Endpoint"), { target: { value: "https://other.example.com/v1" } });
   expect(dialog.queryByText(/Current key/)).toBeNull();
-  expect(dialog.getByText("Changing the type or endpoint needs the API key again.")).toBeVisible();
+  expect(dialog.getByText("Enter the API key again if you change the provider type or endpoint.")).toBeVisible();
   const saves = updateSetting.mock.calls.length;
   fireEvent.click(dialog.getByRole("button", { name: "Save" }));
   expect(dialog.getByLabelText("API key")).toBeInvalid();
-  expect(dialog.getAllByText("Changing the type or endpoint needs the API key again.").length).toBeGreaterThan(0);
+  expect(dialog.getAllByText("Enter the API key again if you change the provider type or endpoint.").length).toBeGreaterThan(0);
   expect(dialog.getByLabelText("API key")).toHaveFocus();
   expect(updateSetting.mock.calls).toHaveLength(saves);
 
@@ -319,6 +383,25 @@ it("offers each feature only the providers that can serve it", async () => {
   expect(model).toHaveAttribute("placeholder", "gpt-transcribe");
   // Any ID can be typed, listed or not.
   fireEvent.change(model, { target: { value: "my-whisper" } });
+  fireEvent.click(form("Transcription").getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(lastSavedAISetting().transcription).toMatchObject({ providerId: "o", model: "my-whisper" }));
+});
+
+it("keeps a typed model ID that matches no listed model when the list closes", async () => {
+  aiSetting = create(InstanceSetting_AISettingSchema, {
+    providers: [{ id: "o", title: "OpenAI", type: ProviderType.OPENAI, apiKeySet: true }],
+    transcription: { providerId: "o", model: "gpt-transcribe" },
+  });
+  modelListing = { isPending: false, error: null, data: ["gpt-4o-transcribe", "gpt-transcribe"] };
+  render(<AISection />);
+
+  const model = form("Transcription").getByRole("combobox", { name: "Model" });
+  fireEvent.input(model, { target: { value: "my-whisper" }, inputType: "insertText" });
+  expect(await screen.findByText("No listed model matches. The ID you type is used as is.")).toBeVisible();
+  // Closing the list (Escape, a click elsewhere) picks nothing, so the typed ID stays.
+  fireEvent.keyDown(model, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByText("No listed model matches. The ID you type is used as is.")).toBeNull());
+  expect(model).toHaveValue("my-whisper");
   fireEvent.click(form("Transcription").getByRole("button", { name: "Save" }));
   await waitFor(() => expect(lastSavedAISetting().transcription).toMatchObject({ providerId: "o", model: "my-whisper" }));
 });
@@ -420,4 +503,39 @@ it("shows the request URL the server makes of a service's address", async () => 
   expect(dialog.queryByText(/Requests go to/)).toBeNull();
   typeEndpoint("");
   expect(dialog.getByText("Leave empty to use the official provider endpoint.")).toBeVisible();
+});
+
+it.each([
+  { type: ProviderType.DEEPSEEK, saved: true, target: "OpenAI" },
+  { type: ProviderType.OPENAI, saved: false, target: "DeepSeek" },
+])("prevents an in-place switch to $target while the provider is selected for transcription", async ({ type, saved, target }) => {
+  aiSetting = create(InstanceSetting_AISettingSchema, {
+    providers: [{ id: "p", title: "Voice", type, apiKeySet: true }],
+    transcription: saved ? { providerId: "p", model: "asr" } : undefined,
+  });
+  render(<AISection />);
+  if (!saved) await chooseProvider("Transcription", "Voice");
+
+  fireEvent.click(screen.getByRole("button", { name: /More: Voice/ }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Edit" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  fireEvent.click(dialog.getByRole("combobox", { name: "Provider type" }));
+  expect(await screen.findByRole("option", { name: target })).toHaveAttribute("aria-disabled", "true");
+});
+
+it("shows DeepSeek audio limits and saves ASR without model or language inputs", async () => {
+  aiSetting = create(InstanceSetting_AISettingSchema, {
+    providers: [{ id: "ds", title: "DeepSeek", type: ProviderType.DEEPSEEK, apiKeySet: true }],
+  });
+  render(<AISection />);
+  const panel = form("Transcription");
+  fireEvent.click(panel.getByRole("combobox", { name: "Provider" }));
+  const option = await screen.findByRole("option", { name: "DeepSeek" });
+  fireEvent.pointerDown(option, { pointerType: "mouse" });
+  fireEvent.click(option);
+  expect(panel.getByText(/120 s.*8 MiB.*Ogg Opus.*PCM WAV.*WebM Opus/)).toBeVisible();
+  expect(panel.queryByRole("combobox", { name: "Model" })).toBeNull();
+  expect(panel.queryByLabelText("Default language")).toBeNull();
+  fireEvent.click(panel.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(lastSavedAISetting().transcription).toMatchObject({ providerId: "ds", model: "asr" }));
 });

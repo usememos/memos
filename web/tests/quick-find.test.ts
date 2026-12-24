@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildQuickFindFilters, resolveQuickFindSubmission } from "@/components/AppSidebar/QuickFindDialog";
-import { type MemoFilter, parseFilterQuery, replaceFiltersByFactor } from "@/contexts/MemoFilterContext";
+import { buildQuickFindFilters, readQuickFindQuery, resolveQuickFindSubmission } from "@/components/AppSidebar/QuickFindDialog";
+import { getAboutSearchQuery, type MemoFilter, parseFilterQuery, replaceFiltersByFactor } from "@/contexts/MemoFilterContext";
 
 describe("Quick Find", () => {
   const scopedFilters: MemoFilter[] = [
@@ -36,6 +36,33 @@ describe("Quick Find", () => {
     ]);
     expect(buildQuickFindFilters(" \n ", filters, true, "cel")).toEqual(scopedFilters.slice(0, 2));
     expect(buildQuickFindFilters(" ", filters, true, "text")).toEqual(scopedFilters.slice(0, 2));
+  });
+
+  it("runs an AI search on the whole phrase and replaces any earlier search", () => {
+    expect(buildQuickFindFilters("  root canal  ", scopedFilters, true, "text", "about")).toEqual([
+      ...scopedFilters.slice(0, 2),
+      { factor: "aboutSearch", value: "root canal" },
+    ]);
+    const about: MemoFilter[] = [...scopedFilters.slice(0, 2), { factor: "aboutSearch", value: "dentist" }];
+    expect(buildQuickFindFilters("dentist", about, true, "text")).toEqual([
+      ...scopedFilters.slice(0, 2),
+      { factor: "contentSearch", value: "dentist" },
+    ]);
+    expect(buildQuickFindFilters(" ", about, true, "text", "about")).toEqual(scopedFilters.slice(0, 2));
+  });
+
+  it("reopens an AI search with its phrase in Text mode, and carries it through a URL", () => {
+    const filters: MemoFilter[] = [
+      { factor: "tagSearch", value: "health" },
+      { factor: "aboutSearch", value: "50% off, café" },
+    ];
+    expect(readQuickFindQuery(filters)).toEqual({ query: "50% off, café", mode: "text" });
+    expect(getAboutSearchQuery(filters)).toBe("50% off, café");
+    expect(getAboutSearchQuery(scopedFilters)).toBeUndefined();
+    const submission = resolveQuickFindSubmission("/attachments", "50% off, café", [], "text", "", "about");
+    expect(parseFilterQuery(new URL(submission.destination!, "https://memos.test").searchParams.get("filter"))).toEqual([
+      { factor: "aboutSearch", value: "50% off, café" },
+    ]);
   });
 
   it("does not recognize expressions in Text mode", () => {

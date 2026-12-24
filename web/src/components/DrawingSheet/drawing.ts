@@ -11,8 +11,14 @@ export const DRAWING_FILENAME_SUFFIX = ".canvas.png";
 
 export const isDrawingFilename = (filename: string): boolean => filename.toLowerCase().endsWith(DRAWING_FILENAME_SUFFIX);
 
-/** What "Edit drawing" opens: the scene read from the file, or, without one, the file as a background picture. */
-export type DrawingContent = { scene: Scene; background?: undefined } | { scene?: undefined; background: Blob };
+/**
+ * What "Edit drawing" opens: the scene read from the file, or, without one, the file as a background picture.
+ * `newerFormat` marks a drawing saved in a scene format this build cannot read yet: it shows as a picture, and
+ * the person is told to update instead of being handed a flat copy to draw on.
+ */
+export type DrawingContent =
+  | { scene: Scene; background?: undefined; newerFormat?: undefined }
+  | { scene?: undefined; background: Blob; newerFormat: boolean };
 
 /**
  * Downloads the original file of a saved drawing. Never the thumbnail: that is a
@@ -24,8 +30,8 @@ export const fetchDrawingFile = async (attachment: Attachment, options?: Pick<Re
 /** Reads the scene out of a drawing file. The canvas package loads only when a drawing is opened. */
 export const readDrawing = async (file: Blob): Promise<DrawingContent> => {
   const { readScenePng } = await import("@usememos/canvas");
-  const { scene } = await readScenePng(file);
-  return scene ? { scene } : { background: file };
+  const { scene, reason } = await readScenePng(file);
+  return scene ? { scene } : { background: file, newerFormat: reason === "version-too-high" };
 };
 
 export class DrawingActionError extends Error {

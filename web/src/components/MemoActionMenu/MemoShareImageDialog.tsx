@@ -6,6 +6,7 @@ import { useTranslate } from "@/utils/i18n";
 import { useMemoViewContext } from "../MemoView/MemoViewContext";
 import MemoShareImagePreview from "./MemoShareImagePreview";
 import {
+  buildMemoShareImageData,
   buildMemoShareImageFileName,
   createMemoShareImageBlob,
   getMemoShareDialogWidth,
@@ -20,7 +21,8 @@ interface MemoShareImageDialogProps {
 
 const MemoShareImageDialog = ({ open, onOpenChange }: MemoShareImageDialogProps) => {
   const t = useTranslate();
-  const { memo, cardWidth } = useMemoViewContext();
+  const context = useMemoViewContext();
+  const { memo, cardWidth } = context;
   const previewRef = useRef<HTMLDivElement>(null);
   const [isRendering, setIsRendering] = useState(false);
 
@@ -63,16 +65,13 @@ const MemoShareImageDialog = ({ open, onOpenChange }: MemoShareImageDialogProps)
     setIsRendering(true);
     try {
       const blob = await createShareBlob();
-      const file = new File([blob], buildMemoShareImageFileName(memo.name), { type: "image/png" });
-      if (typeof navigator.canShare === "function" && !navigator.canShare({ files: [file] })) {
+      const data = buildMemoShareImageData(blob, context);
+      if (typeof navigator.canShare === "function" && !navigator.canShare(data)) {
         showErrorToast(t("memo.share.image-share-failed"));
         return;
       }
 
-      await navigator.share({
-        files: [file],
-        title: memo.content.slice(0, 60),
-      });
+      await navigator.share(data);
     } catch (error) {
       if (!(error instanceof DOMException && error.name === "AbortError")) {
         showErrorToast(t("memo.share.image-share-failed"));
@@ -80,7 +79,7 @@ const MemoShareImageDialog = ({ open, onOpenChange }: MemoShareImageDialogProps)
     } finally {
       setIsRendering(false);
     }
-  }, [createShareBlob, memo.content, memo.name, t]);
+  }, [context, createShareBlob, t]);
 
   const supportsNativeShare =
     typeof navigator !== "undefined" && typeof navigator.share === "function" && typeof navigator.canShare === "function";

@@ -195,6 +195,8 @@ const filterFields = [
   "space == null",
   "space != null",
   'space == "spaces/..."',
+  'space != "spaces/..."',
+  "space in [...]",
   "tag in [...]",
   "tags.exists(...)",
   "tags.all(...)",

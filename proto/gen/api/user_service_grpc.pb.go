@@ -38,6 +38,7 @@ const (
 	UserService_UpdateMemoView_FullMethodName              = "/memos.api.UserService/UpdateMemoView"
 	UserService_DeleteMemoView_FullMethodName              = "/memos.api.UserService/DeleteMemoView"
 	UserService_ReorderMemoViews_FullMethodName            = "/memos.api.UserService/ReorderMemoViews"
+	UserService_ReorderSpaces_FullMethodName               = "/memos.api.UserService/ReorderSpaces"
 	UserService_ListUserNotifications_FullMethodName       = "/memos.api.UserService/ListUserNotifications"
 	UserService_UpdateUserNotification_FullMethodName      = "/memos.api.UserService/UpdateUserNotification"
 	UserService_DeleteUserNotification_FullMethodName      = "/memos.api.UserService/DeleteUserNotification"
@@ -71,12 +72,14 @@ type UserServiceClient interface {
 	// BatchGetUsers gets active users by username. Usernames that match no
 	// active user are omitted from the response.
 	BatchGetUsers(ctx context.Context, in *BatchGetUsersRequest, opts ...grpc.CallOption) (*BatchGetUsersResponse, error)
-	// CreateUser creates a user. The first user of an instance becomes an admin.
-	// Otherwise, unless an admin calls it, the instance must allow user
-	// registration and password sign-up, and the new user gets the USER role.
+	// CreateUser requires password authentication to be enabled, including for
+	// admin calls and first-time setup. The first user becomes an admin.
+	// After setup, only admins can create users when registration is closed.
+	// Self-registration always grants the USER role.
 	CreateUser(ctx context.Context, in *CreateUserRequest, opts ...grpc.CallOption) (*User, error)
 	// UpdateUser updates a user. Users may update themselves; admins may update
-	// anyone. Changing the password ends the user's other sessions.
+	// anyone. Password changes require password authentication to be enabled
+	// and end the user's other sessions.
 	UpdateUser(ctx context.Context, in *UpdateUserRequest, opts ...grpc.CallOption) (*User, error)
 	// DeleteUser deletes a user. Users may delete themselves; admins may delete
 	// anyone. A user who belongs to any space cannot be deleted.
@@ -115,6 +118,9 @@ type UserServiceClient interface {
 	// ReorderMemoViews sets the order of a user's memo views, which is the order
 	// ListMemoViews returns them in. Only the user may call it.
 	ReorderMemoViews(ctx context.Context, in *ReorderMemoViewsRequest, opts ...grpc.CallOption) (*ReorderMemoViewsResponse, error)
+	// ReorderSpaces sets the order in which ListSpaces returns the user's
+	// Spaces. Only the user may call it.
+	ReorderSpaces(ctx context.Context, in *ReorderSpacesRequest, opts ...grpc.CallOption) (*ReorderSpacesResponse, error)
 	// ListUserNotifications lists a user's notifications. Only the user may call
 	// it. Notifications whose memos or space invitation the user can no longer
 	// read are left out.
@@ -360,6 +366,16 @@ func (c *userServiceClient) ReorderMemoViews(ctx context.Context, in *ReorderMem
 	return out, nil
 }
 
+func (c *userServiceClient) ReorderSpaces(ctx context.Context, in *ReorderSpacesRequest, opts ...grpc.CallOption) (*ReorderSpacesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReorderSpacesResponse)
+	err := c.cc.Invoke(ctx, UserService_ReorderSpaces_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *userServiceClient) ListUserNotifications(ctx context.Context, in *ListUserNotificationsRequest, opts ...grpc.CallOption) (*ListUserNotificationsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListUserNotificationsResponse)
@@ -535,12 +551,14 @@ type UserServiceServer interface {
 	// BatchGetUsers gets active users by username. Usernames that match no
 	// active user are omitted from the response.
 	BatchGetUsers(context.Context, *BatchGetUsersRequest) (*BatchGetUsersResponse, error)
-	// CreateUser creates a user. The first user of an instance becomes an admin.
-	// Otherwise, unless an admin calls it, the instance must allow user
-	// registration and password sign-up, and the new user gets the USER role.
+	// CreateUser requires password authentication to be enabled, including for
+	// admin calls and first-time setup. The first user becomes an admin.
+	// After setup, only admins can create users when registration is closed.
+	// Self-registration always grants the USER role.
 	CreateUser(context.Context, *CreateUserRequest) (*User, error)
 	// UpdateUser updates a user. Users may update themselves; admins may update
-	// anyone. Changing the password ends the user's other sessions.
+	// anyone. Password changes require password authentication to be enabled
+	// and end the user's other sessions.
 	UpdateUser(context.Context, *UpdateUserRequest) (*User, error)
 	// DeleteUser deletes a user. Users may delete themselves; admins may delete
 	// anyone. A user who belongs to any space cannot be deleted.
@@ -579,6 +597,9 @@ type UserServiceServer interface {
 	// ReorderMemoViews sets the order of a user's memo views, which is the order
 	// ListMemoViews returns them in. Only the user may call it.
 	ReorderMemoViews(context.Context, *ReorderMemoViewsRequest) (*ReorderMemoViewsResponse, error)
+	// ReorderSpaces sets the order in which ListSpaces returns the user's
+	// Spaces. Only the user may call it.
+	ReorderSpaces(context.Context, *ReorderSpacesRequest) (*ReorderSpacesResponse, error)
 	// ListUserNotifications lists a user's notifications. Only the user may call
 	// it. Notifications whose memos or space invitation the user can no longer
 	// read are left out.
@@ -697,6 +718,9 @@ func (UnimplementedUserServiceServer) DeleteMemoView(context.Context, *DeleteMem
 }
 func (UnimplementedUserServiceServer) ReorderMemoViews(context.Context, *ReorderMemoViewsRequest) (*ReorderMemoViewsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ReorderMemoViews not implemented")
+}
+func (UnimplementedUserServiceServer) ReorderSpaces(context.Context, *ReorderSpacesRequest) (*ReorderSpacesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReorderSpaces not implemented")
 }
 func (UnimplementedUserServiceServer) ListUserNotifications(context.Context, *ListUserNotificationsRequest) (*ListUserNotificationsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListUserNotifications not implemented")
@@ -1091,6 +1115,24 @@ func _UserService_ReorderMemoViews_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _UserService_ReorderSpaces_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReorderSpacesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UserServiceServer).ReorderSpaces(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UserService_ReorderSpaces_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UserServiceServer).ReorderSpaces(ctx, req.(*ReorderSpacesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _UserService_ListUserNotifications_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListUserNotificationsRequest)
 	if err := dec(in); err != nil {
@@ -1457,6 +1499,10 @@ var UserService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ReorderMemoViews",
 			Handler:    _UserService_ReorderMemoViews_Handler,
+		},
+		{
+			MethodName: "ReorderSpaces",
+			Handler:    _UserService_ReorderSpaces_Handler,
 		},
 		{
 			MethodName: "ListUserNotifications",

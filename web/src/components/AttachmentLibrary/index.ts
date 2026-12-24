@@ -1,4 +1,4 @@
-export { AttachmentAudioRows, AttachmentDocumentRows, AttachmentUnusedRows } from "./AttachmentFileRows";
+export { AttachmentFileRows, AttachmentUnusedRows } from "./AttachmentFileRows";
 export { default as AttachmentLibraryEmptyState } from "./AttachmentLibraryEmptyState";
 export { AttachmentMetadataLine, AttachmentOpenButton, AttachmentSourceChip } from "./AttachmentLibraryPrimitives";
 export { AttachmentLibraryErrorState, AttachmentLibrarySkeletonGrid } from "./AttachmentLibraryStates";

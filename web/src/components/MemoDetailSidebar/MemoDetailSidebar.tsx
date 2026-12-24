@@ -24,18 +24,18 @@ import { getRelationBuckets, getRelationMemo } from "@/components/MemoMetadata/R
 import { useResolvedRelationMemos } from "@/components/MemoMetadata/Relation/useResolvedRelationMemos";
 import MemoParentPlaceholder, { type MemoParentStatus } from "@/components/MemoParentPlaceholder";
 import { createMemoNavigationState } from "@/components/MemoView/navigation";
-import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
+import { useMemoBlur } from "@/contexts/MemoBlurContext";
 import { useOverflowTitle } from "@/hooks";
+import { useCanManageMemo } from "@/hooks/useCanManageMemo";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { MEMO_COMMENTS_ANCHOR_ID } from "@/lib/memo-comments";
-import { isMemoBlurred } from "@/lib/tag";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { State } from "@/types/proto/api/common_pb";
 import { Memo, type MemoRelation, Visibility } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
-import { canManageMemo } from "@/utils/user";
+import { isCreatorOrInstanceAdmin } from "@/utils/user";
 import MemoOutline from "./MemoOutline";
 import MemoSharePanel from "./MemoSharePanel";
 
@@ -52,8 +52,6 @@ interface Props {
   onCommentCreate?: () => void;
   onShareImageOpen?: () => void;
   forceReadonly?: boolean;
-  /** The memo body is tag-blurred and not yet revealed; its outline would leak the headings. */
-  contentHidden?: boolean;
 }
 
 const normalizeSnippet = (value: string): string => value.replace(/\s+/g, " ").trim();
@@ -71,21 +69,22 @@ const BacklinkRow = ({
 }) => {
   const { ref, title } = useOverflowTitle<HTMLSpanElement>(snippet);
   const relatedMemo = getRelationMemo(relation, "referenced");
+  const { hidden } = useMemoBlur(relatedMemo?.name);
   if (!relatedMemo) {
     return null;
   }
 
   return (
     <Link
-      aria-label={`${referencedByLabel}: ${snippet}`}
+      aria-label={hidden ? referencedByLabel : `${referencedByLabel}: ${snippet}`}
       className={cn(SIDEBAR_ROW_CLASSES, sidebarRowStateClasses("idle"))}
       to={`/${relatedMemo.name}`}
       state={parentPage ? createMemoNavigationState(parentPage) : undefined}
-      title={title}
+      title={hidden ? undefined : title}
       viewTransition
     >
       <SidebarRowIconSlot icon={LinkIcon} />
-      <span ref={ref} className="min-w-0 flex-1 truncate text-start">
+      <span ref={ref} inert={hidden} className={cn("min-w-0 flex-1 truncate text-start", hidden && "blur-sm")}>
         {snippet}
       </span>
     </Link>
@@ -105,25 +104,24 @@ const MemoDetailSidebar = ({
   onCommentCreate,
   onShareImageOpen,
   forceReadonly = false,
-  contentHidden = false,
 }: Props) => {
   const t = useTranslate();
   const location = useLocation();
   const currentUser = useCurrentUser();
   const { profile } = useInstance();
-  const { userTagsSetting } = useAuth();
   const [sharePanelOpen, setSharePanelOpen] = useState(false);
 
-  const readonly = forceReadonly || !canManageMemo(memo, currentUser);
-  const canEdit = !!onEdit && !readonly && memo.state === State.NORMAL;
+  const canManage = useCanManageMemo(memo, currentUser);
+  const canEdit = !!onEdit && !forceReadonly && canManage && memo.state === State.NORMAL;
   const canComment = !!onCommentCreate && !forceReadonly && !!currentUser && memo.state === State.NORMAL;
   const canManageShares =
     !forceReadonly &&
     !memo.parent &&
-    canManageMemo(memo, currentUser) &&
+    isCreatorOrInstanceAdmin(memo, currentUser) &&
     memo.state === State.NORMAL &&
     memo.visibility !== Visibility.SPACE;
 
+  const contentHidden = useMemoBlur(memo).hidden;
   const headings = useMemo(() => (contentHidden ? [] : extractHeadings(memo.content)), [contentHidden, memo.content]);
   const { referenced } = useMemo(() => getRelationBuckets(memo.relations, memo.name), [memo.relations, memo.name]);
   const backlinkMemoNames = useMemo(
@@ -146,7 +144,7 @@ const MemoDetailSidebar = ({
     return normalizeSnippet(relatedMemo.snippet || resolvedMemos[relatedMemo.name]?.snippet || relatedMemo.name);
   };
 
-  const parentBlurred = !!parentMemo && isMemoBlurred(parentMemo, userTagsSetting);
+  const parentBlurred = useMemoBlur(parentMemo).hidden;
   const parentSnippet = parentMemo && !parentBlurred ? normalizeSnippet(parentMemo.snippet || parentMemo.content || parentMemo.name) : "";
   const showComments = !forceReadonly && commentCount !== undefined && commentCount > 0;
   const showOnThisMemo = headings.length > 1 || showComments;

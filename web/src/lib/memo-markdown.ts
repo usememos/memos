@@ -1,21 +1,12 @@
 import {
-  type Block,
-  type Doc,
   type Extension,
   footnotes,
-  isPlainTextBlock,
-  isTextBlock,
   type Labels,
   math,
   mentions,
-  parseMarkdown,
   type ResolveUrl,
   type SanitizeHtml,
-  type Span,
   type SyntaxView,
-  scanMentions,
-  scanTags,
-  type TagScanner,
   type TagsOptions,
   type Theme,
   tags,
@@ -23,7 +14,6 @@ import {
 import { highlightLoadedCode, loadHighlighter } from "@/lib/code-highlight";
 import { colorToHex } from "@/lib/color";
 import { headingClasses, markdownStyles, mentionStyles, tagStyles } from "@/lib/markdownStyles";
-import { MEMO_MARKDOWN, MEMO_SYNTAX } from "@/lib/memo-ast";
 import { findTagMetadata } from "@/lib/tag";
 import { isAllowedLinkUrl } from "@/lib/url-policy";
 import { cn } from "@/lib/utils";
@@ -230,9 +220,8 @@ export const memoResolveUrl =
  * The editor's look on @usememos/ui's tokens. Every color is one of the package's
  * CSS variables, set once for both schemes (`colors`), since the variables already
  * follow the active memos theme; `inherit` follows the `color-scheme` the theme sets
- * on the document. No `highlight` token: memos' HTML sanitizer drops `<mark>`, and
- * should it ever pass, the editor's yellow is what a highlighter means, where a
- * tint of the primary color would read as a tag pill or a selection.
+ * on the document. Keep the editor's yellow for `==highlight==` so it stays
+ * distinct from a tag or a selection.
  */
 export const MEMO_EDITOR_THEME: Theme = (() => {
   const colors = {
@@ -266,6 +255,8 @@ export const MEMO_EDITOR_THEME: Theme = (() => {
     },
     classes: {
       heading: headingClasses,
+      bold: "font-semibold",
+      strike: "text-mu-text-secondary decoration-1",
       code: markdownStyles.inlineCode,
       codeBlock: markdownStyles.codeBlock,
       taskList: markdownStyles.taskList,
@@ -275,12 +266,6 @@ export const MEMO_EDITOR_THEME: Theme = (() => {
     },
   };
 })();
-
-/** The composer's look in focus mode: the same theme, set larger for writing at length. */
-export const MEMO_FOCUS_EDITOR_THEME: Theme = {
-  ...MEMO_EDITOR_THEME,
-  tokens: { ...MEMO_EDITOR_THEME.tokens, fontSize: 17, lineHeight: 28 },
-};
 
 /** The editor's UI strings in the user's language. */
 export const memoEditorLabels = (t: ReturnType<typeof useTranslate>): Partial<Labels> => ({
@@ -355,48 +340,3 @@ export const memoEditorLabels = (t: ReturnType<typeof useTranslate>): Partial<La
   footnotes: t("editor.footnotes"),
   backToReference: t("editor.back-to-reference"),
 });
-
-/** Whether a span is literal text for tags: not code, raw HTML, a link, an image, or an extension token. */
-const isLiteralSpan = (span: Span): boolean =>
-  Boolean(span.link || span.image || span.token || span.marks.includes("code") || span.marks.includes("html"));
-
-/** The inline containers of a block: its content, or every table cell. */
-function* blockContainers(block: Block): Generator<readonly Span[]> {
-  if (block.type === "table") {
-    for (const row of block.rows) for (const cell of row) yield cell;
-    return;
-  }
-  if (isTextBlock(block) && !isPlainTextBlock(block)) yield block.content;
-}
-
-/**
- * Matches of `scan` in a document, without the trigger, in order and without
- * duplicates. Each run of text with one format is scanned on its own, as the
- * editor's `tags()` and `mentions()` highlighting does, so code, links and
- * other literal text never count.
- */
-const collectMatches = (blocks: readonly Block[], scan: TagScanner): string[] => {
-  const found = new Set<string>();
-  for (const block of blocks) {
-    for (const content of blockContainers(block)) {
-      for (const span of content) {
-        if (isLiteralSpan(span)) continue;
-        for (const range of scan(span.text, 0, span.text.length)) found.add(span.text.slice(range.from + 1, range.to));
-      }
-    }
-  }
-  return [...found];
-};
-
-/** Tags written in a document, as highlighted: `#work/project` gives `work/project`. */
-export const collectTags = (blocks: readonly Block[]): string[] => collectMatches(blocks, scanTags);
-
-/** Parses a memo the way the composer and the memo view read it. */
-export const parseMemoMarkdown = (markdown: string): Doc => parseMarkdown(markdown, { ...MEMO_MARKDOWN, syntax: MEMO_SYNTAX });
-
-/**
- * Usernames a memo mentions, as the memo view highlights them: `@name` outside code,
- * links and other literal text. Only these need resolving to profile links.
- */
-export const extractMentionUsernames = (markdown: string): string[] =>
-  markdown.includes("@") ? collectMatches(parseMemoMarkdown(markdown).blocks, scanMentions) : [];

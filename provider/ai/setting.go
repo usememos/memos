@@ -21,6 +21,18 @@ func TypeFromStore(providerType storepb.AIProviderType) ProviderType {
 	return ProviderType(providerType.String())
 }
 
+// ProviderFromStore returns the callable form of a stored provider, with its
+// endpoint resolved to the type's default when empty.
+func ProviderFromStore(provider *storepb.AIProviderConfig) ProviderConfig {
+	return ProviderConfig{
+		ID:       provider.GetId(),
+		Title:    provider.GetTitle(),
+		Type:     TypeFromStore(provider.GetType()),
+		Endpoint: ResolveEndpoint(provider),
+		APIKey:   provider.GetApiKey(),
+	}
+}
+
 // ResolveEndpoint returns the endpoint a provider's requests go to: its own, or its type's default.
 func ResolveEndpoint(provider *storepb.AIProviderConfig) string {
 	spec, _ := LookupSpec(TypeFromStore(provider.GetType()))
@@ -60,10 +72,17 @@ func normalizeEndpoint(spec ProviderSpec, endpoint string) string {
 // NormalizeSetting trims provider and model configuration fields and stores
 // each endpoint as the base URL its requests use. An endpoint equal to its
 // type's default is cleared, so a provider follows the default if it ever
-// moves. It never generates IDs or copies secrets.
+// moves. DeepSeek transcription stores only its fixed model and provider ID.
+// It never generates IDs or copies secrets.
 func NormalizeSetting(setting *storepb.InstanceAISetting) {
 	if setting == nil {
 		return
+	}
+	if cfg := setting.Transcription; cfg != nil {
+		cfg.ProviderId = strings.TrimSpace(cfg.ProviderId)
+		cfg.Model = strings.TrimSpace(cfg.Model)
+		cfg.Language = strings.TrimSpace(cfg.Language)
+		cfg.Prompt = strings.TrimSpace(cfg.Prompt)
 	}
 	for _, provider := range setting.Providers {
 		if provider == nil {
@@ -77,16 +96,19 @@ func NormalizeSetting(setting *storepb.InstanceAISetting) {
 		if provider.Endpoint == spec.DefaultEndpoint {
 			provider.Endpoint = ""
 		}
+		if cfg := setting.Transcription; cfg != nil && cfg.ProviderId == provider.Id && spec.Type == ProviderDeepSeek {
+			cfg.Model = deepSeekASRModel
+			cfg.Language = ""
+			cfg.Prompt = ""
+		}
 	}
 	if cfg := setting.TextGeneration; cfg != nil {
 		cfg.ProviderId = strings.TrimSpace(cfg.ProviderId)
 		cfg.Model = strings.TrimSpace(cfg.Model)
 	}
-	if transcription := setting.Transcription; transcription != nil {
-		transcription.ProviderId = strings.TrimSpace(transcription.ProviderId)
-		transcription.Model = strings.TrimSpace(transcription.Model)
-		transcription.Language = strings.TrimSpace(transcription.Language)
-		transcription.Prompt = strings.TrimSpace(transcription.Prompt)
+	if cfg := setting.Embedding; cfg != nil {
+		cfg.ProviderId = strings.TrimSpace(cfg.ProviderId)
+		cfg.Model = strings.TrimSpace(cfg.Model)
 	}
 }
 
@@ -130,9 +152,17 @@ func ValidateSetting(setting *storepb.InstanceAISetting) error {
 			return err
 		}
 	}
+	if cfg := setting.Embedding; cfg != nil {
+		if err := validateModelSelection("embedding", CapabilityEmbedding, cfg.ProviderId, cfg.Model, providerTypes); err != nil {
+			return err
+		}
+	}
 	if cfg := setting.Transcription; cfg != nil {
 		if err := validateModelSelection("transcription", CapabilityTranscription, cfg.ProviderId, cfg.Model, providerTypes); err != nil {
 			return err
+		}
+		if providerTypes[cfg.ProviderId].Type == ProviderDeepSeek && (cfg.Model != deepSeekASRModel || cfg.Language != "" || cfg.Prompt != "") {
+			return errors.New("DeepSeek transcription requires the asr model without language or prompt")
 		}
 		if len(cfg.Language) > maxTranscriptionLanguageLength {
 			return errors.Errorf("transcription language is too long; maximum length is %d characters", maxTranscriptionLanguageLength)

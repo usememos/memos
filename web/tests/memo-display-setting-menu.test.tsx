@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import MemoDisplaySettingMenu from "@/components/MemoDisplaySettingMenu";
 import { ViewProvider } from "@/contexts/ViewContext";
+import { getDevicePreferences } from "@/hooks/useDevicePreferences";
 
 vi.mock("@/utils/i18n", () => ({
   useTranslate: () => (key: string, params?: Record<string, number>) => {
@@ -57,7 +58,7 @@ describe("MemoDisplaySettingMenu", () => {
     expect(screen.queryByRole("switch", { name: "memo.include-comments" })).not.toBeInTheDocument();
   });
 
-  it("keeps Full width with the layout and explains why Auto locks it", () => {
+  it("offers Full width beside the layout and saves it as a device preference", () => {
     render(
       <ViewProvider>
         <MemoDisplaySettingMenu />
@@ -71,14 +72,19 @@ describe("MemoDisplaySettingMenu", () => {
     // Layout, then Full width, then the sort options.
     expect(layout.compareDocumentPosition(fullWidth) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(fullWidth.compareDocumentPosition(orderBy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The description says the switch reaches past the Timeline, to an opened memo.
+    expect(screen.getByText("memo.full-width-hint")).toBeInTheDocument();
     expect(fullWidth).toHaveAttribute("aria-checked", "false");
-    expect(screen.queryByText("memo.full-width-auto-hint")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Auto" }));
-
+    fireEvent.click(fullWidth);
     expect(fullWidth).toHaveAttribute("aria-checked", "true");
-    expect(fullWidth).toHaveAttribute("aria-disabled", "true");
-    expect(screen.getByText("memo.full-width-auto-hint")).toBeInTheDocument();
+    expect(getDevicePreferences().fullWidth).toBe(true);
+    // It is not a Timeline option: those are saved without it.
+    expect(localStorage.getItem("memos-view-setting") ?? "").not.toContain("fullWidth");
+
+    // The Auto layout fills the list itself, but the switch still sets an opened memo's width.
+    fireEvent.click(screen.getByRole("button", { name: "Auto" }));
+    expect(fullWidth).not.toHaveAttribute("aria-disabled", "true");
   });
 
   it("opens only from the arrow, not the adjacent Timeline link", () => {

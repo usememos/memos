@@ -20,6 +20,16 @@ import (
 // the call instead.
 const anthropicMaxTokens = 16000
 
+// textGenerationTimeout bounds a text generation call. A local service often
+// has to load the model into memory before it answers, which can take longer
+// than a hosted API ever should.
+func textGenerationTimeout(spec ProviderSpec) time.Duration {
+	if spec.Local {
+		return 5 * time.Minute
+	}
+	return 45 * time.Second
+}
+
 // generateJSON requests a JSON object from the configured text model and
 // returns the object's text.
 //
@@ -30,7 +40,7 @@ const anthropicMaxTokens = 16000
 func generateJSON(ctx context.Context, cfg ProviderConfig, model, instruction, input string, schema map[string]any) (string, error) {
 	// An unknown type has no protocol and ends in the default case.
 	spec, _ := LookupSpec(cfg.Type)
-	client := NewHTTPClient(45 * time.Second)
+	client := NewHTTPClient(textGenerationTimeout(spec))
 	var (
 		raw string
 		err error

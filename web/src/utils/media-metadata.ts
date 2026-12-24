@@ -69,6 +69,14 @@ export const formatExposureTime = (seconds: number, locale: string): string => {
   return `${formatNumber(seconds, locale, 4)} s`;
 };
 
+// Many cameras repeat the make in the model ("Canon" and "Canon EOS R5", "NIKON CORPORATION" and
+// "NIKON D850"), so the make is added only when the model does not already start with its first word.
+const formatCameraName = (make = "", model = ""): string | undefined => {
+  const [brand] = make.toLowerCase().split(" ");
+  const parts = brand && model.toLowerCase().startsWith(`${brand} `) ? [model] : [make, model];
+  return parts.filter(Boolean).join(" ") || undefined;
+};
+
 export const buildMediaMetadataDisplay = (attachments: Attachment[] | undefined, locale: string): MediaMetadataDisplay => {
   if (!attachments || attachments.length === 0) {
     return { hasSavedMetadata: false };
@@ -88,7 +96,7 @@ export const buildMediaMetadataDisplay = (attachments: Attachment[] | undefined,
   const fileParts = [getFileTypeLabel(primaryAttachment.type), totalSize > 0n ? formatFileSize(Number(totalSize)) : undefined].filter(
     Boolean,
   );
-  const camera = [photo?.cameraMake, photo?.cameraModel].filter(Boolean).join(" ") || undefined;
+  const camera = formatCameraName(photo?.cameraMake, photo?.cameraModel);
   const exposure = [
     photo?.fNumber !== undefined ? `ƒ/${formatNumber(photo.fNumber, locale)}` : undefined,
     photo?.exposureTimeSeconds !== undefined ? formatExposureTime(photo.exposureTimeSeconds, locale) : undefined,

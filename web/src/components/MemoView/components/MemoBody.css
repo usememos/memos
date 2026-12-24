@@ -1,0 +1,84 @@
+/* The timestamp and first block share the same spacing in both modes.
+   The editor footer stays outside this group and keeps its own spacing. */
+[data-slot="memo-card"] {
+  --memo-header-gap: var(--mu-space-1);
+  row-gap: var(--memo-header-gap);
+
+  &:has(
+      [data-slot="attachment-gallery"]:first-child,
+      :is(.memo-content-root, .memo-editor-root) > :is(.mbe-code, .mbe-heading):first-child
+    ) {
+    --memo-header-gap: var(--mu-space-2);
+  }
+
+  & [data-slot="inline-editor-body"] {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    row-gap: var(--memo-header-gap);
+  }
+
+  /* A final property row supplies some of the card's bottom padding. */
+  &:has([data-slot="memo-properties"]):not(:has([data-slot="memo-reactions"], [data-slot="memo-body"] > button)) {
+    padding-bottom: var(--mu-space-2);
+  }
+}
+
+/* Galleries and code blocks keep the default 8px gap. Text sits closer
+   to property rows and farther from reactions when it leads straight to them. */
+[data-slot="memo-stack"]:not(:has([data-slot="attachment-gallery"], .memo-content-root > .mbe-code:last-child)) {
+  & [data-slot="clamped-content"] {
+    row-gap: var(--mu-space-1);
+  }
+
+  &:not(:has([data-slot="memo-properties"], [data-slot="memo-body"] > button)) {
+    row-gap: var(--mu-space-3);
+  }
+}
+
+/* Only at sm do file details and inline download controls share a row. */
+@media (40rem <= width < 48rem) {
+  [data-slot="memo-properties"]:has([data-slot="file-download"]) > :not(:has([data-slot="file-download"])) [data-slot="metadata-detail"] {
+    margin-inline-end: var(--mu-space-6);
+  }
+}
+
+/* Keep the original layout and a CSS fallback while the particle layer is unavailable. */
+[data-slot="memo-body"][inert] {
+  & [data-slot="clamped-content"] > :not([data-slot="attachment-gallery"], [data-slot="spoiler"]) {
+    filter: blur(7px);
+    clip-path: inset(0 round var(--mu-radius-sm));
+
+    &:has(~ [data-slot="spoiler"][data-ready]) {
+      visibility: hidden;
+      filter: none;
+    }
+  }
+
+  /* Inline images share a block with hidden text. Keep only the filtered media visible. */
+  & [data-memo-content] :is(img, video, iframe, canvas) {
+    visibility: visible;
+    filter: blur(31px) brightness(0.9) saturate(1.3);
+    clip-path: inset(0 round var(--mu-radius-md));
+  }
+
+  /* Scale inside each tile's existing rounded clip to keep the edges opaque. */
+  & [data-slot="attachment-gallery"] > * > * {
+    filter: blur(31px) brightness(0.9) saturate(1.3);
+    transform: scale(1.24);
+  }
+
+  /* Reserve the inert expand button's space until revealed. */
+  & > button {
+    visibility: hidden;
+  }
+
+  @media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+    background: var(--mu-well);
+    border-radius: var(--mu-radius-md);
+
+    & > * {
+      opacity: 0;
+    }
+  }
+}

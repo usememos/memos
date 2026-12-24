@@ -95,6 +95,10 @@ const SignUp = () => {
     actionBtnLoadingState.setFinish();
   };
 
+  if (needsSetup && !passwordAuthAllowed) {
+    return <AuthPageLayout title={t("auth.setup-title")} description={t("auth.setup-sso-description")} />;
+  }
+
   // Without password accounts, an identity provider creates the account on first sign-in, so sign-up is sign-in.
   if (!needsSetup && (!registrationOpen || !passwordAuthAllowed)) {
     const params = new URLSearchParams(searchParams);

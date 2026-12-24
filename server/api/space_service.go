@@ -129,9 +129,10 @@ func (s *APIService) ListSpaces(ctx context.Context, request *apipb.ListSpacesRe
 	}
 	limitPlusOne := limit + 1
 	spaces, err := s.Store.ListSpaces(ctx, &store.FindSpace{
-		MemberUserID: &currentUser.ID,
-		Limit:        &limitPlusOne,
-		Offset:       &offset,
+		MemberUserID:            &currentUser.ID,
+		OrderByMemberPreference: true,
+		Limit:                   &limitPlusOne,
+		Offset:                  &offset,
 	})
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "failed to list spaces: %v", err)
@@ -208,7 +209,11 @@ func (s *APIService) UpdateSpace(ctx context.Context, request *apipb.UpdateSpace
 		case "description":
 			description := strings.TrimSpace(request.Space.Description)
 			update.Description = &description
-		case "icon":
+		// The REST gateway names the field inside the icon when it infers the mask from the request body.
+		case "icon", "icon.emoji", "icon.lucide":
+			if err := requireIconField(path, request.Space.Icon); err != nil {
+				return nil, err
+			}
 			icon := convertSpaceIconToStore(request.Space.Icon)
 			if err := store.ValidateSpaceIcon(icon); err != nil {
 				return nil, status.Errorf(codes.InvalidArgument, "%v", err)

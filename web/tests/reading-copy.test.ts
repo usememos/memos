@@ -14,16 +14,20 @@ import {
   isReadingCopyEnabled,
   isStoredQuery,
   loadSnapshot,
+  measureReadingCopy,
   noteClearingElsewhere,
   READING_COPY_MAX_AGE_MS,
   resetReadingCopyForTests,
   saveSnapshot,
   setReadingCopyUser,
   startViewStore,
+  subscribeReadingCopy,
   trimViews,
+  updateSnapshotTags,
 } from "@/lib/offline/reading-copy";
 import { AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
 import { CreateMemoRequestSchema, ListMemosResponseSchema, MemoSchema } from "@/types/proto/api/memo_service_pb";
+import { UserSetting_TagsSettingSchema } from "@/types/proto/api/user_service_pb";
 
 const ALICE = "users/alice";
 const LIST_KEY = ["memos", "list", { filter: 'creator == "users/alice"', pageSize: 16 }];
@@ -110,6 +114,53 @@ describe("reading copy", () => {
       expect(isStoredQuery(["users", "notifications"])).toBe(false);
       expect(isStoredQuery(["instance", "settings"])).toBe(false);
       expect(isStoredQuery(["memo-shares", "memos/one"])).toBe(false);
+    });
+
+    it("counts distinct memos and comments across stored views and clears the usage with the copy", async () => {
+      const client = open();
+      const list = listResponse();
+      const [memo] = list.memos;
+      const comment = create(MemoSchema, { name: "memos/reply", parent: memo.name, content: "reply" });
+      client.setQueryData(LIST_KEY, { pages: [list, { memos: [memo, comment] }], pageParams: ["", "next"] });
+      client.setQueryData(["memos", "detail", memo.name], memo);
+      client.setQueryData(["memos", "calendar"], [comment]);
+      await settle();
+
+      const usage = await measureReadingCopy(ALICE);
+      expect(usage).toMatchObject({ memoCount: 1, commentCount: 1, imageCount: 0, imageBytes: 0 });
+      expect(usage.dataBytes).toBeGreaterThan(0);
+      // Batched profile views store a Map rather than a plain object.
+      client.setQueryData(["users", "byNames", ["users/bob"]], new Map([["users/bob", { description: "x".repeat(2048) }]]));
+      await settle();
+      expect((await measureReadingCopy(ALICE)).dataBytes).toBeGreaterThan(usage.dataBytes + 2048);
+      await expect(measureReadingCopy("users/bob")).rejects.toThrow();
+      // A page showing the figures hears of every write and clearing, until it stops listening.
+      const changed = vi.fn();
+      const unsubscribe = subscribeReadingCopy(changed);
+      client.setQueryData(["memos", "detail", comment.name], comment);
+      await settle();
+      await vi.waitFor(() => expect(changed).toHaveBeenCalledTimes(1));
+      await clearReadingCopy();
+      expect(changed).toHaveBeenCalledTimes(2);
+      expect(await measureReadingCopy(ALICE)).toMatchObject({ dataBytes: 0, memoCount: 0, commentCount: 0 });
+      unsubscribe();
+      await clearReadingCopy();
+      expect(changed).toHaveBeenCalledTimes(2);
+    });
+
+    it("counts cached image entries, including responses without a length, and never creates a missing cache", async () => {
+      const cache = {
+        keys: async () => ["thumbnail", "original"],
+        match: async (key: string) =>
+          key === "thumbnail" ? new Response("abc", { headers: { "Content-Length": "3" } }) : new Response("image"),
+      };
+      const storage = { has: vi.fn().mockResolvedValue(true), open: vi.fn().mockResolvedValue(cache) };
+      vi.stubGlobal("caches", storage);
+      vi.stubGlobal("navigator", { locks: { request: (_name: string, _options: unknown, read: () => Promise<unknown>) => read() } });
+      expect(await measureReadingCopy(ALICE)).toMatchObject({ imageCount: 2, imageBytes: 8 });
+      storage.has.mockResolvedValue(false);
+      expect(await measureReadingCopy(ALICE)).toMatchObject({ imageCount: 0, imageBytes: 0 });
+      expect(storage.open).toHaveBeenCalledTimes(1);
     });
 
     it("is only possible in a secure context, and only while the device switch is on", () => {
@@ -282,6 +333,33 @@ describe("reading copy", () => {
   });
 
   describe("snapshots", () => {
+    it("patches only an existing snapshot owned by the same account", async () => {
+      const tags = create(UserSetting_TagsSettingSchema, { tags: { journal: { blurContent: true } } });
+      const account = { currentUser: { name: ALICE }, userGeneralSetting: { locale: "de" } };
+      await saveSnapshot("account", ALICE, account);
+      await updateSnapshotTags(ALICE, tags);
+      await updateSnapshotTags("users/bob", undefined);
+      expect(await loadSnapshot("account")).toEqual({ user: ALICE, value: { ...account, userTagsSetting: tags } });
+      await clearReadingCopy();
+      await updateSnapshotTags(ALICE, tags);
+      expect(await loadSnapshot("account")).toBeUndefined();
+    });
+
+    it("discards the stale account if saving new tags fails", async () => {
+      await saveSnapshot("account", ALICE, { currentUser: { name: ALICE } });
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const transaction = vi.spyOn(IDBDatabase.prototype, "transaction").mockImplementationOnce(() => {
+        throw new DOMException("No space", "QuotaExceededError");
+      });
+      try {
+        expect(await updateSnapshotTags(ALICE, create(UserSetting_TagsSettingSchema))).toBe(false);
+        expect(await loadSnapshot("account")).toBeUndefined();
+      } finally {
+        transaction.mockRestore();
+        warn.mockRestore();
+      }
+    });
+
     it("reads a compatible snapshot from a previous build and rejects a different schema", async () => {
       const snapshot = { kind: "account", user: ALICE, savedAt: Date.now(), build: "previous", schema: 1, value: { name: ALICE } };
       await withStore(SNAPSHOT_STORE, "readwrite", (store) => store.put(snapshot));

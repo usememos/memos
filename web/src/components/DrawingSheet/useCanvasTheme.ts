@@ -25,12 +25,29 @@ export const DRAWING_HUES = [
   { key: "violet", value: "#7048e8" },
 ] as const;
 
+/** Highlighter colors: light enough that the ink under a highlight stays readable. The first is the default. */
+export const DRAWING_HIGHLIGHTS = [
+  { key: "yellow", value: "#ffd43b" },
+  { key: "green", value: "#69db7c" },
+  { key: "blue", value: "#4dabf7" },
+  { key: "pink", value: "#f783ac" },
+] as const;
+
+/** Sticky note papers: pale, so the note's dark text keeps its contrast. The first is the default. */
+export const DRAWING_NOTE_PAPERS = [
+  { key: "yellow", value: "#ffec99" },
+  { key: "green", value: "#b2f2bb" },
+  { key: "blue", value: "#a5d8ff" },
+  { key: "pink", value: "#fcc2d7" },
+] as const;
+
 const DRAWING_THEME: CanvasTheme = {
   paper: DRAWING_PAPER,
   text: DRAWING_INK,
   selection: DRAWING_ACCENT,
   handle: DRAWING_ACCENT,
-  palette: [DRAWING_INK, ...DRAWING_HUES.map((hue) => hue.value)],
+  highlight: DRAWING_HIGHLIGHTS[0].value,
+  note: DRAWING_NOTE_PAPERS[0].value,
 };
 
 /**

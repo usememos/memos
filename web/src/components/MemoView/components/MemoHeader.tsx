@@ -2,9 +2,12 @@ import { Badge, Button, buttonClasses, Popover, Tooltip } from "@usememos/ui";
 import { CircleAlertIcon, CloudOffIcon, CloudUploadIcon, PencilLineIcon, RotateCwIcon, SmilePlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import BlurToggle from "@/components/BlurToggle";
 import OutboxDiscardDialog from "@/components/OutboxDiscardDialog";
+import { useMemoSelection } from "@/components/PagedMemoList/MemoSelectionContext";
 import RelativeTime from "@/components/RelativeTime";
 import { useNewMemo } from "@/contexts/NewMemoContext";
+import { useSpaceByName } from "@/contexts/SpaceContext";
 import { useOutboxActions, useShowsAsWaiting } from "@/hooks/useOutbox";
 import { useReachability } from "@/hooks/useReachability";
 import i18n from "@/i18n";
@@ -32,7 +35,7 @@ const MEMO_HEADER_ACTION_CLASSES = buttonClasses({ variant: "ghost", size: "sm",
 const MemoHeader: React.FC<MemoHeaderProps> = ({ cardRef, timeDisplay = "relative", showCreator, showVisibility, showSpace }) => {
   const t = useTranslate();
 
-  const { memo, creator, currentUser, parentPage, isArchived, readonly, pending, isEditing, openEditor } = useMemoViewContext();
+  const { memo, creator, parentPage, isArchived, pending, isEditing } = useMemoViewContext();
   const location = useLocation();
   const { createTime, updateTime, displayTime: memoDisplayTime, isDisplayingUpdatedTime, relativeTimeFormat } = useMemoViewDerived();
   const { newMemoName } = useNewMemo();
@@ -89,50 +92,38 @@ const MemoHeader: React.FC<MemoHeaderProps> = ({ cardRef, timeDisplay = "relativ
         {pending ? <SyncMark item={pending} /> : isNew && <NewBadge />}
       </div>
 
-      {pending ? (
-        <PendingActions item={pending} />
-      ) : (
-        <SavedActions
-          cardRef={cardRef}
-          showReactions={Boolean(currentUser && !isArchived)}
-          showVisibility={Boolean(showVisibility)}
-          parentPage={parentPage}
-          readonly={readonly}
-          onEdit={openEditor}
-        />
-      )}
+      {pending ? <PendingActions item={pending} /> : <SavedActions cardRef={cardRef} showVisibility={showVisibility} />}
     </div>
   );
 };
 
-interface SavedActionsProps {
-  cardRef: MemoHeaderProps["cardRef"];
-  showReactions: boolean;
-  showVisibility: boolean;
-  parentPage: string;
-  readonly: boolean;
-  onEdit: () => void;
-}
-
 /** The trailing actions of a memo the server has: react, see its audience, and the action menu. */
-const SavedActions = ({ cardRef, showReactions, showVisibility, parentPage, readonly, onEdit }: SavedActionsProps) => {
+const SavedActions = ({ cardRef, showVisibility }: Pick<MemoHeaderProps, "cardRef" | "showVisibility">) => {
   const t = useTranslate();
-  const { memo } = useMemoViewContext();
+  const { memo, currentUser, isArchived, parentPage, readonly, openEditor, blur } = useMemoViewContext();
+  const selection = useMemoSelection();
   const visibilityOption = getVisibilityOption(memo.visibility);
+  const spaceTitle = useSpaceByName(memo.space)?.title.trim();
   const unreachable = useReachability() === "unreachable";
+
+  const showAudience = showVisibility && memo.visibility !== Visibility.PRIVATE;
+  if (selection?.selecting) {
+    return showAudience ? <VisibilityIcon visibility={memo.visibility} className="me-8 text-mu-text-secondary" /> : null;
+  }
 
   return (
     <div data-slot="memo-header-actions" className="flex shrink-0 select-none flex-row items-center justify-end gap-1">
       {/* Reacting needs the server. Offline the control is left out: greyed on every card it
             read as pressed, and the status row already says why. */}
-      {showReactions && !unreachable && (
+      {currentUser && !isArchived && !unreachable && (
         // On desktop the picker's trigger shows only while the card is engaged or the picker is open.
         <span className="flex sm:hidden sm:group-hover:flex sm:group-focus-within:flex sm:has-[[data-popup-open]]:flex">
           <ReactionSelector memo={memo} trigger={<Button variant="ghost" size="sm" icon={<SmilePlusIcon />} />} />
         </span>
       )}
 
-      {showVisibility && memo.visibility !== Visibility.PRIVATE && (
+      <BlurToggle blur={blur} />
+      {showAudience && (
         // The audience is information, not an action: a hover card that a click or tap also opens.
         <Popover.Root>
           <Popover.Trigger
@@ -146,13 +137,22 @@ const SavedActions = ({ cardRef, showReactions, showVisibility, parentPage, read
           {visibilityOption && (
             <Popover.Popup align="end" variant="list" className="w-56">
               <Popover.Title>{t(visibilityOption.labelKey)}</Popover.Title>
-              <Popover.Description>{t(visibilityOption.descriptionKey)}</Popover.Description>
+              {(!visibilityOption.requiresSpace || spaceTitle) && (
+                <Popover.Description>{t(visibilityOption.descriptionKey, { space: spaceTitle })}</Popover.Description>
+              )}
             </Popover.Popup>
           )}
         </Popover.Root>
       )}
 
-      <MemoActionMenu cardRef={cardRef} memo={memo} parentPage={parentPage} readonly={readonly} onEdit={onEdit} />
+      <MemoActionMenu
+        cardRef={cardRef}
+        memo={memo}
+        parentPage={parentPage}
+        readonly={readonly}
+        onEdit={openEditor}
+        onSelect={!selection?.busy && selection?.eligible.has(memo.name) ? () => selection.toggle(memo.name) : undefined}
+      />
     </div>
   );
 };
@@ -201,12 +201,13 @@ const SyncMark = ({ item }: { item: OutboxItem }) => {
 /** What can be done with a memo the server does not have: edit it, send it again once refused, or discard it. */
 const PendingActions = ({ item }: { item: OutboxItem }) => {
   const t = useTranslate();
-  const { openEditor } = useMemoViewContext();
+  const { openEditor, blur } = useMemoViewContext();
   const { retry } = useOutboxActions();
   const [discardOpen, setDiscardOpen] = useState(false);
 
   return (
     <div data-slot="memo-header-actions" className="flex shrink-0 select-none flex-row items-center justify-end gap-1">
+      <BlurToggle blur={blur} />
       {/* Trying again unchanged only helps when the server never gave a clear answer. */}
       {item.record.state === "rejected" && canRetryUnchanged(item.record.lastError) && (
         <Tooltip.Root>

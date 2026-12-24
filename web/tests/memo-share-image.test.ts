@@ -2,6 +2,7 @@ import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { toBlob } from "html-to-image";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  buildMemoShareImageData,
   buildMemoShareImageFileName,
   createMemoShareImageBlob,
   getMemoShareDialogWidth,
@@ -133,6 +134,16 @@ describe("memo share image utilities", () => {
     expect(buildMemoShareImageFileName("")).toBe("memo-memo.png");
   });
 
+  it("omits the native share title while the preview is blurred", () => {
+    const memo = buildMemo({ content: "# Confidential", property: { title: "Confidential" } });
+    const blob = new Blob(["preview"], { type: "image/png" });
+
+    const hidden = buildMemoShareImageData(blob, { memo, blur: { hidden: true } });
+    expect(hidden.files?.[0].name).toBe("memo-test.png");
+    expect(hidden).not.toHaveProperty("title");
+    expect(buildMemoShareImageData(blob, { memo, blur: { hidden: false } }).title).toBe("Confidential");
+  });
+
   it("clamps preview and dialog widths", () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 1000 });
 
@@ -152,6 +163,21 @@ describe("memo share image utilities", () => {
     expect(getMemoSharePreviewAvatarUrl("/avatars/a.png")).toBe("/avatars/a.png");
     expect(getMemoSharePreviewAvatarUrl("data:image/png;base64,abc")).toBe("data:image/png;base64,abc");
     expect(getMemoSharePreviewAvatarUrl("https://example.com/avatar.png")).toBeUndefined();
+  });
+
+  it("bypasses the browser cache without appending timestamps to blob URLs", async () => {
+    const preview = document.createElement("div");
+    const image = document.createElement("img");
+    image.src = "blob:https://example.com/photo";
+    Object.defineProperty(image, "complete", { value: true });
+    preview.appendChild(image);
+
+    await createMemoShareImageBlob(preview);
+
+    const options = vi.mocked(toBlob).mock.lastCall?.[1];
+    expect(options?.filter?.(image)).toBe(true);
+    expect(options?.cacheBust).toBeFalsy();
+    expect(options?.fetchRequestInit?.cache).toBe("no-store");
   });
 
   it("promotes lazy images and stops waiting after the asset timeout", async () => {

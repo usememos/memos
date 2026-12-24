@@ -104,6 +104,7 @@ func TestGatewayRouteResolverResolvesKnownRoutes(t *testing.T) {
 		{http.MethodPatch, "/api/{memo_view.name=users/*/views/*}", "/api/users/alice/views/work", "/memos.api.UserService/UpdateMemoView"},
 		{http.MethodDelete, "/api/{name=users/*/views/*}", "/api/users/alice/views/work", "/memos.api.UserService/DeleteMemoView"},
 		{http.MethodPost, "/api/{parent=users/*}/views:reorder", "/api/users/alice/views:reorder", "/memos.api.UserService/ReorderMemoViews"},
+		{http.MethodPost, "/api/{parent=users/*}/spaces:reorder", "/api/users/alice/spaces:reorder", "/memos.api.UserService/ReorderSpaces"},
 		{http.MethodGet, "/api/memos", "/api/memos", "/memos.api.MemoService/ListMemos"},
 		{http.MethodGet, "/api/{name=memos/*}", "/api/memos/abc", "/memos.api.MemoService/GetMemo"},
 		{http.MethodPost, "/api/memos", "/api/memos", "/memos.api.MemoService/CreateMemo"},
@@ -133,17 +134,25 @@ func TestGatewayRouteResolverResolvesFormPostFallback(t *testing.T) {
 	require.NoError(t, err)
 
 	t.Run("falls back to public GET binding", func(t *testing.T) {
-		procedure, ok := resolveThroughGateway(
-			t,
-			resolver,
-			http.MethodGet,
-			"/api/instance/profile",
-			http.MethodPost,
-			"/api/instance/profile",
+		for _, contentType := range []string{
 			"application/x-www-form-urlencoded",
-		)
-		require.True(t, ok)
-		require.Equal(t, "/memos.api.InstanceService/GetInstanceProfile", procedure)
+			"application/x-www-form-urlencoded; charset=utf-8",
+			"Application/X-WWW-Form-Urlencoded; charset=UTF-8",
+		} {
+			t.Run(contentType, func(t *testing.T) {
+				procedure, ok := resolveThroughGateway(
+					t,
+					resolver,
+					http.MethodGet,
+					"/api/instance/profile",
+					http.MethodPost,
+					"/api/instance/profile",
+					contentType,
+				)
+				require.True(t, ok)
+				require.Equal(t, "/memos.api.InstanceService/GetInstanceProfile", procedure)
+			})
+		}
 	})
 
 	t.Run("uses matching POST binding", func(t *testing.T) {

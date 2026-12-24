@@ -1,20 +1,36 @@
-import { forwardRef, memo, Suspense, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { CheckIcon } from "lucide-react";
+import {
+  forwardRef,
+  memo,
+  Suspense,
+  useCallback,
+  useContext,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useLocation } from "react-router-dom";
 import { useColumnGridUntrapped } from "@/components/ColumnGrid/ColumnGridContext";
-import { useAuth } from "@/contexts/AuthContext";
+import { SelectedMemoNamesContext, useMemoSelection } from "@/components/PagedMemoList/MemoSelectionContext";
+import { useMemoBlur } from "@/contexts/MemoBlurContext";
 import { useResolvedUser } from "@/contexts/MentionResolutionContext";
+import { useCanManageMemo } from "@/hooks/useCanManageMemo";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { usePendingMemo } from "@/hooks/useOutbox";
-import { isMemoBlurred } from "@/lib/tag";
+import { getMemoLabel } from "@/lib/memo-label";
 import { cn } from "@/lib/utils";
 import { State } from "@/types/proto/api/common_pb";
+import { useTranslate } from "@/utils/i18n";
 import { lazyWithReload } from "@/utils/lazy";
-import { canManageMemo } from "@/utils/user";
+import { isCreatorOrInstanceAdmin } from "@/utils/user";
 import { MemoBody, MemoCommentListView, MemoHeader, MemoParentStripView, SyncFailureNotice } from "./components";
 import MemoPinnedMark from "./components/MemoPinnedMark";
 import { MEMO_CARD_BASE_CLASSES } from "./constants";
 import { useImagePreview } from "./hooks";
-import { MemoViewContext } from "./MemoViewContext";
+import { MemoViewContext, useMemoViewContext } from "./MemoViewContext";
 import { isMemoDetailPath, resolveMemoParentPage, showsParentStrip } from "./navigation";
 import type { MemoViewHandle, MemoViewProps } from "./types";
 
@@ -34,16 +50,27 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
     showSpace,
   } = props;
   const cardRef = useRef<HTMLElement>(null);
-  const [isEditing, setIsEditing] = useState(false);
+  const [editorState, setEditorState] = useState<"reading" | "opening" | "editing">("reading");
+  const [initialEditHeight, setInitialEditHeight] = useState<number>();
   const [cardWidth, setCardWidth] = useState(0);
 
   const currentUser = useCurrentUser();
-  const { userTagsSetting } = useAuth();
   const creator = useResolvedUser(memoData.creator, { enabled: Boolean(showCreator || props.shareImageDialogOpen) });
   const isArchived = memoData.state === State.ARCHIVED;
-  // A memo still in the outbox does not exist on the server, so nothing can be changed on it yet.
+  // The outbox offers a local edit by its own action while the memo is waiting.
   const pending = usePendingMemo(memoData.name);
-  const readonly = !canManageMemo(memoData, currentUser) || Boolean(pending);
+  const readonly = !useCanManageMemo(pending ? undefined : memoData, currentUser);
+  const canOpenEditor = !isArchived && (!readonly || Boolean(pending));
+  const editorOpen = editorState !== "reading" && canOpenEditor;
+  const isEditing = editorOpen && editorState === "editing";
+  const selection = useMemoSelection();
+  const selecting = selection?.selecting;
+  const setEditing = selection?.setEditing;
+  useLayoutEffect(() => {
+    if (!editorOpen || !setEditing) return;
+    setEditing(memoData.name, true);
+    return () => setEditing(memoData.name, false);
+  }, [editorOpen, memoData.name, setEditing]);
   const location = useLocation();
   const parentPage = resolveMemoParentPage({
     explicitParentPage: parentPageProp,
@@ -52,21 +79,8 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
     memoName: memoData.name,
   });
 
-  // Blur content when any tag has blur_content enabled in the current user's tag settings.
-  // The detail page controls the reveal so the sidebar outline can follow it.
-  const [localShowBlurredContent, setLocalShowBlurredContent] = useState(false);
-  const blurControlled = props.showBlurredContent !== undefined;
-  const showBlurredContent = props.showBlurredContent ?? localShowBlurredContent;
-  const onShowBlurredContentChange = props.onShowBlurredContentChange;
-  const blurred = isMemoBlurred(memoData, userTagsSetting);
-  const toggleBlurVisibility = useCallback(() => {
-    const next = !showBlurredContent;
-    if (!blurControlled) {
-      setLocalShowBlurredContent(next);
-    }
-    onShowBlurredContentChange?.(next);
-  }, [blurControlled, onShowBlurredContentChange, showBlurredContent]);
-
+  const thread = memoData.parent && isMemoDetailPath(location.pathname, memoData.parent) ? memoData.parent : undefined;
+  const blur = useMemoBlur(memoData, { thread });
   const { previewState, openPreview, setPreviewOpen } = useImagePreview();
 
   const focusMountedEditor = useCallback(() => {
@@ -75,25 +89,30 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
     (editorRoot ?? fallbackInput)?.focus();
   }, []);
 
-  // The body edits in place: the card, its header and its frame stay, and the memo's
-  // own editing session takes the body's place until it saves or cancels.
+  // Keep the original card mounted while the session loads and restores its draft.
   const openEditor = useCallback(() => {
-    if (isEditing) {
-      focusMountedEditor();
+    if (!canOpenEditor || selecting) return;
+    if (editorOpen) {
+      if (isEditing) focusMountedEditor();
       return;
     }
-    setIsEditing(true);
-  }, [focusMountedEditor, isEditing]);
-  const closeEditor = useCallback(() => setIsEditing(false), []);
+    // A session that starts in focus mode has no inline editor height for its placeholder yet.
+    setInitialEditHeight(cardRef.current?.getBoundingClientRect().height);
+    setEditorState("opening");
+  }, [canOpenEditor, editorOpen, focusMountedEditor, isEditing, selecting]);
+  const closeEditor = useCallback(() => setEditorState("reading"), []);
 
   // The grid keys tiles by memo name (see getMemoKey), so the focused editor
   // identifies its own tile by name and untraps it for the duration.
   const { setUntrappedKey, clearUntrappedKey } = useColumnGridUntrapped();
   const handleFocusModeChange = useCallback(
     (isFocusMode: boolean) => {
+      // The session reports its initial mode in a layout effect, before its first paint.
+      setEditorState("editing");
       if (isFocusMode) {
         setUntrappedKey(memoData.name);
       } else {
+        setInitialEditHeight(undefined);
         clearUntrappedKey(memoData.name);
       }
     },
@@ -159,13 +178,11 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
       isArchived,
       readonly,
       pending,
-      showBlurredContent,
-      blurred,
+      blur,
       isEditing,
       openEditor,
       closeEditor,
       onEditorFocusModeChange: handleFocusModeChange,
-      toggleBlurVisibility,
       openPreview,
     }),
     [
@@ -177,28 +194,28 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
       isArchived,
       readonly,
       pending,
-      showBlurredContent,
-      blurred,
+      blur,
       isEditing,
       openEditor,
       closeEditor,
       handleFocusModeChange,
-      toggleBlurVisibility,
       openPreview,
     ],
   );
 
   const article = (
     <article
+      data-slot="memo-card"
       className={cn(
         MEMO_CARD_BASE_CLASSES,
-        "group/memo",
-        hasStrip ? "mb-0" : "mb-2",
+        "pt-2",
+        (hasStrip || selection) && "mb-0",
         showParentStrip && "rounded-t-none",
         showCommentPreview && "rounded-b-none",
         className,
       )}
       ref={cardRef}
+      style={isEditing ? { minHeight: initialEditHeight } : undefined}
       tabIndex={readonly ? -1 : 0}
     >
       {/* The pinned mark steps aside while the memo is edited in place. */}
@@ -213,7 +230,7 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
 
       {pending && !isEditing && <SyncFailureNotice item={pending} />}
 
-      <MemoBody compact={compact} showCreator={showCreator} />
+      <MemoBody compact={compact} showCreator={showCreator} editorOpen={editorOpen} />
 
       {previewState.items.length > 0 && (
         <Suspense fallback={null}>
@@ -222,7 +239,7 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
             onOpenChange={setPreviewOpen}
             items={previewState.items}
             initialIndex={previewState.index}
-            drawingContext={{ memo: memoData, canEdit: !readonly }}
+            drawingContext={{ memo: memoData, canEdit: !readonly && !isArchived && isCreatorOrInstanceAdmin(memoData, currentUser) }}
           />
         </Suspense>
       )}
@@ -235,18 +252,85 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
     </article>
   );
 
-  const memoDisplay = hasStrip ? (
-    <div className="w-full mb-2">
+  const content = (
+    <>
       {showParentStrip && <MemoParentStripView />}
       {article}
       {showCommentPreview && <MemoCommentListView />}
-    </div>
-  ) : (
-    article
+    </>
   );
 
-  return <MemoViewContext.Provider value={contextValue}>{memoDisplay}</MemoViewContext.Provider>;
+  const selectable = !readonly && !pending && selection?.eligible.has(memoData.name);
+  return (
+    <MemoViewContext.Provider value={contextValue}>
+      {selection ? (
+        <div className="relative mb-2 w-full">
+          <div inert={selecting} className={cn(selecting && !selectable && "opacity-60")}>
+            {content}
+          </div>
+          {selecting && selectable && (
+            <SelectionButton cardRef={cardRef} disabled={selection.busy} onClick={() => selection.toggle(memoData.name)} />
+          )}
+        </div>
+      ) : hasStrip ? (
+        <div className="w-full mb-2">{content}</div>
+      ) : (
+        article
+      )}
+    </MemoViewContext.Provider>
+  );
 });
+
+function SelectionButton({
+  cardRef,
+  disabled,
+  onClick,
+}: {
+  cardRef: React.RefObject<HTMLElement | null>;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  const t = useTranslate();
+  const { memo, blur } = useMemoViewContext();
+  const selected = useContext(SelectedMemoNamesContext)?.has(memo.name);
+  // The menu that started selection unmounts. Only its card should take focus on entry.
+  const [startedHere] = useState(selected);
+  const button = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (!startedHere) return;
+    const card = cardRef.current;
+    button.current?.focus({ preventScroll: true });
+    return () => {
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body) card?.focus({ preventScroll: true });
+      });
+    };
+  }, [startedHere, cardRef]);
+  const label = blur.hidden ? memo.name : getMemoLabel(memo, 80) || memo.name;
+  return (
+    <button
+      ref={button}
+      type="button"
+      aria-label={`${t("memo.batch.select")} · ${label}`}
+      aria-pressed={selected}
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        "mu-focus absolute inset-0 cursor-pointer rounded-mu-lg border border-transparent transition-colors disabled:cursor-wait",
+        selected ? "border-mu-primary/30 bg-mu-primary/5" : "hover:border-mu-primary/15",
+      )}
+    >
+      <span
+        className={cn(
+          "absolute end-[19px] top-[11px] flex size-[18px] items-center justify-center rounded-full border",
+          selected ? "border-mu-primary bg-mu-primary text-mu-on-primary" : "border-mu-control-edge bg-mu-surface",
+        )}
+      >
+        {selected && <CheckIcon className="mu-icon-sm" />}
+      </span>
+    </button>
+  );
+}
 
 MemoView.displayName = "MemoView";
 

@@ -326,3 +326,46 @@ the reader rejects.
 
 The export route is a plain HTTP route and no longer appears in the generated clients or the OpenAPI document. The
 `Export semantics` and `Transport` sections above describe the RPC as it shipped in 26.10.0-rc.2.
+
+### 2026-12-05 (Unreleased): attachments with invalid stored media types
+
+Exports record `application/octet-stream` when an attachment's stored type is not a concrete media type, such as
+`image/*`. The attachment contents and the stored attachment record are unchanged. Archive readers still reject invalid
+media types.
+
+When import creates an attachment, it validates and normalizes the recorded `type` and stores that value. It sniffs
+attachment bytes to decide whether to strip EXIF metadata, not to choose the stored type. An attachment exported as
+`application/octet-stream` therefore keeps that type when created on import.
+
+### 2026-12-18 (Unreleased): derived UIDs for memos imported into another account
+
+Import semantics step 3 created a memo whose UID another account holds under a random UID, and step 5 did the same for
+attachments. Nothing tied the new memo to its archive UID, so importing the same archive into that account again
+created every such memo a second time, and the plan reported them as `renamed` instead of `existing`. That broke the
+goal that importing an archive twice yields the same state as importing it once.
+
+Such a memo or attachment now gets a UID derived from the importing user's ID and the archive UID (a name-based UUID,
+base57 encoded). An attachment gets it on any collision that is not bound to the existing attachment, including one with
+the importer's own attachment. A later import looks up that UID too: when the importing user holds it, the record counts
+as `existing` and the conflict policy applies to that memo, also after the original was deleted. When a third account
+holds the derived UID, the importer falls back to a random UID as before. Importing into an instance where the UIDs are
+free is unchanged, and no schema or archive change is needed.
+
+### 2026-12-19 (Unreleased): external attachment links must be http or https
+
+Import fails a record when an attachment entry's `externalLink` is not an absolute `http` or `https` URL with a host,
+or has leading or trailing whitespace. The rest of the archive continues, as for the other failures listed under
+Import semantics.
+
+Why: import is the only way to create an external attachment, and it stored the link as written. The file server
+redirects only to `http` and `https` links and answered any other with an error, while API clients received the link
+unchanged in `Attachment.external_link`.
+
+### 2026-12-19 (Unreleased): attachment filenames from older releases
+
+Import no longer applies the upload filename rule to an attachment entry. Releases before that rule existed stored
+names such as `.env`, `notes.`, or `a/b.txt`; export writes them as they are, and import failed every memo that carried
+one. Import now stores the entry's `filename` unchanged. Upload, replace, and rename keep the rule.
+
+The storage location never takes such a name as written: when a filename would not pass the upload rule, the path
+segment built from it uses the same safe name as the archive's `attachments/{uid}/{safe_filename}` path.

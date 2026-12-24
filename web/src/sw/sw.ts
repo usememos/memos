@@ -57,6 +57,13 @@ const isServerPath = (pathname: string) =>
   SERVER_PATHS.has(pathname) ||
   SERVER_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`) || pathname.startsWith(`${prefix}.`));
 
+/** Match the Go frontend's single-segment legacy profile route, allowing one trailing slash. */
+const isLegacyProfilePath = (pathname: string) => /^\/u\/[^/]+\/?$/.test(pathname);
+
+/** Match the Go frontend's SPA navigation routes, including dotted legacy profile names. */
+const isSpaNavigationPath = (pathname: string) =>
+  !pathname.includes("/.") && (isLegacyProfilePath(pathname) || !pathname.split("/").pop()?.includes("."));
+
 worker.addEventListener("install", (event) => {
   event.waitUntil(installShell());
 });
@@ -158,11 +165,12 @@ worker.addEventListener("fetch", (event) => {
   if (url.origin !== worker.location.origin) return;
 
   if (request.mode === "navigate") {
-    // Match the Go frontend's SPA routes. Static files keep their own responses,
-    // and hidden paths and server endpoints are handled by the server.
+    // Match the Go frontend's SPA routes, including single-segment legacy
+    // profile paths with dotted usernames. Static files keep their own
+    // responses, and hidden paths and server endpoints are handled by the server.
     const path = decodePath(url.pathname);
     if (path === undefined || isServerPath(path)) return;
-    if (!path.includes("/.") && !path.split("/").pop()?.includes(".")) {
+    if (isSpaNavigationPath(path)) {
       event.respondWith(serveShell());
       return;
     }

@@ -49,7 +49,7 @@ service IdentityProviderService {
 
   // DeleteIdentityProvider deletes an identity provider.
   // Requires the admin role. Providers configured by the deployment cannot be deleted. Fails with
-  // FAILED_PRECONDITION when password sign-in is disabled for regular users and no other effective provider remains.
+  // FAILED_PRECONDITION when password sign-in is disabled and no other effective provider remains.
   rpc DeleteIdentityProvider(DeleteIdentityProviderRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {delete: "/api/{name=identity-providers/*}"};
     option (google.api.method_signature) = "name";
@@ -124,7 +124,7 @@ message UpdateIdentityProviderRequest {
   // Required. The identity provider to update. Its name identifies the provider.
   IdentityProvider identity_provider = 1 [(google.api.field_behavior) = REQUIRED];
 
-  // Required. The fields to update. Supported paths: title, identifier_filter, config; other paths are ignored.
+  // Required. The fields to update. Supported paths: title, identifier_filter, config; any other path is rejected.
   // An empty OAuth2 client secret in config keeps the stored secret.
   google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = REQUIRED];
 }

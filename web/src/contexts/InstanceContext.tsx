@@ -292,6 +292,7 @@ export function InstanceProvider({ children }: { children: ReactNode }) {
                   aiFeatures: create(InstanceProfile_AIFeaturesSchema, {
                     transcription: !!updatedSetting.value.value.transcription,
                     tagSuggestions: !!updatedSetting.value.value.textGeneration,
+                    semanticSearch: !!updatedSetting.value.value.embedding,
                   }),
                 }
               : prev.profile,

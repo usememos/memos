@@ -411,6 +411,13 @@ func convertLocationToStore(location *apipb.Location) *storepb.MemoPayload_Locat
 	}
 }
 
+func validateMemoLocation(location *apipb.Location) error {
+	if location == nil {
+		return nil
+	}
+	return validateLocationCoordinates(location.Latitude, location.Longitude)
+}
+
 func convertVisibilityFromStore(visibility store.Visibility) apipb.Visibility {
 	switch visibility {
 	case store.Private:

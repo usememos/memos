@@ -196,6 +196,42 @@ func TestFrontendService_HiddenPathsDoNotFallbackToIndex(t *testing.T) {
 	require.Contains(t, rec.Header().Get("Content-Type"), "text/html")
 }
 
+// TestFrontendService_LegacyProfileUsernamesWithDotsServeApp covers author links
+// to accounts whose username predates the current format and holds a dot.
+func TestFrontendService_LegacyProfileUsernamesWithDotsServeApp(t *testing.T) {
+	ctx := context.Background()
+	testStore := teststore.NewTestingStore(ctx, t)
+
+	e := http.NewServeMux()
+	NewFrontendService(&profile.Profile{}, testStore).Serve(ctx, e, http.HandlerFunc(httphandler.NotFound))
+
+	for _, requestPath := range []string{"/u/alice@example.com", "/u/john.doe", "/u/john.doe/", "/u/backup.zip"} {
+		req := httptest.NewRequest(http.MethodGet, requestPath, nil)
+		rec := httptest.NewRecorder()
+		SetCacheHeaders(rec, req)
+		e.ServeHTTP(rec, req)
+
+		require.Equal(t, http.StatusOK, rec.Code, requestPath)
+		require.Contains(t, rec.Header().Get("Content-Type"), "text/html", requestPath)
+		require.Equal(t, frontendHTMLCacheControl, rec.Header().Get("Cache-Control"), requestPath)
+		require.Equal(t, "no-cache", rec.Header().Get("Pragma"), requestPath)
+		require.Equal(t, "0", rec.Header().Get("Expires"), requestPath)
+	}
+
+	// Only the profile route itself is exempt: a dotted name deeper under /u/
+	// or behind a hidden segment is still a missing file.
+	for _, requestPath := range []string{"/u/foo/bar.js", "/u/.env", "/users/john.doe"} {
+		req := httptest.NewRequest(http.MethodGet, requestPath, nil)
+		rec := httptest.NewRecorder()
+		SetCacheHeaders(rec, req)
+		e.ServeHTTP(rec, req)
+
+		require.Equal(t, http.StatusNotFound, rec.Code, requestPath)
+		require.Equal(t, "no-store", rec.Header().Get("Cache-Control"), requestPath)
+		require.NotContains(t, rec.Header().Get("Content-Type"), "text/html", requestPath)
+	}
+}
+
 // TestFrontendService_DiscoveryRoutesSkipFrontendCacheHeaders pins the cache
 // policy for well-known URIs. The SPA fallback already refuses them, but the
 // resulting 404 used to inherit the static asset policy, so clients and CDNs

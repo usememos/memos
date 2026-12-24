@@ -9,13 +9,15 @@ import { file_api_instance_service } from "./instance_service_pb";
 import { file_google_api_annotations } from "../google/api/annotations_pb";
 import { file_google_api_client } from "../google/api/client_pb";
 import { file_google_api_field_behavior } from "../google/api/field_behavior_pb";
+import type { Timestamp } from "@bufbuild/protobuf/wkt";
+import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file api/ai_service.proto.
  */
 export const file_api_ai_service: GenFile = /*@__PURE__*/
-  fileDesc("ChRhcGkvYWlfc2VydmljZS5wcm90bxIJbWVtb3MuYXBpIhwKGkxpc3RBSVByb3ZpZGVyVHlwZXNSZXF1ZXN0IlQKG0xpc3RBSVByb3ZpZGVyVHlwZXNSZXNwb25zZRI1Cg5wcm92aWRlcl90eXBlcxgBIAMoCzIdLm1lbW9zLmFwaS5BSVByb3ZpZGVyVHlwZUluZm8i1AEKEkFJUHJvdmlkZXJUeXBlSW5mbxI3CgR0eXBlGAEgASgOMikubWVtb3MuYXBpLkluc3RhbmNlU2V0dGluZy5BSVByb3ZpZGVyVHlwZRIYChBkZWZhdWx0X2VuZHBvaW50GAIgASgJEhgKEGFwaV9rZXlfcmVxdWlyZWQYAyABKAgSEwoLYXBpX2tleV91cmwYBCABKAkSDQoFbG9jYWwYBSABKAgSLQoMY2FwYWJpbGl0aWVzGAYgAygLMhcubWVtb3MuYXBpLkFJQ2FwYWJpbGl0eSJSCgxBSUNhcGFiaWxpdHkSKQoEa2luZBgBIAEoDjIbLm1lbW9zLmFwaS5BSUNhcGFiaWxpdHlLaW5kEhcKD3N1Z2dlc3RlZF9tb2RlbBgCIAEoCSI3ChtMaXN0QUlQcm92aWRlck1vZGVsc1JlcXVlc3QSGAoLcHJvdmlkZXJfaWQYASABKAlCA+BBAiIuChxMaXN0QUlQcm92aWRlck1vZGVsc1Jlc3BvbnNlEg4KBm1vZGVscxgBIAMoCSJHChJTdWdnZXN0VGFnc1JlcXVlc3QSFAoHY29udGVudBgBIAEoCUID4EECEhsKDmNhbmRpZGF0ZV90YWdzGAIgAygJQgPgQQEiIwoTU3VnZ2VzdFRhZ3NSZXNwb25zZRIMCgR0YWdzGAEgAygJIkYKEVRyYW5zY3JpYmVSZXF1ZXN0EjEKBWF1ZGlvGAEgASgLMh0ubWVtb3MuYXBpLlRyYW5zY3JpcHRpb25BdWRpb0ID4EECIiIKElRyYW5zY3JpYmVSZXNwb25zZRIMCgR0ZXh0GAEgASgJIncKElRyYW5zY3JpcHRpb25BdWRpbxIWCgdjb250ZW50GAEgASgMQgPgQQRIABINCgN1cmkYAiABKAlIABIVCghmaWxlbmFtZRgDIAEoCUID4EEBEhkKDGNvbnRlbnRfdHlwZRgEIAEoCUID4EEBQggKBnNvdXJjZSpeChBBSUNhcGFiaWxpdHlLaW5kEiIKHkFJX0NBUEFCSUxJVFlfS0lORF9VTlNQRUNJRklFRBAAEhMKD1RFWFRfR0VORVJBVElPThABEhEKDVRSQU5TQ1JJUFRJT04QAjK9BAoJQUlTZXJ2aWNlEnAKClRyYW5zY3JpYmUSHC5tZW1vcy5hcGkuVHJhbnNjcmliZVJlcXVlc3QaHS5tZW1vcy5hcGkuVHJhbnNjcmliZVJlc3BvbnNlIiXaQQVhdWRpb4LT5JMCFzoBKiISL2FwaS9haTp0cmFuc2NyaWJlEo8BCgtTdWdnZXN0VGFncxIdLm1lbW9zLmFwaS5TdWdnZXN0VGFnc1JlcXVlc3QaHi5tZW1vcy5hcGkuU3VnZ2VzdFRhZ3NSZXNwb25zZSJB2kEWY29udGVudCxjYW5kaWRhdGVfdGFnc9pBB2NvbnRlbnSC0+STAhg6ASoiEy9hcGkvYWk6c3VnZ2VzdFRhZ3MSgwEKE0xpc3RBSVByb3ZpZGVyVHlwZXMSJS5tZW1vcy5hcGkuTGlzdEFJUHJvdmlkZXJUeXBlc1JlcXVlc3QaJi5tZW1vcy5hcGkuTGlzdEFJUHJvdmlkZXJUeXBlc1Jlc3BvbnNlIh2C0+STAhcSFS9hcGkvYWkvcHJvdmlkZXJUeXBlcxKlAQoUTGlzdEFJUHJvdmlkZXJNb2RlbHMSJi5tZW1vcy5hcGkuTGlzdEFJUHJvdmlkZXJNb2RlbHNSZXF1ZXN0GicubWVtb3MuYXBpLkxpc3RBSVByb3ZpZGVyTW9kZWxzUmVzcG9uc2UiPNpBC3Byb3ZpZGVyX2lkgtPkkwIoEiYvYXBpL2FpL3Byb3ZpZGVycy97cHJvdmlkZXJfaWR9L21vZGVsc0KNAQoNY29tLm1lbW9zLmFwaUIOQWlTZXJ2aWNlUHJvdG9QAVonZ2l0aHViLmNvbS91c2VtZW1vcy9tZW1vcy9wcm90by9nZW4vYXBpogIDTUFYqgIJTWVtb3MuQXBpygIJTWVtb3NcQXBp4gIVTWVtb3NcQXBpXEdQQk1ldGFkYXRh6gIKTWVtb3M6OkFwaWIGcHJvdG8z", [file_api_instance_service, file_google_api_annotations, file_google_api_client, file_google_api_field_behavior]);
+  fileDesc("ChRhcGkvYWlfc2VydmljZS5wcm90bxIJbWVtb3MuYXBpIhwKGkxpc3RBSVByb3ZpZGVyVHlwZXNSZXF1ZXN0IlQKG0xpc3RBSVByb3ZpZGVyVHlwZXNSZXNwb25zZRI1Cg5wcm92aWRlcl90eXBlcxgBIAMoCzIdLm1lbW9zLmFwaS5BSVByb3ZpZGVyVHlwZUluZm8i1AEKEkFJUHJvdmlkZXJUeXBlSW5mbxI3CgR0eXBlGAEgASgOMikubWVtb3MuYXBpLkluc3RhbmNlU2V0dGluZy5BSVByb3ZpZGVyVHlwZRIYChBkZWZhdWx0X2VuZHBvaW50GAIgASgJEhgKEGFwaV9rZXlfcmVxdWlyZWQYAyABKAgSEwoLYXBpX2tleV91cmwYBCABKAkSDQoFbG9jYWwYBSABKAgSLQoMY2FwYWJpbGl0aWVzGAYgAygLMhcubWVtb3MuYXBpLkFJQ2FwYWJpbGl0eSJSCgxBSUNhcGFiaWxpdHkSKQoEa2luZBgBIAEoDjIbLm1lbW9zLmFwaS5BSUNhcGFiaWxpdHlLaW5kEhcKD3N1Z2dlc3RlZF9tb2RlbBgCIAEoCSI3ChtMaXN0QUlQcm92aWRlck1vZGVsc1JlcXVlc3QSGAoLcHJvdmlkZXJfaWQYASABKAlCA+BBAiIuChxMaXN0QUlQcm92aWRlck1vZGVsc1Jlc3BvbnNlEg4KBm1vZGVscxgBIAMoCSIgCh5HZXRFbWJlZGRpbmdJbmRleFN0YXR1c1JlcXVlc3QilQEKFEVtYmVkZGluZ0luZGV4U3RhdHVzEhIKCm1lbW9fY291bnQYASABKAUSFQoNaW5kZXhlZF9jb3VudBgCIAEoBRIbChNsYXN0X2ZhaWx1cmVfcmVhc29uGAMgASgJEjUKEWxhc3RfZmFpbHVyZV90aW1lGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJHChJTdWdnZXN0VGFnc1JlcXVlc3QSFAoHY29udGVudBgBIAEoCUID4EECEhsKDmNhbmRpZGF0ZV90YWdzGAIgAygJQgPgQQEiIwoTU3VnZ2VzdFRhZ3NSZXNwb25zZRIMCgR0YWdzGAEgAygJIkYKEVRyYW5zY3JpYmVSZXF1ZXN0EjEKBWF1ZGlvGAEgASgLMh0ubWVtb3MuYXBpLlRyYW5zY3JpcHRpb25BdWRpb0ID4EECIiIKElRyYW5zY3JpYmVSZXNwb25zZRIMCgR0ZXh0GAEgASgJIncKElRyYW5zY3JpcHRpb25BdWRpbxIWCgdjb250ZW50GAEgASgMQgPgQQRIABINCgN1cmkYAiABKAlIABIVCghmaWxlbmFtZRgDIAEoCUID4EEBEhkKDGNvbnRlbnRfdHlwZRgEIAEoCUID4EEBQggKBnNvdXJjZSptChBBSUNhcGFiaWxpdHlLaW5kEiIKHkFJX0NBUEFCSUxJVFlfS0lORF9VTlNQRUNJRklFRBAAEhMKD1RFWFRfR0VORVJBVElPThABEhEKDVRSQU5TQ1JJUFRJT04QAhINCglFTUJFRERJTkcQAzLLBQoJQUlTZXJ2aWNlEnAKClRyYW5zY3JpYmUSHC5tZW1vcy5hcGkuVHJhbnNjcmliZVJlcXVlc3QaHS5tZW1vcy5hcGkuVHJhbnNjcmliZVJlc3BvbnNlIiXaQQVhdWRpb4LT5JMCFzoBKiISL2FwaS9haTp0cmFuc2NyaWJlEo8BCgtTdWdnZXN0VGFncxIdLm1lbW9zLmFwaS5TdWdnZXN0VGFnc1JlcXVlc3QaHi5tZW1vcy5hcGkuU3VnZ2VzdFRhZ3NSZXNwb25zZSJB2kEWY29udGVudCxjYW5kaWRhdGVfdGFnc9pBB2NvbnRlbnSC0+STAhg6ASoiEy9hcGkvYWk6c3VnZ2VzdFRhZ3MSgwEKE0xpc3RBSVByb3ZpZGVyVHlwZXMSJS5tZW1vcy5hcGkuTGlzdEFJUHJvdmlkZXJUeXBlc1JlcXVlc3QaJi5tZW1vcy5hcGkuTGlzdEFJUHJvdmlkZXJUeXBlc1Jlc3BvbnNlIh2C0+STAhcSFS9hcGkvYWkvcHJvdmlkZXJUeXBlcxKlAQoUTGlzdEFJUHJvdmlkZXJNb2RlbHMSJi5tZW1vcy5hcGkuTGlzdEFJUHJvdmlkZXJNb2RlbHNSZXF1ZXN0GicubWVtb3MuYXBpLkxpc3RBSVByb3ZpZGVyTW9kZWxzUmVzcG9uc2UiPNpBC3Byb3ZpZGVyX2lkgtPkkwIoEiYvYXBpL2FpL3Byb3ZpZGVycy97cHJvdmlkZXJfaWR9L21vZGVscxKLAQoXR2V0RW1iZWRkaW5nSW5kZXhTdGF0dXMSKS5tZW1vcy5hcGkuR2V0RW1iZWRkaW5nSW5kZXhTdGF0dXNSZXF1ZXN0Gh8ubWVtb3MuYXBpLkVtYmVkZGluZ0luZGV4U3RhdHVzIiSC0+STAh4SHC9hcGkvYWkvZW1iZWRkaW5nSW5kZXhTdGF0dXNCjQEKDWNvbS5tZW1vcy5hcGlCDkFpU2VydmljZVByb3RvUAFaJ2dpdGh1Yi5jb20vdXNlbWVtb3MvbWVtb3MvcHJvdG8vZ2VuL2FwaaICA01BWKoCCU1lbW9zLkFwacoCCU1lbW9zXEFwaeICFU1lbW9zXEFwaVxHUEJNZXRhZGF0YeoCCk1lbW9zOjpBcGliBnByb3RvMw", [file_api_instance_service, file_google_api_annotations, file_google_api_client, file_google_api_field_behavior, file_google_protobuf_timestamp]);
 
 /**
  * Request message for AIService.ListAIProviderTypes.
@@ -180,6 +182,65 @@ export const ListAIProviderModelsResponseSchema: GenMessage<ListAIProviderModels
   messageDesc(file_api_ai_service, 5);
 
 /**
+ * Request message for AIService.GetEmbeddingIndexStatus.
+ *
+ * @generated from message memos.api.GetEmbeddingIndexStatusRequest
+ */
+export type GetEmbeddingIndexStatusRequest = Message<"memos.api.GetEmbeddingIndexStatusRequest"> & {
+};
+
+/**
+ * Describes the message memos.api.GetEmbeddingIndexStatusRequest.
+ * Use `create(GetEmbeddingIndexStatusRequestSchema)` to create a new message.
+ */
+export const GetEmbeddingIndexStatusRequestSchema: GenMessage<GetEmbeddingIndexStatusRequest> = /*@__PURE__*/
+  messageDesc(file_api_ai_service, 6);
+
+/**
+ * EmbeddingIndexStatus is the progress of the index that MemoService.SemanticSearchMemos reads.
+ *
+ * @generated from message memos.api.EmbeddingIndexStatus
+ */
+export type EmbeddingIndexStatus = Message<"memos.api.EmbeddingIndexStatus"> & {
+  /**
+   * The number of memos on the instance, comments and archived memos included.
+   *
+   * @generated from field: int32 memo_count = 1;
+   */
+  memoCount: number;
+
+  /**
+   * The number of memos indexed with the current embedding model and text. Zero when the embedding capability
+   * is off.
+   *
+   * @generated from field: int32 indexed_count = 2;
+   */
+  indexedCount: number;
+
+  /**
+   * The AI failure reason of the indexer's last failed provider call, as in the errors of AIService.SuggestTags.
+   * Empty when its last call succeeded or none has failed since the server started.
+   *
+   * @generated from field: string last_failure_reason = 3;
+   */
+  lastFailureReason: string;
+
+  /**
+   * When the last failed provider call happened. Unset when last_failure_reason is empty.
+   *
+   * @generated from field: google.protobuf.Timestamp last_failure_time = 4;
+   */
+  lastFailureTime?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message memos.api.EmbeddingIndexStatus.
+ * Use `create(EmbeddingIndexStatusSchema)` to create a new message.
+ */
+export const EmbeddingIndexStatusSchema: GenMessage<EmbeddingIndexStatus> = /*@__PURE__*/
+  messageDesc(file_api_ai_service, 7);
+
+/**
  * Request message for AIService.SuggestTags.
  *
  * @generated from message memos.api.SuggestTagsRequest
@@ -206,7 +267,7 @@ export type SuggestTagsRequest = Message<"memos.api.SuggestTagsRequest"> & {
  * Use `create(SuggestTagsRequestSchema)` to create a new message.
  */
 export const SuggestTagsRequestSchema: GenMessage<SuggestTagsRequest> = /*@__PURE__*/
-  messageDesc(file_api_ai_service, 6);
+  messageDesc(file_api_ai_service, 8);
 
 /**
  * Response message for AIService.SuggestTags.
@@ -228,7 +289,7 @@ export type SuggestTagsResponse = Message<"memos.api.SuggestTagsResponse"> & {
  * Use `create(SuggestTagsResponseSchema)` to create a new message.
  */
 export const SuggestTagsResponseSchema: GenMessage<SuggestTagsResponse> = /*@__PURE__*/
-  messageDesc(file_api_ai_service, 7);
+  messageDesc(file_api_ai_service, 9);
 
 /**
  * Request message for AIService.Transcribe.
@@ -249,7 +310,7 @@ export type TranscribeRequest = Message<"memos.api.TranscribeRequest"> & {
  * Use `create(TranscribeRequestSchema)` to create a new message.
  */
 export const TranscribeRequestSchema: GenMessage<TranscribeRequest> = /*@__PURE__*/
-  messageDesc(file_api_ai_service, 8);
+  messageDesc(file_api_ai_service, 10);
 
 /**
  * Response message for AIService.Transcribe.
@@ -270,7 +331,7 @@ export type TranscribeResponse = Message<"memos.api.TranscribeResponse"> & {
  * Use `create(TranscribeResponseSchema)` to create a new message.
  */
 export const TranscribeResponseSchema: GenMessage<TranscribeResponse> = /*@__PURE__*/
-  messageDesc(file_api_ai_service, 9);
+  messageDesc(file_api_ai_service, 11);
 
 /**
  * TranscriptionAudio is the audio input for a transcription.
@@ -321,7 +382,7 @@ export type TranscriptionAudio = Message<"memos.api.TranscriptionAudio"> & {
  * Use `create(TranscriptionAudioSchema)` to create a new message.
  */
 export const TranscriptionAudioSchema: GenMessage<TranscriptionAudio> = /*@__PURE__*/
-  messageDesc(file_api_ai_service, 10);
+  messageDesc(file_api_ai_service, 12);
 
 /**
  * AICapabilityKind is a task the instance can hand to an AI provider.
@@ -347,6 +408,13 @@ export enum AICapabilityKind {
    * @generated from enum value: TRANSCRIPTION = 2;
    */
   TRANSCRIPTION = 2,
+
+  /**
+   * Text embedding, used by MemoService.SemanticSearchMemos.
+   *
+   * @generated from enum value: EMBEDDING = 3;
+   */
+  EMBEDDING = 3,
 }
 
 /**
@@ -403,6 +471,17 @@ export const AIService: GenService<{
     methodKind: "unary";
     input: typeof ListAIProviderModelsRequestSchema;
     output: typeof ListAIProviderModelsResponseSchema;
+  },
+  /**
+   * GetEmbeddingIndexStatus reports how far the instance has indexed its memos for
+   * MemoService.SemanticSearchMemos. The caller must be an administrator.
+   *
+   * @generated from rpc memos.api.AIService.GetEmbeddingIndexStatus
+   */
+  getEmbeddingIndexStatus: {
+    methodKind: "unary";
+    input: typeof GetEmbeddingIndexStatusRequestSchema;
+    output: typeof EmbeddingIndexStatusSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_api_ai_service, 0);

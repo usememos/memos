@@ -4,6 +4,7 @@ import { useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { userServiceClient } from "@/connect";
 import { useAuth } from "@/contexts/AuthContext";
+import { useInstance } from "@/contexts/InstanceContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { useDialog } from "@/hooks/useDialog";
 import useNavigateTo from "@/hooks/useNavigateTo";
@@ -22,6 +23,7 @@ import UserStatsSection from "./UserStatsSection";
 
 const MyAccountSection = () => {
   const t = useTranslate();
+  const passwordAuthAllowed = !useInstance().generalSetting.disallowPasswordAuth;
   const user = useCurrentUser();
   const { logout } = useAuth();
   const navigateTo = useNavigateTo();
@@ -60,9 +62,11 @@ const MyAccountSection = () => {
             <Button variant="neutral" onClick={accountDialog.open} icon={<PenLineIcon />}>
               {t("common.edit")}
             </Button>
-            <Button variant="neutral" onClick={passwordDialog.open} icon={<KeyRoundIcon />}>
-              {t("setting.account.change-password")}
-            </Button>
+            {passwordAuthAllowed && (
+              <Button variant="neutral" onClick={passwordDialog.open} icon={<KeyRoundIcon />}>
+                {t("setting.account.change-password")}
+              </Button>
+            )}
           </div>
         </div>
       </SettingGroup>
@@ -90,7 +94,7 @@ const MyAccountSection = () => {
       <UpdateAccountDialog open={accountDialog.isOpen} onOpenChange={accountDialog.setOpen} />
 
       {/* Change Password Dialog */}
-      <ChangeMemberPasswordDialog open={passwordDialog.isOpen} onOpenChange={passwordDialog.setOpen} user={user} />
+      {passwordAuthAllowed && <ChangeMemberPasswordDialog open={passwordDialog.isOpen} onOpenChange={passwordDialog.setOpen} user={user} />}
 
       <ConfirmDialog
         open={deleteOpen}

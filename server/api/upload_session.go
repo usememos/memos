@@ -148,6 +148,32 @@ func (m *uploadSessions[T]) sweepLocked(now time.Time, ownerID int32) (owned, to
 	return owned, total
 }
 
+// evictOldestCompletedLocked drops the completed session that expires first so
+// its cached reply no longer occupies a slot in the global session cap. It
+// returns false when every tracked session is unfinished or in flight.
+func (m *uploadSessions[T]) evictOldestCompletedLocked() bool {
+	var oldestID string
+	var oldestExpire time.Time
+	for id, upload := range m.entries {
+		if !upload.mu.TryLock() {
+			continue
+		}
+		complete, expireTime := upload.complete, upload.expireTime
+		upload.mu.Unlock()
+		if !complete {
+			continue
+		}
+		if oldestID == "" || expireTime.Before(oldestExpire) {
+			oldestID, oldestExpire = id, expireTime
+		}
+	}
+	if oldestID == "" {
+		return false
+	}
+	delete(m.entries, oldestID)
+	return true
+}
+
 func (m *uploadSessions[T]) removeOrphansLocked(dir string, now time.Time) {
 	tracked := make(map[string]bool, len(m.entries))
 	for _, upload := range m.entries {
@@ -177,8 +203,13 @@ func (m *uploadSessions[T]) create(dir, prefix string, ownerID int32, totalSize 
 	if owned >= uploadMaxActivePerUser {
 		return "", nil, status.Errorf(codes.ResourceExhausted, "too many active uploads")
 	}
-	if len(m.entries) >= uploadMaxSessions || total >= uploadMaxActive {
+	if total >= uploadMaxActive {
 		return "", nil, status.Errorf(codes.ResourceExhausted, "too many uploads")
+	}
+	for len(m.entries) >= uploadMaxSessions {
+		if !m.evictOldestCompletedLocked() {
+			return "", nil, status.Errorf(codes.ResourceExhausted, "too many uploads")
+		}
 	}
 	file, err := os.CreateTemp(dir, prefix+"*")
 	if err != nil {

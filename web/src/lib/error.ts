@@ -11,6 +11,7 @@ export interface ErrorInfo {
   metadata: Record<string, string>;
 }
 
+export const ERROR_REASON_MEMO_SHARE_CONFLICT = "MEMO_SHARE_CONFLICT";
 export const ERROR_REASON_RATE_LIMITED = "RATE_LIMITED";
 export const ERROR_REASON_CHALLENGE_REQUIRED = "CHALLENGE_REQUIRED";
 export const ERROR_REASON_QUOTA_EXCEEDED = "QUOTA_EXCEEDED";
@@ -67,6 +68,12 @@ function decodeErrorInfo(bytes: Uint8Array): ErrorInfo {
     }
   }
   return info;
+}
+
+/** The translated wording of a reason the server gives for a failed AI provider call, or undefined for another reason. */
+export function describeAIFailureReason(reason: string): string | undefined {
+  const key = AI_FAILURE_MESSAGES[reason as AIFailureReason];
+  return key ? translate(key) : undefined;
 }
 
 /** Returns the ErrorInfo detail carried by a Connect error, if any. */
@@ -159,9 +166,9 @@ export function getErrorMessage(error: unknown, fallback = translate("common.unk
     if (limitMessage !== undefined) {
       return limitMessage;
     }
-    const aiFailure = AI_FAILURE_MESSAGES[getErrorInfo(error)?.reason as keyof typeof AI_FAILURE_MESSAGES];
+    const aiFailure = describeAIFailureReason(getErrorInfo(error)?.reason ?? "");
     if (aiFailure) {
-      return translate(aiFailure);
+      return aiFailure;
     }
     return error.rawMessage || fallback;
   }

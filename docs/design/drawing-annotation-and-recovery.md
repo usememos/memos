@@ -123,3 +123,69 @@ storage failures and cleanup. Do not reintroduce that UI as part of this first r
 An edit of a saved memo now keeps its text as a draft, stamped with the memo's `update_time`, and restores it when the memo is
 edited again; see [Offline mode](offline-mode.md). The body above said an edit persists no draft. Markup recovery stays
 deferred: the draft holds text only, and an unsaved drawing or file is still lost with the page.
+
+### 2026-12-12, Unreleased
+
+After a drawing is added to a memo, the editor now keeps its PNG in the [memo draft](offline-mode.md#draft-recovery).
+An edited drawing retains the identity of the attachment it replaces. Work still open in the drawing sheet remains outside
+memo draft recovery.
+
+### 2026-12-21, Unreleased: Canvas 26.12.3 and scene format version 3
+
+The pin is `@usememos/canvas@26.12.3`; the body above names 26.11.3. Drawings are now saved in scene format version 3,
+which 26.12.2 introduced; 26.12.3 changes only how a sticky note is handled.
+Version 1 and 2 drawings still open and look as before, and become version 3 the first time they are saved. A frontend on
+Canvas 26.11.3 or earlier cannot edit a version 2 or 3 drawing: it shows the file as a picture. That includes a browser still
+running the previous frontend from its service worker, which switches only when the person accepts the reload. There is no
+way back: after a rollback to 26.11.3, every drawing saved in the meantime is view-only.
+
+A drawing in a scene format newer than the running build is not offered as a picture to draw on: someone who can edit it is
+told to update Memos, and it still opens as a picture.
+
+### 2026-12-21, Unreleased: Highlighter and Note
+
+The sheet offers nine tools through an explicit list: Select, Pen, Highlighter, Eraser, Rectangle, Ellipse, Arrow, Text and
+Note. The first release above named seven. The choice follows what Markup is for: the highlighter marks a detail in a
+picture, and the sticky note puts words in a box in one tap, where a label needs a double tap that nothing hints at.
+
+- **Desktop** keeps one flat row; there is room.
+- **Phone.** Nine controls 44px apart need 396px and a 360px screen has 350. Rectangle, Ellipse, Arrow and Note share one
+  Shapes control that opens them in a small bar above it, drawn like the bar it sits in, which leaves seven controls. The
+  control shows the shape in use. Rejected: a bar that slides sideways (tools start off screen) and two rows (44px more of
+  the paper, and the zoom percentage would move between viewing and editing).
+- **Color follows the tool.** The color control shows the pen's ink and hues, four highlighter colors while the highlighter is
+  active, and four pale papers while Note is active. A note has no outline, so its choice has no width. A press on the
+  control leaves the keyboard focus where it is, so the paper of a note can be chosen while its text is being typed.
+- **After a note is written** the canvas returns to Select with the note selected, and the bar follows it. For another note
+  the person picks Note again, or presses Tab while typing, which opens the next note to the right. A new note left empty
+  stays as a blank note. With Note active, a tap on an existing note opens it instead of placing one on top.
+- **Undo while typing.** Undo and Redo leave the keyboard focus where it is, like the color control, so while text is open
+  they take back and give back its typing. Before, Undo closed the text and removed a new note with everything in it.
+- **No control**: text labels on shapes and arrows (double-click, double-tap or Enter) and bending a line by its middle handle
+  come with the package and show themselves on the element.
+- **Left out, for a later decision**: arrowheads at both ends, erasing part of a stroke (on a phone the eraser is the only way
+  to delete a shape, and that mode skips shapes), and ruled, grid and dotted paper. An export without the editable scene is a
+  separate privacy decision: today anything a shape covers stays in the file.
+
+Numbered step markers and their Renumber action were built against Canvas 26.12.1 and taken out again: Canvas 26.12.2
+removed the step tool. They were never released in Memos. A marker in a drawing saved during that time still opens and
+looks as before.
+
+The color control follows the tool, not the selection: once a note is written, the control shows ink again, and choosing a
+color there changes the text of the selected note, not its paper.
+
+### 2026-12-23, Unreleased: Canvas 26.12.5
+
+The pin is `@usememos/canvas@26.12.5`. Scene format version 3 stays the same. A frontend on Canvas 26.12.2 through
+26.12.4 can open and edit a drawing saved by 26.12.5 without losing anything on rollback.
+
+After a rectangle, ellipse, arrow or text is created, the sheet returns to Select with the new element selected.
+Press Enter to type inside a selected rectangle or ellipse. Double-click empty paper or a background picture to
+start a text, then drag either side of the text to set its wrapping width.
+
+Canvas keeps a picture at its original resolution up to 6,220,800 pixels and 4096 pixels per side. Larger pictures
+are scaled to fit those limits. The picture takes up the same space on the paper, with more detail when zoomed in.
+
+After a pen touches or hovers over the canvas, one finger stops drawing. Two fingers still pan and zoom. Once the
+pen touches the surface, **Color and width** offers **Draw with finger** while editing. The choice lasts until the
+sheet closes.

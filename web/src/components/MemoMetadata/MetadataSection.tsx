@@ -29,13 +29,8 @@ export const METADATA_ROW_LABEL_CLASSES =
 /** The same 20px leading column the sidebar's rows reserve, so glyphs share one rail across both. */
 export const METADATA_ROW_SLOT_CLASSES = SIDEBAR_LEADING_SLOT_CLASSES;
 export const METADATA_ROW_ICON_CLASSES = "mu-icon-sm me-auto shrink-0";
-/**
- * The row's text column, truncating. It inherits the row's muted ink: a reference, a place or a
- * comment describes the memo, so it reads a step below the memo's own words and darkens with the
- * row on hover.
- */
-export const METADATA_ROW_TEXT_CLASSES = "min-w-0 flex-1 truncate";
-/** An attachment is content, not a description, so its row text keeps the memo's ink. */
+/** All property names on a card share one color. Icons and trailing details stay secondary. */
+export const METADATA_ROW_TEXT_CLASSES = "min-w-0 flex-1 truncate in-[[data-slot=memo-properties]]:text-mu-text";
 export const METADATA_ROW_CONTENT_TEXT_CLASSES = cn(METADATA_ROW_TEXT_CLASSES, "text-mu-text");
 export const METADATA_ROW_DETAIL_CLASSES = "shrink-0 mu-caption tabular-nums text-mu-text-secondary";
 /**
@@ -115,7 +110,7 @@ export const MetadataRowDetail = ({ parts, yields = false }: MetadataRowDetailPr
   const shown = parts.filter((part): part is string => Boolean(part));
   if (shown.length === 0) return null;
   return (
-    <span className={cn(DETAIL_RAIL_CLASSES, yields && METADATA_ROW_YIELD_CLASSES)}>
+    <span data-slot="metadata-detail" className={cn(DETAIL_RAIL_CLASSES, yields && METADATA_ROW_YIELD_CLASSES)}>
       {shown.map((part, index) => (
         <span key={part} className="flex items-center gap-1">
           {index > 0 && <span className="text-mu-text-secondary/40">·</span>}

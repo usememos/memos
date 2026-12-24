@@ -3,10 +3,12 @@ package test
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -94,6 +96,44 @@ func TestTranscribe(t *testing.T) {
 		})
 		require.NoError(t, err)
 		require.Equal(t, "transcribed text", resp.Text)
+	})
+
+	t.Run("DeepSeek sends only the recording to its ASR endpoint", func(t *testing.T) {
+		ts := NewTestService(t)
+		defer ts.Cleanup()
+		user, err := ts.CreateRegularUser(ctx, "speaker")
+		require.NoError(t, err)
+		upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			assert.Equal(t, http.MethodPost, r.Method)
+			assert.Equal(t, "/v1/tools/asr", r.URL.Path)
+			assert.Equal(t, "Bearer test-key", r.Header.Get("Authorization"))
+			file, header, err := r.FormFile("file")
+			if !assert.NoError(t, err) {
+				return
+			}
+			defer file.Close()
+			assert.Empty(t, r.MultipartForm.Value)
+			assert.Equal(t, "audio.ogg", header.Filename)
+			data, err := io.ReadAll(file)
+			assert.NoError(t, err)
+			assert.Equal(t, "OggS", string(data))
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = io.WriteString(w, `{"text":"你好","duration_ms":900}`)
+		}))
+		defer upstream.Close()
+		_, err = ts.Store.UpsertInstanceSetting(ctx, &storepb.InstanceSetting{
+			Key: storepb.InstanceSettingKey_AI,
+			Value: &storepb.InstanceSetting_AiSetting{AiSetting: &storepb.InstanceAISetting{
+				Providers:     []*storepb.AIProviderConfig{{Id: "deepseek", Type: storepb.AIProviderType_DEEPSEEK, Endpoint: upstream.URL + "/v1/", ApiKey: "test-key"}},
+				Transcription: &storepb.TranscriptionConfig{ProviderId: "deepseek", Model: "asr"},
+			}},
+		})
+		require.NoError(t, err)
+		resp, err := ts.Service.Transcribe(ts.CreateUserContext(ctx, user.ID), &apipb.TranscribeRequest{
+			Audio: &apipb.TranscriptionAudio{Source: &apipb.TranscriptionAudio_Content{Content: []byte("OggS")}, ContentType: "audio/ogg; codecs=opus"},
+		})
+		require.NoError(t, err)
+		require.Equal(t, "你好", resp.Text)
 	})
 
 	t.Run("returns provider error without rewriting it", func(t *testing.T) {

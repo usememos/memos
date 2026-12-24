@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractMentionUsernames } from "@/lib/memo-markdown";
+import { extractMentionUsernames } from "@/lib/memo-ast";
 
 describe("extractMentionUsernames", () => {
   it("uses the same Markdown contexts and exact spelling as rendering", () => {

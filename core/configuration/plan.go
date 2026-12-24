@@ -393,7 +393,10 @@ func (p *planner) planUsers() error {
 		optional := p.desired.UserFields[name]
 		version := lifecycle.GetWriteOnlyVersion()
 		recorded := p.managed[name].GetWriteOnlyVersion()
-		sendPassword := actual == nil || version > recorded
+		// ignoreChanges leaves the stored password alone on update; creating the
+		// user still writes the declared one, as the lifecycle field documents.
+		ignorePassword := actual != nil && slices.Contains(lifecycle.GetIgnoreChanges(), "password")
+		sendPassword := actual == nil || (version > recorded && !ignorePassword)
 		// A user with a declared linked identity signs in through its provider,
 		// so it may be created without a password, as SSO provisioning creates
 		// users: with a random password nobody knows.
@@ -412,10 +415,16 @@ func (p *planner) planUsers() error {
 
 		managedView := managedUserView(declared, optional)
 		changes := p.userChanges(managedView, actual, sendPassword, version)
+		writeOnlyVersion := max(version, recorded)
+		if ignorePassword {
+			// A version whose password was ignored was not sent, so leave the
+			// recorded version for a later apply that manages the password.
+			writeOnlyVersion = recorded
+		}
 		entry := &storepb.InstanceConfigurationState_ManagedResource{
 			ManagedFields:    append([]string{"username", "role"}, optional...),
 			Digest:           digest(managedView, lifecycle),
-			WriteOnlyVersion: max(version, recorded),
+			WriteOnlyVersion: writeOnlyVersion,
 		}
 		op := &operation{user: managedView, actualUser: actual, randomPassword: randomPassword}
 		p.declared(rankUser, name, KindUser, actual != nil, changes, entry, op)
@@ -657,7 +666,7 @@ func (p *planner) planUndeclared() error {
 }
 
 // checkAuthentication fails a plan that ends with password sign-in disabled
-// for regular users and no identity provider, when the plan itself touches
+// and no identity provider, when the plan itself touches
 // either. An unrelated plan only warns about a stored state already like that.
 func (p *planner) checkAuthentication() error {
 	general := p.generalAfter
@@ -671,11 +680,11 @@ func (p *planner) checkAuthentication() error {
 	if !general.GetDisallowPasswordAuth() || len(p.providersAfter) > 0 {
 		return nil
 	}
-	const problem = "password sign-in is disabled for regular users and no identity provider would remain"
+	const problem = "password sign-in is disabled and no identity provider would remain"
 	if p.generalPlanned || p.providerDestroyed {
 		p.message.Errors = append(p.message.Errors, problem)
 	} else {
-		p.message.Warnings = append(p.message.Warnings, "the stored configuration already has "+problem+"; administrators can still sign in with a password")
+		p.message.Warnings = append(p.message.Warnings, "the stored configuration already has no sign-in method. Configure an identity provider or enable password sign-in")
 	}
 	return nil
 }
