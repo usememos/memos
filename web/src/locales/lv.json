@@ -1604,6 +1604,8 @@
     "play-live-photo": "Novietojiet kursoru vai nospiediet, lai atskaņotu tiešraides fotoattēlu"
   },
   "audio-player": {
+    "play": "Atskaņot {{name}}",
+    "pause": "Apturēt {{name}}",
     "seek": "Atskaņošanas vieta: {{name}}",
     "back": "Atpakaļ {{seconds}} sekundes",
     "forward": "Uz priekšu {{seconds}} sekundes",

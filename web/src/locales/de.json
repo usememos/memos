@@ -1600,6 +1600,8 @@
     "play-live-photo": "Zeigen oder drücken, um das Live-Foto abzuspielen"
   },
   "audio-player": {
+    "play": "{{name}} abspielen",
+    "pause": "{{name}} pausieren",
     "seek": "In {{name}} spulen",
     "back": "{{seconds}} Sekunden zurück",
     "forward": "{{seconds}} Sekunden vor",

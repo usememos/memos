@@ -1600,6 +1600,8 @@
     "play-live-photo": "Hald peikaren over eller trykk for å spele av det levande biletet"
   },
   "audio-player": {
+    "play": "Spel av {{name}}",
+    "pause": "Set {{name}} på pause",
     "seek": "Spol i {{name}}",
     "back": "{{seconds}} sekund tilbake",
     "forward": "{{seconds}} sekund fram",

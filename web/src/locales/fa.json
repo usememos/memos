@@ -1600,6 +1600,8 @@
     "play-live-photo": "برای پخش عکس زنده، نشانگر را روی آن ببرید یا فشار دهید"
   },
   "audio-player": {
+    "play": "پخش {{name}}",
+    "pause": "توقف موقت {{name}}",
     "seek": "جابه‌جایی در {{name}}",
     "back": "{{seconds}} ثانیه عقب",
     "forward": "{{seconds}} ثانیه جلو",

@@ -1604,6 +1604,8 @@
     "play-live-photo": "רחפו או לחצו כדי להפעיל את ה-Live Photo"
   },
   "audio-player": {
+    "play": "ניגון {{name}}",
+    "pause": "השהיית {{name}}",
     "seek": "מיקום השמעה ב-{{name}}",
     "back": "{{seconds}} שניות אחורה",
     "forward": "{{seconds}} שניות קדימה",

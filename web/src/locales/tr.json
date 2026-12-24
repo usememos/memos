@@ -1600,6 +1600,8 @@
     "play-live-photo": "Canlı fotoğrafı oynatmak için üzerine gel veya basılı tut"
   },
   "audio-player": {
+    "play": "{{name}} oynat",
+    "pause": "{{name}} duraklat",
     "seek": "{{name}} içinde sar",
     "back": "{{seconds}} saniye geri sar",
     "forward": "{{seconds}} saniye ileri sar",

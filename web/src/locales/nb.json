@@ -1600,6 +1600,8 @@
     "play-live-photo": "Hold pekeren over eller trykk for å spille av Live Foto"
   },
   "audio-player": {
+    "play": "Spill av {{name}}",
+    "pause": "Sett {{name}} på pause",
     "seek": "Spol i {{name}}",
     "back": "{{seconds}} sekunder tilbake",
     "forward": "{{seconds}} sekunder frem",

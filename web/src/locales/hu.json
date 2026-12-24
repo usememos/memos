@@ -1600,6 +1600,8 @@
     "play-live-photo": "Vidd fölé az egeret vagy nyomd meg az élő fotó lejátszásához"
   },
   "audio-player": {
+    "play": "{{name}} lejátszása",
+    "pause": "{{name}} szüneteltetése",
     "seek": "Tekerés: {{name}}",
     "back": "{{seconds}} másodperc vissza",
     "forward": "{{seconds}} másodperc előre",

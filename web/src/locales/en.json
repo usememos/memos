@@ -1600,6 +1600,8 @@
     "play-live-photo": "Hover or press to play the live photo"
   },
   "audio-player": {
+    "play": "Play {{name}}",
+    "pause": "Pause {{name}}",
     "seek": "Seek {{name}}",
     "back": "Back {{seconds}} seconds",
     "forward": "Forward {{seconds}} seconds",

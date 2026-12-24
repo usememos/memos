@@ -1604,6 +1604,8 @@
     "play-live-photo": "Passa el cursor o prem per reproduir la foto en directe"
   },
   "audio-player": {
+    "play": "Reprodueix {{name}}",
+    "pause": "Pausa {{name}}",
     "seek": "Desplaça't per {{name}}",
     "back": "Enrere {{seconds}} segons",
     "forward": "Endavant {{seconds}} segons",
