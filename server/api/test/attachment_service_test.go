@@ -437,8 +437,14 @@ func TestUpdateAttachmentRejectsUnsupportedUpdateMask(t *testing.T) {
 	updated, err := update("renamed.txt", "filename")
 	require.NoError(t, err)
 	require.Equal(t, "renamed.txt", updated.Filename)
+	stored, err := ts.Store.GetAttachment(ctx, &store.FindAttachment{UID: &uid})
+	require.NoError(t, err)
+	require.NotNil(t, stored)
+	historicalTs := int64(1_700_000_000)
+	require.NoError(t, ts.Store.UpdateAttachment(ctx, &store.UpdateAttachment{ID: stored.ID, UpdatedTs: &historicalTs}))
 	before, err := ts.Store.GetAttachment(ctx, &store.FindAttachment{UID: &uid})
 	require.NoError(t, err)
+	require.Equal(t, historicalTs, before.UpdatedTs)
 
 	for name, paths := range map[string][]string{
 		"single unsupported path": {"type"},
