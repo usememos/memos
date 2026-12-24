@@ -1,6 +1,7 @@
 package api
 
 import (
+	"mime"
 	"net/http"
 	"strings"
 
@@ -120,8 +121,10 @@ func (r *gatewayRouteResolver) resolveRequest(request *http.Request) (string, bo
 	// grpc-gateway supports submitting a GET binding as a form POST when no
 	// POST binding matched the path. The selected pattern is still the GET
 	// handler's pattern, while request.Method remains POST.
-	if request.Method == http.MethodPost && request.Header.Get("Content-Type") == "application/x-www-form-urlencoded" {
-		return r.resolve(http.MethodGet, matchedPattern)
+	if request.Method == http.MethodPost {
+		if mediaType, _, err := mime.ParseMediaType(request.Header.Get("Content-Type")); err == nil && mediaType == "application/x-www-form-urlencoded" {
+			return r.resolve(http.MethodGet, matchedPattern)
+		}
 	}
 	return "", false
 }

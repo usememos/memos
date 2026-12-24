@@ -11,9 +11,15 @@ describe("calendar route params", () => {
     expect(parseCalendarParams({ year: "2026", month: "08", day: "2" })).toEqual({ month: "2026-08", date: "2026-08-02" });
   });
 
+  it("opens a bare year and preserves four-digit year keys", () => {
+    expect(parseCalendarParams({ year: "2026" })).toEqual({ year: "2026" });
+    expect(buildCalendarPath("2026")).toBe("/calendar/2026");
+    expect(parseCalendarParams({ year: "0999", month: "08" })).toEqual({ month: "0999-08" });
+  });
+
   it.each([
     [{}],
-    [{ year: "2026" }],
+    [{ year: "2026", day: "2" }],
     [{ year: "26", month: "08" }],
     [{ year: "2026", month: "13" }],
     [{ year: "2026", month: "0" }],

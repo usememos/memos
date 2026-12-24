@@ -4,6 +4,8 @@ import (
 	"encoding/base64"
 
 	"github.com/pkg/errors"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
 	apipb "github.com/usememos/memos/proto/gen/api"
@@ -35,6 +37,18 @@ func convertStateToStore(state apipb.State) store.RowStatus {
 	default:
 		return store.Normal
 	}
+}
+
+// requireIconField checks that an icon holds the field that a nested update
+// path, such as icon.emoji, names. Only the plain path icon may clear an icon.
+func requireIconField(path string, icon interface {
+	GetEmoji() string
+	GetLucide() string
+}) error {
+	if (path == "icon.emoji" && icon.GetEmoji() == "") || (path == "icon.lucide" && icon.GetLucide() == "") {
+		return status.Errorf(codes.InvalidArgument, "%s is in the update mask but not in the request", path)
+	}
+	return nil
 }
 
 func getPageToken(limit int, offset int) (string, error) {

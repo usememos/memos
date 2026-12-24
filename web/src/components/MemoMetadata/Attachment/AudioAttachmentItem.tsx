@@ -6,13 +6,13 @@ import { formatFileSize, getFileTypeLabel } from "@/utils/format";
 import { useTranslate } from "@/utils/i18n";
 import {
   METADATA_ROW_BOX_CLASSES,
-  METADATA_ROW_CONTENT_TEXT_CLASSES,
   METADATA_ROW_HINT_CLASSES,
   METADATA_ROW_ICON_CLASSES,
   METADATA_ROW_LABEL_CLASSES,
   METADATA_ROW_SLOT_BUTTON_CLASSES,
   MetadataRowDetail,
 } from "../MetadataSection";
+import AttachmentFilename from "./AttachmentFilename";
 import { formatAudioTime, toggleAudioPlayback } from "./attachmentHelpers";
 
 const AUDIO_PLAYBACK_RATES = [0.5, 0.75, 1, 1.5, 2] as const;
@@ -50,12 +50,12 @@ const AudioProgressBar = ({ filename, currentTime, duration, onSeek }: AudioProg
         value={Math.min(currentTime, duration || 0)}
         onChange={(e) => onSeek(Number(e.target.value))}
         aria-label={t("audio-player.seek", { name: filename })}
-        className="relative z-10 h-4 w-full cursor-pointer appearance-none bg-transparent outline-none disabled:cursor-default
+        className="relative z-10 h-4 w-full cursor-pointer appearance-none rounded-full border border-transparent bg-transparent mu-focus focus-visible:border-mu-focus disabled:cursor-default
           [&::-webkit-slider-runnable-track]:h-1 [&::-webkit-slider-runnable-track]:rounded-full
           [&::-webkit-slider-runnable-track]:bg-transparent
           [&::-webkit-slider-thumb]:mt-[-4px] [&::-webkit-slider-thumb]:size-3 [&::-webkit-slider-thumb]:appearance-none
           [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border [&::-webkit-slider-thumb]:border-mu-line
- [&::-webkit-slider-thumb]:bg-mu-canvas [&::-webkit-slider-thumb]:shadow-mu-key
+          [&::-webkit-slider-thumb]:bg-mu-canvas
           [&::-moz-range-track]:h-1 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-transparent
           [&::-moz-range-thumb]:size-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border
           [&::-moz-range-thumb]:border-mu-line [&::-moz-range-thumb]:bg-mu-canvas"
@@ -155,8 +155,8 @@ const AudioAttachmentItem = ({ filename, sourceUrl, mimeType, size }: AudioAttac
         </button>
         {/* The name opens the player; an open glyph takes the detail rail's place once the row is engaged. */}
         <button type="button" className={OPEN_PLAYER_CLASSES} onClick={() => handlePlayerOpenChange(true)} title={filename}>
-          <span className={METADATA_ROW_CONTENT_TEXT_CLASSES}>{filename}</span>
-          <MetadataRowDetail parts={[duration > 0 ? getDurationLabel(duration) : undefined, fileTypeLabel, fileSizeLabel]} />
+          <AttachmentFilename filename={filename} />
+          <MetadataRowDetail parts={[duration > 0 ? getDurationLabel(duration) : undefined, fileTypeLabel, fileSizeLabel]} yields />
           <Maximize2Icon aria-hidden="true" className={METADATA_ROW_HINT_CLASSES} />
         </button>
       </div>
@@ -183,7 +183,7 @@ const AudioAttachmentItem = ({ filename, sourceUrl, mimeType, size }: AudioAttac
 
           <div className="flex flex-col gap-1">
             <AudioProgressBar filename={filename} currentTime={currentTime} duration={duration} onSeek={handleSeek} />
-            <div className="flex items-center justify-between mu-caption tabular-nums text-mu-ink-muted/60">
+            <div className="flex items-center justify-between mu-caption tabular-nums text-mu-text-secondary/60">
               <span>{formatAudioTime(currentTime)}</span>
               <span>{getDurationLabel(duration)}</span>
             </div>

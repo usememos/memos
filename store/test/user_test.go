@@ -284,6 +284,65 @@ func TestUserListWithLimit(t *testing.T) {
 	ts.Close()
 }
 
+func TestUserGetCacheRespectsFiltersAndClones(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	ts := NewTestingStore(ctx, t)
+	defer ts.Close()
+
+	user, err := createTestingUserWithRole(ctx, ts, "alice", store.RoleUser)
+	require.NoError(t, err)
+
+	// Mutating the pointer returned by CreateUser must not corrupt userCache.
+	user.Role = store.RoleAdmin
+	user.Nickname = "mutated-create"
+
+	fetched, err := ts.GetUser(ctx, &store.FindUser{ID: &user.ID})
+	require.NoError(t, err)
+	require.NotNil(t, fetched)
+	require.Equal(t, store.RoleUser, fetched.Role)
+	require.Equal(t, "alice_nickname", fetched.Nickname)
+
+	// Mutating the pointer returned by GetUser must not corrupt userCache.
+	fetched.Role = store.RoleAdmin
+	fetched.Nickname = "mutated-get"
+
+	fetchedAgain, err := ts.GetUser(ctx, &store.FindUser{ID: &user.ID})
+	require.NoError(t, err)
+	require.NotNil(t, fetchedAgain)
+	require.Equal(t, store.RoleUser, fetchedAgain.Role)
+	require.Equal(t, "alice_nickname", fetchedAgain.Nickname)
+
+	// Non-ID filters must not be bypassed by a warm ID cache entry.
+	adminRole := store.RoleAdmin
+	wrongUsername := "bob"
+	byRole, err := ts.GetUser(ctx, &store.FindUser{ID: &user.ID, Role: &adminRole})
+	require.NoError(t, err)
+	require.Nil(t, byRole)
+
+	byUsername, err := ts.GetUser(ctx, &store.FindUser{ID: &user.ID, Username: &wrongUsername})
+	require.NoError(t, err)
+	require.Nil(t, byUsername)
+
+	archivedStatus := store.Archived
+	updated, err := ts.UpdateUser(ctx, &store.UpdateUser{
+		ID:        user.ID,
+		RowStatus: &archivedStatus,
+	})
+	require.NoError(t, err)
+	updated.RowStatus = store.Normal
+
+	normalStatus := store.Normal
+	activeOnly, err := ts.GetUser(ctx, &store.FindUser{ID: &user.ID, RowStatus: &normalStatus})
+	require.NoError(t, err)
+	require.Nil(t, activeOnly)
+
+	archived, err := ts.GetUser(ctx, &store.FindUser{ID: &user.ID, RowStatus: &archivedStatus})
+	require.NoError(t, err)
+	require.NotNil(t, archived)
+	require.Equal(t, store.Archived, archived.RowStatus)
+}
+
 func createTestingHostUser(ctx context.Context, ts *store.Store) (*store.User, error) {
 	return createTestingUserWithRole(ctx, ts, "test", store.RoleAdmin)
 }

@@ -1,16 +1,17 @@
 import { buttonClasses, Menu } from "@usememos/ui";
 import { CheckIcon, ChevronDownIcon, PlusIcon, XIcon } from "lucide-react";
 import SpaceIcon from "@/components/SpaceIcon";
-import SpaceMark from "@/components/SpaceMark";
 import VisibilityIcon from "@/components/VisibilityIcon";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { useSpaces } from "@/hooks/useSpaceQueries";
 import { extractSpaceUidFromName, getDuplicateSpaceTitles } from "@/lib/space-display";
 import { cn } from "@/lib/utils";
+import { Visibility } from "@/types/proto/api/memo_service_pb";
 import type { Space_Icon } from "@/types/proto/api/space_service_pb";
 import { useTranslate } from "@/utils/i18n";
-import { getAssignableVisibilityOptions, getVisibilityOption } from "@/utils/memo";
+import { getAssignableVisibilityOptions, getVisibilityOption, type VisibilityOption } from "@/utils/memo";
 import type { AudienceMenuProps } from "../types";
+import "./AudienceMenu.css";
 
 /**
  * One quiet control for a memo's audience and, where the host allows it, its Space.
@@ -19,19 +20,22 @@ import type { AudienceMenuProps } from "../types";
  * row at the bottom that never names the empty state — "Add to space" before a
  * choice, the Space itself after. The selected Space toggles back off.
  */
-const AudienceMenu = ({ value, onChange, space, onSpaceChange, disabled }: AudienceMenuProps) => {
+const AudienceMenu = ({ value, creator, onChange, space, onSpaceChange, disabled }: AudienceMenuProps) => {
   const t = useTranslate();
   const user = useCurrentUser();
   const { data: spaces = [], isPending, isError, refetch } = useSpaces(user?.name, { enabled: Boolean(onSpaceChange) });
   const visibilityOptions = getAssignableVisibilityOptions({ hasSpacePlacement: Boolean(space), current: value });
   const currentOption = getVisibilityOption(value);
-  const visibilityLabel = currentOption ? t(currentOption.labelKey) : "";
+  const audienceLabel = (option: VisibilityOption) =>
+    option.value === Visibility.PRIVATE && creator && creator !== user?.name ? t("memo.audience.author-only") : t(option.audienceKey);
+  const audience = currentOption ? audienceLabel(currentOption) : "";
   const duplicates = getDuplicateSpaceTitles(spaces);
   const spaceLabel = (item: (typeof spaces)[number]) =>
     duplicates.has(item.title) ? `${item.title} (${extractSpaceUidFromName(item.name)})` : item.title;
   const selectedSpace = spaces.find((item) => item.name === space);
   const destination = space ? (selectedSpace ? spaceLabel(selectedSpace) : extractSpaceUidFromName(space)) : "";
-  const summary = onSpaceChange && space ? `${destination} · ${visibilityLabel}` : visibilityLabel;
+  const showDestination = Boolean(onSpaceChange && space);
+  const summary = showDestination ? `${destination} · ${audience}` : audience;
   // Nothing to add to and nothing to remove from: the Space row would be a dead end.
   const showSpaceRow = Boolean(onSpaceChange) && (Boolean(space) || isPending || isError || spaces.length > 0);
   // A placement outside the member list (e.g. the author left the Space) stays
@@ -42,46 +46,37 @@ const AudienceMenu = ({ value, onChange, space, onSpaceChange, disabled }: Audie
   ];
 
   return (
-    <Menu.Root modal={false} size="sm">
-      {/* The trigger starts with an icon (a space mark or the lock) inside a span, so it takes the
-          package's icon-side padding itself; its gaps are the md icon gap, like a Button's. */}
+    <Menu.Root modal={false}>
+      {/* The Space name gets the width left after the audience, icons and separator. */}
       <Menu.Trigger
-        className={cn(buttonClasses({ variant: "ghost", size: "md" }), "min-w-0 max-w-64 shrink ps-(--mu-row-padding-icon)")}
+        className={cn(
+          buttonClasses({ variant: "ghost", size: "md" }),
+          "inline-grid min-w-0 grid-cols-[auto_minmax(0,max-content)_auto] ps-(--mu-row-padding-icon)",
+          showDestination && "grid-cols-[auto_minmax(0,1fr)_auto_auto_minmax(0,max-content)_auto]",
+        )}
         disabled={disabled}
         title={summary}
         aria-label={summary}
       >
-        {onSpaceChange && space && (
+        {showDestination && (
           <>
-            <span className="flex min-w-0 max-w-32 items-center gap-1.5 sm:max-w-40">
-              <SpaceIcon icon={selectedSpace?.icon} size={14} />
-              <span className="truncate">{destination}</span>
-            </span>
-            <span aria-hidden className="shrink-0 opacity-40">
+            <SpaceIcon icon={selectedSpace?.icon} variant="trigger" />
+            <span className="max-w-40 truncate">{destination}</span>
+            <span aria-hidden className="opacity-40">
               ·
             </span>
           </>
         )}
-        <span className="flex shrink-0 items-center gap-1.5">
-          <VisibilityIcon visibility={value} className="text-current" />
-          <span>{visibilityLabel}</span>
-        </span>
+        <VisibilityIcon visibility={value} className="text-current" />
+        <span className="truncate">{audience}</span>
         <ChevronDownIcon className="mu-icon-sm" />
       </Menu.Trigger>
-      <Menu.Popup align="start" className="w-56" aria-label={t("common.visibility")}>
-        {/* Two lines per audience: the description is the only place the app explains who can
-            read a memo, and translations run long. The menu's fixed width makes long copy wrap
-            instead of widening it; icon and check stay on the title's line. */}
+      <Menu.Popup align="start" className="memo-audience-menu w-max" aria-label={t("common.visibility")}>
         <Menu.RadioGroup value={value} onValueChange={(next) => onChange(next)}>
+          <Menu.GroupLabel className="pt-1">{t("memo.audience.heading")}</Menu.GroupLabel>
           {visibilityOptions.map((option) => (
-            <Menu.RadioItem
-              key={option.value}
-              value={option.value}
-              closeOnClick
-              icon={<VisibilityIcon visibility={option.value} />}
-              description={t(option.descriptionKey, { space: destination })}
-            >
-              {t(option.labelKey)}
+            <Menu.RadioItem key={option.value} value={option.value} closeOnClick icon={<VisibilityIcon visibility={option.value} />}>
+              {audienceLabel(option)}
             </Menu.RadioItem>
           ))}
         </Menu.RadioGroup>
@@ -93,20 +88,20 @@ const AudienceMenu = ({ value, onChange, space, onSpaceChange, disabled }: Audie
                 title={space ? destination : undefined}
                 icon={
                   space ? (
-                    <SpaceMark icon={selectedSpace?.icon} size="sm" />
+                    <SpaceIcon icon={selectedSpace?.icon} variant="menu" />
                   ) : (
                     <span
                       aria-hidden
-                      className="flex size-5 shrink-0 items-center justify-center rounded-[5px] border border-dashed border-mu-ink-muted/45"
+                      className="flex size-5 shrink-0 items-center justify-center rounded-[5px] border border-dashed border-mu-text-secondary/45"
                     >
                       <PlusIcon className="mu-icon-xs" />
                     </span>
                   )
                 }
               >
-                {space ? destination : <span className="text-mu-ink-muted">{t("space.add-to")}</span>}
+                {space ? destination : <span className="text-mu-text-secondary">{t("space.add-to")}</span>}
               </Menu.SubmenuTrigger>
-              <Menu.Popup className="w-56">
+              <Menu.Popup className="memo-audience-menu w-max">
                 {spaceChoices.map((item) => {
                   const selected = item.name === space;
                   const removeLabel = t("space.remove-from", { space: item.label });
@@ -116,7 +111,7 @@ const AudienceMenu = ({ value, onChange, space, onSpaceChange, disabled }: Audie
                       title={selected ? removeLabel : item.label}
                       aria-label={selected ? removeLabel : item.label}
                       onClick={() => onSpaceChange(selected ? undefined : item.name)}
-                      icon={<SpaceMark icon={item.icon} size="sm" />}
+                      icon={<SpaceIcon icon={item.icon} variant="menu" />}
                       // The selected Space is its own off switch: a check at rest, an ✕ under the
                       // pointer or keyboard, and always an ✕ on touch, which has no hover.
                       shortcut={

@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
-import { AttachmentDocumentRows } from "@/components/AttachmentLibrary/AttachmentFileRows";
+import { AttachmentFileRows } from "@/components/AttachmentLibrary/AttachmentFileRows";
 import AttachmentMediaGrid from "@/components/AttachmentLibrary/AttachmentMediaGrid";
 import type { AttachmentLibraryMonthGroup } from "@/hooks/useAttachmentLibrary";
 import { AttachmentSchema, MediaMetadataSchema, VideoMetadataSchema } from "@/types/proto/api/attachment_service_pb";
@@ -86,7 +86,7 @@ describe("<AttachmentMediaGrid>", () => {
 
     render(
       <MemoryRouter>
-        <AttachmentDocumentRows
+        <AttachmentFileRows
           items={[{ attachment, createdLabel: "Jul 29, 2026", fileTypeLabel: "PDF", memoName: attachment.memo, sourceUrl: "/plan.pdf" }]}
         />
       </MemoryRouter>,

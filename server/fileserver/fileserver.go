@@ -3,12 +3,16 @@ package fileserver
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"io/fs"
 	"log/slog"
+	"mime"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -23,6 +27,7 @@ import (
 	"github.com/usememos/memos/core/access"
 	"github.com/usememos/memos/internal/httphandler"
 	"github.com/usememos/memos/internal/imagelimit"
+	"github.com/usememos/memos/internal/jpegicc"
 	"github.com/usememos/memos/internal/motionphoto"
 	"github.com/usememos/memos/internal/profile"
 	"github.com/usememos/memos/internal/ratelimit"
@@ -174,6 +179,11 @@ func (s *FileServerService) serveAttachmentFile(w http.ResponseWriter, r *http.R
 	if readClass == access.MemoReadClassPublic {
 		w.Header().Set("Cache-Control", publicAttachmentCacheControl)
 	}
+	// External attachments carry no blob; their reference is the upstream URL
+	// the content lives at, so they are answered with a redirect.
+	if attachment.StorageType == storepb.AttachmentStorageType_EXTERNAL {
+		return serveExternalAttachment(w, r, attachment)
+	}
 	if attachment.StorageType != storepb.AttachmentStorageType_LOCAL && attachment.StorageType != storepb.AttachmentStorageType_S3 {
 		attachment, err = s.Store.GetAttachment(ctx, &store.FindAttachment{ID: &attachment.ID, GetBlob: true})
 		if err != nil {
@@ -220,7 +230,10 @@ func (s *FileServerService) serveUserAvatar(w http.ResponseWriter, r *http.Reque
 		}
 	}
 
-	identifier := r.PathValue("identifier")
+	identifier, err := identifierPathValue(r)
+	if err != nil {
+		return err
+	}
 
 	user, err := s.Store.GetUser(ctx, &store.FindUser{Username: &identifier})
 	if err != nil {
@@ -252,6 +265,21 @@ func (s *FileServerService) serveUserAvatar(w http.ResponseWriter, r *http.Reque
 // File Serving Methods
 // =============================================================================
 
+// serveExternalAttachment redirects the client to an external attachment's
+// recorded URL. External rows carry no blob, so there is nothing to stream or
+// thumbnail locally; only http(s) targets are redirected so a malformed or
+// hostile reference cannot turn the file route into an open redirector for
+// other schemes.
+func serveExternalAttachment(w http.ResponseWriter, r *http.Request, attachment *store.Attachment) error {
+	target, err := url.Parse(attachment.Reference)
+	if err != nil || target.Hostname() == "" || (target.Scheme != "http" && target.Scheme != "https") {
+		return &httphandler.Error{Code: http.StatusInternalServerError, Message: "attachment has no servable external URL"}
+	}
+	setSecurityHeaders(w)
+	http.Redirect(w, r, attachment.Reference, http.StatusFound)
+	return nil
+}
+
 // serveMediaStream serves video/audio files using streaming to avoid memory exhaustion.
 func (s *FileServerService) serveMediaStream(w http.ResponseWriter, r *http.Request, attachment *store.Attachment, contentType string) error {
 	setSecurityHeaders(w)
@@ -265,9 +293,12 @@ func (s *FileServerService) serveMediaStream(w http.ResponseWriter, r *http.Requ
 		return s.streamS3Object(w, r, attachment, contentType)
 
 	default:
-		// Database storage fallback.
-		modTime := time.Unix(attachment.UpdatedTs, 0)
-		http.ServeContent(w, r, attachment.Filename, modTime, bytes.NewReader(attachment.Blob))
+		// Database storage fallback. Clients revalidate against a hash of the
+		// content: updated_ts is the attachment's place in its memo, not a
+		// content version, so it is not sent as Last-Modified.
+		sum := sha256.Sum256(attachment.Blob)
+		w.Header().Set("ETag", `"`+hex.EncodeToString(sum[:])+`"`)
+		http.ServeContent(w, r, attachment.Filename, time.Time{}, bytes.NewReader(attachment.Blob))
 		return nil
 	}
 }
@@ -281,9 +312,10 @@ func (s *FileServerService) serveStaticFile(w http.ResponseWriter, r *http.Reque
 				slog.Warn("failed to get thumbnail", "error", err)
 			}
 		} else {
+			thumbnailType := http.DetectContentType(thumbnailBlob)
 			setSecurityHeaders(w)
-			setMediaHeaders(w, "image/jpeg", attachment.Type)
-			return httphandler.Blob(w, http.StatusOK, "image/jpeg", thumbnailBlob)
+			setMediaHeaders(w, thumbnailType, attachment.Type)
+			return httphandler.Blob(w, http.StatusOK, thumbnailType, thumbnailBlob)
 		}
 	}
 
@@ -292,7 +324,7 @@ func (s *FileServerService) serveStaticFile(w http.ResponseWriter, r *http.Reque
 
 	// Force download for non-media files to prevent XSS execution.
 	if !strings.HasPrefix(contentType, "image/") && contentType != "application/pdf" {
-		w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", attachment.Filename))
+		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": attachment.Filename}))
 	}
 
 	switch attachment.StorageType {
@@ -367,17 +399,22 @@ func (s *FileServerService) resolveLocalPath(reference string) string {
 // instead of the plain-text page net/http would write for it.
 func (s *FileServerService) serveLocalFile(w http.ResponseWriter, r *http.Request, attachment *store.Attachment) error {
 	path := s.resolveLocalPath(attachment.Reference)
-	info, err := os.Stat(path)
+	file, err := os.Open(path)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			return &httphandler.Error{Code: http.StatusNotFound, Message: "attachment file not found", Cause: err}
 		}
 		return &httphandler.Error{Code: http.StatusInternalServerError, Message: "failed to read attachment file", Cause: err}
 	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		return &httphandler.Error{Code: http.StatusInternalServerError, Message: "failed to read attachment file", Cause: err}
+	}
 	if info.IsDir() {
 		return &httphandler.Error{Code: http.StatusNotFound, Message: "attachment file not found"}
 	}
-	http.ServeFile(w, r, path)
+	http.ServeContent(w, r, attachment.Filename, info.ModTime(), file)
 	return nil
 }
 
@@ -458,7 +495,7 @@ func (s *FileServerService) getOrGenerateThumbnail(ctx context.Context, attachme
 		return nil, errUseOriginalForThumbnail
 	}
 
-	useOriginal, err := s.shouldUseOriginalForThumbnail(ctx, attachment)
+	colorProfile, useOriginal, err := s.probeThumbnailSource(ctx, attachment)
 	if err != nil {
 		return nil, err
 	}
@@ -480,7 +517,7 @@ func (s *FileServerService) getOrGenerateThumbnail(ctx context.Context, attachme
 		return nil, errUseOriginalForThumbnail
 	}
 
-	blob, err := s.generateThumbnail(ctx, attachment, thumbnailPath)
+	blob, err := s.generateThumbnail(ctx, attachment, colorProfile, thumbnailPath)
 	if errors.Is(err, errThumbnailUnsupported) && ctx.Err() == nil {
 		// Remember the verdict so the next request serves the original
 		// without decoding again. A canceled request is not a verdict on the
@@ -499,31 +536,36 @@ func (s *FileServerService) getThumbnailPath(attachment *store.Attachment) (stri
 	if err := os.MkdirAll(cacheFolder, os.ModePerm); err != nil {
 		return "", errors.Wrap(err, "failed to create thumbnail cache folder")
 	}
-	filename := fmt.Sprintf("%s.v2.jpeg", attachment.UID)
+	filename := fmt.Sprintf("%s.v3", attachment.UID)
 	return filepath.Join(cacheFolder, filename), nil
 }
 
-func (s *FileServerService) shouldUseOriginalForThumbnail(ctx context.Context, attachment *store.Attachment) (bool, error) {
+// probeThumbnailSource reports whether to serve the original because a thumbnail
+// would lose metadata that its colors depend on. The color profile of a JPEG is
+// not a reason: it is returned, for generateThumbnail to add to the thumbnail.
+func (s *FileServerService) probeThumbnailSource(ctx context.Context, attachment *store.Attachment) (colorProfile []byte, useOriginal bool, err error) {
 	if attachment.Type == "image/heic" || attachment.Type == "image/heif" {
-		return true, nil
+		return nil, true, nil
 	}
 
 	if attachment.Type != "image/jpeg" && attachment.Type != "image/jpg" && attachment.Type != "image/png" && attachment.Type != "image/webp" {
-		return false, nil
+		return nil, false, nil
 	}
 
 	reader, err := s.getAttachmentReader(ctx, attachment)
 	if err != nil {
-		return false, errors.Wrap(err, "failed to open image for metadata probe")
+		return nil, false, errors.Wrap(err, "failed to open image for metadata probe")
 	}
 	defer reader.Close()
 
 	probe, err := io.ReadAll(io.LimitReader(reader, thumbnailMetadataProbeSize))
 	if err != nil {
-		return false, errors.Wrap(err, "failed to read image metadata probe")
+		return nil, false, errors.Wrap(err, "failed to read image metadata probe")
 	}
 
-	return hasThumbnailSensitiveMetadata(probe), nil
+	// The profile can come after the probe, behind other metadata.
+	colorProfile = jpegicc.Extract(io.MultiReader(bytes.NewReader(probe), reader))
+	return colorProfile, hasThumbnailSensitiveMetadata(bytes.Replace(probe, colorProfile, nil, 1)), nil
 }
 
 func hasThumbnailSensitiveMetadata(data []byte) bool {
@@ -565,8 +607,9 @@ func hasThumbnailSensitiveMetadata(data []byte) bool {
 	return false
 }
 
-// generateThumbnail creates a new thumbnail and saves it to disk.
-func (s *FileServerService) generateThumbnail(ctx context.Context, attachment *store.Attachment, thumbnailPath string) ([]byte, error) {
+// generateThumbnail creates a new thumbnail and saves it to disk. The color
+// profile is the one probeThumbnailSource found, if any.
+func (s *FileServerService) generateThumbnail(ctx context.Context, attachment *store.Attachment, colorProfile []byte, thumbnailPath string) ([]byte, error) {
 	// Bound the decode before paying for it: the pixel count is read from
 	// the header, and the upload path only enforces it for the formats it
 	// re-encodes, so a stored image may still declare far more pixels than
@@ -591,15 +634,24 @@ func (s *FileServerService) generateThumbnail(ctx context.Context, attachment *s
 
 	thumbnailImage := imaging.Resize(img, thumbnailWidth, thumbnailHeight, imaging.Lanczos)
 
+	// JPEG has no transparency and would show it as black.
+	format := imaging.JPEG
+	if !thumbnailImage.Opaque() {
+		format = imaging.PNG
+	}
 	var buf bytes.Buffer
-	if err := imaging.Encode(&buf, thumbnailImage, imaging.JPEG, imaging.JPEGQuality(90)); err != nil {
+	if err := imaging.Encode(&buf, thumbnailImage, format, imaging.JPEGQuality(90)); err != nil {
 		return nil, errors.Wrap(err, "failed to encode thumbnail")
 	}
-	if err := os.WriteFile(thumbnailPath, buf.Bytes(), 0644); err != nil {
+	blob := buf.Bytes()
+	if format == imaging.JPEG {
+		blob = jpegicc.Insert(blob, colorProfile)
+	}
+	if err := os.WriteFile(thumbnailPath, blob, 0644); err != nil {
 		return nil, errors.Wrap(err, "failed to save thumbnail")
 	}
 
-	return buf.Bytes(), nil
+	return blob, nil
 }
 
 // checkThumbnailSourceBounds reads the image header and refuses images whose
@@ -610,7 +662,7 @@ func (s *FileServerService) checkThumbnailSourceBounds(ctx context.Context, atta
 		return errors.Wrap(err, "failed to open image for size probe")
 	}
 	defer reader.Close()
-	if err := imagelimit.CheckReader(io.LimitReader(reader, thumbnailMetadataProbeSize)); err != nil {
+	if err := imagelimit.CheckReader(reader); err != nil {
 		return errors.Wrapf(errThumbnailUnsupported, "thumbnail source exceeds decode bounds: %v", err)
 	}
 	return nil
@@ -766,15 +818,36 @@ func (s *FileServerService) checkAttachmentPermission(ctx context.Context, r *ht
 
 // getCurrentUser retrieves the current authenticated user from the request.
 // Authentication priority: Bearer token (Access Token V2 or PAT) > Refresh token cookie.
+// A stale, revoked or malformed session cookie counts as anonymous, so the caller
+// answers with its normal unauthenticated response instead of a server error.
 func (s *FileServerService) getCurrentUser(ctx context.Context, r *http.Request) (*store.User, error) {
 	authHeader := r.Header.Get("Authorization")
 	cookieHeader := r.Header.Get("Cookie")
-	return s.authenticator.AuthenticateToUser(ctx, authHeader, cookieHeader)
+	user, err := s.authenticator.AuthenticateToUser(ctx, authHeader, cookieHeader)
+	if errors.Is(err, auth.ErrInvalidRefreshToken) {
+		return nil, nil
+	}
+	return user, err
 }
 
 // =============================================================================
 // Helper Functions
 // =============================================================================
+
+// identifierPathValue returns the decoded {identifier}. RoutingRequest leaves
+// it escaped when it matched RawPath; a canonical path was already decoded by
+// ServeMux, so decoding that again would corrupt a literal-percent username.
+func identifierPathValue(r *http.Request) (string, error) {
+	identifier := r.PathValue("identifier")
+	if r.URL.RawPath == "" {
+		return identifier, nil
+	}
+	identifier, err := url.PathUnescape(identifier)
+	if err != nil {
+		return "", &httphandler.Error{Code: http.StatusBadRequest, Message: "invalid identifier"}
+	}
+	return identifier, nil
+}
 
 // sanitizeContentType converts potentially dangerous MIME types to safe alternatives.
 func sanitizeContentType(mimeType string) string {

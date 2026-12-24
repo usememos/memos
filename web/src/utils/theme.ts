@@ -28,7 +28,7 @@ const APPEARANCES: Record<ResolvedTheme, Appearance> = {
 
 /** Each theme's canvas, for the browser chrome on phones; the values in index.html match. */
 const THEME_COLORS: Record<Appearance, string> = {
-  light: "#fafafa",
+  light: "#faf9f5",
   dark: "#0f0f0f",
   paper: "#f5ede4",
 };
@@ -149,7 +149,13 @@ export const getThemeWithFallback = (userTheme?: string): Theme => {
  * tokens and the `color-scheme` from it, and popups portaled to <body> inherit them.
  */
 const setThemeAttribute = (appearance: Appearance): void => {
-  document.documentElement.setAttribute("data-theme", appearance);
+  const root = document.documentElement;
+  if (root.getAttribute("data-theme") === appearance) return;
+  root.classList.add("memos-theme-changing");
+  root.setAttribute("data-theme", appearance);
+  // Commit every surface and text color together before restoring interaction transitions.
+  void root.offsetHeight;
+  root.classList.remove("memos-theme-changing");
 };
 
 /**

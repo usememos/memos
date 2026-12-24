@@ -38,9 +38,9 @@ func TestListUserNotificationsIncludesMemoCommentPayload(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	comment, err := ts.Service.CreateMemoComment(commenterCtx, &apipb.CreateMemoCommentRequest{
-		Parent: memo.Name,
-		Comment: &apipb.Memo{
+	comment, err := ts.Service.CreateMemo(commenterCtx, &apipb.CreateMemoRequest{
+		Memo: &apipb.Memo{
+			Parent:     new(memo.Name),
 			Content:    "Comment content",
 			Visibility: apipb.Visibility_PUBLIC,
 		},
@@ -87,9 +87,9 @@ func TestListUserNotificationsStoresMemoCommentPayloadInInbox(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	_, err = ts.Service.CreateMemoComment(commenterCtx, &apipb.CreateMemoCommentRequest{
-		Parent: memo.Name,
-		Comment: &apipb.Memo{
+	_, err = ts.Service.CreateMemo(commenterCtx, &apipb.CreateMemoRequest{
+		Memo: &apipb.Memo{
+			Parent:     new(memo.Name),
 			Content:    "Comment content",
 			Visibility: apipb.Visibility_PUBLIC,
 		},
@@ -155,9 +155,9 @@ func TestAssignedPublicMemoCommentNotifiesReadableRemovedAuthor(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, ts.Store.DeleteSpaceMember(ctx, &store.DeleteSpaceMember{SpaceID: space.ID, UserID: owner.ID}, owner.ID))
 
-	_, err = ts.Service.CreateMemoComment(commenterCtx, &apipb.CreateMemoCommentRequest{
-		Parent: memo.Name,
-		Comment: &apipb.Memo{
+	_, err = ts.Service.CreateMemo(commenterCtx, &apipb.CreateMemoRequest{
+		Memo: &apipb.Memo{
+			Parent:     new(memo.Name),
 			Content:    "public comment visible to removed owner",
 			Visibility: apipb.Visibility_PUBLIC,
 		},
@@ -180,9 +180,9 @@ func TestAssignedPublicMemoCommentNotifiesReadableRemovedAuthor(t *testing.T) {
 	}, commenter.ID)
 	require.NoError(t, err)
 	sentMessage = nil
-	_, err = ts.Service.CreateMemoComment(commenterCtx, &apipb.CreateMemoCommentRequest{
-		Parent: memo.Name,
-		Comment: &apipb.Memo{
+	_, err = ts.Service.CreateMemo(commenterCtx, &apipb.CreateMemoRequest{
+		Memo: &apipb.Memo{
+			Parent:     new(memo.Name),
 			Content:    "comment visible while owner is a member",
 			Visibility: apipb.Visibility_PUBLIC,
 		},
@@ -199,7 +199,7 @@ func TestAssignedPublicMemoCommentNotifiesReadableRemovedAuthor(t *testing.T) {
 	require.Len(t, response.Notifications, 2, "both PUBLIC endpoints remain readable after membership revocation")
 }
 
-func TestCreateMemoCommentSendsEmailNotificationWhenEnabled(t *testing.T) {
+func TestCreateCommentSendsEmailNotificationWhenEnabled(t *testing.T) {
 	ctx := context.Background()
 	ts := NewTestService(t)
 	defer ts.Cleanup()
@@ -247,9 +247,9 @@ func TestCreateMemoCommentSendsEmailNotificationWhenEnabled(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	comment, err := ts.Service.CreateMemoComment(commenterCtx, &apipb.CreateMemoCommentRequest{
-		Parent: memo.Name,
-		Comment: &apipb.Memo{
+	comment, err := ts.Service.CreateMemo(commenterCtx, &apipb.CreateMemoRequest{
+		Memo: &apipb.Memo{
+			Parent:     new(memo.Name),
 			Content:    "Email comment content",
 			Visibility: apipb.Visibility_PUBLIC,
 		},
@@ -325,7 +325,7 @@ func TestCreateMemoMentionSendsEmailNotificationWhenEnabled(t *testing.T) {
 	require.NotContains(t, sentMessage.Body, fmt.Sprintf("Hello @%s from email", target.Username))
 }
 
-func TestCreateMemoCommentSkipsEmailNotificationWithoutInstanceURL(t *testing.T) {
+func TestCreateCommentSkipsEmailNotificationWithoutInstanceURL(t *testing.T) {
 	ctx := context.Background()
 	ts := NewTestService(t)
 	defer ts.Cleanup()
@@ -367,9 +367,9 @@ func TestCreateMemoCommentSkipsEmailNotificationWithoutInstanceURL(t *testing.T)
 	})
 	require.NoError(t, err)
 
-	_, err = ts.Service.CreateMemoComment(commenterCtx, &apipb.CreateMemoCommentRequest{
-		Parent: memo.Name,
-		Comment: &apipb.Memo{
+	_, err = ts.Service.CreateMemo(commenterCtx, &apipb.CreateMemoRequest{
+		Memo: &apipb.Memo{
+			Parent:     new(memo.Name),
 			Content:    "Comment without instance URL",
 			Visibility: apipb.Visibility_PUBLIC,
 		},
@@ -399,9 +399,9 @@ func TestListUserNotificationsOmitsNotificationWhenMemoDeleted(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	_, err = ts.Service.CreateMemoComment(commenterCtx, &apipb.CreateMemoCommentRequest{
-		Parent: memo.Name,
-		Comment: &apipb.Memo{
+	_, err = ts.Service.CreateMemo(commenterCtx, &apipb.CreateMemoRequest{
+		Memo: &apipb.Memo{
+			Parent:     new(memo.Name),
 			Content:    "Comment content",
 			Visibility: apipb.Visibility_PUBLIC,
 		},
@@ -441,9 +441,9 @@ func TestListUserNotificationsSkipsNotificationsWithMissingUsers(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	_, err = ts.Service.CreateMemoComment(commenterCtx, &apipb.CreateMemoCommentRequest{
-		Parent: memo.Name,
-		Comment: &apipb.Memo{
+	_, err = ts.Service.CreateMemo(commenterCtx, &apipb.CreateMemoRequest{
+		Memo: &apipb.Memo{
+			Parent:     new(memo.Name),
 			Content:    "Comment content",
 			Visibility: apipb.Visibility_PUBLIC,
 		},
@@ -477,9 +477,8 @@ func TestUpdateUserNotificationRequiresUpdateMask(t *testing.T) {
 		Memo: &apipb.Memo{Content: "Base memo", Visibility: apipb.Visibility_PUBLIC},
 	})
 	require.NoError(t, err)
-	_, err = ts.Service.CreateMemoComment(commenterCtx, &apipb.CreateMemoCommentRequest{
-		Parent:  memo.Name,
-		Comment: &apipb.Memo{Content: "Comment content", Visibility: apipb.Visibility_PUBLIC},
+	_, err = ts.Service.CreateMemo(commenterCtx, &apipb.CreateMemoRequest{
+		Memo: &apipb.Memo{Parent: new(memo.Name), Content: "Comment content", Visibility: apipb.Visibility_PUBLIC},
 	})
 	require.NoError(t, err)
 
@@ -548,10 +547,10 @@ func TestListUserNotificationsIncludesMemoMentionPayload(t *testing.T) {
 	require.Equal(t, memo.Name, resp.Notifications[0].GetMemoMention().Memo)
 	require.Empty(t, resp.Notifications[0].GetMemoMention().RelatedMemo)
 	require.Equal(t, author.Username, resp.Notifications[0].SenderUser.Username)
-	require.Equal(t, "Hello", resp.Notifications[0].GetMemoMention().MemoSnippet)
+	require.Equal(t, fmt.Sprintf("Hello @%s", target.Username), resp.Notifications[0].GetMemoMention().MemoSnippet)
 }
 
-func TestCreateMemoCommentMentionDoesNotDuplicateOwnerNotification(t *testing.T) {
+func TestCreateCommentMentionDoesNotDuplicateOwnerNotification(t *testing.T) {
 	ctx := context.Background()
 	ts := NewTestService(t)
 	defer ts.Cleanup()
@@ -572,9 +571,9 @@ func TestCreateMemoCommentMentionDoesNotDuplicateOwnerNotification(t *testing.T)
 	})
 	require.NoError(t, err)
 
-	_, err = ts.Service.CreateMemoComment(commenterCtx, &apipb.CreateMemoCommentRequest{
-		Parent: memo.Name,
-		Comment: &apipb.Memo{
+	_, err = ts.Service.CreateMemo(commenterCtx, &apipb.CreateMemoRequest{
+		Memo: &apipb.Memo{
+			Parent:     new(memo.Name),
 			Content:    fmt.Sprintf("Hi @%s", owner.Username),
 			Visibility: apipb.Visibility_PUBLIC,
 		},
@@ -654,4 +653,75 @@ func TestUpdateMemoMentionOnlyNotifiesNewTargets(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, secondResp.Notifications, 1)
 	require.Equal(t, apipb.UserNotification_MEMO_MENTION, secondResp.Notifications[0].Type)
+}
+
+func TestUserNotificationRejectsOverflowingAndNonPositiveIDs(t *testing.T) {
+	ctx := context.Background()
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+
+	owner, err := ts.CreateRegularUser(ctx, "notif-owner")
+	require.NoError(t, err)
+	ownerCtx := ts.CreateUserContext(ctx, owner.ID)
+
+	commenter, err := ts.CreateRegularUser(ctx, "notif-commenter")
+	require.NoError(t, err)
+	commenterCtx := ts.CreateUserContext(ctx, commenter.ID)
+
+	memo, err := ts.Service.CreateMemo(ownerCtx, &apipb.CreateMemoRequest{
+		Memo: &apipb.Memo{
+			Content:    "Base memo",
+			Visibility: apipb.Visibility_PUBLIC,
+		},
+	})
+	require.NoError(t, err)
+
+	_, err = ts.Service.CreateMemo(commenterCtx, &apipb.CreateMemoRequest{
+		Memo: &apipb.Memo{
+			Parent:     new(memo.Name),
+			Content:    "Comment triggering notification",
+			Visibility: apipb.Visibility_PUBLIC,
+		},
+	})
+	require.NoError(t, err)
+
+	inboxes, err := ts.Store.ListInboxes(ctx, &store.FindInbox{ReceiverID: &owner.ID})
+	require.NoError(t, err)
+	require.Len(t, inboxes, 1)
+	actualID := inboxes[0].ID
+
+	invalidIDs := []string{
+		fmt.Sprintf("%d", int64(actualID)+(1<<32)),
+		fmt.Sprintf("%d", int64(actualID)-(1<<32)),
+		"2147483648",
+		"0",
+		"-1",
+	}
+
+	for _, badID := range invalidIDs {
+		name := fmt.Sprintf("users/%s/notifications/%s", owner.Username, badID)
+
+		_, err = ts.Service.UpdateUserNotification(ownerCtx, &apipb.UpdateUserNotificationRequest{
+			Notification: &apipb.UserNotification{
+				Name:   name,
+				Status: apipb.UserNotification_ARCHIVED,
+			},
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"status"}},
+		})
+		require.Error(t, err, "update should reject id %s", badID)
+		require.Equal(t, codes.InvalidArgument, status.Code(err), "update id %s", badID)
+
+		_, err = ts.Service.DeleteUserNotification(ownerCtx, &apipb.DeleteUserNotificationRequest{
+			Name: name,
+		})
+		require.Error(t, err, "delete should reject id %s", badID)
+		require.Equal(t, codes.InvalidArgument, status.Code(err), "delete id %s", badID)
+	}
+
+	// Verify the existing notification was neither archived nor deleted by wrapped IDs.
+	remaining, err := ts.Store.ListInboxes(ctx, &store.FindInbox{ReceiverID: &owner.ID})
+	require.NoError(t, err)
+	require.Len(t, remaining, 1)
+	require.Equal(t, actualID, remaining[0].ID)
+	require.Equal(t, store.UNREAD, remaining[0].Status)
 }

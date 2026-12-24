@@ -28,9 +28,9 @@ const DemoBanner = () => {
   const t = useTranslate();
 
   return (
-    <div className="static w-full shrink-0 border-b border-mu-line bg-mu-well/70 px-4 py-2 mu-body text-mu-ink-muted sm:px-6">
+    <div className="static w-full shrink-0 border-b border-mu-line bg-mu-well/70 px-4 py-2 mu-body text-mu-text-secondary sm:px-6">
       <div className="mx-auto flex max-w-5xl flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-center sm:gap-2">
-        <span className="font-medium text-mu-ink">{t("demo.banner-title")}</span>
+        <span className="font-medium text-mu-text">{t("demo.banner-title")}</span>
         <span>{t("demo.banner-description")}</span>
         <a
           className="font-medium text-mu-accent underline-offset-4 hover:underline"
@@ -89,27 +89,32 @@ const RootLayoutContent = () => {
       className={cn("w-full bg-mu-canvas", fullBleed ? "h-dvh overflow-hidden" : "min-h-full")}
       style={{ [SIDEBAR_WIDTH_VAR]: `${sidebarWidth}px` } as CSSProperties}
     >
-      {md && (
-        <div className="fixed inset-y-0 start-0 z-30 w-(--app-sidebar-width) border-e border-mu-line/70">
-          <AppSidebar />
-          <SidebarResizeHandle
-            width={sidebarWidth}
-            minWidth={minWidth}
-            maxWidth={maxWidth}
-            onWidthChange={setSidebarWidth}
-            targetRef={shellRef}
-          />
-        </div>
-      )}
-      <MobileAppSidebar />
-      <main
-        className={cn("flex w-full min-w-0 flex-col items-center md:ps-(--app-sidebar-width)", fullBleed ? "h-full min-h-0" : "min-h-full")}
-      >
-        <MobileAppHeader />
-        {profile.demo && <DemoBanner />}
-        <Outlet />
-      </main>
-      <QuickFindDialog />
+      <GlobalMemoEditorProvider container={shellRef}>
+        {md && (
+          <div className="fixed inset-y-0 start-0 z-30 w-(--app-sidebar-width) border-e border-mu-line/70">
+            <AppSidebar />
+            <SidebarResizeHandle
+              width={sidebarWidth}
+              minWidth={minWidth}
+              maxWidth={maxWidth}
+              onWidthChange={setSidebarWidth}
+              targetRef={shellRef}
+            />
+          </div>
+        )}
+        <MobileAppSidebar />
+        <main
+          className={cn(
+            "flex w-full min-w-0 flex-col items-center md:ps-(--app-sidebar-width)",
+            fullBleed ? "h-full min-h-0" : "min-h-full",
+          )}
+        >
+          <MobileAppHeader />
+          {profile.demo && <DemoBanner />}
+          <Outlet />
+        </main>
+        <QuickFindDialog />
+      </GlobalMemoEditorProvider>
     </div>
   );
 };
@@ -118,9 +123,7 @@ const RootLayout = () => (
   <SpaceProvider>
     <MemoFilterProvider>
       <AppSidebarProvider>
-        <GlobalMemoEditorProvider>
-          <RootLayoutContent />
-        </GlobalMemoEditorProvider>
+        <RootLayoutContent />
       </AppSidebarProvider>
     </MemoFilterProvider>
   </SpaceProvider>

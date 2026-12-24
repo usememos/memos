@@ -5,6 +5,8 @@ import {
   METADATA_ROW_SLOT_CLASSES,
 } from "@/components/MemoMetadata/MetadataSection";
 import { MemoPreview } from "@/components/MemoPreview";
+import { useMemoBlurs } from "@/contexts/MemoBlurContext";
+import { useDevicePreferences } from "@/hooks/useDevicePreferences";
 import { useMemoComments } from "@/hooks/useMemoQueries";
 import { useNearViewport } from "@/hooks/useNearViewport";
 import { useUsersByNames } from "@/hooks/useUserQueries";
@@ -25,20 +27,27 @@ const PREVIEW_MIN_HEIGHT_CLASSES = ["", "min-h-6", "min-h-12", "min-h-18"];
  * The comment strip hangs off the card's bottom edge: up to three comments, each a 24px row
  * whose avatar sits in the leading slot on the card's text edge, then a "View all N comments"
  * row when there are more. No title: sitting outside the card already marks the strip as
- * secondary, and every line is muted 13px/400 so it reads below the memo's own content.
+ * secondary. The author and preview share muted 13px text, with a medium weight for the author.
+ *
+ * While lists include comments, a memo's comments are cards of their own in the list, so
+ * its strip keeps only the link to the thread and its count. A comment's own strip, which
+ * shows under a thread rather than in a list, still previews its replies.
  */
 const MemoCommentListView: React.FC = () => {
   const t = useTranslate();
   const { memo, parentPage } = useMemoViewContext();
   const { isInMemoDetailPage, commentAmount } = useMemoViewDerived();
+  const { includeComments } = useDevicePreferences();
+  const collapsed = includeComments && !memo.parent;
   const { ref: viewportRef, isNearViewport } = useNearViewport<HTMLElement>();
 
   const { data } = useMemoComments(memo.name, {
-    enabled: isNearViewport && !isInMemoDetailPage && commentAmount > 0,
+    enabled: isNearViewport && !isInMemoDetailPage && !collapsed && commentAmount > 0,
     pageSize: COMMENT_PREVIEW_LIMIT,
   });
-  const comments = data?.comments ?? [];
-  const displayedComments = comments.slice(0, COMMENT_PREVIEW_LIMIT);
+  const comments = data?.memos ?? [];
+  const displayedComments = collapsed ? [] : comments.slice(0, COMMENT_PREVIEW_LIMIT);
+  const blurs = useMemoBlurs(displayedComments, { thread: memo.name });
   const { data: commentCreators } = useUsersByNames(displayedComments.map((comment) => comment.creator));
 
   if (isInMemoDetailPage || commentAmount === 0) {
@@ -51,13 +60,23 @@ const MemoCommentListView: React.FC = () => {
       aria-label={t("memo.comment.self")}
       className="rounded-b-mu-lg border border-t-0 border-mu-line/70 px-4 py-1"
     >
-      <div className={cn(METADATA_ROW_LIST_CLASSES, "gap-0", PREVIEW_MIN_HEIGHT_CLASSES[Math.min(commentAmount, COMMENT_PREVIEW_LIMIT)])}>
+      <div
+        className={cn(
+          METADATA_ROW_LIST_CLASSES,
+          "gap-0",
+          PREVIEW_MIN_HEIGHT_CLASSES[collapsed ? 1 : Math.min(commentAmount, COMMENT_PREVIEW_LIMIT)],
+        )}
+      >
         {displayedComments.map((comment) => {
           const uid = extractMemoIdFromName(comment.name);
           const creator = commentCreators?.get(comment.creator);
+          const blurred = blurs.get(comment.name)?.hidden;
           return (
             <Link
               key={comment.name}
+              aria-label={
+                blurred ? [creator?.displayName || creator?.username, t("editor.comment")].filter(Boolean).join(" · ") : undefined
+              }
               to={`/${memo.name}#${uid}`}
               state={createMemoNavigationState(parentPage)}
               viewTransition
@@ -68,6 +87,7 @@ const MemoCommentListView: React.FC = () => {
               </span>
               <MemoPreview
                 className="min-w-0 flex-1"
+                blurred={blurred}
                 content={comment.snippet || comment.content}
                 attachments={comment.attachments}
                 creator={creator}
@@ -77,7 +97,7 @@ const MemoCommentListView: React.FC = () => {
             </Link>
           );
         })}
-        {commentAmount > COMMENT_PREVIEW_LIMIT && (
+        {(collapsed || commentAmount > COMMENT_PREVIEW_LIMIT) && (
           <Link
             to={`/${memo.name}#${MEMO_COMMENTS_ANCHOR_ID}`}
             state={createMemoNavigationState(parentPage)}

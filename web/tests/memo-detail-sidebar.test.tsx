@@ -1,8 +1,10 @@
 import { create } from "@bufbuild/protobuf";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import MemoDetailSidebar from "@/components/MemoDetailSidebar/MemoDetailSidebar";
+import { MemoBlurProvider, useMemoBlur } from "@/contexts/MemoBlurContext";
 import { AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
 import { State } from "@/types/proto/api/common_pb";
 import {
@@ -30,7 +32,7 @@ vi.mock("@/components/MemoDetailSidebar/MemoOutline", () => ({
 }));
 vi.mock("@/components/MemoDetailSidebar/MemoSharePanel", () => ({ default: () => <div data-testid="share-panel" /> }));
 vi.mock("@/components/MemoMetadata/Relation/useResolvedRelationMemos", () => ({ useResolvedRelationMemos: () => ({}) }));
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ userTagsSetting: authState.tagsSetting }) }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ isUserSettingsInitialized: true, userTagsSetting: authState.tagsSetting }) }));
 vi.mock("@/contexts/InstanceContext", () => ({ useInstance: () => ({ profile: { instanceUrl: "https://memos.example/" } }) }));
 vi.mock("@/hooks/useCurrentUser", () => ({ default: () => currentUserState.value }));
 vi.mock("@/utils/i18n", () => ({
@@ -38,7 +40,13 @@ vi.mock("@/utils/i18n", () => ({
 }));
 
 const renderSidebar = (sidebar: React.ReactNode, route = "/memos/detail") =>
-  render(<MemoryRouter initialEntries={[route]}>{sidebar}</MemoryRouter>);
+  render(
+    <MemoryRouter initialEntries={[route]}>
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoBlurProvider>{sidebar}</MemoBlurProvider>
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
 
 const createIncomingReference = (memoName: string, sourceName = "memos/incoming", snippet = "Incoming backlink") =>
   create(MemoRelationSchema, {
@@ -66,18 +74,24 @@ describe("MemoDetailSidebar", () => {
     });
     const parentMemo = create(MemoSchema, { name: "memos/parent", content: "Secret parent", tags: ["secret"] });
 
-    const { rerender } = renderSidebar(<MemoDetailSidebar memo={memo} parentMemo={parentMemo} contentHidden />);
+    const Reveal = () => (
+      <button type="button" onClick={useMemoBlur(memo).toggle}>
+        Reveal
+      </button>
+    );
+    renderSidebar(
+      <>
+        <Reveal />
+        <MemoDetailSidebar memo={memo} parentMemo={parentMemo} />
+      </>,
+    );
 
     expect(screen.queryByTestId("outline")).not.toBeInTheDocument();
     expect(screen.queryByText("memo.on-this-memo")).not.toBeInTheDocument();
     expect(screen.queryByText("Secret parent")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "memo.parent-memo" })).toHaveAttribute("href", "/memos/parent");
 
-    rerender(
-      <MemoryRouter initialEntries={["/memos/detail"]}>
-        <MemoDetailSidebar memo={memo} parentMemo={parentMemo} contentHidden={false} />
-      </MemoryRouter>,
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Reveal" }));
     expect(screen.getByTestId("outline")).toHaveTextContent("2");
   });
 

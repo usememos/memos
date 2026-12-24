@@ -14,6 +14,20 @@ type MemoReadStore interface {
 	GetSpaceMember(ctx context.Context, find *store.FindSpaceMember) (*store.SpaceMember, error)
 }
 
+// CanManageSpaceMemo checks the actor's admin membership in the memo's
+// assigned Space and the memo's eligibility for delegated management.
+func CanManageSpaceMemo(ctx context.Context, s MemoReadStore, memo *store.Memo, actor *store.User) (bool, error) {
+	if !IsActiveUser(actor) || memo == nil || memo.SpaceID == nil || !store.AllowsSpaceAdminManagement(memo.RowStatus, memo.Visibility) {
+		return false, nil
+	}
+	member, err := s.GetSpaceMember(ctx, &store.FindSpaceMember{SpaceID: memo.SpaceID, UserID: &actor.ID})
+	if err != nil || member == nil || member.Role != store.SpaceMemberRoleAdmin {
+		return false, err
+	}
+	facts, err := ResolveMemoReadFacts(ctx, s, memo)
+	return facts.CreatorValid && facts.SpaceValid, err
+}
+
 // MemoReadFacts holds the viewer-independent authorization inputs for one memo.
 // They are resolved once and reused across every viewer evaluated against the
 // same memo.

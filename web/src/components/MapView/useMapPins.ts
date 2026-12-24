@@ -1,10 +1,8 @@
 import { useMemo } from "react";
 import { getMemoThumbnail } from "@/components/CalendarView/dayModel";
 import { getLocationDisplayText } from "@/components/MemoMetadata/Location/locationHelpers";
-import { useAuth } from "@/contexts/AuthContext";
 import { useUsersByUsernames } from "@/hooks/useUserQueries";
 import { extractUsernameFromName } from "@/lib/resource-names";
-import { isMemoBlurred } from "@/lib/tag";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
 import { type MapPin, pinFace } from "./model";
 
@@ -13,11 +11,7 @@ import { type MapPin, pinFace } from "./model";
  * in one batch, and only when no single creator is selected.
  */
 export function useMapPins(memos: Memo[], showAuthors: boolean): ReadonlyMap<string, MapPin> {
-  const { userTagsSetting } = useAuth();
-  const photos = useMemo(
-    () => new Map(memos.map((memo) => [memo.name, isMemoBlurred(memo, userTagsSetting) ? undefined : getMemoThumbnail(memo)])),
-    [memos, userTagsSetting],
-  );
+  const photos = useMemo(() => new Map(memos.map((memo) => [memo.name, getMemoThumbnail(memo)])), [memos]);
   const usernames = useMemo(
     () => (showAuthors ? Array.from(new Set(memos.map((memo) => extractUsernameFromName(memo.creator)))) : []),
     [memos, showAuthors],

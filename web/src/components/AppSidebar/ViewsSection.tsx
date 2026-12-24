@@ -31,7 +31,7 @@ import SidebarSection from "./SidebarSection";
 /** The row's ⋯ menu: a trailing slot control that stays hidden until the row is engaged. */
 const VIEW_MENU_TRIGGER_CLASSES = cn(
   SIDEBAR_ROW_SLOT_BUTTON_CLASSES,
-  "text-mu-ink-muted transition-opacity md:opacity-0 md:group-hover/view:opacity-100 md:focus-visible:opacity-100 data-popup-open:opacity-100",
+  "text-mu-text-secondary transition-opacity md:opacity-0 md:group-hover/view:opacity-100 md:focus-visible:opacity-100 data-popup-open:opacity-100",
 );
 
 const ViewsSection = ({ manageActive = false }: { manageActive?: boolean }) => {
@@ -98,7 +98,8 @@ const ViewsSection = ({ manageActive = false }: { manageActive?: boolean }) => {
           <div
             key={memoView.name}
             {...sidebarRowStateAttributes(state)}
-            className={cn(SIDEBAR_ROW_BOX_CLASSES, "group/view", sidebarRowStateClasses(state))}
+            // `pe-1` puts the 20px row menu on the action axis, under the section's own action.
+            className={cn(SIDEBAR_ROW_BOX_CLASSES, "group/view pe-1", sidebarRowStateClasses(state))}
           >
             <button type="button" onClick={() => handleView(id)} aria-pressed={active || undefined} className={SIDEBAR_ROW_LABEL_CLASSES}>
               <span className={SIDEBAR_ROW_SLOT_CLASSES} aria-hidden="true">
@@ -106,7 +107,7 @@ const ViewsSection = ({ manageActive = false }: { manageActive?: boolean }) => {
               </span>
               <span className="min-w-0 flex-1 truncate">{memoView.title}</span>
             </button>
-            <Menu.Root modal={false} size="sm">
+            <Menu.Root modal={false}>
               <Menu.Trigger
                 nativeButton={false}
                 render={

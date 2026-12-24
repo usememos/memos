@@ -21,12 +21,18 @@ const filesUsing = (pattern: RegExp) =>
     .sort();
 
 describe("type roles", () => {
-  it("keeps the title style on dialog, panel and empty-state titles", () => {
+  it("keeps the title style on dialog, panel, sidebar and empty-state titles, and on settings figures", () => {
     // A new use is fine when it is one of those roles: add it here. Page titles use `mu-heading`,
     // section titles `mu-label`, body text `mu-body`.
     expect(filesUsing(/\bmu-title\b/)).toEqual([
+      // The sidebar title: a place, Space, person or custom instance name.
+      "components/IdentityLabel.tsx",
       "components/MemoActionMenu/MemoShareImagePreview.tsx",
       "components/MemoPanel/MemoPanel.tsx",
+      // An empty-state title: the screen shown when the app starts and the server does not answer.
+      "components/ServerUnreachable.tsx",
+      // A figure in a settings figure strip (`StatStrip`): the number under its small name.
+      "components/Settings/SettingList.tsx",
       "components/WelcomeGuide/WelcomeGuideDialog.tsx",
     ]);
   });
@@ -52,16 +58,14 @@ describe("type roles", () => {
         "components/MemoFilters.tsx",
         "components/MemoReactionListView/ReactionSelector.tsx",
         "components/SpaceIcon.tsx",
-        "components/SpaceMark.tsx",
         "pages/MemoViews.tsx",
         // The serif wordmark.
         "components/IdentityLabel.tsx",
-        // Sizes relative to memo text (inline code, tag pills, the welcome guide's memo specimen).
+        // Sizes relative to memo text (inline code, tag pills, the welcome guide's memo scenes).
         "lib/markdownStyles.ts",
-        "components/WelcomeGuide/headers.tsx",
-        // Drawn into images: the share card, and the type labels printed on small thumbnails.
+        "components/WelcomeGuide/scenes.tsx",
+        // Drawn into images: the share card.
         "components/MemoActionMenu/MemoShareImagePreview.tsx",
-        "components/MemoMetadata/Attachment/AttachmentListEditor.tsx",
         "components/MemoPreview/MemoPreview.tsx",
         // The decorative status numeral on the error pages.
         "pages/NotFound.tsx",

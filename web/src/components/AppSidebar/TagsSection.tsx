@@ -1,5 +1,5 @@
 import { Button, Menu, Tooltip } from "@usememos/ui";
-import { HashIcon, ListTreeIcon, MoreHorizontalIcon } from "lucide-react";
+import { ListTreeIcon, MoreHorizontalIcon } from "lucide-react";
 import { forwardRef, useMemo } from "react";
 import { useMemoFilterContext } from "@/contexts/MemoFilterContext";
 import { useLocalStorage, useOverflowTitle } from "@/hooks";
@@ -9,7 +9,7 @@ import TagTree, { tagRowAriaLabel } from "../TagTree";
 import {
   SIDEBAR_ROW_CLASSES,
   SIDEBAR_ROW_COUNT_RAIL_CLASSES,
-  SidebarRowIconSlot,
+  SidebarTagMarkSlot,
   sidebarRowStateAttributes,
   sidebarRowStateClasses,
 } from "./SidebarRow";
@@ -29,8 +29,8 @@ const TagPath = forwardRef<HTMLSpanElement, { tag: string }>(({ tag }, ref) => {
     <span ref={ref} className="min-w-0 flex-1 truncate text-start">
       {segments.map((segment, index) => (
         <span key={`${segment}-${index}`}>
-          {index > 0 && <span className="px-0.5 text-mu-ink-muted/40">/</span>}
-          <span className={index === segments.length - 1 ? "text-current" : "text-mu-ink-muted/75"}>{segment}</span>
+          {index > 0 && <span className="px-0.5 text-mu-text-secondary/40">/</span>}
+          <span className={index === segments.length - 1 ? "text-current" : "text-mu-text-secondary/75"}>{segment}</span>
         </span>
       ))}
     </span>
@@ -62,7 +62,7 @@ const FlatTagRow = ({ tag, amount, active, ariaLabel, onClick }: FlatTagRowProps
       onClick={onClick}
     >
       {/* Same leading slot as the tree, so the # marks hold their line when switching modes. */}
-      <SidebarRowIconSlot icon={HashIcon} />
+      <SidebarTagMarkSlot />
       <TagPath ref={ref} tag={tag} />
       <span className={SIDEBAR_ROW_COUNT_RAIL_CLASSES}>{amount}</span>
     </button>
@@ -96,7 +96,7 @@ const TagsSection = ({ tagCount, onSelect, scope }: Props) => {
     <SidebarSection
       label={t("common.tags")}
       action={
-        <Menu.Root modal={false} size="sm">
+        <Menu.Root modal={false}>
           <Tooltip.Root>
             <Tooltip.Trigger
               render={
@@ -108,7 +108,7 @@ const TagsSection = ({ tagCount, onSelect, scope }: Props) => {
             />
             <Tooltip.Popup side="top">{t("common.more")}</Tooltip.Popup>
           </Tooltip.Root>
-          <Menu.Popup align="end" className="w-44">
+          <Menu.Popup align="end">
             <Menu.Group>
               <Menu.GroupLabel>{t("common.tags")}</Menu.GroupLabel>
               <Menu.CheckboxItem checked={treeMode} onCheckedChange={setTreeMode} closeOnClick icon={<ListTreeIcon />}>

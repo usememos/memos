@@ -1,9 +1,11 @@
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { ConnectError } from "@connectrpc/connect";
 import { Button, Dialog, Select, Skeleton, Tooltip } from "@usememos/ui";
+import copy from "copy-to-clipboard";
 import { CheckIcon, CopyIcon, LinkIcon, Trash2Icon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { getShareUrl, useCreateMemoShare, useDeleteMemoShare, useMemoShares } from "@/hooks/useMemoShareQueries";
+import i18n from "@/i18n";
 import { showErrorToast, toast } from "@/lib/toast";
 import type { MemoShare } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
@@ -22,7 +24,7 @@ function getExpireDate(option: ExpiryOption): Date | undefined {
 function formatExpiry(share: MemoShare, t: ReturnType<typeof useTranslate>): string {
   if (!share.expireTime) return t("memo.share.never-expires");
   const d = timestampDate(share.expireTime);
-  return t("memo.share.expires-on", { date: d.toLocaleDateString() });
+  return t("memo.share.expires-on", { date: d.toLocaleDateString(i18n.language) });
 }
 
 interface ShareLinkRowProps {
@@ -37,7 +39,7 @@ function ShareLinkRow({ share, memoName }: ShareLinkRowProps) {
   const url = getShareUrl(share);
 
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(url);
+    if (!(await copy(url))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -54,7 +56,7 @@ function ShareLinkRow({ share, memoName }: ShareLinkRowProps) {
   return (
     <div className="flex flex-col gap-1 rounded-mu-md border border-mu-line p-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="truncate font-mono mu-caption text-mu-ink-muted">{url}</span>
+        <span className="truncate font-mono mu-caption text-mu-text-secondary">{url}</span>
         <div className="flex shrink-0 items-center gap-1">
           <Tooltip.Root>
             <Tooltip.Trigger
@@ -87,7 +89,7 @@ function ShareLinkRow({ share, memoName }: ShareLinkRowProps) {
           </Tooltip.Root>
         </div>
       </div>
-      <p className="mu-caption text-mu-ink-muted">{formatExpiry(share, t)}</p>
+      <p className="mu-caption text-mu-text-secondary">{formatExpiry(share, t)}</p>
     </div>
   );
 }
@@ -133,13 +135,13 @@ const MemoSharePanel = ({ open, onClose, memoName }: MemoSharePanelProps) => {
         <div className="flex flex-col gap-4 py-2">
           {/* Active links */}
           <div className="flex flex-col gap-2">
-            <p className="mu-label text-mu-ink-muted">{t("memo.share.active-links")}</p>
+            <p className="mu-label text-mu-text-secondary">{t("memo.share.active-links")}</p>
             {isLoading ? (
               <div className="flex flex-col gap-2" aria-busy="true" aria-label={t("editor.blocks.loading")}>
                 <Skeleton height={32} />
               </div>
             ) : shares.length === 0 ? (
-              <p className="mu-body text-mu-ink-muted">{t("memo.share.no-links")}</p>
+              <p className="mu-body text-mu-text-secondary">{t("memo.share.no-links")}</p>
             ) : (
               <div className="flex flex-col gap-2">
                 {shares.map((share) => (

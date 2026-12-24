@@ -8,6 +8,20 @@ const renderDocument = (fields: { filename: string; type: string; externalLink?:
   render(<AttachmentRows audio={[]} docs={[create(AttachmentSchema, { name: "attachments/doc", ...fields })]} />);
 
 describe("<AttachmentRows> document rows", () => {
+  it("keeps the last extension separate from the truncating filename", () => {
+    renderDocument({ filename: "meeting.notes.final.pdf", type: "application/pdf" });
+
+    const open = screen.getByTitle("Open meeting.notes.final.pdf");
+    expect(open).toHaveTextContent("meeting.notes.final.pdf");
+    expect(screen.getByText("meeting.notes.final")).toHaveClass("truncate");
+    expect(screen.getByText(".pdf")).toHaveClass("shrink-0");
+  });
+
+  it("keeps a dotfile without an extension intact", () => {
+    renderDocument({ filename: ".env", type: "text/plain" });
+    expect(screen.getByText(".env")).toHaveClass("truncate");
+  });
+
   it("opens a PDF in a new tab and offers its download separately", () => {
     renderDocument({ filename: "report.pdf", type: "application/pdf" });
 

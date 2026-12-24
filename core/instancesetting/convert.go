@@ -35,10 +35,6 @@ func ToStore(setting *apipb.InstanceSetting) *storepb.InstanceSetting {
 		if value := setting.GetStorageSetting(); value != nil {
 			result.Value = &storepb.InstanceSetting_StorageSetting{StorageSetting: storageSettingToStore(value)}
 		}
-	case storepb.InstanceSettingKey_MEMO_RELATED:
-		if value := setting.GetMemoRelatedSetting(); value != nil {
-			result.Value = &storepb.InstanceSetting_MemoRelatedSetting{MemoRelatedSetting: memoRelatedSettingToStore(value)}
-		}
 	case storepb.InstanceSettingKey_TAGS:
 		if value := setting.GetTagsSetting(); value != nil {
 			result.Value = &storepb.InstanceSetting_TagsSetting{TagsSetting: tagsSettingToStore(value)}
@@ -49,7 +45,7 @@ func ToStore(setting *apipb.InstanceSetting) *storepb.InstanceSetting {
 		}
 	case storepb.InstanceSettingKey_AI:
 		if value := setting.GetAiSetting(); value != nil {
-			result.Value = &storepb.InstanceSetting_AiSetting{AiSetting: aiSettingToStore(value)}
+			result.Value = &storepb.InstanceSetting_AiSetting{AiSetting: AISettingToStore(value)}
 		}
 	case storepb.InstanceSettingKey_ACCESS:
 		if value := setting.GetAccessSetting(); value != nil {
@@ -74,8 +70,6 @@ func FromStore(setting *storepb.InstanceSetting) *apipb.InstanceSetting {
 		result.Value = &apipb.InstanceSetting_GeneralSetting_{GeneralSetting: generalSettingFromStore(setting.GetGeneralSetting())}
 	case *storepb.InstanceSetting_StorageSetting:
 		result.Value = &apipb.InstanceSetting_StorageSetting_{StorageSetting: storageSettingFromStore(setting.GetStorageSetting())}
-	case *storepb.InstanceSetting_MemoRelatedSetting:
-		result.Value = &apipb.InstanceSetting_MemoRelatedSetting_{MemoRelatedSetting: memoRelatedSettingFromStore(setting.GetMemoRelatedSetting())}
 	case *storepb.InstanceSetting_TagsSetting:
 		result.Value = &apipb.InstanceSetting_TagsSetting_{TagsSetting: tagsSettingFromStore(setting.GetTagsSetting())}
 	case *storepb.InstanceSetting_NotificationSetting:
@@ -312,24 +306,6 @@ func storageToStore(storage *apipb.InstanceSetting_Storage) *storepb.Storage {
 	return storagepb
 }
 
-func memoRelatedSettingFromStore(setting *storepb.InstanceMemoRelatedSetting) *apipb.InstanceSetting_MemoRelatedSetting {
-	if setting == nil {
-		return nil
-	}
-	return &apipb.InstanceSetting_MemoRelatedSetting{
-		Reactions: setting.Reactions,
-	}
-}
-
-func memoRelatedSettingToStore(setting *apipb.InstanceSetting_MemoRelatedSetting) *storepb.InstanceMemoRelatedSetting {
-	if setting == nil {
-		return nil
-	}
-	return &storepb.InstanceMemoRelatedSetting{
-		Reactions: setting.Reactions,
-	}
-}
-
 func tagsSettingFromStore(setting *storepb.InstanceTagsSetting) *apipb.InstanceSetting_TagsSetting {
 	if setting == nil {
 		return nil
@@ -418,6 +394,12 @@ func aiSettingFromStore(setting *storepb.InstanceAISetting) *apipb.InstanceSetti
 		Providers:     make([]*apipb.InstanceSetting_AIProviderConfig, 0, len(setting.Providers)),
 		Transcription: transcriptionConfigFromStore(setting.GetTranscription()),
 	}
+	if cfg := setting.GetTextGeneration(); cfg != nil {
+		aiSetting.TextGeneration = &apipb.InstanceSetting_TextGenerationConfig{ProviderId: cfg.ProviderId, Model: cfg.Model}
+	}
+	if cfg := setting.GetEmbedding(); cfg != nil {
+		aiSetting.Embedding = &apipb.InstanceSetting_EmbeddingConfig{ProviderId: cfg.ProviderId, Model: cfg.Model}
+	}
 	for _, provider := range setting.Providers {
 		if provider == nil {
 			continue
@@ -433,7 +415,8 @@ func aiSettingFromStore(setting *storepb.InstanceAISetting) *apipb.InstanceSetti
 	return aiSetting
 }
 
-func aiSettingToStore(setting *apipb.InstanceSetting_AISetting) *storepb.InstanceAISetting {
+// AISettingToStore converts AI settings, including any supplied provider credentials.
+func AISettingToStore(setting *apipb.InstanceSetting_AISetting) *storepb.InstanceAISetting {
 	if setting == nil {
 		return nil
 	}
@@ -441,6 +424,12 @@ func aiSettingToStore(setting *apipb.InstanceSetting_AISetting) *storepb.Instanc
 	aiSetting := &storepb.InstanceAISetting{
 		Providers:     make([]*storepb.AIProviderConfig, 0, len(setting.Providers)),
 		Transcription: transcriptionConfigToStore(setting.GetTranscription()),
+	}
+	if cfg := setting.GetTextGeneration(); cfg != nil {
+		aiSetting.TextGeneration = &storepb.TextGenerationConfig{ProviderId: cfg.ProviderId, Model: cfg.Model}
+	}
+	if cfg := setting.GetEmbedding(); cfg != nil {
+		aiSetting.Embedding = &storepb.EmbeddingConfig{ProviderId: cfg.ProviderId, Model: cfg.Model}
 	}
 	for _, provider := range setting.Providers {
 		if provider == nil {

@@ -133,10 +133,14 @@ response has no JSON body, the fallback is:
   present `httptest`'s placeholder peer (`192.0.2.1`), and all anonymous MCP
   callers would share one rate-limit bucket.
 - **Origin safety:** `isAllowedMCPOrigin` allows a request when the `Origin`
-  header is absent (desktop clients commonly omit it), when its host matches
-  the request `Host` header (host comparison only — scheme is not checked), or
-  when it matches the configured `profile.InstanceURL`. Anything else gets
-  `403`. This guards against DNS-rebinding from browsers.
+  header is absent (desktop clients commonly omit it). A present `Origin` must
+  be a bare `http` or `https` origin: no userinfo, path, query, or fragment.
+  When its host equals the host of the configured `profile.InstanceURL`, the
+  scheme must match as well. Any other origin is allowed only when its host
+  matches the request `Host` header (host comparison only — scheme is not
+  checked). Anything else gets `403`. The rules are the same as
+  `isAllowedCORSOrigin` in `server/cors.go`, apart from the absent-`Origin`
+  case. This guards against DNS-rebinding from browsers.
 
 ### Connecting a client
 
@@ -165,17 +169,19 @@ placement and a `SPACE` audience, so agents must be able to discover and
 administer spaces and answer invitations) and two read-only orientation tools:
 `user_list_memo_views` (surfaces a user's named CEL filters for reuse with
 `memo_list_memos`) and `auth_get_current_user` (a "whoami" so an agent can
-resolve its own user — the single allowed auth/identity operation):
+resolve its own user — the single allowed auth/identity operation).
+`memo_semantic_search_memos` finds memos by meaning and works only when the
+instance has an embedding model; `memo_list_memos` with `content.contains`
+matches words:
 
 | OpenAPI operation | MCP tool |
 | --- | --- |
 | `MemoService_ListMemos` | `memo_list_memos` |
+| `MemoService_SemanticSearchMemos` | `memo_semantic_search_memos` |
 | `MemoService_CreateMemo` | `memo_create_memo` |
 | `MemoService_GetMemo` | `memo_get_memo` |
 | `MemoService_UpdateMemo` | `memo_update_memo` |
 | `MemoService_DeleteMemo` | `memo_delete_memo` |
-| `MemoService_ListMemoComments` | `memo_list_memo_comments` |
-| `MemoService_CreateMemoComment` | `memo_create_memo_comment` |
 | `MemoService_ListMemoAttachments` | `memo_list_memo_attachments` |
 | `MemoService_SetMemoAttachments` | `memo_set_memo_attachments` |
 | `MemoService_ListMemoReactions` | `memo_list_memo_reactions` |
@@ -262,6 +268,7 @@ validate an error payload against the tool's success-only output schema:
 | Arguments are not valid JSON | tool error: decode message |
 | Arguments fail schema validation | tool error: validation message |
 | Missing required path parameter | tool error: `missing required path parameter "..."` |
+| Path parameter is not one resource name or ID | tool error: `invalid path parameter "...": expected one resource name or ID` |
 | Missing required request body | tool error: `missing required request body "body"` |
 | API responds non-2xx | tool error: `"<code> <reason phrase>: <api message>"` (e.g. `"404 Not Found: ..."`) (`apiErrorMessage`) |
 | API response body is not decodable JSON | tool error: decode message |
@@ -319,4 +326,10 @@ go test ./server/mcp/...
 - **Embedded vs. file load.** Production reads the spec from
   `proto.OpenAPIYAML()` (`loadMCPServiceOpenAPISpec`). The path-based
   `loadOpenAPISpec` in `openapi.go` exists for tests.
+- **One segment per path argument.** A path argument is a resource name or a
+  bare ID, and after the resource-name prefix is removed it must fill exactly
+  one path segment: no `/`, no `:`, not `.` or `..`. The gateway decodes an
+  escaped `/` before it matches a route and reads `:` in the last segment as a
+  custom verb, so a longer value would call an API route that is not the
+  tool's own.
 - **Tools only.** The server advertises no prompts or resources in this version.

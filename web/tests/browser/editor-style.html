@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+  </head>
+  <body>
+    <main class="mx-auto flex max-w-2xl flex-col gap-4 p-4">
+      <section class="rounded-mu-lg border border-mu-line bg-mu-surface p-4">
+        <div id="empty-source"></div>
+      </section>
+      <section class="rounded-mu-lg border border-mu-line bg-mu-surface p-4">
+        <div id="filled-source"></div>
+      </section>
+      <section class="rounded-mu-lg border border-mu-line bg-mu-surface p-4">
+        <div id="rich-code"></div>
+      </section>
+      <article data-slot="memo-card" class="flex flex-col rounded-mu-lg bg-mu-surface p-4">
+        <header>Today</header>
+        <div id="reading" class="memo-content-root"></div>
+      </article>
+      <article data-slot="memo-card" class="flex flex-col rounded-mu-lg bg-mu-surface p-4">
+        <header>Today</header>
+        <div id="editing" class="memo-editor-root"></div>
+      </article>
+    </main>
+    <script type="module">
+      import { Editor } from "@usememos/editor";
+      import "@usememos/editor/style.css";
+      import "/src/index.css";
+      import "/src/components/MemoEditor/MemoMarkdown.css";
+      import "/src/components/MemoView/components/MemoBody.css";
+      import { MEMO_EDITOR_THEME, memoExtensions, memoTagOptions } from "/src/lib/memo-markdown.ts";
+
+      const example = "## Notes\n\n#work and `code`\n\nSteps\n\n9. Review\n10. Save\n\nDone.\n\n<details>\n<summary>More</summary>\n\nHidden\n\n</details>\n\nAfter";
+      for (const [id, mode, content] of [
+        ["reading", "rich", example],
+        ["editing", "rich", example],
+        ["empty-source", "source", ""],
+        ["filled-source", "source", "# A thought\n\nSome **Markdown**."],
+        ["rich-code", "rich", "```text\nA code block\n```"],
+      ]) {
+        new Editor({
+          element: document.getElementById(id),
+          mode,
+          editable: id !== "reading",
+          extensions: memoExtensions({ tags: memoTagOptions(() => undefined) }),
+          content,
+          placeholder: "Any thoughts...",
+          theme: MEMO_EDITOR_THEME,
+        });
+      }
+    </script>
+  </body>
+</html>

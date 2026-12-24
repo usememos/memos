@@ -19,15 +19,17 @@ const SettingGroup: React.FC<SettingGroupProps> = ({ title, description, childre
       {showSeparator && <Separator className="my-0" />}
       <div className={cn("flex min-w-0 flex-col gap-3", className)}>
         {(title || description || actions) && (
-          <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div
+            className={cn("flex min-w-0 flex-col gap-3 sm:flex-row sm:justify-between", description ? "sm:items-start" : "sm:items-center")}
+          >
             {(title || description) && (
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 {title && (
-                  <h4 id={titleId} className="mu-label text-mu-ink">
+                  <h4 id={titleId} className="mu-label text-mu-text">
                     {title}
                   </h4>
                 )}
-                {description && <p className="max-w-2xl mu-caption text-mu-ink-muted">{description}</p>}
+                {description && <p className="max-w-2xl mu-caption text-mu-text-secondary">{description}</p>}
               </div>
             )}
             {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2 sm:ml-auto">{actions}</div> : null}

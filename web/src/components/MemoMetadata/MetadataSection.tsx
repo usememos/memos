@@ -11,12 +11,12 @@ import { cn } from "@/lib/utils";
  * sit on a card rather than the sidebar surface.
  */
 export const METADATA_ROW_BOX_CLASSES =
-  "group/row relative flex h-7 w-full min-w-0 items-center gap-1 rounded-mu-md px-2 text-start mu-caption text-mu-ink-muted transition-colors hover:bg-mu-hover hover:text-mu-ink";
+  "group/row relative flex h-7 w-full min-w-0 items-center gap-1 rounded-mu-md px-2 text-start mu-caption text-mu-text-secondary transition-colors hover:bg-mu-hover hover:text-mu-text";
 /** A row that is itself the control: the box, the focus outline, and the quiet "on" fill while pressed or holding a popup open. */
 export const METADATA_ROW_CLASSES = cn(
   METADATA_ROW_BOX_CLASSES,
-  "aria-pressed:bg-mu-hover aria-pressed:text-mu-ink data-popup-open:bg-mu-hover data-popup-open:text-mu-ink",
-  "mu-focus",
+  "aria-pressed:bg-mu-hover aria-pressed:text-mu-text data-popup-open:bg-mu-hover data-popup-open:text-mu-text",
+  "border border-transparent mu-focus focus-visible:border-mu-focus",
 );
 /**
  * The compact row: 24px instead of 28px, for a list that previews rather than edits (the
@@ -24,19 +24,15 @@ export const METADATA_ROW_CLASSES = cn(
  */
 export const METADATA_COMPACT_ROW_CLASSES = cn(METADATA_ROW_CLASSES, "h-6");
 /** The focusable body of a split row; its gap must equal the box's `gap-1`. */
-export const METADATA_ROW_LABEL_CLASSES = "flex h-full min-w-0 flex-1 items-center gap-1 text-start mu-focus";
+export const METADATA_ROW_LABEL_CLASSES =
+  "flex h-full min-w-0 flex-1 items-center gap-1 text-start border border-transparent mu-focus focus-visible:border-mu-focus";
 /** The same 20px leading column the sidebar's rows reserve, so glyphs share one rail across both. */
 export const METADATA_ROW_SLOT_CLASSES = SIDEBAR_LEADING_SLOT_CLASSES;
 export const METADATA_ROW_ICON_CLASSES = "mu-icon-sm me-auto shrink-0";
-/**
- * The row's text column, truncating. It inherits the row's muted ink: a reference, a place or a
- * comment describes the memo, so it reads a step below the memo's own words and darkens with the
- * row on hover.
- */
-export const METADATA_ROW_TEXT_CLASSES = "min-w-0 flex-1 truncate";
-/** An attachment is content, not a description, so its row text keeps the memo's ink. */
-export const METADATA_ROW_CONTENT_TEXT_CLASSES = cn(METADATA_ROW_TEXT_CLASSES, "text-mu-ink");
-export const METADATA_ROW_DETAIL_CLASSES = "shrink-0 mu-caption tabular-nums text-mu-ink-muted";
+/** All property names on a card share one color. Icons and trailing details stay secondary. */
+export const METADATA_ROW_TEXT_CLASSES = "min-w-0 flex-1 truncate in-[[data-slot=memo-properties]]:text-mu-text";
+export const METADATA_ROW_CONTENT_TEXT_CLASSES = cn(METADATA_ROW_TEXT_CLASSES, "text-mu-text");
+export const METADATA_ROW_DETAIL_CLASSES = "shrink-0 mu-caption tabular-nums text-mu-text-secondary";
 /**
  * A slot that is itself a control (play, disclosure): the same box and glyph as any other
  * slot, so it reads like its siblings at rest. The glyph darkens under the pointer and
@@ -44,8 +40,8 @@ export const METADATA_ROW_DETAIL_CLASSES = "shrink-0 mu-caption tabular-nums tex
  */
 export const METADATA_ROW_SLOT_BUTTON_CLASSES = cn(
   METADATA_ROW_SLOT_CLASSES,
-  "relative cursor-pointer rounded transition-colors hover:text-mu-ink aria-pressed:text-mu-primary after:absolute after:-inset-0.5 after:content-['']",
-  "mu-focus",
+  "relative cursor-pointer rounded transition-colors hover:text-mu-text aria-pressed:text-mu-primary after:absolute after:-inset-0.5 after:content-['']",
+  "border border-transparent mu-focus focus-visible:border-mu-focus",
 );
 
 /*
@@ -63,15 +59,21 @@ export const METADATA_ROW_CONTROLS_CLASSES = cn(
   "flex shrink-0 items-center gap-0.5 transition-opacity md:absolute md:inset-y-0 md:end-1 md:opacity-0",
   "md:group-hover/row:opacity-100 md:group-focus-within/row:opacity-100",
 );
-/** A glyph hinting at what engaging the row does (download, open), overlaid where the detail rail was. */
+/**
+ * A glyph hinting at what engaging the row does, overlaid where the detail rail was. Only for a
+ * row whose leading slot is itself a control (audio's play button); every other row passes its
+ * hint to `MetadataRowIconSlot`, which keeps the detail rail readable.
+ */
 export const METADATA_ROW_HINT_CLASSES = cn(
   "mu-icon-sm absolute end-2 opacity-0 transition-opacity",
   "md:group-hover/row:opacity-75 md:group-focus-within/row:opacity-75",
 );
-/** The detail rail gives way to whatever overlays it. */
-export const METADATA_ROW_DETAIL_YIELD_CLASSES = cn(
-  "transition-opacity",
-  "md:group-hover/row:opacity-0 md:group-focus-within/row:opacity-0",
+/** Fades with the row's engagement, for whatever a control or hint takes the place of. */
+const METADATA_ROW_YIELD_CLASSES = cn("transition-opacity", "md:group-hover/row:opacity-0 md:group-focus-within/row:opacity-0");
+/** The hint that takes the leading glyph's place: same box, same edge, shown once the row is engaged. */
+const METADATA_ROW_SLOT_HINT_CLASSES = cn(
+  "mu-icon-sm absolute inset-y-0 start-0 my-auto opacity-0 transition-opacity",
+  "md:group-hover/row:opacity-100 md:group-focus-within/row:opacity-100",
 );
 
 /**
@@ -80,24 +82,38 @@ export const METADATA_ROW_DETAIL_YIELD_CLASSES = cn(
  */
 export const METADATA_ROW_LIST_CLASSES = "-mx-2 flex w-[calc(100%+1rem)] flex-col gap-0.5";
 
-/** The standard glyph-in-slot pairing, so every row draws its glyph identically. */
-export const MetadataRowIconSlot = ({ icon: Icon }: { icon: LucideIcon }) => (
-  <span className={METADATA_ROW_SLOT_CLASSES} aria-hidden="true">
-    <Icon className={METADATA_ROW_ICON_CLASSES} />
+/**
+ * The standard glyph-in-slot pairing, so every row draws its glyph identically. A `hint` says
+ * what engaging the row does (download, open elsewhere) and swaps in for the glyph while the
+ * row is engaged, so the hint costs the row nothing it was showing.
+ */
+export const MetadataRowIconSlot = ({ icon: Icon, hint: Hint }: { icon: LucideIcon; hint?: LucideIcon }) => (
+  <span className={cn(METADATA_ROW_SLOT_CLASSES, Hint && "relative")} aria-hidden="true">
+    <Icon className={cn(METADATA_ROW_ICON_CLASSES, Hint && METADATA_ROW_YIELD_CLASSES)} />
+    {Hint && <Hint className={METADATA_ROW_SLOT_HINT_CLASSES} />}
   </span>
 );
 
-const DETAIL_RAIL_CLASSES = cn(METADATA_ROW_DETAIL_CLASSES, METADATA_ROW_DETAIL_YIELD_CLASSES, "hidden items-center gap-1 sm:flex");
+const DETAIL_RAIL_CLASSES = cn(METADATA_ROW_DETAIL_CLASSES, "hidden items-center gap-1 sm:flex");
 
-/** The detail rail: short facts separated by quiet dots, hidden on narrow screens where the label needs the room. */
-export const MetadataRowDetail = ({ parts }: { parts: Array<string | undefined> }) => {
+interface MetadataRowDetailProps {
+  parts: Array<string | undefined>;
+  /** Set when a control or hint overlays the rail once the row is engaged; the rail then fades to make room. */
+  yields?: boolean;
+}
+
+/**
+ * The detail rail: short facts separated by quiet dots, hidden on narrow screens where the label
+ * needs the room. It stays put while the row is engaged unless something takes its place.
+ */
+export const MetadataRowDetail = ({ parts, yields = false }: MetadataRowDetailProps) => {
   const shown = parts.filter((part): part is string => Boolean(part));
   if (shown.length === 0) return null;
   return (
-    <span className={DETAIL_RAIL_CLASSES}>
+    <span data-slot="metadata-detail" className={cn(DETAIL_RAIL_CLASSES, yields && METADATA_ROW_YIELD_CLASSES)}>
       {shown.map((part, index) => (
         <span key={part} className="flex items-center gap-1">
-          {index > 0 && <span className="text-mu-ink-muted/40">·</span>}
+          {index > 0 && <span className="text-mu-text-secondary/40">·</span>}
           <span>{part}</span>
         </span>
       ))}
@@ -132,7 +148,7 @@ interface MetadataSectionProps extends PropsWithChildren {
 const MetadataSection = ({ title, count, action, density = "default", children }: MetadataSectionProps) => (
   <section className="w-full" aria-label={title}>
     <div className={cn("flex min-w-0 items-center justify-between gap-2", density === "compact" ? "h-5" : "mb-0.5 h-6")}>
-      <h3 className="flex min-w-0 items-center gap-1.5 mu-label-sm text-mu-ink-muted select-none">
+      <h3 className="flex min-w-0 items-center gap-1.5 mu-label-sm text-mu-text-secondary select-none">
         <span className="truncate">{title}</span>
         {count != null && <span className="mu-caption tabular-nums">{count}</span>}
       </h3>

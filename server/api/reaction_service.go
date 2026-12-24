@@ -4,6 +4,7 @@ import (
 	"context"
 	stderrors "errors"
 	"log/slog"
+	"strings"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -63,6 +64,9 @@ func (s *APIService) UpsertMemoReaction(ctx context.Context, request *apipb.Upse
 	}
 	if request.GetReaction() == nil {
 		return nil, status.Error(codes.InvalidArgument, "reaction is required")
+	}
+	if strings.TrimSpace(request.Reaction.ReactionType) == "" {
+		return nil, status.Error(codes.InvalidArgument, "reaction type is required")
 	}
 
 	// Extract memo UID and check visibility before allowing reaction.

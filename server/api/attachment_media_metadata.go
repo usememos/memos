@@ -161,14 +161,21 @@ func validateMediaLocation(location *apipb.MediaLocation) error {
 	if location.Latitude == nil || location.Longitude == nil {
 		return status.Errorf(codes.InvalidArgument, "location latitude and longitude must be provided together")
 	}
-	if !isFinite(*location.Latitude) || *location.Latitude < -90 || *location.Latitude > 90 {
-		return status.Errorf(codes.InvalidArgument, "location latitude must be between -90 and 90")
-	}
-	if !isFinite(*location.Longitude) || *location.Longitude < -180 || *location.Longitude > 180 {
-		return status.Errorf(codes.InvalidArgument, "location longitude must be between -180 and 180")
+	if err := validateLocationCoordinates(*location.Latitude, *location.Longitude); err != nil {
+		return err
 	}
 	if location.AltitudeMeters != nil && !isFinite(*location.AltitudeMeters) {
 		return status.Errorf(codes.InvalidArgument, "location altitude_meters must be finite")
+	}
+	return nil
+}
+
+func validateLocationCoordinates(latitude, longitude float64) error {
+	if !isFinite(latitude) || latitude < -90 || latitude > 90 {
+		return status.Errorf(codes.InvalidArgument, "location latitude must be between -90 and 90")
+	}
+	if !isFinite(longitude) || longitude < -180 || longitude > 180 {
+		return status.Errorf(codes.InvalidArgument, "location longitude must be between -180 and 180")
 	}
 	return nil
 }

@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   refetch: vi.fn(),
   toast: vi.fn(),
   memos: [] as Memo[],
+  hiddenCount: 0,
   user: { name: "users/qa" } as { name: string } | undefined,
   filters: [] as unknown[],
 }));
@@ -31,7 +32,7 @@ vi.mock("@/components/MemoPanel/MemoPanel", () => ({
     ) : null,
 }));
 vi.mock("@/components/MapView/useMapMemos", () => ({
-  useMapMemos: () => ({ memos: mocks.memos, complete: true, refetch: mocks.refetch }),
+  useMapMemos: () => ({ memos: mocks.memos, loadedCount: mocks.memos.length + mocks.hiddenCount, complete: true, refetch: mocks.refetch }),
 }));
 vi.mock("@/components/MapView/useMapPins", () => ({ useMapPins: () => new Map() }));
 vi.mock("@/components/MemoEditor", () => ({
@@ -57,6 +58,7 @@ vi.mock("@/lib/toast", () => ({ toast: { add: mocks.toast, close: vi.fn() }, sho
 beforeEach(() => {
   sessionStorage.clear();
   mocks.memos = [item];
+  mocks.hiddenCount = 0;
   mocks.user = { name: "users/qa" };
   mocks.filters = [];
   vi.stubGlobal(
@@ -159,6 +161,14 @@ describe("map empty state", () => {
     mocks.user = undefined;
     renderEmpty();
     expect(screen.getByText("map.empty")).toBeInTheDocument();
+    expect(screen.queryByText("map.empty-hint")).not.toBeInTheDocument();
+  });
+
+  it("explains why existing locations are hidden instead of suggesting adding one", () => {
+    mocks.memos = [];
+    mocks.hiddenCount = 1;
+    renderEmpty();
+    expect(screen.getByText("map.locations-hidden")).toBeInTheDocument();
     expect(screen.queryByText("map.empty-hint")).not.toBeInTheDocument();
   });
 

@@ -323,6 +323,214 @@ func TestUserSettingWebhooks(t *testing.T) {
 	ts.Close()
 }
 
+func TestUserSettingWebhooksConcurrentAdds(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	ts := NewTestingStore(ctx, t)
+	defer ts.Close()
+	user, err := createTestingHostUser(ctx, ts)
+	require.NoError(t, err)
+
+	const webhookCount = 16
+	start := make(chan struct{})
+	errCh := make(chan error, webhookCount)
+	var wg sync.WaitGroup
+	for i := range webhookCount {
+		id := "webhook-" + strconv.Itoa(i)
+		wg.Go(func() {
+			<-start
+			errCh <- ts.AddUserWebhook(ctx, user.ID, &storepb.WebhooksUserSetting_Webhook{
+				Id:    id,
+				Title: "Hook " + id,
+				Url:   "https://example.com/" + id,
+			})
+		})
+	}
+	close(start)
+	wg.Wait()
+	close(errCh)
+	for err := range errCh {
+		require.NoError(t, err)
+	}
+
+	webhooks, err := ts.GetUserWebhooks(ctx, user.ID)
+	require.NoError(t, err)
+	require.Len(t, webhooks, webhookCount)
+}
+
+func TestUserSettingWebhooksConcurrentReadAndUpdate(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	ts := NewTestingStore(ctx, t)
+	defer ts.Close()
+	user, err := createTestingHostUser(ctx, ts)
+	require.NoError(t, err)
+
+	err = ts.AddUserWebhook(ctx, user.ID, &storepb.WebhooksUserSetting_Webhook{
+		Id:    "webhook-1",
+		Title: "Initial",
+		Url:   "https://example.com/initial",
+	})
+	require.NoError(t, err)
+
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		<-start
+		for i := range 20 {
+			_ = ts.UpdateUserWebhook(ctx, user.ID, &storepb.WebhooksUserSetting_Webhook{
+				Id:    "webhook-1",
+				Title: "Title-" + strconv.Itoa(i),
+				Url:   "https://example.com/" + strconv.Itoa(i),
+			})
+		}
+	})
+	wg.Go(func() {
+		<-start
+		for range 40 {
+			hooks, getErr := ts.GetUserWebhooks(ctx, user.ID)
+			if getErr == nil && len(hooks) > 0 {
+				_ = hooks[0].Title
+			}
+		}
+	})
+	close(start)
+	wg.Wait()
+}
+
+func TestUserSettingWebhooksUpdateFailureDoesNotCorruptCache(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	ts := NewTestingStore(ctx, t)
+	defer ts.Close()
+	user, err := createTestingHostUser(ctx, ts)
+	require.NoError(t, err)
+
+	err = ts.AddUserWebhook(ctx, user.ID, &storepb.WebhooksUserSetting_Webhook{
+		Id:    "webhook-1",
+		Title: "Deploy Hook",
+		Url:   "https://example.com/webhook",
+	})
+	require.NoError(t, err)
+
+	canceledCtx, cancel := context.WithCancel(ctx)
+	cancel()
+	err = ts.UpdateUserWebhook(canceledCtx, user.ID, &storepb.WebhooksUserSetting_Webhook{
+		Id:    "webhook-1",
+		Title: "Unpersisted Hook",
+		Url:   "https://example.com/unpersisted",
+	})
+	require.Error(t, err)
+
+	webhooks, err := ts.GetUserWebhooks(ctx, user.ID)
+	require.NoError(t, err)
+	require.Len(t, webhooks, 1)
+	require.Equal(t, "Deploy Hook", webhooks[0].Title)
+}
+
+func TestUserSettingCacheIsolationAndConcurrency(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	ts := NewTestingStore(ctx, t)
+	defer ts.Close()
+	user, err := createTestingHostUser(ctx, ts)
+	require.NoError(t, err)
+
+	// Mutating returned settings from UpsertUserSetting, ListUserSettings, and GetUserSetting
+	// must not corrupt cached entries.
+	upserted, err := ts.UpsertUserSetting(ctx, &storepb.UserSetting{
+		UserId: user.ID,
+		Key:    storepb.UserSetting_GENERAL,
+		Value: &storepb.UserSetting_General{
+			General: &storepb.GeneralUserSetting{Locale: "en"},
+		},
+	})
+	require.NoError(t, err)
+	upserted.GetGeneral().Locale = "corrupted-upsert"
+
+	listed, err := ts.ListUserSettings(ctx, &store.FindUserSetting{
+		UserID: &user.ID,
+		Key:    storepb.UserSetting_GENERAL,
+	})
+	require.NoError(t, err)
+	require.Len(t, listed, 1)
+	require.Equal(t, "en", listed[0].GetGeneral().Locale)
+	listed[0].GetGeneral().Locale = "corrupted-list"
+
+	fetched, err := ts.GetUserSetting(ctx, &store.FindUserSetting{
+		UserID: &user.ID,
+		Key:    storepb.UserSetting_GENERAL,
+	})
+	require.NoError(t, err)
+	require.NotNil(t, fetched)
+	require.Equal(t, "en", fetched.GetGeneral().Locale)
+	fetched.GetGeneral().Locale = "corrupted-get"
+
+	fetchedAgain, err := ts.GetUserSetting(ctx, &store.FindUserSetting{
+		UserID: &user.ID,
+		Key:    storepb.UserSetting_GENERAL,
+	})
+	require.NoError(t, err)
+	require.NotNil(t, fetchedAgain)
+	require.Equal(t, "en", fetchedAgain.GetGeneral().Locale)
+
+	// Mutating returned PATs and refresh tokens must not corrupt cache.
+	err = ts.AddUserPersonalAccessToken(ctx, user.ID, &storepb.PersonalAccessTokensUserSetting_PersonalAccessToken{
+		TokenId:     "pat-1",
+		TokenHash:   "hash-1",
+		Description: "original-pat",
+	})
+	require.NoError(t, err)
+	pats, err := ts.GetUserPersonalAccessTokens(ctx, user.ID)
+	require.NoError(t, err)
+	require.Len(t, pats, 1)
+	pats[0].Description = "mutated-pat"
+
+	patsAgain, err := ts.GetUserPersonalAccessTokens(ctx, user.ID)
+	require.NoError(t, err)
+	require.Len(t, patsAgain, 1)
+	require.Equal(t, "original-pat", patsAgain[0].Description)
+
+	err = ts.AddUserRefreshToken(ctx, user.ID, &storepb.RefreshTokensUserSetting_RefreshToken{
+		TokenId: "rt-1",
+	})
+	require.NoError(t, err)
+	rt, err := ts.GetUserRefreshTokenByID(ctx, user.ID, "rt-1")
+	require.NoError(t, err)
+	require.NotNil(t, rt)
+	rt.TokenId = "mutated-rt"
+
+	rtAgain, err := ts.GetUserRefreshTokenByID(ctx, user.ID, "rt-1")
+	require.NoError(t, err)
+	require.NotNil(t, rtAgain)
+	require.Equal(t, "rt-1", rtAgain.TokenId)
+
+	// Concurrent PAT appends and reads must not race on cached slices.
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		<-start
+		for i := range 15 {
+			_ = ts.AddUserPersonalAccessToken(ctx, user.ID, &storepb.PersonalAccessTokensUserSetting_PersonalAccessToken{
+				TokenId:     "pat-c-" + strconv.Itoa(i),
+				TokenHash:   "hash-c-" + strconv.Itoa(i),
+				Description: "concurrent-" + strconv.Itoa(i),
+			})
+		}
+	})
+	wg.Go(func() {
+		<-start
+		for range 30 {
+			got, getErr := ts.GetUserPersonalAccessTokens(ctx, user.ID)
+			if getErr == nil && len(got) > 0 {
+				got[0].Description = "reader-local"
+			}
+		}
+	})
+	close(start)
+	wg.Wait()
+}
+
 func TestUserSettingMemoViews(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()

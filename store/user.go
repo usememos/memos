@@ -131,7 +131,7 @@ func (s *Store) CreateUser(ctx context.Context, create *User) (*User, error) {
 		return nil, err
 	}
 
-	s.userCache.Set(ctx, userCacheKey(user.ID), user)
+	s.userCache.Set(ctx, userCacheKey(user.ID), cloneUser(user))
 	return user, nil
 }
 
@@ -163,7 +163,7 @@ func (s *Store) CreateUserIfNoUsers(ctx context.Context, create *User) (*User, b
 		}
 		return nil, false, err
 	}
-	s.userCache.Set(ctx, userCacheKey(user.ID), user)
+	s.userCache.Set(ctx, userCacheKey(user.ID), cloneUser(user))
 	return user, true, nil
 }
 
@@ -183,7 +183,7 @@ func (s *Store) UpdateUser(ctx context.Context, update *UpdateUser) (*User, erro
 		return nil, err
 	}
 
-	s.userCache.Set(ctx, userCacheKey(user.ID), user)
+	s.userCache.Set(ctx, userCacheKey(user.ID), cloneUser(user))
 	return user, nil
 }
 
@@ -204,17 +204,17 @@ func (s *Store) ListUsers(ctx context.Context, find *FindUser) ([]*User, error) 
 	}
 
 	for _, user := range list {
-		s.userCache.Set(ctx, userCacheKey(user.ID), user)
+		s.userCache.Set(ctx, userCacheKey(user.ID), cloneUser(user))
 	}
 	return list, nil
 }
 
 func (s *Store) GetUser(ctx context.Context, find *FindUser) (*User, error) {
-	if find.ID != nil {
+	if isUserIDOnlyFind(find) {
 		if cache, ok := s.userCache.Get(ctx, userCacheKey(*find.ID)); ok {
 			user, ok := cache.(*User)
 			if ok {
-				return user, nil
+				return cloneUser(user), nil
 			}
 		}
 	}
@@ -228,8 +228,32 @@ func (s *Store) GetUser(ctx context.Context, find *FindUser) (*User, error) {
 	}
 
 	user := list[0]
-	s.userCache.Set(ctx, userCacheKey(user.ID), user)
+	s.userCache.Set(ctx, userCacheKey(user.ID), cloneUser(user))
 	return user, nil
+}
+
+func cloneUser(user *User) *User {
+	if user == nil {
+		return nil
+	}
+	cloned := *user
+	return &cloned
+}
+
+func isUserIDOnlyFind(find *FindUser) bool {
+	return find != nil &&
+		find.ID != nil &&
+		len(find.IDList) == 0 &&
+		len(find.UsernameList) == 0 &&
+		find.RowStatus == nil &&
+		find.Username == nil &&
+		find.Role == nil &&
+		find.Email == nil &&
+		find.Nickname == nil &&
+		find.Search == nil &&
+		len(find.Filters) == 0 &&
+		find.Limit == nil &&
+		find.Offset == nil
 }
 
 // DeleteUser removes a user and returns cache invalidation state. Deleting an

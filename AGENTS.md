@@ -7,9 +7,9 @@ repo. If a fact here conflicts with source files or CI config, trust the source 
 
 Memos is a self-hosted note-taking app.
 
-- Backend: Go 1.27.2, net/http, Connect RPC, gRPC-Gateway, Protocol Buffers.
+- Backend: Go 1.27.4, net/http, Connect RPC, gRPC-Gateway, Protocol Buffers.
 - Frontend: React 19, TypeScript 7, Vite 8, Tailwind CSS v4, `@usememos/ui` on Base UI, React Query v5.
-- Storage: SQLite, MySQL, PostgreSQL.
+- Storage: SQLite, MySQL, PostgreSQL; MariaDB 11.4.13 compatibility is tested through the MySQL driver.
 - Generated API outputs: `proto/gen/` for Go/OpenAPI, `web/src/types/proto/` for TypeScript.
 
 ## Working Rules
@@ -24,9 +24,10 @@ Memos is a self-hosted note-taking app.
 ## Documentation
 
 - ADRs and their companion glossary have been retired. Do not recreate them unless explicitly requested.
-- Design documents in `docs/design/` stay editable until the feature ships in a tagged release; keep a merged-but-unreleased design in step
-  with its implementation. After release the body is frozen: record later design changes in a dated `## Amendments` section at the end, never by
-  rewriting the body. See `docs/design/README.md`. Verify current behavior in source code and tests, not in design documents.
+- Keep designs in `docs/design/` aligned with the implementation until release. Record the first stable tag as
+  `Status: Implemented in <tag>` and freeze the body. Append later decisions and their rationale under `## Amendments`.
+  Date each entry and label it with the first stable tag that includes it, or `Unreleased` until it ships.
+  Verify current behavior in source code and tests.
 - Brand copy (tagline, descriptions, README intro) comes verbatim from [`BRAND.md`](https://github.com/usememos/.github/blob/main/BRAND.md) in `usememos/.github`. Change it there first; do not keep brand guidelines in this repo.
 - Keep contributor guidance in this file and package-local `README.md` or `doc.go` files current when relevant code changes.
 
@@ -40,10 +41,11 @@ go run -buildvcs=true ./cmd/memos --port 8081 # Start backend with commit-derive
 go run -buildvcs=true ./cmd/memos config plan --data DIR --config-dir DIR # Declarative configuration: also validate, apply, state
 go test ./...                      # Run all Go tests
 go test -v ./store/...             # Store tests, including DB drivers via TestContainers
+DRIVER=mysql MYSQL_VARIANT=mariadb go test -v ./store/test/... # MariaDB compatibility tests
 go test -v -race ./server/...      # Server tests with race detector
 go test -v -race ./internal/...    # Internal package tests with race detector
 go test -v -run TestFoo ./core/... # Run matching Go tests in one tree
-go mod tidy -go=1.27.2             # Match CI tidy check
+go mod tidy -go=1.27.4             # Match CI tidy check
 go fix ./...                      # Apply Go modernization fixes
 go fix -diff ./...                 # Match CI modernization check
 golangci-lint run                  # Go lint, config: .golangci.yaml (includes depguard layering rules)
@@ -54,6 +56,7 @@ cd web && pnpm install             # Install dependencies
 cd web && pnpm dev                 # Dev server on :3001, proxying API to :8081 (or $DEV_PROXY_SERVER)
 cd web && pnpm lint                # Type check + Biome lint
 cd web && pnpm test                # Vitest unit tests
+cd web && pnpm test:offline        # Build, then offline mode in a real browser (needs Go; Playwright Chromium)
 cd web && pnpm build               # Production build
 cd web && pnpm release             # Build SPA into server/frontend/dist
 
@@ -109,6 +112,7 @@ Black-box service tests live in `server/api/test/`, unit tests next to the code.
 | Internal package logic | Relevant `internal/` package tests | `go test -v -race ./internal/...` |
 | Frontend behavior | Components/hooks/contexts under `web/src/` | `cd web && pnpm lint && pnpm test` |
 | Frontend production output | Vite config or release-sensitive UI | `cd web && pnpm build` or `pnpm release` |
+| Offline behavior or the service worker | `web/src/lib/offline/`, `web/src/sw/`, `web/vite/service-worker.mts` | `cd web && pnpm test && pnpm test:offline` |
 | Proto API | `.proto` source, generated outputs, `proto/api/CHANGELOG.md` for breaks | `cd proto && buf generate && buf lint` |
 | Public unauthenticated route | `server/api/acl_config.go` | Targeted server test or manual route check |
 
@@ -126,15 +130,22 @@ Black-box service tests live in `server/api/test/`, unit tests next to the code.
 - Follow Biome formatting: 2-space indent, double quotes, semicolons, 140-character line width.
 - Put server data in React Query hooks under `web/src/hooks/`; keep UI-only state in contexts or component state.
 - Show, edit and compose memos through `web/src/components/MemoEditor` (a name or draft seed plus a mode); see its `README.md`.
+- Offline behavior lives in `web/src/lib/offline`; read its `README.md`. Judge the connection with `useReachability`, never
+  `navigator.onLine`; tell a request that got no answer from a refusal with `isTransportFailure`; create memos through
+  `useCreateMemo`, which writes to the outbox first.
 - Keep generated proto TypeScript under `web/src/types/proto/` out of manual edits and Biome rewrites.
 - UI work reads `web/node_modules/@usememos/ui/llms.txt` first: `@usememos/ui` is the design system (tokens, type classes,
   components). Controls come from the package; build a part it lacks on Base UI as its `custom-components.md` describes.
 - Use a package component when one fits (`Button`, `Link`, `Spinner`, `Badge`). Its class functions (`buttonClasses()`,
   `menuClasses()`, `badgeClasses()`) are for elements it can't render, such as a router link or a Base UI trigger.
-- Style with Tailwind CSS v4 and the package's `mu-` utilities (`bg-mu-surface`, `text-mu-ink-muted`, `rounded-mu-md`),
+- Menus have fixed density; do not pass `size` to `Menu.Root` or `menuClasses()`, or use `mu-compact` to size menu rows.
+  Compact three-dot trigger buttons keep `sm`.
+- Field text follows its component size on every device; do not add touch-specific font sizing.
+- Style with Tailwind CSS v4 and the package's `mu-` utilities (`bg-mu-surface`, `text-mu-text-secondary`, `rounded-mu-md`),
   text with its type classes (`mu-caption`, `mu-body`, `mu-label`, `mu-title`), and `cn()` for class merging. No Tailwind
   text sizes or old color names (`muted-foreground`, `destructive`, `popover`). The exceptions are the brand wordmark and
-  emoji glyphs, whose font size is their icon box (`SpaceIcon`, `SpaceMark`, `MemoViewIcon`, `CustomIconPicker`).
+  emoji glyphs, whose font size is their icon box (`SpaceIcon`, `MemoViewIcon`, `CustomIconPicker`, `ReactionSelector`).
+- Custom controls using `mu-focus` must reserve a real 1px border (transparent for borderless controls).
 - Focus shows through `mu-focus`. Never add `ring-*` or `focus-visible:ring-*`, and never pair `mu-focus` with
   `outline-none`, which overrides it. Visually hidden text uses `mu-visually-hidden`; a control that appears on focus keeps
   Tailwind's `sr-only focus-visible:not-sr-only` pair.
@@ -147,6 +158,8 @@ Black-box service tests live in `server/api/test/`, unit tests next to the code.
 
 ## Database And Proto Rules
 
+- Prefer MySQL SQL and metadata checks shared with MariaDB when correctness, performance, and maintainability are preserved.
+  Keep MariaDB on the MySQL driver and dialect; verify shared SQL changes against both database targets.
 - Schema changes require SQLite, MySQL, and PostgreSQL migrations plus `LATEST.sql` updates.
 - Fresh-install SQL and incremental migrations must stay equivalent.
 - Proto field changes must preserve compatibility unless the task explicitly allows a breaking API change. Record every
@@ -172,8 +185,8 @@ Black-box service tests live in `server/api/test/`, unit tests next to the code.
 
 - Workflows install toolchains through `.github/actions/setup-go` (Go version from `go.mod`) and `.github/actions/setup-web`
   (pnpm from `web/package.json`, Node 24, `pnpm install`); change versions there, not per workflow.
-- Backend CI: Go 1.27.2, `go mod tidy`, `go fix -diff ./...`, golangci-lint v2.14.0 (including goimports), test groups
+- Backend CI: Go 1.27.4, `go mod tidy`, `go fix -diff ./...`, golangci-lint v2.14.0 (including goimports), test groups
   `store`, `server`, `internal`, `other` (`cmd`, `core`, `markdown`, `filter`, `provider`, `proto`).
-- Frontend CI: Node 24, pnpm 11.0.1, `pnpm lint`, `pnpm test`, `pnpm build`.
+- Frontend CI: Node 24, pnpm 11.0.1, `pnpm lint`, `pnpm test`, `pnpm build`, and `pnpm test:offline` on Playwright Chromium.
 - Proto CI: `buf lint` and `buf format` check.
 - Docker: `scripts/Dockerfile`, Alpine 3.21 runtime, non-root user, port 5230, multi-arch amd64/arm64/arm/v7.

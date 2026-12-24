@@ -229,7 +229,8 @@ func (x *ListSpacesRequest) GetPageToken() string {
 // Response message for SpaceService.ListSpaces.
 type ListSpacesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The spaces of which the caller is a member.
+	// The caller's Spaces in their preferred order, followed by any Spaces
+	// they have not ordered, newest created first.
 	Spaces []*Space `protobuf:"bytes,1,rep,name=spaces,proto3" json:"spaces,omitempty"`
 	// A token to retrieve the next page. Empty when there are no more pages.
 	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
@@ -392,6 +393,7 @@ type UpdateSpaceRequest struct {
 	// update.
 	Space *Space `protobuf:"bytes,1,opt,name=space,proto3" json:"space,omitempty"`
 	// Required. The fields to update. Supported paths: title, description, icon.
+	// The paths icon.emoji and icon.lucide also set the icon, but cannot clear it.
 	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

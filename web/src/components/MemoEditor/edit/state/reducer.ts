@@ -8,16 +8,28 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         ...state,
         content: action.payload.content,
         metadata: action.payload.metadata,
+        tagSuggestions: undefined,
         timestamps: action.payload.timestamps,
       };
+
+    case "SET_DRAWING_SAVE_ERROR":
+      return { ...state, drawingSaveError: action.payload };
+
+    case "SET_DRAWING_MEMO_UPDATE":
+      return { ...state, drawingNeedsMemoUpdate: action.payload };
 
     case "UPDATE_CONTENT": {
       if (state.content === action.payload.content) {
         return state;
       }
+      // An empty answer belongs to the draft that was sent. It stays, so the row does not collapse
+      // under the writer, and is marked stale so the row can offer to ask again.
+      const requested = state.tagSuggestions;
+      const kept = requested?.status === "ready" && requested.tags.length === 0 ? { ...requested, stale: true } : requested;
       return {
         ...state,
         content: action.payload.content,
+        tagSuggestions: action.payload.content.trim() ? kept : undefined,
       };
     }
 
@@ -28,6 +40,10 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
           ...state.metadata,
           ...action.payload,
         },
+        locationRemoved:
+          "location" in action.payload
+            ? !action.payload.location && Boolean(state.locationRemoved || state.metadata.location)
+            : state.locationRemoved,
       };
 
     case "ADD_LOCAL_FILE":
@@ -46,6 +62,12 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       return {
         ...state,
         localFiles: action.payload,
+      };
+
+    case "SET_ATTACHMENT_ORDER":
+      return {
+        ...state,
+        attachmentOrder: action.payload,
       };
 
     case "TOGGLE_FOCUS_MODE":
@@ -74,7 +96,8 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         ...state,
         ui: {
           ...state.ui,
-          pendingInlineImageInsertions: action.payload,
+          pendingInlineImageInsertions: action.payload.count,
+          pendingInlineFiles: action.payload.files,
         },
       };
 
@@ -93,14 +116,11 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         recorderBusy: action.payload,
       };
 
-    case "SET_JUST_SAVED":
-      return {
-        ...state,
-        ui: {
-          ...state.ui,
-          justSaved: action.payload,
-        },
-      };
+    case "SET_TAG_SUGGESTIONS":
+      return { ...state, tagSuggestions: action.payload };
+
+    case "SET_RESTORED_EDIT_DRAFT":
+      return { ...state, restoredEditDraft: action.payload };
 
     case "RESET":
       return createInitialState();

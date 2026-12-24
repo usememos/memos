@@ -6,13 +6,13 @@ import {
   DatabaseIcon,
   FileCogIcon,
   GaugeIcon,
-  HeartHandshakeIcon,
+  HardDriveDownloadIcon,
   KeyIcon,
   KeyRoundIcon,
-  LibraryIcon,
   type LucideIcon,
   MailIcon,
   Settings2Icon,
+  SparklesIcon,
   SquarePenIcon,
   TagsIcon,
   UserIcon,
@@ -27,9 +27,9 @@ import EditorSection from "@/components/Settings/EditorSection";
 import InstanceSection from "@/components/Settings/InstanceSection";
 import MemberSection from "@/components/Settings/MemberSection";
 import MemoExportSection from "@/components/Settings/MemoExportSection";
-import MemoRelatedSettings from "@/components/Settings/MemoRelatedSettings";
 import MyAccountSection from "@/components/Settings/MyAccountSection";
 import NotificationSection from "@/components/Settings/NotificationSection";
+import OfflineSection from "@/components/Settings/OfflineSection";
 import PreferencesSection from "@/components/Settings/PreferencesSection";
 import ResourceStatsSection from "@/components/Settings/ResourceStatsSection";
 import SpacesSection from "@/components/Settings/SpacesSection";
@@ -46,11 +46,11 @@ export type SettingSectionKey =
   | "spaces"
   | "access-token"
   | "preference"
+  | "offline"
   | "editor"
   | "webhook"
   | "member"
   | "system"
-  | "memo"
   | "storage"
   | "usage-limits"
   | "notification"
@@ -101,6 +101,13 @@ export const SETTINGS_SECTIONS: SettingSectionDefinition[] = [
     component: PreferencesSection,
   },
   {
+    key: "offline",
+    scope: "basic",
+    labelKey: "setting.offline.label",
+    icon: HardDriveDownloadIcon,
+    component: OfflineSection,
+  },
+  {
     key: "editor",
     scope: "basic",
     labelKey: "setting.editor.label",
@@ -129,11 +136,12 @@ export const SETTINGS_SECTIONS: SettingSectionDefinition[] = [
     component: InstanceSection,
   },
   {
-    key: "memo",
+    key: "ai",
     scope: "admin",
-    labelKey: "setting.memo.label",
-    icon: LibraryIcon,
-    component: MemoRelatedSettings,
+    labelKey: "setting.ai.label",
+    icon: SparklesIcon,
+    component: AISection,
+    preloadSettingKeys: [InstanceSetting_Key.AI],
   },
   {
     key: "tags",
@@ -178,14 +186,6 @@ export const SETTINGS_SECTIONS: SettingSectionDefinition[] = [
     labelKey: "setting.sso.label",
     icon: KeyIcon,
     component: SSOSection,
-  },
-  {
-    key: "ai",
-    scope: "admin",
-    labelKey: "setting.ai.label",
-    icon: HeartHandshakeIcon,
-    component: AISection,
-    preloadSettingKeys: [InstanceSetting_Key.AI],
   },
   {
     key: "resource-stats",

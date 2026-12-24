@@ -23,7 +23,9 @@ var (
 	gfmURLPattern = regexp.MustCompile(`^https?://` + gfmDomainPattern + `[^<\x09-\x0d\p{Z}]*`)
 	gfmWWWPattern = regexp.MustCompile(`^www\.` + gfmDomainPattern + `[^<\x09-\x0d\p{Z}]*`)
 	// Extended emails are resolved after emphasis instead of by the linkify parser.
-	gfmNoEmail = regexp.MustCompile(`a^`)
+	// The pattern never matches; anchoring it makes the parser give up at the first
+	// byte instead of scanning the rest of the line after every space.
+	gfmNoEmail = regexp.MustCompile(`^a^`)
 )
 
 type gfmLinkify struct{}
@@ -35,12 +37,37 @@ func NewGFMLinkify() goldmark.Extender {
 
 func (*gfmLinkify) Extend(markdown goldmark.Markdown) {
 	markdown.Parser().AddOptions(
-		parser.WithInlineParsers(util.Prioritized(newGFMLinkifyParser(), 999)),
+		parser.WithInlineParsers(util.Prioritized(highlightLinkifyParser{newGFMLinkifyParser()}, 999)),
 		parser.WithASTTransformers(
 			util.Prioritized(&gfmLinkifyASTTransformer{}, 900),
 			util.Prioritized(&gfmEmailASTTransformer{}, 950),
 		),
 	)
+}
+
+type highlightLinkifyParser struct{ parser.InlineParser }
+
+// A bare URL can end in ==. Only give those bytes back to the inline parser
+// when the editor would treat them as a potential closing highlight.
+func (p highlightLinkifyParser) Parse(parent ast.Node, reader text.Reader, pc parser.Context) ast.Node {
+	node := p.InlineParser.Parse(parent, reader, pc)
+	link, ok := node.(*ast.AutoLink)
+	d := pc.LastDelimiter()
+	if !ok || d == nil || d.Char != '=' || !d.CanOpen {
+		return node
+	}
+	label := link.Label(reader.Source())
+	if !bytes.HasSuffix(label, []byte("==")) || bytes.HasSuffix(label, []byte("===")) {
+		return node
+	}
+
+	line, pos := reader.Position()
+	start := pos.Start - len(label)
+	pos.Start -= 2
+	reader.SetPosition(line, pos)
+	trimmed := ast.NewAutoLink(link.AutoLinkType, ast.NewTextSegment(text.NewSegment(start, pos.Start)))
+	trimmed.Protocol = link.Protocol
+	return trimmed
 }
 
 func newGFMLinkifyParser() parser.InlineParser {
@@ -151,7 +178,7 @@ func replaceUnparsedGFMURLs(document *ast.Document, source []byte) {
 		segment := textNode.Segment
 		var matches []inlineNodeMatch
 		for offset := segment.Start; offset < segment.Stop; offset++ {
-			if !hasWrittenGFMURLBoundary(source, offset) {
+			if !hasWrittenGFMURLBoundary(source, offset) || !mayStartGFMURL(source[offset:segment.Stop]) {
 				continue
 			}
 
@@ -184,6 +211,16 @@ func hasWrittenGFMURLBoundary(source []byte, offset int) bool {
 	previous := source[offset-1]
 	return previous == ' ' || previous >= '\t' && previous <= '\r' ||
 		previous == '*' || previous == '_' || previous == '~' || previous == '('
+}
+
+// mayStartGFMURL reports whether the linkify parser can return a URL for text.
+// The parser skips one leading space, '*', '_', '~' or '(' and then only
+// matches gfmURLPattern or gfmWWWPattern, so anything else needs no parse.
+func mayStartGFMURL(text []byte) bool {
+	if len(text) > 0 && (text[0] == ' ' || text[0] == '*' || text[0] == '_' || text[0] == '~' || text[0] == '(') {
+		text = text[1:]
+	}
+	return bytes.HasPrefix(text, []byte("http://")) || bytes.HasPrefix(text, []byte("https://")) || bytes.HasPrefix(text, []byte("www."))
 }
 
 func autoLinkLabelStart(link *ast.AutoLink, source, label []byte) (int, bool) {

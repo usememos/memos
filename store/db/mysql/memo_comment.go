@@ -8,7 +8,7 @@ import (
 	"github.com/usememos/memos/store"
 )
 
-func authorizeMySQLMemoComment(ctx context.Context, tx *sql.Tx, contextMemoID, actorUserID int32) error {
+func authorizeMySQLMemoComment(ctx context.Context, tx *sql.Tx, contextMemoID, actorUserID int32, allowArchivedContext bool) error {
 	snapshot, err := loadMySQLMemoParticipation(ctx, tx, contextMemoID, actorUserID)
 	if err != nil {
 		if stderrors.Is(err, sql.ErrNoRows) || stderrors.Is(err, store.ErrMemoMutationConflict) {
@@ -16,7 +16,7 @@ func authorizeMySQLMemoComment(ctx context.Context, tx *sql.Tx, contextMemoID, a
 		}
 		return err
 	}
-	return store.ValidateMemoCommentAuthorization(snapshot)
+	return store.ValidateMemoCommentAuthorization(snapshot, allowArchivedContext)
 }
 
 // loadMySQLMemoParticipation resolves the current actor, Space, membership,

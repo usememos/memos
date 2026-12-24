@@ -1,4 +1,4 @@
-import type { Format, RelativeTimeElement } from "@github/relative-time-element";
+import type { Format, FormatStyle, RelativeTimeElement } from "@github/relative-time-element";
 import type { HTMLAttributes } from "react";
 
 declare module "react" {
@@ -8,6 +8,7 @@ declare module "react" {
       "relative-time": HTMLAttributes<RelativeTimeElement> & {
         datetime?: string;
         format?: Format;
+        "format-style"?: FormatStyle;
         "no-title"?: string;
       };
     }

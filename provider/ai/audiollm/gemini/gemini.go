@@ -7,7 +7,6 @@ import (
 	"context"
 	"io"
 	"mime"
-	"net/url"
 	"strings"
 
 	"github.com/pkg/errors"
@@ -18,12 +17,7 @@ import (
 	"github.com/usememos/memos/provider/ai/audiollm"
 )
 
-const (
-	defaultEndpoint   = "https://generativelanguage.googleapis.com/v1beta"
-	defaultAPIVersion = "v1beta"
-	maxInlineSize     = 14 * 1024 * 1024
-	providerName      = "Gemini"
-)
+const maxInlineSize = 14 * 1024 * 1024
 
 var supportedContentTypes = map[string]string{
 	"audio/wav":    "audio/wav",
@@ -44,28 +38,7 @@ type Model struct {
 
 // New constructs a Model from a provider config.
 func New(cfg ai.ProviderConfig, options audiollm.Options) (*Model, error) {
-	endpoint, err := normalizeEndpoint(cfg.Endpoint)
-	if err != nil {
-		return nil, err
-	}
-	if cfg.APIKey == "" {
-		return nil, errors.Errorf("%s API key is required", providerName)
-	}
-	baseURL, apiVersion, err := splitEndpoint(endpoint)
-	if err != nil {
-		return nil, err
-	}
-	httpOptions := genai.HTTPOptions{BaseURL: baseURL, APIVersion: apiVersion}
-	if options.HTTPClient != nil && options.HTTPClient.Timeout > 0 {
-		timeout := options.HTTPClient.Timeout
-		httpOptions.Timeout = &timeout
-	}
-	client, err := genai.NewClient(context.Background(), &genai.ClientConfig{
-		APIKey:      cfg.APIKey,
-		Backend:     genai.BackendGeminiAPI,
-		HTTPClient:  options.HTTPClient,
-		HTTPOptions: httpOptions,
-	})
+	client, err := ai.NewGeminiClient(context.Background(), cfg, options.HTTPClient)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to create Gemini client")
 	}
@@ -84,31 +57,38 @@ func (m *Model) GenerateFromAudio(ctx context.Context, req audiollm.Request) (*a
 		return nil, errors.New("instructions are required")
 	}
 
-	audioBytes, err := io.ReadAll(req.Audio)
+	isWebM := audio.IsWebMContentType(req.ContentType)
+	var contentType string
+	var err error
+	if isWebM {
+		contentType = "audio/wav"
+	} else {
+		contentType, err = normalizeContentType(req.ContentType)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	audioBytes, err := io.ReadAll(io.LimitReader(req.Audio, maxInlineSize+1))
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to read audio")
 	}
 	if len(audioBytes) == 0 {
 		return nil, errors.New("audio is required")
 	}
+	if len(audioBytes) > maxInlineSize {
+		return nil, errors.Wrapf(audiollm.ErrUnsupportedAudio, "audio is too large for Gemini inline request; maximum size is %d bytes", maxInlineSize)
+	}
 
-	contentType := req.ContentType
-	if audio.IsWebMContentType(contentType) {
-		wav, err := audio.WebMOpusToWAV(audioBytes)
+	if isWebM {
+		wav, err := audio.WebMOpusToWAVWithMaxBytes(audioBytes, maxInlineSize)
 		if err != nil {
+			if errors.Is(err, audio.ErrWAVTooLarge) {
+				return nil, errors.Wrapf(audiollm.ErrUnsupportedAudio, "audio is too large for Gemini inline request; maximum size is %d bytes", maxInlineSize)
+			}
 			return nil, errors.Wrap(err, "failed to transcode webm audio for Gemini")
 		}
 		audioBytes = wav
-		contentType = "audio/wav"
-	}
-
-	if len(audioBytes) > maxInlineSize {
-		return nil, errors.Errorf("audio is too large for Gemini inline request; maximum size is %d bytes", maxInlineSize)
-	}
-
-	contentType, err = normalizeContentType(contentType)
-	if err != nil {
-		return nil, err
 	}
 
 	cfg := &genai.GenerateContentConfig{}
@@ -156,34 +136,6 @@ func mapFinishReason(resp *genai.GenerateContentResponse) audiollm.FinishReason 
 	}
 }
 
-func normalizeEndpoint(endpoint string) (string, error) {
-	endpoint = strings.TrimSpace(endpoint)
-	if endpoint == "" {
-		endpoint = defaultEndpoint
-	}
-	if _, err := url.ParseRequestURI(endpoint); err != nil {
-		return "", errors.Wrapf(err, "invalid %s endpoint", providerName)
-	}
-	return strings.TrimRight(endpoint, "/"), nil
-}
-
-func splitEndpoint(endpoint string) (string, string, error) {
-	parsed, err := url.Parse(endpoint)
-	if err != nil {
-		return "", "", errors.Wrap(err, "invalid Gemini endpoint")
-	}
-	path := strings.TrimRight(parsed.Path, "/")
-	apiVersion := defaultAPIVersion
-	for _, supported := range []string{"v1alpha", "v1beta", "v1"} {
-		if path == "/"+supported || strings.HasSuffix(path, "/"+supported) {
-			apiVersion = supported
-			parsed.Path = strings.TrimSuffix(path, "/"+supported)
-			break
-		}
-	}
-	return strings.TrimRight(parsed.String(), "/"), apiVersion, nil
-}
-
 func normalizeContentType(contentType string) (string, error) {
 	mediaType, _, err := mime.ParseMediaType(strings.TrimSpace(contentType))
 	if err != nil {
@@ -192,7 +144,7 @@ func normalizeContentType(contentType string) (string, error) {
 	mediaType = strings.ToLower(mediaType)
 	normalized, ok := supportedContentTypes[mediaType]
 	if !ok {
-		return "", errors.Errorf("audio content type %q is not supported by Gemini", mediaType)
+		return "", errors.Wrapf(audiollm.ErrUnsupportedAudio, "audio content type %q is not supported by Gemini", mediaType)
 	}
 	return normalized, nil
 }

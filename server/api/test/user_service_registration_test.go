@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	apipb "github.com/usememos/memos/proto/gen/api"
@@ -178,32 +180,30 @@ func TestCreateUserRegistration(t *testing.T) {
 		require.Equal(t, apipb.User_USER, createdUser.Role, "Unauthenticated users can only create USER role")
 	})
 
-	t.Run("CreateUser blocked when password auth disabled for self signup", func(t *testing.T) {
+	t.Run("password auth applies to setup, self-registration and admin creation", func(t *testing.T) {
 		ts := NewTestService(t)
 		defer ts.Cleanup()
+		createTestingOAuthIdentityProvider(ctx, t, ts, "https://example.com", "company")
+		setGeneralSetting(t, ts, &storepb.InstanceGeneralSetting{DisallowPasswordAuth: true})
 
-		_, err := ts.CreateHostUser(ctx, "admin")
+		assertBlocked := func(caller context.Context) {
+			t.Helper()
+			for _, validateOnly := range []bool{true, false} {
+				_, err := ts.Service.CreateUser(caller, &apipb.CreateUserRequest{
+					User:         &apipb.User{Username: "newuser", Password: "password123"},
+					ValidateOnly: validateOnly,
+				})
+				require.Equal(t, codes.PermissionDenied, status.Code(err))
+			}
+		}
+		assertBlocked(ctx)
+		admin, err := ts.CreateHostUser(ctx, "admin")
 		require.NoError(t, err)
-
-		_, err = ts.Store.UpsertInstanceSetting(ctx, &storepb.InstanceSetting{
-			Key: storepb.InstanceSettingKey_GENERAL,
-			Value: &storepb.InstanceSetting_GeneralSetting{
-				GeneralSetting: &storepb.InstanceGeneralSetting{
-					DisallowPasswordAuth: true,
-				},
-			},
-		})
+		assertBlocked(ctx)
+		assertBlocked(ts.CreateUserContext(ctx, admin.ID))
+		users, err := ts.Store.ListUsers(ctx, &store.FindUser{})
 		require.NoError(t, err)
-
-		_, err = ts.Service.CreateUser(ctx, &apipb.CreateUserRequest{
-			User: &apipb.User{
-				Username: "newuser",
-				Email:    "newuser@example.com",
-				Password: "password123",
-			},
-		})
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "password signup is not allowed")
+		require.Len(t, users, 1)
 	})
 
 	t.Run("CreateUser rejects empty password", func(t *testing.T) {

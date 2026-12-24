@@ -347,7 +347,7 @@ type UpdateIdentityProviderRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Required. The identity provider to update. Its name identifies the provider.
 	IdentityProvider *IdentityProvider `protobuf:"bytes,1,opt,name=identity_provider,json=identityProvider,proto3" json:"identity_provider,omitempty"`
-	// Required. The fields to update. Supported paths: title, identifier_filter, config; other paths are ignored.
+	// Required. The fields to update. Supported paths: title, identifier_filter, config; any other path is rejected.
 	// An empty OAuth2 client secret in config keeps the stored secret.
 	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	unknownFields protoimpl.UnknownFields

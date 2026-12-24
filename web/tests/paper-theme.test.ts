@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { themeTokens } from "@usememos/ui";
 import { describe, expect, it } from "vitest";
+import { highlightLoadedCode, loadHighlighter } from "@/lib/code-highlight";
 
 // Read from disk: Vitest replaces CSS imports, `?raw` included, with empty strings.
 const paper = readFileSync(resolve(import.meta.dirname, "../src/themes/paper.css"), "utf8");
@@ -62,23 +63,55 @@ const contrast = (text: string, background: string): number => {
 
 describe("Paper theme", () => {
   it("sets every theme token", () => {
-    expect(themeTokens.filter((name) => !declarations.has(name))).toEqual([]);
+    expect([...declarations.keys()].sort()).toEqual([...themeTokens].sort());
+  });
+
+  it("keeps syntax highlighting readable on the code well", async () => {
+    const background = luminance(token("well"));
+    for (const [language, sample] of [
+      ["ts", "// note\nconst limit = 20;"],
+      ["html", "<article>Note</article>"],
+      ["diff", "+ added"],
+    ]) {
+      await loadHighlighter(language);
+      const tokens = highlightLoadedCode(sample, language) ?? [];
+      expect(tokens.length).toBeGreaterThan(0);
+      for (const { attributes } of tokens) {
+        const color = attributes?.style.match(/light-dark\((#[0-9a-f]{6}),/i)?.[1];
+        expect(color).toBeDefined();
+        expect((background + 0.05) / (luminance(color!) + 0.05), color).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it("keeps saved selection distinct from hover and well", () => {
+    expect(luminance(token("selected"))).toBeLessThan(luminance(token("hover")));
+    expect(luminance(token("selected"))).toBeLessThan(luminance(token("well")));
+  });
+
+  it.each(["canvas", "surface"])("keeps control boundaries on %s at 3:1 or more", (background) => {
+    expect(contrast("control-edge", background)).toBeGreaterThanOrEqual(3);
   });
 
   // Every text and background pair color.md's Usage column names keeps 4.5:1 or more.
   it.each([
-    ["ink", "canvas"],
-    ["ink", "surface"],
-    ["ink", "well"],
-    ["ink", "key"],
-    ["ink", "hover"],
-    ["ink", "key-hover"],
-    ["ink-muted", "canvas"],
-    ["ink-muted", "surface"],
-    ["ink-muted", "well"],
-    ["ink-muted", "key"],
-    ["ink-muted", "hover"],
-    ["ink-muted", "key-hover"],
+    ["text", "canvas"],
+    ["text", "surface"],
+    ["text", "well"],
+    ["text", "key"],
+    ["text", "hover"],
+    ["text", "selected"],
+    ["text", "key-hover"],
+    ["text-secondary", "canvas"],
+    ["text-secondary", "surface"],
+    ["text-secondary", "well"],
+    ["text-secondary", "key"],
+    ["text-secondary", "hover"],
+    ["text-secondary", "key-hover"],
+    ["text-disabled", "canvas"],
+    ["text-disabled", "surface"],
+    ["text-disabled", "well"],
+    ["text-disabled", "selected"],
     ["on-primary", "primary"],
     ["on-primary", "primary-hover"],
     ["accent", "canvas"],

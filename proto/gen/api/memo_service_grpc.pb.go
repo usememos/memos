@@ -25,12 +25,11 @@ const (
 	MemoService_CreateMemo_FullMethodName           = "/memos.api.MemoService/CreateMemo"
 	MemoService_UpdateMemo_FullMethodName           = "/memos.api.MemoService/UpdateMemo"
 	MemoService_DeleteMemo_FullMethodName           = "/memos.api.MemoService/DeleteMemo"
+	MemoService_SemanticSearchMemos_FullMethodName  = "/memos.api.MemoService/SemanticSearchMemos"
 	MemoService_ListMemoAttachments_FullMethodName  = "/memos.api.MemoService/ListMemoAttachments"
 	MemoService_SetMemoAttachments_FullMethodName   = "/memos.api.MemoService/SetMemoAttachments"
 	MemoService_ListMemoRelations_FullMethodName    = "/memos.api.MemoService/ListMemoRelations"
 	MemoService_SetMemoRelations_FullMethodName     = "/memos.api.MemoService/SetMemoRelations"
-	MemoService_ListMemoComments_FullMethodName     = "/memos.api.MemoService/ListMemoComments"
-	MemoService_CreateMemoComment_FullMethodName    = "/memos.api.MemoService/CreateMemoComment"
 	MemoService_ListMemoReactions_FullMethodName    = "/memos.api.MemoService/ListMemoReactions"
 	MemoService_DeleteMemoReaction_FullMethodName   = "/memos.api.MemoService/DeleteMemoReaction"
 	MemoService_UpsertMemoReaction_FullMethodName   = "/memos.api.MemoService/UpsertMemoReaction"
@@ -47,48 +46,49 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // MemoService manages memos and their attachments, relations, comments,
-// reactions, and share links.
+// reactions, and share links. Memo management is available to the creator
+// and instance administrators. An active administrator of the assigned Space
+// can also manage NORMAL memos with SPACE, PROTECTED or PUBLIC visibility.
+// Management does not change authorship or override audience, membership or
+// attachment ownership rules.
 type MemoServiceClient interface {
-	// ListMemos lists the memos the caller can read, excluding comments.
-	// Anonymous callers can list only when the instance allows public access.
+	// ListMemos lists the memos the caller can read, comments included. Narrow
+	// to top-level memos with the filter `parent == null`. Anonymous callers can
+	// list only when the instance allows public access.
 	ListMemos(ctx context.Context, in *ListMemosRequest, opts ...grpc.CallOption) (*ListMemosResponse, error)
 	// GetMemo gets a memo. Requires read access to the memo.
 	GetMemo(ctx context.Context, in *GetMemoRequest, opts ...grpc.CallOption) (*Memo, error)
 	// CreateMemo creates a memo owned by the authenticated user. The request body
 	// is a Memo; set its Markdown content and visibility (defaults to PRIVATE).
-	// Requires authentication.
+	// Set memo.parent to create a comment on that memo, which must be readable by
+	// the caller and not archived. Requires authentication.
 	CreateMemo(ctx context.Context, in *CreateMemoRequest, opts ...grpc.CallOption) (*Memo, error)
-	// UpdateMemo updates the memo fields listed in update_mask. Requires the memo
-	// creator or an instance administrator.
+	// UpdateMemo updates the fields listed in update_mask. Requires memo
+	// management permission. When a Space admin archives another user's memo
+	// or makes it private, the response contains only the memo name.
 	UpdateMemo(ctx context.Context, in *UpdateMemoRequest, opts ...grpc.CallOption) (*Memo, error)
 	// DeleteMemo deletes the named memo and its comment subtree, including nested
 	// replies and their owned resources. It removes incident relations for all
-	// deleted memos. Requires the memo creator or an instance administrator.
+	// deleted memos. Requires memo management permission.
 	DeleteMemo(ctx context.Context, in *DeleteMemoRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// SemanticSearchMemos lists the memos closest in meaning to a phrase or a
+	// natural-language description, closest first, among the memos the caller can
+	// read. It does not match words; use ListMemos with a content.contains filter
+	// for that. Requires authentication and an embedding model on the instance.
+	SemanticSearchMemos(ctx context.Context, in *SemanticSearchMemosRequest, opts ...grpc.CallOption) (*SemanticSearchMemosResponse, error)
 	// ListMemoAttachments lists the attachments of a memo. Requires read access
 	// to the memo.
 	ListMemoAttachments(ctx context.Context, in *ListMemoAttachmentsRequest, opts ...grpc.CallOption) (*ListMemoAttachmentsResponse, error)
 	// SetMemoAttachments replaces the full set of attachments on a memo with the
 	// provided list (not an append). Pass the complete desired set; an empty list
-	// clears all attachments. Idempotent. Requires the memo creator or an
-	// instance administrator.
+	// clears all attachments. Idempotent. Requires memo management permission.
 	SetMemoAttachments(ctx context.Context, in *SetMemoAttachmentsRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// ListMemoRelations lists the relations of a memo in both directions.
 	// Requires read access to the memo.
 	ListMemoRelations(ctx context.Context, in *ListMemoRelationsRequest, opts ...grpc.CallOption) (*ListMemoRelationsResponse, error)
-	// SetMemoRelations replaces the full set of mutable REFERENCE relations on a
-	// memo. COMMENT relations are immutable creation context and are rejected by
-	// this RPC. An empty list clears references without changing COMMENT.
-	// Requires the memo creator or an instance administrator.
+	// SetMemoRelations replaces the full set of relations on a memo with the
+	// provided list. An empty list clears them. Requires memo management permission.
 	SetMemoRelations(ctx context.Context, in *SetMemoRelationsRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
-	// ListMemoComments lists the active comments on a memo that the caller can
-	// read. Requires read access to the memo.
-	ListMemoComments(ctx context.Context, in *ListMemoCommentsRequest, opts ...grpc.CallOption) (*ListMemoCommentsResponse, error)
-	// CreateMemoComment atomically creates an independent memo plus one immutable
-	// COMMENT context relation to the named memo. The new memo keeps its own
-	// placement, visibility, authorship, and lifecycle. The named memo must be
-	// readable by the caller and not archived.
-	CreateMemoComment(ctx context.Context, in *CreateMemoCommentRequest, opts ...grpc.CallOption) (*Memo, error)
 	// ListMemoReactions lists the reactions on a memo. Requires read access to
 	// the memo.
 	ListMemoReactions(ctx context.Context, in *ListMemoReactionsRequest, opts ...grpc.CallOption) (*ListMemoReactionsResponse, error)
@@ -98,15 +98,12 @@ type MemoServiceClient interface {
 	// UpsertMemoReaction adds or updates the authenticated user's reaction on a
 	// memo. Requires read access to the memo.
 	UpsertMemoReaction(ctx context.Context, in *UpsertMemoReactionRequest, opts ...grpc.CallOption) (*Reaction, error)
-	// ListMemoShares lists all share links for a memo. Requires the memo creator
-	// or an instance administrator.
+	// ListMemoShares lists all share links for a memo. Requires memo management permission.
 	ListMemoShares(ctx context.Context, in *ListMemoSharesRequest, opts ...grpc.CallOption) (*ListMemoSharesResponse, error)
-	// CreateMemoShare creates a share link for a memo. Requires the memo creator
-	// or an instance administrator. Only active memos without SPACE visibility
-	// can be shared.
+	// CreateMemoShare creates a share link for a memo. Requires memo management
+	// permission. Only active memos without SPACE visibility can be shared.
 	CreateMemoShare(ctx context.Context, in *CreateMemoShareRequest, opts ...grpc.CallOption) (*MemoShare, error)
-	// DeleteMemoShare revokes a share link. Requires the memo creator or an
-	// instance administrator.
+	// DeleteMemoShare revokes a share link. Requires memo management permission.
 	DeleteMemoShare(ctx context.Context, in *DeleteMemoShareRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// GetSharedMemo resolves a share token to its memo. No authentication is
 	// required. Returns NOT_FOUND if the token is invalid or expired.
@@ -175,6 +172,16 @@ func (c *memoServiceClient) DeleteMemo(ctx context.Context, in *DeleteMemoReques
 	return out, nil
 }
 
+func (c *memoServiceClient) SemanticSearchMemos(ctx context.Context, in *SemanticSearchMemosRequest, opts ...grpc.CallOption) (*SemanticSearchMemosResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SemanticSearchMemosResponse)
+	err := c.cc.Invoke(ctx, MemoService_SemanticSearchMemos_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *memoServiceClient) ListMemoAttachments(ctx context.Context, in *ListMemoAttachmentsRequest, opts ...grpc.CallOption) (*ListMemoAttachmentsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListMemoAttachmentsResponse)
@@ -209,26 +216,6 @@ func (c *memoServiceClient) SetMemoRelations(ctx context.Context, in *SetMemoRel
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
 	err := c.cc.Invoke(ctx, MemoService_SetMemoRelations_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *memoServiceClient) ListMemoComments(ctx context.Context, in *ListMemoCommentsRequest, opts ...grpc.CallOption) (*ListMemoCommentsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListMemoCommentsResponse)
-	err := c.cc.Invoke(ctx, MemoService_ListMemoComments_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *memoServiceClient) CreateMemoComment(ctx context.Context, in *CreateMemoCommentRequest, opts ...grpc.CallOption) (*Memo, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Memo)
-	err := c.cc.Invoke(ctx, MemoService_CreateMemoComment_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -330,48 +317,49 @@ func (c *memoServiceClient) BatchGetLinkMetadata(ctx context.Context, in *BatchG
 // for forward compatibility.
 //
 // MemoService manages memos and their attachments, relations, comments,
-// reactions, and share links.
+// reactions, and share links. Memo management is available to the creator
+// and instance administrators. An active administrator of the assigned Space
+// can also manage NORMAL memos with SPACE, PROTECTED or PUBLIC visibility.
+// Management does not change authorship or override audience, membership or
+// attachment ownership rules.
 type MemoServiceServer interface {
-	// ListMemos lists the memos the caller can read, excluding comments.
-	// Anonymous callers can list only when the instance allows public access.
+	// ListMemos lists the memos the caller can read, comments included. Narrow
+	// to top-level memos with the filter `parent == null`. Anonymous callers can
+	// list only when the instance allows public access.
 	ListMemos(context.Context, *ListMemosRequest) (*ListMemosResponse, error)
 	// GetMemo gets a memo. Requires read access to the memo.
 	GetMemo(context.Context, *GetMemoRequest) (*Memo, error)
 	// CreateMemo creates a memo owned by the authenticated user. The request body
 	// is a Memo; set its Markdown content and visibility (defaults to PRIVATE).
-	// Requires authentication.
+	// Set memo.parent to create a comment on that memo, which must be readable by
+	// the caller and not archived. Requires authentication.
 	CreateMemo(context.Context, *CreateMemoRequest) (*Memo, error)
-	// UpdateMemo updates the memo fields listed in update_mask. Requires the memo
-	// creator or an instance administrator.
+	// UpdateMemo updates the fields listed in update_mask. Requires memo
+	// management permission. When a Space admin archives another user's memo
+	// or makes it private, the response contains only the memo name.
 	UpdateMemo(context.Context, *UpdateMemoRequest) (*Memo, error)
 	// DeleteMemo deletes the named memo and its comment subtree, including nested
 	// replies and their owned resources. It removes incident relations for all
-	// deleted memos. Requires the memo creator or an instance administrator.
+	// deleted memos. Requires memo management permission.
 	DeleteMemo(context.Context, *DeleteMemoRequest) (*emptypb.Empty, error)
+	// SemanticSearchMemos lists the memos closest in meaning to a phrase or a
+	// natural-language description, closest first, among the memos the caller can
+	// read. It does not match words; use ListMemos with a content.contains filter
+	// for that. Requires authentication and an embedding model on the instance.
+	SemanticSearchMemos(context.Context, *SemanticSearchMemosRequest) (*SemanticSearchMemosResponse, error)
 	// ListMemoAttachments lists the attachments of a memo. Requires read access
 	// to the memo.
 	ListMemoAttachments(context.Context, *ListMemoAttachmentsRequest) (*ListMemoAttachmentsResponse, error)
 	// SetMemoAttachments replaces the full set of attachments on a memo with the
 	// provided list (not an append). Pass the complete desired set; an empty list
-	// clears all attachments. Idempotent. Requires the memo creator or an
-	// instance administrator.
+	// clears all attachments. Idempotent. Requires memo management permission.
 	SetMemoAttachments(context.Context, *SetMemoAttachmentsRequest) (*emptypb.Empty, error)
 	// ListMemoRelations lists the relations of a memo in both directions.
 	// Requires read access to the memo.
 	ListMemoRelations(context.Context, *ListMemoRelationsRequest) (*ListMemoRelationsResponse, error)
-	// SetMemoRelations replaces the full set of mutable REFERENCE relations on a
-	// memo. COMMENT relations are immutable creation context and are rejected by
-	// this RPC. An empty list clears references without changing COMMENT.
-	// Requires the memo creator or an instance administrator.
+	// SetMemoRelations replaces the full set of relations on a memo with the
+	// provided list. An empty list clears them. Requires memo management permission.
 	SetMemoRelations(context.Context, *SetMemoRelationsRequest) (*emptypb.Empty, error)
-	// ListMemoComments lists the active comments on a memo that the caller can
-	// read. Requires read access to the memo.
-	ListMemoComments(context.Context, *ListMemoCommentsRequest) (*ListMemoCommentsResponse, error)
-	// CreateMemoComment atomically creates an independent memo plus one immutable
-	// COMMENT context relation to the named memo. The new memo keeps its own
-	// placement, visibility, authorship, and lifecycle. The named memo must be
-	// readable by the caller and not archived.
-	CreateMemoComment(context.Context, *CreateMemoCommentRequest) (*Memo, error)
 	// ListMemoReactions lists the reactions on a memo. Requires read access to
 	// the memo.
 	ListMemoReactions(context.Context, *ListMemoReactionsRequest) (*ListMemoReactionsResponse, error)
@@ -381,15 +369,12 @@ type MemoServiceServer interface {
 	// UpsertMemoReaction adds or updates the authenticated user's reaction on a
 	// memo. Requires read access to the memo.
 	UpsertMemoReaction(context.Context, *UpsertMemoReactionRequest) (*Reaction, error)
-	// ListMemoShares lists all share links for a memo. Requires the memo creator
-	// or an instance administrator.
+	// ListMemoShares lists all share links for a memo. Requires memo management permission.
 	ListMemoShares(context.Context, *ListMemoSharesRequest) (*ListMemoSharesResponse, error)
-	// CreateMemoShare creates a share link for a memo. Requires the memo creator
-	// or an instance administrator. Only active memos without SPACE visibility
-	// can be shared.
+	// CreateMemoShare creates a share link for a memo. Requires memo management
+	// permission. Only active memos without SPACE visibility can be shared.
 	CreateMemoShare(context.Context, *CreateMemoShareRequest) (*MemoShare, error)
-	// DeleteMemoShare revokes a share link. Requires the memo creator or an
-	// instance administrator.
+	// DeleteMemoShare revokes a share link. Requires memo management permission.
 	DeleteMemoShare(context.Context, *DeleteMemoShareRequest) (*emptypb.Empty, error)
 	// GetSharedMemo resolves a share token to its memo. No authentication is
 	// required. Returns NOT_FOUND if the token is invalid or expired.
@@ -423,6 +408,9 @@ func (UnimplementedMemoServiceServer) UpdateMemo(context.Context, *UpdateMemoReq
 func (UnimplementedMemoServiceServer) DeleteMemo(context.Context, *DeleteMemoRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteMemo not implemented")
 }
+func (UnimplementedMemoServiceServer) SemanticSearchMemos(context.Context, *SemanticSearchMemosRequest) (*SemanticSearchMemosResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SemanticSearchMemos not implemented")
+}
 func (UnimplementedMemoServiceServer) ListMemoAttachments(context.Context, *ListMemoAttachmentsRequest) (*ListMemoAttachmentsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListMemoAttachments not implemented")
 }
@@ -434,12 +422,6 @@ func (UnimplementedMemoServiceServer) ListMemoRelations(context.Context, *ListMe
 }
 func (UnimplementedMemoServiceServer) SetMemoRelations(context.Context, *SetMemoRelationsRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetMemoRelations not implemented")
-}
-func (UnimplementedMemoServiceServer) ListMemoComments(context.Context, *ListMemoCommentsRequest) (*ListMemoCommentsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListMemoComments not implemented")
-}
-func (UnimplementedMemoServiceServer) CreateMemoComment(context.Context, *CreateMemoCommentRequest) (*Memo, error) {
-	return nil, status.Error(codes.Unimplemented, "method CreateMemoComment not implemented")
 }
 func (UnimplementedMemoServiceServer) ListMemoReactions(context.Context, *ListMemoReactionsRequest) (*ListMemoReactionsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListMemoReactions not implemented")
@@ -579,6 +561,24 @@ func _MemoService_DeleteMemo_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MemoService_SemanticSearchMemos_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SemanticSearchMemosRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MemoServiceServer).SemanticSearchMemos(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MemoService_SemanticSearchMemos_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MemoServiceServer).SemanticSearchMemos(ctx, req.(*SemanticSearchMemosRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _MemoService_ListMemoAttachments_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListMemoAttachmentsRequest)
 	if err := dec(in); err != nil {
@@ -647,42 +647,6 @@ func _MemoService_SetMemoRelations_Handler(srv interface{}, ctx context.Context,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(MemoServiceServer).SetMemoRelations(ctx, req.(*SetMemoRelationsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _MemoService_ListMemoComments_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListMemoCommentsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(MemoServiceServer).ListMemoComments(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: MemoService_ListMemoComments_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MemoServiceServer).ListMemoComments(ctx, req.(*ListMemoCommentsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _MemoService_CreateMemoComment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(CreateMemoCommentRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(MemoServiceServer).CreateMemoComment(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: MemoService_CreateMemoComment_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MemoServiceServer).CreateMemoComment(ctx, req.(*CreateMemoCommentRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -877,6 +841,10 @@ var MemoService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _MemoService_DeleteMemo_Handler,
 		},
 		{
+			MethodName: "SemanticSearchMemos",
+			Handler:    _MemoService_SemanticSearchMemos_Handler,
+		},
+		{
 			MethodName: "ListMemoAttachments",
 			Handler:    _MemoService_ListMemoAttachments_Handler,
 		},
@@ -891,14 +859,6 @@ var MemoService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetMemoRelations",
 			Handler:    _MemoService_SetMemoRelations_Handler,
-		},
-		{
-			MethodName: "ListMemoComments",
-			Handler:    _MemoService_ListMemoComments_Handler,
-		},
-		{
-			MethodName: "CreateMemoComment",
-			Handler:    _MemoService_CreateMemoComment_Handler,
 		},
 		{
 			MethodName: "ListMemoReactions",

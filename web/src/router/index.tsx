@@ -12,7 +12,6 @@ import { LegacyProfileRedirect } from "./LegacyProfileRedirect";
 import { CALENDAR_ROUTE_PATTERN, getCollectionCreator, ROUTES, SPACE_ROUTE_PATTERN, withCollectionCreator } from "./routes";
 import { SpaceRoute } from "./SpaceRoute";
 
-const AdminSignIn = lazyWithReload(() => import("@/pages/AdminSignIn"));
 const About = lazyWithReload(() => import("@/pages/About"));
 const Archived = lazyWithReload(() => import("@/pages/Archived"));
 const AuthCallback = lazyWithReload(() => import("@/pages/AuthCallback"));
@@ -80,7 +79,6 @@ export const routeConfig: RouteObject[] = [
                 element: <RequireGuestRoute />,
                 children: [
                   { path: "", element: <SignIn /> },
-                  { path: "admin", element: <AdminSignIn /> },
                   { path: "signup", element: <SignUp /> },
                 ],
               },
@@ -102,6 +100,8 @@ export const routeConfig: RouteObject[] = [
                 children: [{ path: Routes.ABOUT, element: <About /> }],
               },
               { path: Routes.EXPLORE, element: <ExploreRoute /> },
+              { path: "memos/:uid", element: <MemoDetail /> },
+              { path: "memos/shares/:token", element: <MemoDetail /> },
               // Like Timeline, the calendar is public: guests see the memos readable to them.
               { path: CALENDAR_ROUTE_PATTERN, element: <Calendar /> },
               { path: Routes.USER_PROFILE, element: <LegacyProfileRedirect /> },
@@ -117,8 +117,6 @@ export const routeConfig: RouteObject[] = [
               },
             ],
           },
-          { path: "memos/:uid", element: <MemoDetail /> },
-          { path: "memos/shares/:token", element: <MemoDetail /> },
           {
             element: <RequireFullInitializationRoute />,
             children: [{ path: Routes.MAP, element: <MemoMap /> }],
@@ -138,8 +136,8 @@ export const routeConfig: RouteObject[] = [
                           {
                             element: <MainLayout />,
                             children: [
-                              { index: true, element: <HomeRoute /> },
-                              { path: "explore", element: <ExploreRoute /> },
+                              // A Space has one timeline, every member's memos: no personal Home, no Explore page.
+                              { index: true, element: <ExploreRoute /> },
                               { path: "calendar/:year?/:month?/:day?", element: <Calendar /> },
                             ],
                           },

@@ -34,8 +34,8 @@ func (d *DB) CreateMemo(ctx context.Context, create *store.Memo) (*store.Memo, e
 }
 
 func insertMySQLMemo(ctx context.Context, tx *sql.Tx, create *store.Memo) (*store.Memo, error) {
-	fields := []string{"`uid`", "`creator_id`", "`content`", "`visibility`", "`payload`", "`space_id`"}
-	placeholder := []string{"?", "?", "?", "?", "?", "?"}
+	fields := []string{"`uid`", "`creator_id`", "`content`", "`visibility`", "`payload`", "`space_id`", "`row_status`", "`pinned`"}
+	placeholder := []string{"?", "?", "?", "?", "?", "?", "?", "?"}
 	payload := "{}"
 	if create.Payload != nil {
 		payloadBytes, err := protojson.Marshal(create.Payload)
@@ -44,7 +44,7 @@ func insertMySQLMemo(ctx context.Context, tx *sql.Tx, create *store.Memo) (*stor
 		}
 		payload = string(payloadBytes)
 	}
-	args := []any{create.UID, create.CreatorID, create.Content, create.Visibility, payload, create.SpaceID}
+	args := []any{create.UID, create.CreatorID, create.Content, create.Visibility, payload, create.SpaceID, create.RowStatus, create.Pinned}
 
 	// Add custom timestamps if provided
 	if create.CreatedTs != 0 {
@@ -131,15 +131,18 @@ func validateMySQLMemoSpaceMember(ctx context.Context, tx *sql.Tx, spaceID, user
 	return nil
 }
 
-func (d *DB) ListMemos(ctx context.Context, find *store.FindMemo) ([]*store.Memo, error) {
-	where, having, args := []string{"1 = 1"}, []string{"1 = 1"}, []any{}
+// memoWhere returns the conditions, joined with AND, and their arguments that
+// select the memos find describes. The conditions may refer to the memo_creator
+// and memo_space joins.
+func memoWhere(ctx context.Context, find *store.FindMemo) ([]string, []any, error) {
+	where, args := []string{"1 = 1"}, []any{}
 
 	engine, err := filter.DefaultEngine()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if err := filter.AppendConditions(ctx, engine, find.Filters, filter.DialectMySQL, &where, &args); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if v := find.ID; v != nil {
 		where, args = append(where, "`memo`.`id` = ?"), append(args, *v)
@@ -156,6 +159,9 @@ func (d *DB) ListMemos(ctx context.Context, find *store.FindMemo) ([]*store.Memo
 	}
 	if v := find.UID; v != nil {
 		where, args = append(where, "`memo`.`uid` = ?"), append(args, *v)
+	}
+	if v := find.AfterID; v != nil {
+		where, args = append(where, "`memo`.`id` > ?"), append(args, *v)
 	}
 	if len(find.UIDList) > 0 {
 		placeholders := make([]string, 0, len(find.UIDList))
@@ -198,6 +204,15 @@ func (d *DB) ListMemos(ctx context.Context, find *store.FindMemo) ([]*store.Memo
 			WHERE comment_relation.memo_id = memo.id AND comment_relation.type = 'COMMENT'
 		)`)
 	}
+	return where, args, nil
+}
+
+func (d *DB) ListMemos(ctx context.Context, find *store.FindMemo) ([]*store.Memo, error) {
+	where, args, err := memoWhere(ctx, find)
+	if err != nil {
+		return nil, err
+	}
+	having := []string{"1 = 1"}
 
 	order := "DESC"
 	if find.OrderByTimeAsc {
@@ -214,6 +229,9 @@ func (d *DB) ListMemos(ctx context.Context, find *store.FindMemo) ([]*store.Memo
 	}
 	// Add id as final tie-breaker
 	orderBy = append(orderBy, "`id` DESC")
+	if find.OrderByID {
+		orderBy = []string{"`id` ASC"}
+	}
 	fields := []string{
 		"`memo`.`id` AS `id`",
 		"`memo`.`uid` AS `uid`",
@@ -316,6 +334,36 @@ func (d *DB) CountUserMemos(ctx context.Context, creatorID int32) (int64, error)
 	return count, nil
 }
 
+// ListMemoIDs lists, in ascending order, the ID of every memo find describes.
+func (d *DB) ListMemoIDs(ctx context.Context, find *store.FindMemo) ([]int32, error) {
+	where, args, err := memoWhere(ctx, find)
+	if err != nil {
+		return nil, err
+	}
+	query := "SELECT `memo`.`id` FROM `memo` " +
+		"LEFT JOIN `user` AS `memo_creator` ON `memo`.`creator_id` = `memo_creator`.`id` " +
+		"LEFT JOIN `space` AS `memo_space` ON `memo`.`space_id` = `memo_space`.`id` " +
+		"WHERE " + strings.Join(where, " AND ") + " ORDER BY `memo`.`id`"
+	rows, err := d.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to list memo IDs")
+	}
+	defer rows.Close()
+
+	ids := []int32{}
+	for rows.Next() {
+		var id int32
+		if err := rows.Scan(&id); err != nil {
+			return nil, errors.Wrap(err, "failed to scan memo ID")
+		}
+		ids = append(ids, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, errors.Wrap(err, "failed to list memo IDs")
+	}
+	return ids, nil
+}
+
 func (d *DB) UpdateMemo(ctx context.Context, update *store.UpdateMemo) error {
 	if update.Policy == nil {
 		return applyMemoUpdate(ctx, d.db, update)
@@ -355,6 +403,8 @@ func (d *DB) DeleteMemo(ctx context.Context, delete *store.DeleteMemo) error {
 	return nil
 }
 
+const memoDerivedPayloadAssignment = "`payload` = JSON_SET(COALESCE(`payload`, JSON_OBJECT()), '$.tags', JSON_EXTRACT(?, '$'), '$.property', JSON_EXTRACT(?, '$'))"
+
 // RefreshMemoDerivedPayload sets the payload's tags and property while the
 // content is unchanged; JSON_SET keeps every other payload key. The content
 // comparison is binary so a case-insensitive collation cannot match an edit.
@@ -364,7 +414,7 @@ func (d *DB) RefreshMemoDerivedPayload(ctx context.Context, refresh *store.Refre
 		return err
 	}
 	if _, err := d.db.ExecContext(ctx,
-		"UPDATE `memo` SET `payload` = JSON_SET(COALESCE(`payload`, JSON_OBJECT()), '$.tags', CAST(? AS JSON), '$.property', CAST(? AS JSON)) WHERE `id` = ? AND CAST(`content` AS BINARY) = CAST(? AS BINARY)",
+		"UPDATE `memo` SET "+memoDerivedPayloadAssignment+" WHERE `id` = ? AND CAST(`content` AS BINARY) = CAST(? AS BINARY)",
 		tags, property, refresh.ID, refresh.Content,
 	); err != nil {
 		return errors.Wrap(err, "failed to refresh memo payload")

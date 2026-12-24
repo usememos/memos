@@ -181,7 +181,7 @@ func TestPlanComparesNormalizedValues(t *testing.T) {
 	reader := newFakeReader()
 	reader.settings[storepb.InstanceSettingKey_AI] = &storepb.InstanceSetting{Key: storepb.InstanceSettingKey_AI, Value: &storepb.InstanceSetting_AiSetting{
 		AiSetting: &storepb.InstanceAISetting{Providers: []*storepb.AIProviderConfig{
-			{Id: "openai", Title: "OpenAI", Type: storepb.AIProviderType_OPENAI, Endpoint: instancesetting.DefaultOpenAIEndpoint, ApiKey: "placeholder"},
+			{Id: "openai", Title: "OpenAI", Type: storepb.AIProviderType_OPENAI, Endpoint: "https://api.openai.com/v1", ApiKey: "placeholder"},
 		}},
 	}}
 	storage := &storepb.InstanceStorageSetting{StorageType: storepb.InstanceStorageSetting_LOCAL}
@@ -219,6 +219,39 @@ func TestPlanNeverPrintsSecrets(t *testing.T) {
 	}
 }
 
+func TestPlanIgnorePassword(t *testing.T) {
+	reader := newFakeReader()
+	reader.users = []*store.User{{ID: 1, Username: "admin", Role: store.RoleAdmin}}
+	reader.state = &storepb.InstanceConfigurationState{Resources: []*storepb.InstanceConfigurationState_ManagedResource{
+		{Name: "users/admin", Kind: "User", ManagedFields: []string{"username", "role"}, WriteOnlyVersion: 1},
+	}}
+	desired := loadDesired(t, map[string]string{"u.json": `{"users":[{"name":"users/admin","username":"admin","role":"ADMIN","password":"new"}],
+		"lifecycle":[{"resource":"users/admin","writeOnlyVersion":2,"ignoreChanges":["password"]}]}`})
+	result := planFor(t, desired, reader)
+	require.True(t, result.Valid(), result.Message.Errors)
+	ignored := changeFor(t, result, "users/admin")
+	require.Equal(t, apipb.ResourceChange_NO_OP, ignored.Action)
+	require.Empty(t, ignored.FieldChanges, "an ignored password is not sent on update")
+	require.Equal(t, int32(1), result.next.Resources[0].WriteOnlyVersion, "the ignored version is not recorded as sent")
+
+	unignored := loadDesired(t, map[string]string{"u.json": `{"users":[{"name":"users/admin","username":"admin","role":"ADMIN","password":"new"}],
+		"lifecycle":[{"resource":"users/admin","writeOnlyVersion":2}]}`})
+	sent := planFor(t, unignored, reader)
+	require.True(t, sent.Valid(), sent.Message.Errors)
+	require.Equal(t, []*apipb.FieldChange{{Path: "password", Before: "(write-only)", After: "(write-only, version 2)"}},
+		changeFor(t, sent, "users/admin").FieldChanges, "a version that was ignored is sent once password is managed")
+	require.Equal(t, int32(2), sent.next.Resources[0].WriteOnlyVersion)
+
+	created := planFor(t, loadDesired(t, map[string]string{"u.json": `{"users":[{"name":"users/new","username":"new","role":"USER","password":"initial"}],
+		"lifecycle":[{"resource":"users/new","ignoreChanges":["password"]}]}`}), newFakeReader())
+	require.True(t, created.Valid(), created.Message.Errors)
+	require.Equal(t, []*apipb.FieldChange{
+		{Path: "username", After: `"new"`},
+		{Path: "role", After: "USER"},
+		{Path: "password", After: "(write-only, version 0)"},
+	}, changeFor(t, created, "users/new").FieldChanges, "create still writes an ignored password")
+}
+
 func TestPlanIgnoreChanges(t *testing.T) {
 	reader := newFakeReader()
 	reader.settings[storepb.InstanceSettingKey_GENERAL] = generalSetting("Edited in the UI")
@@ -243,7 +276,7 @@ func TestPlanUndeclaredManagedResources(t *testing.T) {
 		managed("identity-providers/vanished", "IdentityProvider"),
 		locked,
 		managed("identity-providers/forgotten", "IdentityProvider"),
-		managed("instance/settings/MEMO_RELATED", "InstanceSetting"),
+		managed("instance/settings/NOTIFICATION", "InstanceSetting"),
 		managed("users/old", "User"),
 		managed("users/kept", "User"),
 	}}
@@ -254,7 +287,7 @@ func TestPlanUndeclaredManagedResources(t *testing.T) {
 		{"resource":"identity-providers/destroyed","destroy":true},
 		{"resource":"identity-providers/vanished","destroy":true},
 		{"resource":"identity-providers/locked","destroy":true},
-		{"resource":"instance/settings/MEMO_RELATED","destroy":true},
+		{"resource":"instance/settings/NOTIFICATION","destroy":true},
 		{"resource":"users/old","destroy":true},
 		{"resource":"users/kept"},
 		{"resource":"users/never-managed","destroy":true}
@@ -265,7 +298,7 @@ func TestPlanUndeclaredManagedResources(t *testing.T) {
 		"identity-providers/vanished":    apipb.ResourceChange_RELEASE,
 		"identity-providers/locked":      apipb.ResourceChange_ERROR,
 		"identity-providers/forgotten":   apipb.ResourceChange_ERROR,
-		"instance/settings/MEMO_RELATED": apipb.ResourceChange_RESET,
+		"instance/settings/NOTIFICATION": apipb.ResourceChange_RESET,
 		"users/old":                      apipb.ResourceChange_ERROR,
 		"users/kept":                     apipb.ResourceChange_RELEASE,
 	}
@@ -279,6 +312,18 @@ func TestPlanUndeclaredManagedResources(t *testing.T) {
 	require.Contains(t, strings.Join(result.Message.Errors, "\n"), "identity-providers/forgotten: managed but no longer declared")
 	require.Contains(t, strings.Join(result.Message.Errors, "\n"), "identity-providers/locked: preventDestroy was set")
 	require.Equal(t, int64(4), result.Message.Serial)
+}
+
+func TestPlanReleasesRetiredReactionSetting(t *testing.T) {
+	reader := newFakeReader()
+	reader.state = &storepb.InstanceConfigurationState{Resources: []*storepb.InstanceConfigurationState_ManagedResource{
+		{Name: "instance/settings/MEMO_RELATED", Kind: "InstanceSetting", ManagedFields: []string{"*"}},
+	}}
+	desired := loadDesired(t, map[string]string{"empty.json": `{}`})
+	plan := planFor(t, desired, reader)
+	require.True(t, plan.Valid())
+	require.Equal(t, apipb.ResourceChange_RELEASE, changeFor(t, plan, "instance/settings/MEMO_RELATED").Action)
+	require.Empty(t, plan.next.Resources)
 }
 
 func TestPlanOrdersActions(t *testing.T) {
@@ -368,6 +413,27 @@ func TestPlanLinkedIdentities(t *testing.T) {
 	require.Equal(t, apipb.ResourceChange_RELEASE, changeFor(t, removed, "users/admin/linkedIdentities/kept").Action)
 }
 
+func TestPlanLinkedIdentityRejectsDestroyedProvider(t *testing.T) {
+	reader := newFakeReader()
+	reader.providers = []*storepb.IdentityProvider{{Id: 1, Uid: "sso"}}
+	reader.state = &storepb.InstanceConfigurationState{Resources: []*storepb.InstanceConfigurationState_ManagedResource{
+		{Name: "identity-providers/sso", Kind: "IdentityProvider", ManagedFields: []string{"*"}},
+	}}
+
+	destroying := planFor(t, loadDesired(t, map[string]string{"all.json": `{
+		"users":[{"name":"users/admin","username":"admin","role":"ADMIN","password":"pw"}],
+		"linkedIdentities":[{"name":"users/admin/linkedIdentities/sso","externalUid":"subject-1"}],
+		"removed":[{"resource":"identity-providers/sso","destroy":true}]}`}), reader)
+	require.False(t, destroying.Valid())
+	require.Contains(t, strings.Join(destroying.Message.Errors, "\n"), "users/admin/linkedIdentities/sso: names identity-providers/sso, which would not exist after apply")
+
+	releasing := planFor(t, loadDesired(t, map[string]string{"all.json": `{
+		"users":[{"name":"users/admin","username":"admin","role":"ADMIN","password":"pw"}],
+		"linkedIdentities":[{"name":"users/admin/linkedIdentities/sso","externalUid":"subject-1"}],
+		"removed":[{"resource":"identity-providers/sso"}]}`}), reader)
+	require.True(t, releasing.Valid(), releasing.Message.Errors)
+}
+
 func TestPlanUsers(t *testing.T) {
 	reader := newFakeReader()
 	require.Contains(t, strings.Join(planFor(t, loadDesired(t, map[string]string{"u.json": `{"users":[{"name":"users/admin","username":"admin","role":"ADMIN"}]}`}), reader).Message.Errors, ""),
@@ -433,7 +499,34 @@ func TestPlanAuthenticationInvariant(t *testing.T) {
 	reader.state = &storepb.InstanceConfigurationState{}
 	unrelated := planFor(t, loadDesired(t, map[string]string{"a.json": `{"instanceSettings":[{"name":"instance/settings/ACCESS","accessSetting":{"accessMode":"INSTANCE_ACCESS_MODE_PRIVATE"}}]}`}), reader)
 	require.True(t, unrelated.Valid(), "an unrelated plan does not fail on an existing condition")
-	require.Contains(t, strings.Join(unrelated.Message.Warnings, ""), "already has")
+	require.Contains(t, strings.Join(unrelated.Message.Warnings, ""), "no sign-in method")
+}
+
+func TestPlanAuthenticationInvariantUsesIgnoredGeneralSetting(t *testing.T) {
+	reader := newFakeReader()
+	reader.settings[storepb.InstanceSettingKey_GENERAL] = &storepb.InstanceSetting{Key: storepb.InstanceSettingKey_GENERAL, Value: &storepb.InstanceSetting_GeneralSetting{
+		GeneralSetting: &storepb.InstanceGeneralSetting{DisallowPasswordAuth: false},
+	}}
+	ignoredTrue := planFor(t, loadDesired(t, map[string]string{"g.json": `{
+		"instanceSettings":[{"name":"instance/settings/GENERAL","generalSetting":{"disallowPasswordAuth":true}}],
+		"lifecycle":[{"resource":"instance/settings/GENERAL","ignoreChanges":["generalSetting.disallowPasswordAuth"]}]}`}), reader)
+	require.True(t, ignoredTrue.Valid(), ignoredTrue.Message.Errors)
+
+	reader.settings[storepb.InstanceSettingKey_GENERAL] = &storepb.InstanceSetting{Key: storepb.InstanceSettingKey_GENERAL, Value: &storepb.InstanceSetting_GeneralSetting{
+		GeneralSetting: &storepb.InstanceGeneralSetting{DisallowPasswordAuth: true},
+	}}
+	reader.providers = []*storepb.IdentityProvider{{Id: 1, Uid: "last"}}
+	reader.state = &storepb.InstanceConfigurationState{Resources: []*storepb.InstanceConfigurationState_ManagedResource{
+		{Name: "identity-providers/last", Kind: "IdentityProvider", ManagedFields: []string{"*"}},
+	}}
+	for _, ignorePath := range []string{"generalSetting.disallowPasswordAuth", "generalSetting"} {
+		ignoredFalse := planFor(t, loadDesired(t, map[string]string{"g.json": `{
+			"instanceSettings":[{"name":"instance/settings/GENERAL","generalSetting":{"disallowPasswordAuth":false}}],
+			"lifecycle":[{"resource":"instance/settings/GENERAL","ignoreChanges":["` + ignorePath + `"]}],
+			"removed":[{"resource":"identity-providers/last","destroy":true}]}`}), reader)
+		require.False(t, ignoredFalse.Valid(), ignorePath)
+		require.Contains(t, strings.Join(ignoredFalse.Message.Errors, "\n"), "no identity provider would remain")
+	}
 }
 
 func TestPlanUsageLimitsResolveUsers(t *testing.T) {

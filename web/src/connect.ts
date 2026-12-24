@@ -2,6 +2,7 @@ import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError, createClient, type Interceptor } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
 import { getAccessToken, hasStoredToken, isTokenExpired, REQUEST_TOKEN_EXPIRY_BUFFER_MS, setAccessToken } from "./auth-state";
+import { reachabilityFetch } from "./lib/offline/reachability";
 import { AIService } from "./types/proto/api/ai_service_pb";
 import { AttachmentService } from "./types/proto/api/attachment_service_pb";
 import { AuthService } from "./types/proto/api/auth_service_pb";
@@ -54,8 +55,9 @@ const tokenRefreshManager = createTokenRefreshManager();
 // Token Refresh
 // ============================================================================
 
+// Every API call reports whether the server answered, which is how the app knows it is offline.
 const fetchWithCredentials: typeof globalThis.fetch = (input, init) => {
-  return globalThis.fetch(input, {
+  return reachabilityFetch(input, {
     ...init,
     credentials: "include",
   });
@@ -171,7 +173,11 @@ const authInterceptor: Interceptor = (next) => async (req) => {
       req.header.set(RETRY_HEADER, RETRY_HEADER_VALUE);
       return await next(req);
     } catch (refreshError) {
-      redirectOnAuthFailure();
+      // Only a refusal ends the session: the refresh, or the request repeated with the new
+      // token, was answered Unauthenticated. No answer, a server error, or any other error
+      // of the repeated request says nothing about the session, and signing the user out
+      // for it would discard a session that still works.
+      if (refreshError instanceof ConnectError && refreshError.code === Code.Unauthenticated) redirectOnAuthFailure();
       throw refreshError;
     }
   }

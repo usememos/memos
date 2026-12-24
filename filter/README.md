@@ -54,13 +54,25 @@ stmt, _ := engine.CompileToStatement(ctx, `has_task_list && visibility == "PUBLI
   `timestamp("2006-01-02T15:04:05Z")` / `timestamp(<epoch-seconds>)`. These fold
   to epoch seconds at compile time — `now` is frozen once per compile (injectable
   for tests via the engine clock) — so the backing columns stay unchanged.
+- **Suffix Matches** — `endsWith` on a text field ignores trailing CR and LF
+  characters on both the field and the argument, including repeated or mixed
+  line endings, because the editor saves content with a trailing newline and
+  API clients often do not. Interior line breaks and other whitespace remain
+  significant.
+- **Nullable Fields** — `space` and `parent` are SQL NULL for memos outside a
+  Space and for top-level memos. Fields marked `Nullable` render `==` and `in`
+  against a value as `COALESCE(<comparison>, FALSE)`, so a NULL field compares
+  false as in CEL and `!(space == "spaces/x")` keeps those rows. Attachment
+  `memo_id` is NULL for an unlinked attachment. `space` and `memo_id` also allow
+  `!=` against a value; that renders as `COALESCE(<comparison>, TRUE)`, so
+  `space != "spaces/x"` keeps memos outside any Space, as the negated `==` does.
 - **Tag Operations** — `tag in [...]`, `"tag" in tags`, and tag comprehension
   predicates evaluate individual JSON array elements. Equality and string
   matching are case-sensitive, without Unicode normalization; `%` and `_` in
   string operands are literal. Hierarchy works through implied ancestors already
   present in the memo tag set, not through prefix matching.
 - **Boolean Flags** — Fields such as `has_task_list` render as an `IS TRUE` check
-  (a comparison against `CAST('true' AS JSON)` on MySQL). Memo payloads omit false
+  (a comparison against `JSON_EXTRACT('true', '$')` on MySQL). Memo payloads omit false
   flags, so a missing key counts as false: `flag == false` and `flag != true`
   render as the negated check and match the same memos as `!flag`.
 - **Presence Flags** — `has_location` renders as a JSON key-existence check on
@@ -79,7 +91,12 @@ stmt, _ := engine.CompileToStatement(ctx, `has_task_list && visibility == "PUBLI
   `content.endsWith(x)` render as case-insensitive `LIKE`/`ILIKE` with LIKE
   metacharacters (`%`, `_`, `\`) escaped. Available on scalar string fields whose
   schema sets `SupportsContains` (memo `content`; attachment `filename`,
-  `mime_type`).
+  `mime_type`). Memo `content` holds the editor's Markdown, which
+  backslash-escapes literal punctuation (`\[x\]` for a typed `[x]`), so a
+  `content.contains` term with ASCII punctuation is compared with backslashes
+  removed from both the content (`REPLACE(content, CHAR(92), '')`; `CHR` on
+  Postgres) and the term. `startsWith`, `endsWith`, and `matches` do not
+  ignore backslashes.
 - **Regex** — `field.matches("pattern")` renders to `~` (Postgres) or `REGEXP`
   (MySQL/SQLite). SQLite uses a Go-backed `regexp` function registered in
   `store/db/sqlite/functions.go`. Patterns are validated at compile time against

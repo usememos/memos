@@ -32,9 +32,6 @@ func TestConversionRoundTrips(t *testing.T) {
 			},
 			DefaultStorageId: "s3",
 		}}},
-		{Key: storepb.InstanceSettingKey_MEMO_RELATED, Value: &storepb.InstanceSetting_MemoRelatedSetting{MemoRelatedSetting: &storepb.InstanceMemoRelatedSetting{
-			Reactions: []string{"👍", "🎉"},
-		}}},
 		{Key: storepb.InstanceSettingKey_TAGS, Value: &storepb.InstanceSetting_TagsSetting{TagsSetting: &storepb.InstanceTagsSetting{
 			Tags: map[string]*storepb.InstanceTagMetadata{"work": {BackgroundColor: &colorpb.Color{Red: 1}, BlurContent: true}},
 		}}},
@@ -46,9 +43,11 @@ func TestConversionRoundTrips(t *testing.T) {
 		}}},
 		{Key: storepb.InstanceSettingKey_AI, Value: &storepb.InstanceSetting_AiSetting{AiSetting: &storepb.InstanceAISetting{
 			Providers: []*storepb.AIProviderConfig{
-				{Id: "openai", Title: "OpenAI", Type: storepb.AIProviderType_OPENAI, Endpoint: DefaultOpenAIEndpoint, ApiKey: "sk-secret"},
+				{Id: "openai", Title: "OpenAI", Type: storepb.AIProviderType_OPENAI, Endpoint: "https://api.openai.com/v1", ApiKey: "sk-secret"},
 			},
-			Transcription: &storepb.TranscriptionConfig{ProviderId: "openai", Model: "whisper-1", Language: "en", Prompt: "notes"},
+			TextGeneration: &storepb.TextGenerationConfig{ProviderId: "openai", Model: "text-model"},
+			Transcription:  &storepb.TranscriptionConfig{ProviderId: "openai", Model: "whisper-1", Language: "en", Prompt: "notes"},
+			Embedding:      &storepb.EmbeddingConfig{ProviderId: "openai", Model: "text-embedding-3-small"},
 		}}},
 		{Key: storepb.InstanceSettingKey_ACCESS, Value: &storepb.InstanceSetting_AccessSetting{AccessSetting: &storepb.InstanceAccessSetting{
 			AccessMode: storepb.InstanceAccessMode_INSTANCE_ACCESS_MODE_PUBLIC,

@@ -147,14 +147,15 @@ func (s *APIService) prepareAttachment(ctx context.Context, request *apipb.Creat
 		if memo == nil {
 			return nil, status.Errorf(codes.NotFound, "memo not found: %s", *request.Attachment.Memo)
 		}
-		if !access.CanManageMemo(user, memo) {
-			return nil, status.Errorf(codes.PermissionDenied, "permission denied")
+		policy, err := s.authorizeMemoManagement(ctx, memo, user)
+		if err != nil {
+			return nil, err
 		}
 		if err := s.requireAssignedMemoWritable(ctx, memo, user); err != nil {
 			return nil, err
 		}
 		create.MemoID = &memo.ID
-		create.Policy = memoWritePolicy(user.ID, false)
+		create.Policy = policy
 	}
 
 	return create, nil
@@ -191,10 +192,21 @@ type attachmentSource interface {
 // the content, and creates the database row. create.Size must hold the source
 // length on entry; it is updated when stripping re-encodes the image.
 func (s *APIService) processAndSaveAttachment(ctx context.Context, create *store.Attachment, instanceStorageSetting *storepb.InstanceStorageSetting, source attachmentSource) (*apipb.Attachment, error) {
-	if create.Payload.GetMotionMedia() == nil && (create.Type == "image/jpeg" || create.Type == "image/jpg") {
+	if err := s.processAndStoreContent(ctx, create, instanceStorageSetting, source, true); err != nil {
+		return nil, err
+	}
+	return s.persistAttachment(ctx, create, instanceStorageSetting)
+}
+
+// processAndStoreContent strips EXIF metadata and writes the content to the
+// default storage, filling in create's storage fields. With detectMotion, a
+// JPEG that is an Android motion photo becomes a motion container and keeps
+// its embedded video unstripped. It creates no database row.
+func (s *APIService) processAndStoreContent(ctx context.Context, create *store.Attachment, instanceStorageSetting *storepb.InstanceStorageSetting, source attachmentSource, detectMotion bool) error {
+	if detectMotion && create.Payload.GetMotionMedia() == nil && (create.Type == "image/jpeg" || create.Type == "image/jpg") {
 		detected, err := motionphoto.DetectJPEGReader(source, create.Size)
 		if err != nil {
-			return nil, status.Errorf(codes.Internal, "failed to inspect motion photo: %v", err)
+			return status.Errorf(codes.Internal, "failed to inspect motion photo: %v", err)
 		}
 		if detected != nil {
 			create.Payload = ensureAttachmentPayload(create.Payload)
@@ -215,12 +227,12 @@ func (s *APIService) processAndSaveAttachment(ctx context.Context, create *store
 	// client cannot skip stripping by labeling a JPEG as something else.
 	needsExifStrip, err := shouldStripExifContent(source, create.Type)
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "failed to inspect attachment content: %v", err)
+		return status.Errorf(codes.Internal, "failed to inspect attachment content: %v", err)
 	}
 	if needsExifStrip && !isAndroidMotionContainer(create.Payload.GetMotionMedia()) {
 		release, err := s.acquireImageProcessingSlot(ctx)
 		if err != nil {
-			return nil, status.Errorf(codes.ResourceExhausted, "too many image processing requests")
+			return status.Errorf(codes.ResourceExhausted, "too many image processing requests")
 		}
 		stripped, stripErr := stripImageExif(source, create.Type)
 		release()
@@ -231,18 +243,26 @@ func (s *APIService) processAndSaveAttachment(ctx context.Context, create *store
 				slog.String("filename", create.Filename),
 				slog.String("error", stripErr.Error()))
 		} else {
+			// Sniffing can identify an image after metadata was validated against a declared video type.
+			if create.Payload.GetMediaMetadata().GetVideo() != nil {
+				return status.Errorf(codes.InvalidArgument, "video metadata requires a video MIME type")
+			}
 			content = bytes.NewReader(stripped)
 			create.Size = int64(len(stripped))
+			// Keep the stored type in step with the encoder, which writes everything but PNG as JPEG.
+			if create.Type != "image/png" {
+				create.Type = "image/jpeg"
+			}
 		}
 	}
 
 	if _, err := content.Seek(0, io.SeekStart); err != nil {
-		return nil, status.Errorf(codes.Internal, "failed to rewind attachment content: %v", err)
+		return status.Errorf(codes.Internal, "failed to rewind attachment content: %v", err)
 	}
 	if err := saveAttachmentContent(ctx, s.Profile, s.Store, create, instanceStorageSetting, content); err != nil {
-		return nil, status.Errorf(codes.Internal, "failed to save attachment blob: %v", err)
+		return status.Errorf(codes.Internal, "failed to save attachment blob: %v", err)
 	}
-	return s.persistAttachment(ctx, create, instanceStorageSetting)
+	return nil
 }
 
 func (s *APIService) persistAttachment(ctx context.Context, create *store.Attachment, instanceStorageSetting *storepb.InstanceStorageSetting) (*apipb.Attachment, error) {
@@ -357,6 +377,10 @@ func (s *APIService) GetAttachment(ctx context.Context, request *apipb.GetAttach
 }
 
 func (s *APIService) UpdateAttachment(ctx context.Context, request *apipb.UpdateAttachmentRequest) (*apipb.Attachment, error) {
+	if request.Attachment == nil {
+		return nil, status.Errorf(codes.InvalidArgument, "attachment is required")
+	}
+
 	attachmentUID, err := ExtractAttachmentUIDFromName(request.Attachment.Name)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "invalid attachment id: %v", err)
@@ -382,11 +406,10 @@ func (s *APIService) UpdateAttachment(ctx context.Context, request *apipb.Update
 		return nil, status.Errorf(codes.PermissionDenied, "permission denied")
 	}
 
-	currentTsSec := time.Now().Unix()
 	update := &store.UpdateAttachment{
 		ID:        attachment.ID,
-		UpdatedTs: &currentTsSec,
-		Policy:    memoWritePolicy(user.ID, false),
+		UpdatedTs: editedUpdatedTs(attachment),
+		Policy:    &store.MemoWritePolicy{ActorUserID: user.ID},
 	}
 	for _, field := range request.UpdateMask.Paths {
 		if field == "filename" {
@@ -417,6 +440,17 @@ func (s *APIService) UpdateAttachment(ctx context.Context, request *apipb.Update
 	return convertAttachmentFromStore(updatedAttachment), nil
 }
 
+// editedUpdatedTs is the updated_ts an edit gives the attachment. A memo orders
+// its attachments by updated_ts, so a bound one keeps its own and its place; an
+// unbound one is stamped, as ListAttachments returns the latest updated first.
+func editedUpdatedTs(attachment *store.Attachment) *int64 {
+	if attachment.MemoID != nil {
+		return nil
+	}
+	nowSec := time.Now().Unix()
+	return &nowSec
+}
+
 func (s *APIService) DeleteAttachment(ctx context.Context, request *apipb.DeleteAttachmentRequest) (*emptypb.Empty, error) {
 	attachmentUID, err := ExtractAttachmentUIDFromName(request.Name)
 	if err != nil {
@@ -430,14 +464,16 @@ func (s *APIService) DeleteAttachment(ctx context.Context, request *apipb.Delete
 		return nil, status.Errorf(codes.Unauthenticated, "user not authenticated")
 	}
 	attachment, err := s.Store.GetAttachment(ctx, &store.FindAttachment{
-		UID:       &attachmentUID,
-		CreatorID: &user.ID,
+		UID: &attachmentUID,
 	})
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "failed to find attachment: %v", err)
 	}
 	if attachment == nil {
 		return nil, status.Errorf(codes.NotFound, "attachment not found")
+	}
+	if !access.CanManageAttachment(user, attachment) {
+		return nil, status.Errorf(codes.PermissionDenied, "permission denied")
 	}
 	attachments := []*store.Attachment{attachment}
 	if err := s.deleteAttachmentsAtomically(ctx, user, attachments); err != nil {
@@ -460,6 +496,7 @@ func (s *APIService) BatchDeleteAttachments(ctx context.Context, request *apipb.
 	if len(request.Names) > maxBatchDeleteAttachments {
 		return nil, status.Errorf(codes.InvalidArgument, "too many attachment names; max %d", maxBatchDeleteAttachments)
 	}
+	s.chargeBatch(ctx, len(request.Names))
 
 	attachments := make([]*store.Attachment, 0, len(request.Names))
 	seen := make(map[string]bool, len(request.Names))
@@ -496,7 +533,7 @@ func (s *APIService) BatchDeleteAttachments(ctx context.Context, request *apipb.
 }
 
 func (s *APIService) validateAttachmentDeletionPreflight(ctx context.Context, user *store.User, attachments []*store.Attachment) (map[int32]string, error) {
-	deletingUIDs, err := s.validateAttachmentMotionGroupDeletion(ctx, user, attachments)
+	deletingUIDs, err := s.validateAttachmentMotionGroupDeletion(ctx, attachments)
 	if err != nil {
 		return nil, err
 	}
@@ -518,7 +555,7 @@ func (s *APIService) validateAttachmentDeletionPreflight(ctx context.Context, us
 			}
 			memos[memo.ID] = memo
 		}
-		if !access.CanManageMemo(user, memo) {
+		if !access.IsMemoCreatorOrInstanceAdmin(user, memo) {
 			return nil, status.Error(codes.PermissionDenied, "permission denied")
 		}
 	}
@@ -539,46 +576,43 @@ func (s *APIService) validateAttachmentDeletionPreflight(ctx context.Context, us
 	return expectedMemoContents, nil
 }
 
-func (s *APIService) validateAttachmentMotionGroupDeletion(
-	ctx context.Context,
-	user *store.User,
-	attachments []*store.Attachment,
-) (map[string]struct{}, error) {
-	if user == nil || len(attachments) == 0 {
-		return nil, status.Error(codes.InvalidArgument, "attachments are required")
-	}
+// Callers authorize removal of each attachment before checking group integrity.
+func (s *APIService) validateAttachmentMotionGroupDeletion(ctx context.Context, attachments []*store.Attachment) (map[string]struct{}, error) {
 	deletingUIDs := make(map[string]struct{}, len(attachments))
-	motionGroupIDs := make(map[string]struct{})
+	motionGroupsByCreator := make(map[int32]map[string]struct{})
 	for _, attachment := range attachments {
 		if attachment == nil || attachment.ID <= 0 || attachment.UID == "" {
 			return nil, status.Error(codes.InvalidArgument, "invalid attachment")
 		}
-		if !access.CanManageAttachment(user, attachment) {
-			return nil, status.Error(codes.PermissionDenied, "permission denied")
-		}
 		deletingUIDs[attachment.UID] = struct{}{}
 		if motion := getAttachmentMotionMedia(attachment); motion != nil && motion.GroupId != "" {
-			motionGroupIDs[motion.GroupId] = struct{}{}
+			groups := motionGroupsByCreator[attachment.CreatorID]
+			if groups == nil {
+				groups = make(map[string]struct{})
+				motionGroupsByCreator[attachment.CreatorID] = groups
+			}
+			groups[motion.GroupId] = struct{}{}
 		}
-	}
-	if len(motionGroupIDs) == 0 {
-		return deletingUIDs, nil
 	}
 
-	creatorAttachments, err := s.Store.ListAttachments(ctx, &store.FindAttachment{CreatorID: &user.ID, SkipDefaultLimit: true})
-	if err != nil {
-		return nil, status.Errorf(codes.Internal, "failed to list motion media group: %v", err)
-	}
-	for _, candidate := range creatorAttachments {
-		motion := getAttachmentMotionMedia(candidate)
-		if motion == nil {
-			continue
+	// Group IDs are client-supplied and can repeat across creators. An
+	// administrator can select attachments belonging to several creators.
+	for creatorID, selectedGroups := range motionGroupsByCreator {
+		creatorAttachments, err := s.Store.ListAttachments(ctx, &store.FindAttachment{CreatorID: &creatorID, SkipDefaultLimit: true})
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "failed to list motion media group: %v", err)
 		}
-		if _, selectedGroup := motionGroupIDs[motion.GroupId]; !selectedGroup {
-			continue
-		}
-		if _, deleting := deletingUIDs[candidate.UID]; !deleting {
-			return nil, status.Errorf(codes.FailedPrecondition, "motion media group %s must be deleted together", motion.GroupId)
+		for _, candidate := range creatorAttachments {
+			motion := getAttachmentMotionMedia(candidate)
+			if motion == nil {
+				continue
+			}
+			if _, selectedGroup := selectedGroups[motion.GroupId]; !selectedGroup {
+				continue
+			}
+			if _, deleting := deletingUIDs[candidate.UID]; !deleting {
+				return nil, status.Errorf(codes.FailedPrecondition, "motion media group %s must be deleted together", motion.GroupId)
+			}
 		}
 	}
 	return deletingUIDs, nil

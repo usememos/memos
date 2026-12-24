@@ -79,6 +79,12 @@ const (
 	// UserServiceDeleteMemoViewProcedure is the fully-qualified name of the UserService's
 	// DeleteMemoView RPC.
 	UserServiceDeleteMemoViewProcedure = "/memos.api.UserService/DeleteMemoView"
+	// UserServiceReorderMemoViewsProcedure is the fully-qualified name of the UserService's
+	// ReorderMemoViews RPC.
+	UserServiceReorderMemoViewsProcedure = "/memos.api.UserService/ReorderMemoViews"
+	// UserServiceReorderSpacesProcedure is the fully-qualified name of the UserService's ReorderSpaces
+	// RPC.
+	UserServiceReorderSpacesProcedure = "/memos.api.UserService/ReorderSpaces"
 	// UserServiceListUserNotificationsProcedure is the fully-qualified name of the UserService's
 	// ListUserNotifications RPC.
 	UserServiceListUserNotificationsProcedure = "/memos.api.UserService/ListUserNotifications"
@@ -137,12 +143,14 @@ type UserServiceClient interface {
 	// BatchGetUsers gets active users by username. Usernames that match no
 	// active user are omitted from the response.
 	BatchGetUsers(context.Context, *connect.Request[api.BatchGetUsersRequest]) (*connect.Response[api.BatchGetUsersResponse], error)
-	// CreateUser creates a user. The first user of an instance becomes an admin.
-	// Otherwise, unless an admin calls it, the instance must allow user
-	// registration and password sign-up, and the new user gets the USER role.
+	// CreateUser requires password authentication to be enabled, including for
+	// admin calls and first-time setup. The first user becomes an admin.
+	// After setup, only admins can create users when registration is closed.
+	// Self-registration always grants the USER role.
 	CreateUser(context.Context, *connect.Request[api.CreateUserRequest]) (*connect.Response[api.User], error)
 	// UpdateUser updates a user. Users may update themselves; admins may update
-	// anyone. Changing the password ends the user's other sessions.
+	// anyone. Password changes require password authentication to be enabled
+	// and end the user's other sessions.
 	UpdateUser(context.Context, *connect.Request[api.UpdateUserRequest]) (*connect.Response[api.User], error)
 	// DeleteUser deletes a user. Users may delete themselves; admins may delete
 	// anyone. A user who belongs to any space cannot be deleted.
@@ -178,6 +186,12 @@ type UserServiceClient interface {
 	UpdateMemoView(context.Context, *connect.Request[api.UpdateMemoViewRequest]) (*connect.Response[api.MemoView], error)
 	// DeleteMemoView deletes a memo view. Only the owner may call it.
 	DeleteMemoView(context.Context, *connect.Request[api.DeleteMemoViewRequest]) (*connect.Response[emptypb.Empty], error)
+	// ReorderMemoViews sets the order of a user's memo views, which is the order
+	// ListMemoViews returns them in. Only the user may call it.
+	ReorderMemoViews(context.Context, *connect.Request[api.ReorderMemoViewsRequest]) (*connect.Response[api.ReorderMemoViewsResponse], error)
+	// ReorderSpaces sets the order in which ListSpaces returns the user's
+	// Spaces. Only the user may call it.
+	ReorderSpaces(context.Context, *connect.Request[api.ReorderSpacesRequest]) (*connect.Response[api.ReorderSpacesResponse], error)
 	// ListUserNotifications lists a user's notifications. Only the user may call
 	// it. Notifications whose memos or space invitation the user can no longer
 	// read are left out.
@@ -348,6 +362,18 @@ func NewUserServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(userServiceMethods.ByName("DeleteMemoView")),
 			connect.WithClientOptions(opts...),
 		),
+		reorderMemoViews: connect.NewClient[api.ReorderMemoViewsRequest, api.ReorderMemoViewsResponse](
+			httpClient,
+			baseURL+UserServiceReorderMemoViewsProcedure,
+			connect.WithSchema(userServiceMethods.ByName("ReorderMemoViews")),
+			connect.WithClientOptions(opts...),
+		),
+		reorderSpaces: connect.NewClient[api.ReorderSpacesRequest, api.ReorderSpacesResponse](
+			httpClient,
+			baseURL+UserServiceReorderSpacesProcedure,
+			connect.WithSchema(userServiceMethods.ByName("ReorderSpaces")),
+			connect.WithClientOptions(opts...),
+		),
 		listUserNotifications: connect.NewClient[api.ListUserNotificationsRequest, api.ListUserNotificationsResponse](
 			httpClient,
 			baseURL+UserServiceListUserNotificationsProcedure,
@@ -466,6 +492,8 @@ type userServiceClient struct {
 	createMemoView              *connect.Client[api.CreateMemoViewRequest, api.MemoView]
 	updateMemoView              *connect.Client[api.UpdateMemoViewRequest, api.MemoView]
 	deleteMemoView              *connect.Client[api.DeleteMemoViewRequest, emptypb.Empty]
+	reorderMemoViews            *connect.Client[api.ReorderMemoViewsRequest, api.ReorderMemoViewsResponse]
+	reorderSpaces               *connect.Client[api.ReorderSpacesRequest, api.ReorderSpacesResponse]
 	listUserNotifications       *connect.Client[api.ListUserNotificationsRequest, api.ListUserNotificationsResponse]
 	updateUserNotification      *connect.Client[api.UpdateUserNotificationRequest, api.UserNotification]
 	deleteUserNotification      *connect.Client[api.DeleteUserNotificationRequest, emptypb.Empty]
@@ -569,6 +597,16 @@ func (c *userServiceClient) DeleteMemoView(ctx context.Context, req *connect.Req
 	return c.deleteMemoView.CallUnary(ctx, req)
 }
 
+// ReorderMemoViews calls memos.api.UserService.ReorderMemoViews.
+func (c *userServiceClient) ReorderMemoViews(ctx context.Context, req *connect.Request[api.ReorderMemoViewsRequest]) (*connect.Response[api.ReorderMemoViewsResponse], error) {
+	return c.reorderMemoViews.CallUnary(ctx, req)
+}
+
+// ReorderSpaces calls memos.api.UserService.ReorderSpaces.
+func (c *userServiceClient) ReorderSpaces(ctx context.Context, req *connect.Request[api.ReorderSpacesRequest]) (*connect.Response[api.ReorderSpacesResponse], error) {
+	return c.reorderSpaces.CallUnary(ctx, req)
+}
+
 // ListUserNotifications calls memos.api.UserService.ListUserNotifications.
 func (c *userServiceClient) ListUserNotifications(ctx context.Context, req *connect.Request[api.ListUserNotificationsRequest]) (*connect.Response[api.ListUserNotificationsResponse], error) {
 	return c.listUserNotifications.CallUnary(ctx, req)
@@ -658,12 +696,14 @@ type UserServiceHandler interface {
 	// BatchGetUsers gets active users by username. Usernames that match no
 	// active user are omitted from the response.
 	BatchGetUsers(context.Context, *connect.Request[api.BatchGetUsersRequest]) (*connect.Response[api.BatchGetUsersResponse], error)
-	// CreateUser creates a user. The first user of an instance becomes an admin.
-	// Otherwise, unless an admin calls it, the instance must allow user
-	// registration and password sign-up, and the new user gets the USER role.
+	// CreateUser requires password authentication to be enabled, including for
+	// admin calls and first-time setup. The first user becomes an admin.
+	// After setup, only admins can create users when registration is closed.
+	// Self-registration always grants the USER role.
 	CreateUser(context.Context, *connect.Request[api.CreateUserRequest]) (*connect.Response[api.User], error)
 	// UpdateUser updates a user. Users may update themselves; admins may update
-	// anyone. Changing the password ends the user's other sessions.
+	// anyone. Password changes require password authentication to be enabled
+	// and end the user's other sessions.
 	UpdateUser(context.Context, *connect.Request[api.UpdateUserRequest]) (*connect.Response[api.User], error)
 	// DeleteUser deletes a user. Users may delete themselves; admins may delete
 	// anyone. A user who belongs to any space cannot be deleted.
@@ -699,6 +739,12 @@ type UserServiceHandler interface {
 	UpdateMemoView(context.Context, *connect.Request[api.UpdateMemoViewRequest]) (*connect.Response[api.MemoView], error)
 	// DeleteMemoView deletes a memo view. Only the owner may call it.
 	DeleteMemoView(context.Context, *connect.Request[api.DeleteMemoViewRequest]) (*connect.Response[emptypb.Empty], error)
+	// ReorderMemoViews sets the order of a user's memo views, which is the order
+	// ListMemoViews returns them in. Only the user may call it.
+	ReorderMemoViews(context.Context, *connect.Request[api.ReorderMemoViewsRequest]) (*connect.Response[api.ReorderMemoViewsResponse], error)
+	// ReorderSpaces sets the order in which ListSpaces returns the user's
+	// Spaces. Only the user may call it.
+	ReorderSpaces(context.Context, *connect.Request[api.ReorderSpacesRequest]) (*connect.Response[api.ReorderSpacesResponse], error)
 	// ListUserNotifications lists a user's notifications. Only the user may call
 	// it. Notifications whose memos or space invitation the user can no longer
 	// read are left out.
@@ -865,6 +911,18 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(userServiceMethods.ByName("DeleteMemoView")),
 		connect.WithHandlerOptions(opts...),
 	)
+	userServiceReorderMemoViewsHandler := connect.NewUnaryHandler(
+		UserServiceReorderMemoViewsProcedure,
+		svc.ReorderMemoViews,
+		connect.WithSchema(userServiceMethods.ByName("ReorderMemoViews")),
+		connect.WithHandlerOptions(opts...),
+	)
+	userServiceReorderSpacesHandler := connect.NewUnaryHandler(
+		UserServiceReorderSpacesProcedure,
+		svc.ReorderSpaces,
+		connect.WithSchema(userServiceMethods.ByName("ReorderSpaces")),
+		connect.WithHandlerOptions(opts...),
+	)
 	userServiceListUserNotificationsHandler := connect.NewUnaryHandler(
 		UserServiceListUserNotificationsProcedure,
 		svc.ListUserNotifications,
@@ -997,6 +1055,10 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 			userServiceUpdateMemoViewHandler.ServeHTTP(w, r)
 		case UserServiceDeleteMemoViewProcedure:
 			userServiceDeleteMemoViewHandler.ServeHTTP(w, r)
+		case UserServiceReorderMemoViewsProcedure:
+			userServiceReorderMemoViewsHandler.ServeHTTP(w, r)
+		case UserServiceReorderSpacesProcedure:
+			userServiceReorderSpacesHandler.ServeHTTP(w, r)
 		case UserServiceListUserNotificationsProcedure:
 			userServiceListUserNotificationsHandler.ServeHTTP(w, r)
 		case UserServiceUpdateUserNotificationProcedure:
@@ -1104,6 +1166,14 @@ func (UnimplementedUserServiceHandler) UpdateMemoView(context.Context, *connect.
 
 func (UnimplementedUserServiceHandler) DeleteMemoView(context.Context, *connect.Request[api.DeleteMemoViewRequest]) (*connect.Response[emptypb.Empty], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.UserService.DeleteMemoView is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) ReorderMemoViews(context.Context, *connect.Request[api.ReorderMemoViewsRequest]) (*connect.Response[api.ReorderMemoViewsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.UserService.ReorderMemoViews is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) ReorderSpaces(context.Context, *connect.Request[api.ReorderSpacesRequest]) (*connect.Response[api.ReorderSpacesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.UserService.ReorderSpaces is not implemented"))
 }
 
 func (UnimplementedUserServiceHandler) ListUserNotifications(context.Context, *connect.Request[api.ListUserNotificationsRequest]) (*connect.Response[api.ListUserNotificationsResponse], error) {

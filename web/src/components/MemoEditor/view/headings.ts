@@ -1,6 +1,6 @@
 import { inlineText } from "@usememos/editor";
+import { parseMemoMarkdown } from "@/lib/memo-ast";
 import { RESERVED_MEMO_COMMENTS_ANCHOR_IDS } from "@/lib/memo-comments";
-import { parseMemoMarkdown } from "@/lib/memo-markdown";
 import { createUniqueSlugGenerator, slugify } from "@/utils/markdown-manipulation";
 
 /** Anchor used for headings with no slugifiable characters (emoji- or punctuation-only titles). */

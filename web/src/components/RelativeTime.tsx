@@ -1,13 +1,25 @@
-import type { Format } from "@github/relative-time-element";
-import i18n from "@/i18n";
+import type { Format, FormatStyle } from "@github/relative-time-element";
+import { useTranslation } from "react-i18next";
 
 interface RelativeTimeProps {
   date?: Date;
   format?: Format;
+  /** `narrow` shortens the units ("5m ago") for a tight column. */
+  formatStyle?: FormatStyle;
 }
 
-const RelativeTime = ({ date, format }: RelativeTimeProps) => (
-  <relative-time datetime={date?.toISOString()} lang={i18n.language} format={format} no-title=""></relative-time>
-);
+const RelativeTime = ({ date, format, formatStyle }: RelativeTimeProps) => {
+  // Read the language through the hook, so the time is rewritten when the language changes.
+  const { i18n } = useTranslation();
+  return (
+    <relative-time
+      datetime={date?.toISOString()}
+      lang={i18n.language}
+      format={format}
+      format-style={formatStyle}
+      no-title=""
+    ></relative-time>
+  );
+};
 
 export default RelativeTime;

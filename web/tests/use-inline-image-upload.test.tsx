@@ -2,8 +2,9 @@ import { create } from "@bufbuild/protobuf";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { PropsWithChildren, RefObject } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { useAutoSave } from "@/components/MemoEditor/edit/hooks/useAutoSave";
 import { useInlineImageUpload } from "@/components/MemoEditor/edit/hooks/useInlineImageUpload";
-import { uploadService } from "@/components/MemoEditor/edit/services";
+import { cacheService, uploadService } from "@/components/MemoEditor/edit/services";
 import { EditorProvider, useEditorContext } from "@/components/MemoEditor/edit/state";
 import type { LocalFile } from "@/components/MemoEditor/edit/types/attachment";
 import type { EditorController } from "@/components/MemoEditor/edit/types/editorController";
@@ -78,6 +79,27 @@ describe("useInlineImageUpload", () => {
 
     await waitFor(() => expect(upload).toHaveBeenCalledTimes(1));
     expect(upload).toHaveBeenCalledWith(localFile);
+  });
+
+  test("includes a pending image in the draft until its upload lands", async () => {
+    const image = localImage("slow.png");
+    const attachment = remoteImage("slow", "slow.png");
+    const upload = Promise.withResolvers<typeof attachment>();
+    vi.spyOn(uploadService, "uploadFile").mockReturnValue(upload.promise);
+    const save = vi.spyOn(cacheService, "saveNow").mockImplementation(() => {});
+    const { controller } = makeController();
+    const editorRef = { current: controller } as RefObject<EditorController>;
+    const { result } = renderHook(
+      () => {
+        useAutoSave("draft");
+        return useInlineImageUpload(editorRef);
+      },
+      { wrapper },
+    );
+    act(() => result.current.insertLocalImages([image]));
+    expect(save).toHaveBeenLastCalledWith("draft", expect.objectContaining({ localFiles: [image] }));
+    await act(async () => upload.resolve(attachment));
+    expect(save).toHaveBeenLastCalledWith("draft", expect.objectContaining({ localFiles: [], attachments: [attachment] }));
   });
 
   test("retries only failed files and preserves their original placement", async () => {

@@ -1,6 +1,7 @@
 package test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -79,6 +80,39 @@ func TestMemoFilterContentUnicodeCaseFold(t *testing.T) {
 
 	memos := tc.ListWithFilter(`content.contains("привет")`)
 	require.Len(t, memos, 1)
+}
+
+// The editor's Markdown serializer backslash-escapes literal punctuation, so
+// memo content can hold `\[urgent\]` for on-screen "[urgent]". content.contains
+// must still find those memos by the text the user sees.
+func TestMemoFilterContentContainsMarkdownEscaped(t *testing.T) {
+	t.Parallel()
+	tc := NewMemoFilterTestContext(t)
+	defer tc.Close()
+
+	tc.CreateMemo(NewMemoBuilder("memo-urgent", tc.User.ID).Content("Call the dentist \\[urgent\\] before Friday\n"))
+	tc.CreateMemo(NewMemoBuilder("memo-ticket", tc.User.ID).Content("ticket \\[ABC-12\\]\n"))
+	tc.CreateMemo(NewMemoBuilder("memo-angle", tc.User.ID).Content("use \\<tag\\> syntax\n"))
+	tc.CreateMemo(NewMemoBuilder("memo-strike", tc.User.ID).Content("mark \\~done\\~ items\n"))
+	// Content written without the editor (e.g. the API) keeps the literal
+	// spelling and must match through the unescaped variant.
+	tc.CreateMemo(NewMemoBuilder("memo-plain", tc.User.ID).Content("Call the dentist [urgent] before Friday"))
+	tc.CreateMemo(NewMemoBuilder("memo-unrelated", tc.User.ID).Content("nothing relevant here"))
+	tc.CreateMemo(NewMemoBuilder("memo-upper", tc.User.ID).Content("review \\[DRAFT\\] today\n"))
+	// A typed "a\*b" is stored with both the backslash and the star escaped.
+	tc.CreateMemo(NewMemoBuilder("memo-backslash", tc.User.ID).Content("pattern a\\\\\\*b here\n"))
+
+	require.ElementsMatch(t, []string{"memo-urgent", "memo-plain"}, uids(tc.ListWithFilter(`content.contains("[urgent]")`)))
+	require.Equal(t, []string{"memo-ticket"}, uids(tc.ListWithFilter(`content.contains("[ABC-12]")`)))
+	require.Equal(t, []string{"memo-angle"}, uids(tc.ListWithFilter(`content.contains("<tag>")`)))
+	require.Equal(t, []string{"memo-strike"}, uids(tc.ListWithFilter(`content.contains("~done~")`)))
+	require.Empty(t, tc.ListWithFilter(`content.contains("[missing]")`))
+	// The backslash-stripped match folds case like the raw one.
+	require.Equal(t, []string{"memo-upper"}, uids(tc.ListWithFilter(`content.contains("[draft]")`)))
+	// A term with its own backslash is compared with backslashes removed on both sides.
+	require.Equal(t, []string{"memo-backslash"}, uids(tc.ListWithFilter(`content.contains("a\\*b")`)))
+	// Plain terms without punctuation still match unchanged.
+	require.ElementsMatch(t, []string{"memo-urgent", "memo-plain"}, uids(tc.ListWithFilter(`content.contains("dentist")`)))
 }
 
 func TestMemoFilterContentCaseSensitivity(t *testing.T) {
@@ -274,6 +308,69 @@ func TestMemoFilterContentEndsWith(t *testing.T) {
 	require.Equal(t, "memo-md", memos[0].UID)
 }
 
+func TestMemoFilterContentEndsWithIgnoresTrailingNewlines(t *testing.T) {
+	t.Parallel()
+	tc := NewMemoFilterTestContext(t)
+	defer tc.Close()
+
+	// The editor saves content with a trailing newline; API clients often do not.
+	tc.CreateMemo(NewMemoBuilder("memo-editor", tc.User.ID).Content("Pick up the dry cleaning on Friday\n"))
+	tc.CreateMemo(NewMemoBuilder("memo-api", tc.User.ID).Content("Water the plants on Friday"))
+	tc.CreateMemo(NewMemoBuilder("memo-blank-lines", tc.User.ID).Content("Call the dentist before Friday\n\n\n"))
+	// A long run of interior blank lines must not exhaust MySQL's regex time limit.
+	tc.CreateMemo(NewMemoBuilder("memo-crlf", tc.User.ID).Content("Draft" + strings.Repeat("\n", 1000) + "Due on\r\nFriday\r\n"))
+	tc.CreateMemo(NewMemoBuilder("memo-mixed", tc.User.ID).Content("Schedule_%Friday\r\n\n\r"))
+	// Multi-byte text: the trailing line ending is found by character count, not byte count.
+	tc.CreateMemo(NewMemoBuilder("memo-cjk", tc.User.ID).Content("周五见 Friday\r\n"))
+	tc.CreateMemo(NewMemoBuilder("memo-space", tc.User.ID).Content("Due on Friday \r\n"))
+	tc.CreateMemo(NewMemoBuilder("memo-code", tc.User.ID).Content("Snippet:\n```go\nfmt.Println(\"hi\")\n```\n"))
+	tc.CreateMemo(NewMemoBuilder("memo-other", tc.User.ID).Content("Friday is busy\n"))
+
+	uids := func(filter string) []string {
+		var out []string
+		for _, memo := range tc.ListWithFilter(filter) {
+			out = append(out, memo.UID)
+		}
+		return out
+	}
+
+	friday := []string{"memo-editor", "memo-api", "memo-blank-lines", "memo-crlf", "memo-mixed", "memo-cjk"}
+	require.ElementsMatch(t, friday, uids(`content.endsWith("Friday")`))
+	require.ElementsMatch(t, friday, uids(`content.endsWith("Friday\n")`))
+	require.ElementsMatch(t, friday, uids(`content.endsWith("Friday\r\n")`))
+	require.ElementsMatch(t, friday, uids(`content.endsWith("Friday\r")`))
+	require.ElementsMatch(t, []string{"memo-crlf"}, uids(`content.endsWith("on\r\nFriday")`))
+	require.Empty(t, uids(`content.endsWith("on\nFriday")`))
+	require.ElementsMatch(t, []string{"memo-mixed"}, uids(`content.endsWith("_%Friday\r\n")`))
+	require.ElementsMatch(t, []string{"memo-space"}, uids(`content.endsWith("Friday ")`))
+	require.ElementsMatch(t, []string{"memo-code"}, uids(`content.endsWith("`+"```"+`")`))
+	require.Len(t, uids(`content.endsWith("")`), 9)
+}
+
+func TestMemoFilterContentEndsWithTrailingNewlineKeepsCaseFolding(t *testing.T) {
+	t.Parallel()
+	tc := NewMemoFilterTestContext(t)
+	defer tc.Close()
+
+	tc.CreateMemo(NewMemoBuilder("memo-upper", tc.User.ID).Content("Pick up the dry cleaning on FRIDAY\r"))
+	tc.CreateMemo(NewMemoBuilder("memo-accents", tc.User.ID).Content("Café ÉTÉ\n"))
+	tc.CreateMemo(NewMemoBuilder("memo-emoji", tc.User.ID).Content("Party 🎉🎉\n\n"))
+	// A backslash followed by "n" is text, not a newline.
+	tc.CreateMemo(NewMemoBuilder("memo-escaped", tc.User.ID).Content(`Water the plants on Friday\n`))
+
+	uids := func(filter string) []string {
+		var out []string
+		for _, memo := range tc.ListWithFilter(filter) {
+			out = append(out, memo.UID)
+		}
+		return out
+	}
+
+	require.ElementsMatch(t, []string{"memo-upper"}, uids(`content.endsWith("friday")`))
+	require.ElementsMatch(t, []string{"memo-accents"}, uids(`content.endsWith("été")`))
+	require.ElementsMatch(t, []string{"memo-emoji"}, uids(`content.endsWith("🎉")`))
+}
+
 func TestMemoFilterContentMatches(t *testing.T) {
 	t.Parallel()
 	tc := NewMemoFilterTestContext(t)
@@ -364,6 +461,90 @@ func TestMemoFilterPinnedEquals(t *testing.T) {
 	memos = tc.ListWithFilter(`pinned == false`)
 	require.Len(t, memos, 1)
 	require.False(t, memos[0].Pinned)
+}
+
+func TestMemoFilterParent(t *testing.T) {
+	t.Parallel()
+	tc := NewMemoFilterTestContext(t)
+	defer tc.Close()
+
+	top := tc.CreateMemo(NewMemoBuilder("memo-top", tc.User.ID).Content("Top-level memo"))
+	other := tc.CreateMemo(NewMemoBuilder("memo-other", tc.User.ID).Content("Another top-level memo"))
+	comment, err := tc.Store.CreateMemoComment(tc.Ctx, &store.Memo{
+		UID: "memo-comment", CreatorID: tc.User.ID, Content: "A comment", Visibility: store.Public,
+	}, top.ID, tc.User.ID)
+	require.NoError(t, err)
+	reply, err := tc.Store.CreateMemoComment(tc.Ctx, &store.Memo{
+		UID: "memo-reply", CreatorID: tc.User.ID, Content: "A reply to the comment", Visibility: store.Public,
+	}, comment.ID, tc.User.ID)
+	require.NoError(t, err)
+
+	// Test: parent == null selects top-level memos only.
+	require.ElementsMatch(t, []string{top.UID, other.UID}, uids(tc.ListWithFilter(`parent == null`)))
+
+	// Test: parent != null selects comments at any depth.
+	require.ElementsMatch(t, []string{comment.UID, reply.UID}, uids(tc.ListWithFilter(`parent != null`)))
+
+	// Test: parent == "memos/{uid}" selects the direct comments on one memo.
+	require.Equal(t, []string{comment.UID}, uids(tc.ListWithFilter(`parent == "memos/memo-top"`)))
+	require.Equal(t, []string{reply.UID}, uids(tc.ListWithFilter(`parent == "memos/memo-comment"`)))
+	require.Empty(t, tc.ListWithFilter(`parent == "memos/memo-other"`))
+
+	// Test: the term combines with other fields.
+	require.Equal(t, []string{reply.UID}, uids(tc.ListWithFilter(`parent != null && content.contains("reply")`)))
+
+	// Test: a negated match keeps top-level memos, whose parent is null.
+	require.ElementsMatch(t, []string{top.UID, other.UID, reply.UID}, uids(tc.ListWithFilter(`!(parent == "memos/memo-top")`)))
+	require.ElementsMatch(t, []string{top.UID, other.UID, reply.UID}, uids(tc.ListWithFilter(`!(parent in ["memos/memo-top"])`)))
+}
+
+func TestMemoFilterSpaceNegation(t *testing.T) {
+	t.Parallel()
+	tc := NewMemoFilterTestContext(t)
+	defer tc.Close()
+
+	team, err := tc.Store.CreateSpace(tc.Ctx, &store.Space{UID: "team", Title: "Team"}, tc.User.ID)
+	require.NoError(t, err)
+	other, err := tc.Store.CreateSpace(tc.Ctx, &store.Space{UID: "other", Title: "Other"}, tc.User.ID)
+	require.NoError(t, err)
+	inTeam, err := tc.Store.CreateMemo(tc.Ctx, &store.Memo{UID: "memo-team", CreatorID: tc.User.ID, Content: "Team memo", Visibility: store.Public, SpaceID: &team.ID})
+	require.NoError(t, err)
+	inOther, err := tc.Store.CreateMemo(tc.Ctx, &store.Memo{UID: "memo-other-space", CreatorID: tc.User.ID, Content: "Other memo", Visibility: store.Public, SpaceID: &other.ID})
+	require.NoError(t, err)
+	unassigned := tc.CreateMemo(NewMemoBuilder("memo-unassigned", tc.User.ID).Content("No space"))
+
+	require.Equal(t, []string{inTeam.UID}, uids(tc.ListWithFilter(`space == "spaces/team"`)))
+
+	// Test: a negated match keeps memos outside any Space, whose space is null.
+	require.ElementsMatch(t, []string{inOther.UID, unassigned.UID}, uids(tc.ListWithFilter(`!(space == "spaces/team")`)))
+	require.ElementsMatch(t, []string{inOther.UID, unassigned.UID}, uids(tc.ListWithFilter(`!(space in ["spaces/team"])`)))
+	require.ElementsMatch(t, []string{inOther.UID, unassigned.UID}, uids(tc.ListWithFilter(`space != "spaces/team"`)))
+	require.Equal(t, []string{inTeam.UID}, uids(tc.ListWithFilter(`!(space != "spaces/team")`)))
+
+	require.ElementsMatch(t, []string{inTeam.UID, inOther.UID}, uids(tc.ListWithFilter(`space in ["spaces/team", "spaces/other"]`)))
+	require.Equal(t, []string{unassigned.UID}, uids(tc.ListWithFilter(`!(space in ["spaces/team", "spaces/other"])`)))
+	require.ElementsMatch(t, []string{inTeam.UID, inOther.UID}, uids(tc.ListWithFilter(`space != null`)))
+	require.ElementsMatch(t, []string{inTeam.UID, inOther.UID}, uids(tc.ListWithFilter(`!(space == null)`)))
+}
+
+func TestMemoFilterName(t *testing.T) {
+	t.Parallel()
+	tc := NewMemoFilterTestContext(t)
+	defer tc.Close()
+
+	first := tc.CreateMemo(NewMemoBuilder("memo-first", tc.User.ID).Content("First"))
+	second := tc.CreateMemo(NewMemoBuilder("memo-second", tc.User.ID).Content("Second"))
+	tc.CreateMemo(NewMemoBuilder("memo-third", tc.User.ID).Content("Third"))
+
+	// Test: name == selects one memo by its resource name.
+	require.Equal(t, []string{first.UID}, uids(tc.ListWithFilter(`name == "memos/memo-first"`)))
+
+	// Test: name in [...] selects a known set; an unknown name matches nothing.
+	require.ElementsMatch(t, []string{first.UID, second.UID},
+		uids(tc.ListWithFilter(`name in ["memos/memo-first", "memos/memo-second", "memos/missing"]`)))
+
+	// Test: a bare UID is not a resource name.
+	require.Empty(t, tc.ListWithFilter(`name == "memo-first"`))
 }
 
 func TestMemoFilterPinnedPredicate(t *testing.T) {
@@ -1210,11 +1391,24 @@ func TestMemoFilterNullPayload(t *testing.T) {
 	tc := NewMemoFilterTestContext(t)
 	defer tc.Close()
 
-	tc.CreateMemo(NewMemoBuilder("memo-null-payload", tc.User.ID).Content("Null payload"))
-
-	// Test: has_link should not crash and return no results
-	memos := tc.ListWithFilter(`has_link`)
-	require.Len(t, memos, 0)
+	query := "UPDATE memo SET payload = ? WHERE id = ?"
+	if getDriverFromEnv() == "postgres" {
+		query = "UPDATE memo SET payload = $1 WHERE id = $2"
+	}
+	for i, payload := range []string{
+		`{}`,
+		`{"property":{}}`,
+		`{"property":{"hasLink":false}}`,
+		`{"property":{"hasLink":null}}`,
+	} {
+		memo := tc.CreateMemo(NewMemoBuilder(fmt.Sprintf("memo-null-payload-%d", i), tc.User.ID).Content("Missing or false flag"))
+		_, err := tc.Store.GetDriver().GetDB().ExecContext(tc.Ctx, query, payload, memo.ID)
+		require.NoError(t, err)
+	}
+	require.Empty(t, tc.ListWithFilter(`has_link`))
+	for _, expression := range []string{`!has_link`, `has_link == false`, `has_link != true`} {
+		require.Len(t, tc.ListWithFilter(expression), 4, expression)
+	}
 }
 
 func TestMemoFilterNoMatches(t *testing.T) {

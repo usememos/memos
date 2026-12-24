@@ -45,7 +45,7 @@ type AttachmentServiceClient interface {
 	// UpdateAttachment updates an attachment. Only `filename` can be updated. The caller must be the uploader or an
 	// admin.
 	UpdateAttachment(ctx context.Context, in *UpdateAttachmentRequest, opts ...grpc.CallOption) (*Attachment, error)
-	// DeleteAttachment deletes an attachment uploaded by the caller.
+	// DeleteAttachment deletes an attachment. The caller must be the uploader or an admin.
 	DeleteAttachment(ctx context.Context, in *DeleteAttachmentRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// BatchDeleteAttachments deletes up to 100 attachments in one atomic request. The caller must be the uploader of
 	// each attachment or an admin.
@@ -150,7 +150,7 @@ type AttachmentServiceServer interface {
 	// UpdateAttachment updates an attachment. Only `filename` can be updated. The caller must be the uploader or an
 	// admin.
 	UpdateAttachment(context.Context, *UpdateAttachmentRequest) (*Attachment, error)
-	// DeleteAttachment deletes an attachment uploaded by the caller.
+	// DeleteAttachment deletes an attachment. The caller must be the uploader or an admin.
 	DeleteAttachment(context.Context, *DeleteAttachmentRequest) (*emptypb.Empty, error)
 	// BatchDeleteAttachments deletes up to 100 attachments in one atomic request. The caller must be the uploader of
 	// each attachment or an admin.

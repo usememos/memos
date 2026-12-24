@@ -2,6 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { FileIcon } from "lucide-react";
 import { useMemo } from "react";
 import { MemoContentView } from "@/components/MemoEditor/view/MemoContentView";
+import { visible } from "@/lib/memo-blur";
 import { extractMemoIdFromName } from "@/lib/resource-names";
 import { cn } from "@/lib/utils";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
@@ -23,6 +24,7 @@ interface MemoPreviewProps {
   showCreator?: boolean;
   showMemoId?: boolean;
   truncate?: boolean;
+  blurred?: boolean;
 }
 
 const STUB_CONTEXT: MemoViewContextValue = {
@@ -33,13 +35,12 @@ const STUB_CONTEXT: MemoViewContextValue = {
   cardWidth: 0,
   isArchived: false,
   readonly: true,
-  showBlurredContent: false,
-  blurred: false,
+  pending: undefined,
+  blur: visible,
   isEditing: false,
   openEditor: () => {},
   closeEditor: () => {},
   onEditorFocusModeChange: () => {},
-  toggleBlurVisibility: () => {},
   openPreview: () => {},
 };
 
@@ -72,7 +73,7 @@ const AttachmentThumbnails = ({ attachments }: { attachments: Attachment[] }) =>
         </div>
       ))}
       {others.map((item) => (
-        <div key={item.id} className="flex items-center gap-1 mu-caption text-mu-ink-muted">
+        <div key={item.id} className="flex items-center gap-1 mu-caption text-mu-text-secondary">
           <FileIcon className="mu-icon-xs shrink-0" />
           <span className="truncate max-w-[80px]">{item.filename}</span>
         </div>
@@ -100,9 +101,9 @@ const PreviewMeta = ({
   }
 
   return (
-    <div className="flex min-w-0 shrink-0 items-center gap-1.5 mu-caption text-mu-ink-muted">
-      {showMemoId && memoId && <span className="shrink-0 font-mono mu-caption text-mu-ink-muted/60">{memoId}</span>}
-      {showCreator && creatorName && <span className="max-w-32 truncate">{creatorName}</span>}
+    <div className="flex min-w-0 shrink-0 items-center gap-1.5 mu-caption text-mu-text-secondary">
+      {showMemoId && memoId && <span className="shrink-0 font-mono mu-caption text-mu-text-secondary/60">{memoId}</span>}
+      {showCreator && creatorName && <span className="max-w-32 truncate mu-label-sm">{creatorName}</span>}
     </div>
   );
 };
@@ -117,6 +118,7 @@ const MemoPreview = ({
   showCreator = false,
   showMemoId = false,
   truncate = false,
+  blurred = false,
 }: MemoPreviewProps) => {
   const t = useTranslate();
   const hasContent = content.trim().length > 0;
@@ -131,9 +133,9 @@ const MemoPreview = ({
   const meta = <PreviewMeta creator={creator} showCreator={showCreator} memoName={name} showMemoId={showMemoId} />;
   const contentNode = truncate ? (
     hasContent ? (
-      <div className="min-w-0 truncate mu-caption text-mu-ink-muted">{content}</div>
+      <div className="min-w-0 truncate mu-caption text-mu-text-secondary">{content}</div>
     ) : hasAttachments ? null : (
-      <div className="min-w-0 truncate mu-caption text-mu-ink-muted">{t("common.no-content")}</div>
+      <div className="min-w-0 truncate mu-caption text-mu-text-secondary">{t("common.no-content")}</div>
     )
   ) : (
     // Previews are inert (pointer-events-none), so a static CSS bound replaces the
@@ -151,16 +153,18 @@ const MemoPreview = ({
         className={cn("pointer-events-none", truncate ? "flex items-center gap-2 min-w-0 leading-tight" : "flex flex-col gap-1", className)}
       >
         {showMeta && meta}
-        {contentNode}
-        {hasAttachments &&
-          (truncate ? (
-            <div className="inline-flex shrink-0 items-center justify-center gap-0.5 text-mu-ink-muted/60">
-              <FileIcon className="mu-icon-xs inline-block" />
-              <span className="mu-caption tabular-nums">{countLogicalAttachmentItems(attachmentOnlyItems)}</span>
-            </div>
-          ) : (
-            <AttachmentThumbnails attachments={attachmentOnlyItems} />
-          ))}
+        <div inert={blurred} className={cn(truncate ? "flex items-center gap-2 min-w-0" : "flex flex-col gap-1", blurred && "blur-sm")}>
+          {contentNode}
+          {hasAttachments &&
+            (truncate ? (
+              <div className="inline-flex shrink-0 items-center justify-center gap-0.5 text-mu-text-secondary">
+                <FileIcon className="mu-icon-xs inline-block" />
+                <span className="mu-caption tabular-nums">{countLogicalAttachmentItems(attachmentOnlyItems)}</span>
+              </div>
+            ) : (
+              <AttachmentThumbnails attachments={attachmentOnlyItems} />
+            ))}
+        </div>
       </div>
     </MemoViewContext.Provider>
   );

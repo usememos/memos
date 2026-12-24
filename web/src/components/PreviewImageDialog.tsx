@@ -1,10 +1,17 @@
 import { Button, Dialog } from "@usememos/ui";
-import { ChevronLeft, ChevronRight, InfoIcon, RotateCcw, X, ZoomIn, ZoomOut } from "lucide-react";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, InfoIcon, PaletteIcon, RotateCcw, X, ZoomIn, ZoomOut } from "lucide-react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import BlurToggle from "@/components/BlurToggle";
+import { DrawingViewer, isDrawingFilename } from "@/components/DrawingSheet";
 import MediaMetadataDetails from "@/components/MediaMetadataDetails";
 import MotionPhotoPreview from "@/components/MotionPhotoPreview";
+import VideoPoster from "@/components/VideoPoster";
+import { useMemoBlur } from "@/contexts/MemoBlurContext";
 import useMediaQuery from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
+import type { Attachment } from "@/types/proto/api/attachment_service_pb";
+import type { Memo } from "@/types/proto/api/memo_service_pb";
+import { getAttachmentUrl } from "@/utils/attachment";
 import { useTranslate } from "@/utils/i18n";
 import type { PreviewMediaItem } from "@/utils/media-item";
 
@@ -13,7 +20,9 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   imgUrls?: string[];
   items?: PreviewMediaItem[];
+  fromLibrary?: boolean;
   initialIndex?: number;
+  drawingContext?: { memo: Pick<Memo, "name" | "attachments">; canEdit: boolean };
 }
 
 const MIN_ZOOM = 1;
@@ -66,12 +75,13 @@ interface SwipeGesture {
 const distanceBetween = (first: { x: number; y: number }, second: { x: number; y: number }) =>
   Math.hypot(first.x - second.x, first.y - second.y);
 
-function PreviewImageDialog({ open, onOpenChange, imgUrls = [], items, initialIndex = 0 }: Props) {
+function PreviewImageDialog({ open, onOpenChange, imgUrls = [], items, fromLibrary, initialIndex = 0, drawingContext }: Props) {
   const t = useTranslate();
   const sm = useMediaQuery("sm");
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [zoomScale, setZoomScale] = useState(MIN_ZOOM);
-  const [showDetails, setShowDetails] = useState(false);
+  const [annotation, setAnnotation] = useState<Attachment>();
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [panOffset, setPanOffset] = useState<PanOffset>(NO_PAN);
   const [swipeOffset, setSwipeOffset] = useState(0);
   const [isInteracting, setIsInteracting] = useState(false);
@@ -89,15 +99,31 @@ function PreviewImageDialog({ open, onOpenChange, imgUrls = [], items, initialIn
   useEffect(() => {
     if (open) {
       setCurrentIndex(initialIndex);
-      setShowDetails(false);
+      setDetailsOpen(false);
     }
   }, [initialIndex, open]);
 
   const itemCount = previewItems.length;
   const safeIndex = Math.max(0, Math.min(currentIndex, itemCount - 1));
   const currentItem = previewItems[safeIndex];
+  const source = fromLibrary ? items?.[safeIndex]?.attachments?.[0]?.memo : undefined;
+  const blur = useMemoBlur(source, { item: currentItem?.id, deferred: !open });
+  const showDetails = !blur.hidden && detailsOpen;
+  const title = (!blur.hidden && currentItem?.filename) || t("attachment-preview.title");
+  const annotationSource =
+    drawingContext?.canEdit && currentItem?.kind === "image"
+      ? drawingContext.memo.attachments.find(
+          (attachment) =>
+            !attachment.externalLink &&
+            !attachment.motionMedia &&
+            attachment.type.startsWith("image/") &&
+            !isDrawingFilename(attachment.filename) &&
+            (attachment.name === currentItem.id || getAttachmentUrl(attachment) === currentItem.sourceUrl),
+        )
+      : undefined;
   const hasMultiple = itemCount > 1;
   const isImagePreview = currentItem?.kind === "image";
+  const canZoom = isImagePreview && !blur.hidden;
   const canGoPrevious = safeIndex > 0;
   const canGoNext = safeIndex < itemCount - 1;
   const zoomPercent = Math.round(zoomScale * 100);
@@ -113,10 +139,11 @@ function PreviewImageDialog({ open, onOpenChange, imgUrls = [], items, initialIn
     pinchRef.current = null;
     swipeRef.current = null;
     setZoomScale(MIN_ZOOM);
+    setAnnotation(undefined);
     setPanOffset(NO_PAN);
     setSwipeOffset(0);
     setIsInteracting(false);
-  }, [currentItem?.id, open]);
+  }, [currentItem?.id, open, blur.hidden]);
 
   useEffect(() => {
     if (zoomScale === MIN_ZOOM) {
@@ -161,7 +188,7 @@ function PreviewImageDialog({ open, onOpenChange, imgUrls = [], items, initialIn
   const handleZoomIn = () => updateZoom(zoomScale + ZOOM_STEP);
   const handleZoomOut = () => updateZoom(zoomScale - ZOOM_STEP);
   const handleWheel = (event: React.WheelEvent<HTMLDivElement>) => {
-    if (isImagePreview) {
+    if (canZoom) {
       event.preventDefault();
       updateZoom(zoomScale + (event.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP));
     }
@@ -225,7 +252,7 @@ function PreviewImageDialog({ open, onOpenChange, imgUrls = [], items, initialIn
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (pointersRef.current.size >= 2) {
+    if (pointersRef.current.size >= 2 && !blur.hidden) {
       startPinch();
     } else if (isZoomed) {
       startPan(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -317,7 +344,7 @@ function PreviewImageDialog({ open, onOpenChange, imgUrls = [], items, initialIn
       onOpenChange={(nextOpen, eventDetails) => {
         if (!nextOpen && showDetails && eventDetails.reason === "escape-key") {
           eventDetails.cancel();
-          setShowDetails(false);
+          setDetailsOpen(false);
           return;
         }
         onOpenChange(nextOpen);
@@ -326,7 +353,7 @@ function PreviewImageDialog({ open, onOpenChange, imgUrls = [], items, initialIn
       <Dialog.Popup variant="bare" fullScreen onKeyDown={handleKeyDown}>
         <div className="absolute inset-0 bg-black/92">
           <div className="mu-visually-hidden">
-            <Dialog.Title>{currentItem.filename || t("attachment-preview.title")}</Dialog.Title>
+            <Dialog.Title>{title}</Dialog.Title>
             <Dialog.Description>{t("attachment-preview.description")}</Dialog.Description>
           </div>
 
@@ -337,23 +364,31 @@ function PreviewImageDialog({ open, onOpenChange, imgUrls = [], items, initialIn
             )}
           >
             <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0 text-mu-ink" data-theme="dark">
-                <div className="truncate mu-label">{currentItem.filename || t("attachment-preview.title")}</div>
+              <div className="min-w-0 text-mu-text" data-theme="dark">
+                <div className="truncate mu-label">{title}</div>
                 {hasMultiple && (
-                  <div className="mt-1 mu-caption text-mu-ink-muted">
+                  <div className="mt-1 mu-caption text-mu-text-secondary">
                     {safeIndex + 1} / {itemCount}
                   </div>
                 )}
               </div>
 
               <div className="flex shrink-0 items-center gap-1.5" data-theme="dark">
-                <Button
-                  onClick={() => setShowDetails((visible) => !visible)}
-                  aria-label={showDetails ? t("attachment-details.actions.hide") : t("attachment-details.actions.show")}
-                  aria-expanded={showDetails}
-                  aria-controls="attachment-media-details"
-                  icon={<InfoIcon />}
-                />
+                <BlurToggle blur={blur} />
+                {annotationSource && !blur.hidden && (
+                  <Button icon={<PaletteIcon />} onClick={() => setAnnotation(annotationSource)}>
+                    {t("editor.drawing.annotate")}
+                  </Button>
+                )}
+                {!blur.hidden && (
+                  <Button
+                    onClick={() => setDetailsOpen((visible) => !visible)}
+                    aria-label={showDetails ? t("attachment-details.actions.hide") : t("attachment-details.actions.show")}
+                    aria-expanded={showDetails}
+                    aria-controls="attachment-media-details"
+                    icon={<InfoIcon />}
+                  />
+                )}
                 <Button onClick={handleClose} aria-label={t("attachment-preview.close")} icon={<X />} />
               </div>
             </div>
@@ -364,14 +399,14 @@ function PreviewImageDialog({ open, onOpenChange, imgUrls = [], items, initialIn
             data-testid={isImagePreview ? "preview-zoom-surface" : undefined}
             className={cn(
               "flex h-full w-full items-center justify-center px-3 pb-20 pt-16 sm:px-16 sm:pb-8 sm:pt-20",
-              isImagePreview && !isZoomed && "cursor-zoom-in",
+              canZoom && !isZoomed && "cursor-zoom-in",
               showDetails && "lg:pr-[26rem]",
             )}
             onWheel={handleWheel}
             onClick={(event) => {
               if (event.target === event.currentTarget && !isZoomed) {
                 if (showDetails) {
-                  setShowDetails(false);
+                  setDetailsOpen(false);
                 } else {
                   handleClose();
                 }
@@ -379,7 +414,20 @@ function PreviewImageDialog({ open, onOpenChange, imgUrls = [], items, initialIn
             }}
           >
             <div className="flex max-h-full max-w-full items-center justify-center" onClick={(event) => event.stopPropagation()}>
-              {currentItem.kind === "video" ? (
+              {blur.hidden && !isImagePreview ? (
+                <div key={currentItem.id} inert className="blur-2xl">
+                  {currentItem.kind === "video" ? (
+                    <VideoPoster
+                      sourceUrl={currentItem.sourceUrl}
+                      posterUrl={currentItem.posterUrl}
+                      alt=""
+                      className="max-h-[75dvh] max-w-full"
+                    />
+                  ) : (
+                    <img src={currentItem.posterUrl} alt="" className="max-h-[75dvh] max-w-full" />
+                  )}
+                </div>
+              ) : currentItem.kind === "video" ? (
                 <video
                   key={currentItem.id}
                   src={currentItem.sourceUrl}
@@ -407,12 +455,15 @@ function PreviewImageDialog({ open, onOpenChange, imgUrls = [], items, initialIn
                 />
               ) : (
                 <img
+                  key={currentItem.id}
                   ref={imageRef}
-                  src={currentItem.sourceUrl}
-                  alt={t("attachment-preview.image-alt", { index: safeIndex + 1, count: itemCount })}
+                  onContextMenu={blur.hidden ? (event) => event.preventDefault() : undefined}
+                  src={blur.hidden ? (currentItem.posterUrl ?? currentItem.sourceUrl) : currentItem.sourceUrl}
+                  alt={blur.hidden ? "" : t("attachment-preview.image-alt", { index: safeIndex + 1, count: itemCount })}
                   className={cn(
                     "max-h-[calc(100dvh-8rem)] max-w-[calc(100vw-1.5rem)] rounded-mu-md object-contain select-none sm:max-h-[calc(100dvh-7rem)] sm:max-w-[calc(100vw-8rem)]",
                     showDetails && "lg:max-w-[calc(100vw-30rem)]",
+                    blur.hidden && "blur-2xl",
                     (isZoomed || hasMultiple) && (isInteracting ? "cursor-grabbing" : "cursor-grab"),
                   )}
                   style={{
@@ -421,7 +472,7 @@ function PreviewImageDialog({ open, onOpenChange, imgUrls = [], items, initialIn
                     transformOrigin: "center center",
                     touchAction: "none",
                   }}
-                  onDoubleClick={handleDoubleClick}
+                  onDoubleClick={blur.hidden ? undefined : handleDoubleClick}
                   onPointerDown={handlePointerDown}
                   onPointerMove={handlePointerMove}
                   onPointerUp={handlePointerEnd}
@@ -434,13 +485,10 @@ function PreviewImageDialog({ open, onOpenChange, imgUrls = [], items, initialIn
             </div>
           </div>
 
-          {isImagePreview && (
+          {canZoom && (
             <div className={cn("absolute inset-x-0 bottom-0 z-30 px-3 pb-3 pt-6", showDetails && "hidden lg:block lg:pr-[22rem]")}>
               {/* The bar keeps its glass so the counter and zoom readout stay legible over the photo. */}
-              <div
-                data-theme="dark"
-                className="mx-auto flex w-fit items-center gap-1 rounded-full bg-black/60 px-2 py-2 shadow-mu-pop backdrop-blur-sm"
-              >
+              <div data-theme="dark" className="mx-auto flex w-fit items-center gap-1 rounded-full bg-black/60 px-2 py-2 backdrop-blur-sm">
                 {hasMultiple && !sm && (
                   <>
                     <Button
@@ -449,7 +497,7 @@ function PreviewImageDialog({ open, onOpenChange, imgUrls = [], items, initialIn
                       disabled={!canGoPrevious}
                       icon={<ChevronLeft />}
                     />
-                    <div className="min-w-9 px-1 text-center mu-label-sm tabular-nums text-mu-ink-muted">
+                    <div className="min-w-9 px-1 text-center mu-label-sm tabular-nums text-mu-text-secondary">
                       {safeIndex + 1}/{itemCount}
                     </div>
                     <Button aria-label={t("attachment-preview.next")} onClick={handleNext} disabled={!canGoNext} icon={<ChevronRight />} />
@@ -457,7 +505,7 @@ function PreviewImageDialog({ open, onOpenChange, imgUrls = [], items, initialIn
                   </>
                 )}
                 <Button aria-label={t("map.zoom-out")} onClick={handleZoomOut} disabled={zoomScale === MIN_ZOOM} icon={<ZoomOut />} />
-                <div className="min-w-12 px-2 text-center mu-label-sm tabular-nums text-mu-ink-muted">{zoomPercent}%</div>
+                <div className="min-w-12 px-2 text-center mu-label-sm tabular-nums text-mu-text-secondary">{zoomPercent}%</div>
                 <Button aria-label={t("map.zoom-in")} onClick={handleZoomIn} disabled={zoomScale === MAX_ZOOM} icon={<ZoomIn />} />
                 <div className="mx-1 h-5 w-px bg-mu-line" />
                 <Button aria-label={t("attachment-preview.reset-zoom")} onClick={resetZoom} disabled={!isZoomed} icon={<RotateCcw />} />
@@ -485,7 +533,7 @@ function PreviewImageDialog({ open, onOpenChange, imgUrls = [], items, initialIn
             </>
           )}
 
-          {hasMultiple && !sm && !isImagePreview && !showDetails && (
+          {hasMultiple && !sm && !canZoom && !showDetails && (
             <div className="absolute inset-x-0 bottom-0 z-20 px-3 pb-3 pt-6">
               <div
                 data-theme="dark"
@@ -494,7 +542,7 @@ function PreviewImageDialog({ open, onOpenChange, imgUrls = [], items, initialIn
                 <Button size="sm" onClick={handlePrevious} disabled={!canGoPrevious}>
                   {t("common.previous")}
                 </Button>
-                <div className="px-3 mu-caption text-mu-ink-muted">
+                <div className="px-3 mu-caption text-mu-text-secondary">
                   {safeIndex + 1} / {itemCount}
                 </div>
                 <Button size="sm" onClick={handleNext} disabled={!canGoNext}>
@@ -504,9 +552,22 @@ function PreviewImageDialog({ open, onOpenChange, imgUrls = [], items, initialIn
             </div>
           )}
 
-          {showDetails && <MediaMetadataDetails id="attachment-media-details" item={currentItem} onClose={() => setShowDetails(false)} />}
+          {showDetails && <MediaMetadataDetails id="attachment-media-details" item={currentItem} onClose={() => setDetailsOpen(false)} />}
         </div>
       </Dialog.Popup>
+      {open && annotation && drawingContext && (
+        <Suspense fallback={null}>
+          <DrawingViewer
+            key={annotation.name}
+            attachment={annotation}
+            memo={drawingContext.memo}
+            canEdit={drawingContext.canEdit}
+            annotate
+            onClose={() => setAnnotation(undefined)}
+            onNoScene={() => setAnnotation(undefined)}
+          />
+        </Suspense>
+      )}
     </Dialog.Root>
   );
 }

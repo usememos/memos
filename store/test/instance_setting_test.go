@@ -241,37 +241,6 @@ func TestCreateInstanceSettingIfNotExistsIsFirstWriterWins(t *testing.T) {
 	require.Equal(t, winner, settings[0].Value, "a later insert attempt must not overwrite the persisted value")
 }
 
-func TestInstanceSettingMemoRelatedSetting(t *testing.T) {
-	t.Parallel()
-	ctx := context.Background()
-	ts := NewTestingStore(ctx, t)
-
-	// Get default memo related setting (should have defaults)
-	memoSetting, err := ts.GetInstanceMemoRelatedSetting(ctx)
-	require.NoError(t, err)
-	require.NotNil(t, memoSetting)
-	require.NotEmpty(t, memoSetting.Reactions)
-
-	// Set custom memo related setting
-	customReactions := []string{"👍", "👎", "🚀"}
-	_, err = ts.UpsertInstanceSetting(ctx, &storepb.InstanceSetting{
-		Key: storepb.InstanceSettingKey_MEMO_RELATED,
-		Value: &storepb.InstanceSetting_MemoRelatedSetting{
-			MemoRelatedSetting: &storepb.InstanceMemoRelatedSetting{
-				Reactions: customReactions,
-			},
-		},
-	})
-	require.NoError(t, err)
-
-	// Verify
-	memoSetting, err = ts.GetInstanceMemoRelatedSetting(ctx)
-	require.NoError(t, err)
-	require.Equal(t, customReactions, memoSetting.Reactions)
-
-	ts.Close()
-}
-
 func TestInstanceSettingStorageSetting(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -400,6 +369,124 @@ func TestInstanceStorageSettingCacheIsolation(t *testing.T) {
 	for err := range errCh {
 		require.NoError(t, err)
 	}
+}
+
+func TestInstanceSettingCacheIsolationAndConcurrency(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	ts := NewTestingStore(ctx, t)
+	defer ts.Close()
+
+	// Concurrent reads of empty TAGS and NOTIFICATION settings must not race on
+	// lazy nil-field initialization of the shared cached protobuf.
+	_, err := ts.UpsertInstanceSetting(ctx, &storepb.InstanceSetting{
+		Key:   storepb.InstanceSettingKey_TAGS,
+		Value: &storepb.InstanceSetting_TagsSetting{TagsSetting: &storepb.InstanceTagsSetting{}},
+	})
+	require.NoError(t, err)
+	_, err = ts.UpsertInstanceSetting(ctx, &storepb.InstanceSetting{
+		Key:   storepb.InstanceSettingKey_NOTIFICATION,
+		Value: &storepb.InstanceSetting_NotificationSetting{NotificationSetting: &storepb.InstanceNotificationSetting{}},
+	})
+	require.NoError(t, err)
+
+	start := make(chan struct{})
+	errCh := make(chan error, 16)
+	var wg sync.WaitGroup
+	for range 16 {
+		wg.Go(func() {
+			<-start
+			for range 50 {
+				tags, err := ts.GetInstanceTagsSetting(ctx)
+				if err != nil {
+					errCh <- err
+					return
+				}
+				if tags.Tags == nil {
+					errCh <- context.Canceled
+					return
+				}
+				notif, err := ts.GetInstanceNotificationSetting(ctx)
+				if err != nil {
+					errCh <- err
+					return
+				}
+				if notif.Email == nil {
+					errCh <- context.Canceled
+					return
+				}
+			}
+		})
+	}
+	close(start)
+	wg.Wait()
+	close(errCh)
+	for err := range errCh {
+		require.NoError(t, err)
+	}
+
+	// Caller mutations on returned settings must not corrupt the in-memory cache.
+	_, err = ts.UpsertInstanceSetting(ctx, &storepb.InstanceSetting{
+		Key: storepb.InstanceSettingKey_BASIC,
+		Value: &storepb.InstanceSetting_BasicSetting{
+			BasicSetting: &storepb.InstanceBasicSetting{SecretKey: "orig-secret"},
+		},
+	})
+	require.NoError(t, err)
+	basic1, err := ts.GetInstanceBasicSetting(ctx)
+	require.NoError(t, err)
+	basic1.SecretKey = "mutated-secret"
+	basic2, err := ts.GetInstanceBasicSetting(ctx)
+	require.NoError(t, err)
+	require.Equal(t, "orig-secret", basic2.SecretKey)
+
+	_, err = ts.UpsertInstanceSetting(ctx, &storepb.InstanceSetting{
+		Key: storepb.InstanceSettingKey_TAGS,
+		Value: &storepb.InstanceSetting_TagsSetting{
+			TagsSetting: &storepb.InstanceTagsSetting{
+				Tags: map[string]*storepb.InstanceTagMetadata{"work": {}},
+			},
+		},
+	})
+	require.NoError(t, err)
+	tags1, err := ts.GetInstanceTagsSetting(ctx)
+	require.NoError(t, err)
+	tags1.Tags["injected"] = &storepb.InstanceTagMetadata{}
+	tags2, err := ts.GetInstanceTagsSetting(ctx)
+	require.NoError(t, err)
+	require.NotContains(t, tags2.Tags, "injected")
+
+	_, err = ts.UpsertInstanceSetting(ctx, &storepb.InstanceSetting{
+		Key: storepb.InstanceSettingKey_NOTIFICATION,
+		Value: &storepb.InstanceSetting_NotificationSetting{
+			NotificationSetting: &storepb.InstanceNotificationSetting{
+				Email: &storepb.InstanceNotificationSetting_EmailSetting{SmtpHost: "smtp.example.com"},
+			},
+		},
+	})
+	require.NoError(t, err)
+	notif1, err := ts.GetInstanceNotificationSetting(ctx)
+	require.NoError(t, err)
+	notif1.Email.SmtpHost = "mutated.example.com"
+	notif2, err := ts.GetInstanceNotificationSetting(ctx)
+	require.NoError(t, err)
+	require.Equal(t, "smtp.example.com", notif2.Email.SmtpHost)
+
+	_, err = ts.UpsertInstanceSetting(ctx, &storepb.InstanceSetting{
+		Key: storepb.InstanceSettingKey_AI,
+		Value: &storepb.InstanceSetting_AiSetting{
+			AiSetting: &storepb.InstanceAISetting{
+				Providers: []*storepb.AIProviderConfig{{Id: "p1", ApiKey: "orig-key"}},
+			},
+		},
+	})
+	require.NoError(t, err)
+	ai1, err := ts.GetInstanceAISetting(ctx)
+	require.NoError(t, err)
+	ai1.Providers[0].ApiKey = "mutated-key"
+	ai2, err := ts.GetInstanceAISetting(ctx)
+	require.NoError(t, err)
+	require.Equal(t, "orig-key", ai2.Providers[0].ApiKey)
 }
 
 func TestInstanceSettingTagsSetting(t *testing.T) {
@@ -618,22 +705,6 @@ func TestInstanceSettingEdgeCases(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, specialScript, generalSetting.AdditionalScript)
 	require.Equal(t, specialStyle, generalSetting.AdditionalStyle)
-
-	// Case 2: Memo Related Setting with Unicode reactions
-	unicodeReactions := []string{"🐱", "🐶", "🦊", "🦄"}
-	_, err = ts.UpsertInstanceSetting(ctx, &storepb.InstanceSetting{
-		Key: storepb.InstanceSettingKey_MEMO_RELATED,
-		Value: &storepb.InstanceSetting_MemoRelatedSetting{
-			MemoRelatedSetting: &storepb.InstanceMemoRelatedSetting{
-				Reactions: unicodeReactions,
-			},
-		},
-	})
-	require.NoError(t, err)
-
-	memoSetting, err := ts.GetInstanceMemoRelatedSetting(ctx)
-	require.NoError(t, err)
-	require.Equal(t, unicodeReactions, memoSetting.Reactions)
 
 	ts.Close()
 }

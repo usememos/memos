@@ -1,9 +1,18 @@
 import { Badge, Button, buttonClasses, Popover, Tooltip } from "@usememos/ui";
-import { SmilePlusIcon } from "lucide-react";
+import { CircleAlertIcon, CloudOffIcon, CloudUploadIcon, PencilLineIcon, RotateCwIcon, SmilePlusIcon, Trash2Icon } from "lucide-react";
+import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import BlurToggle from "@/components/BlurToggle";
+import OutboxDiscardDialog from "@/components/OutboxDiscardDialog";
+import { useMemoSelection } from "@/components/PagedMemoList/MemoSelectionContext";
 import RelativeTime from "@/components/RelativeTime";
 import { useNewMemo } from "@/contexts/NewMemoContext";
+import { useSpaceByName } from "@/contexts/SpaceContext";
+import { useOutboxActions, useShowsAsWaiting } from "@/hooks/useOutbox";
+import { useReachability } from "@/hooks/useReachability";
 import i18n from "@/i18n";
+import type { OutboxItem } from "@/lib/offline/outbox";
+import { canRetryUnchanged } from "@/lib/offline/outbox-drain";
 import { cn } from "@/lib/utils";
 import { getCreatorHomePath } from "@/router/routes";
 import { Visibility } from "@/types/proto/api/memo_service_pb";
@@ -23,14 +32,13 @@ import MemoSpaceBadge from "./MemoSpaceBadge";
 /** The card's trailing actions are the package's 24px ghost squares (`sm`), whether or not they are package buttons. */
 const MEMO_HEADER_ACTION_CLASSES = buttonClasses({ variant: "ghost", size: "sm", iconOnly: true });
 
-const MemoHeader: React.FC<MemoHeaderProps> = ({ timeDisplay = "relative", showCreator, showVisibility, showSpace }) => {
+const MemoHeader: React.FC<MemoHeaderProps> = ({ cardRef, timeDisplay = "relative", showCreator, showVisibility, showSpace }) => {
   const t = useTranslate();
 
-  const { memo, creator, currentUser, parentPage, isArchived, readonly, isEditing, openEditor } = useMemoViewContext();
+  const { memo, creator, parentPage, isArchived, pending, isEditing } = useMemoViewContext();
   const location = useLocation();
   const { createTime, updateTime, displayTime: memoDisplayTime, isDisplayingUpdatedTime, relativeTimeFormat } = useMemoViewDerived();
   const { newMemoName } = useNewMemo();
-  const visibilityOption = getVisibilityOption(memo.visibility);
 
   const timeValue = isArchived ? (
     memoDisplayTime?.toLocaleString(i18n.language)
@@ -81,47 +89,163 @@ const MemoHeader: React.FC<MemoHeaderProps> = ({ timeDisplay = "relative", showC
           />
           {spaceMetadata}
         </div>
-        {isNew && <NewBadge />}
+        {pending ? <SyncMark item={pending} /> : isNew && <NewBadge />}
       </div>
 
-      <div
-        data-slot="memo-header-actions"
-        // The same 4px gaps on touch screens, so the actions read as one group. Each square's hit
-        // area keeps its 44px height but narrows to the 28px pitch, so neighbors meet halfway
-        // instead of a later square's area covering the edge of the one before it. The selector only
-        // resizes the package's touch-screen pseudo-element; Tailwind's `after:` would also create
-        // one on desktop, where it sits beside the icon and pushes it off center.
-        className="flex shrink-0 select-none flex-row items-center justify-end gap-1 [&_.mu-hit::after]:w-7"
+      {pending ? <PendingActions item={pending} /> : <SavedActions cardRef={cardRef} showVisibility={showVisibility} />}
+    </div>
+  );
+};
+
+/** The trailing actions of a memo the server has: react, see its audience, and the action menu. */
+const SavedActions = ({ cardRef, showVisibility }: Pick<MemoHeaderProps, "cardRef" | "showVisibility">) => {
+  const t = useTranslate();
+  const { memo, currentUser, isArchived, parentPage, readonly, openEditor, blur } = useMemoViewContext();
+  const selection = useMemoSelection();
+  const visibilityOption = getVisibilityOption(memo.visibility);
+  const spaceTitle = useSpaceByName(memo.space)?.title.trim();
+  const unreachable = useReachability() === "unreachable";
+
+  const showAudience = showVisibility && memo.visibility !== Visibility.PRIVATE;
+  if (selection?.selecting) {
+    return showAudience ? <VisibilityIcon visibility={memo.visibility} className="me-8 text-mu-text-secondary" /> : null;
+  }
+
+  return (
+    <div data-slot="memo-header-actions" className="flex shrink-0 select-none flex-row items-center justify-end gap-1">
+      {/* Reacting needs the server. Offline the control is left out: greyed on every card it
+            read as pressed, and the status row already says why. */}
+      {currentUser && !isArchived && !unreachable && (
+        // On desktop the picker's trigger shows only while the card is engaged or the picker is open.
+        <span className="flex sm:hidden sm:group-hover:flex sm:group-focus-within:flex sm:has-[[data-popup-open]]:flex">
+          <ReactionSelector memo={memo} trigger={<Button variant="ghost" size="sm" icon={<SmilePlusIcon />} />} />
+        </span>
+      )}
+
+      <BlurToggle blur={blur} />
+      {showAudience && (
+        // The audience is information, not an action: a hover card that a click or tap also opens.
+        <Popover.Root>
+          <Popover.Trigger
+            openOnHover
+            delay={300}
+            aria-label={visibilityOption && t(visibilityOption.labelKey)}
+            className={MEMO_HEADER_ACTION_CLASSES}
+          >
+            <VisibilityIcon visibility={memo.visibility} className="text-current" />
+          </Popover.Trigger>
+          {visibilityOption && (
+            <Popover.Popup align="end" variant="list" className="w-56">
+              <Popover.Title>{t(visibilityOption.labelKey)}</Popover.Title>
+              {(!visibilityOption.requiresSpace || spaceTitle) && (
+                <Popover.Description>{t(visibilityOption.descriptionKey, { space: spaceTitle })}</Popover.Description>
+              )}
+            </Popover.Popup>
+          )}
+        </Popover.Root>
+      )}
+
+      <MemoActionMenu
+        cardRef={cardRef}
+        memo={memo}
+        parentPage={parentPage}
+        readonly={readonly}
+        onEdit={openEditor}
+        onSelect={!selection?.busy && selection?.eligible.has(memo.name) ? () => selection.toggle(memo.name) : undefined}
+      />
+    </div>
+  );
+};
+
+/**
+ * Marks a memo that is saved only on this device. One that is waiting gets a small icon, and
+ * the words on hover, focus or tap: the status row already says how many are waiting, so the
+ * card only has to say which. One the server did not accept needs the user, so it says so in
+ * words and in the danger tone; its reason is on the card, under the header.
+ */
+const SyncMark = ({ item }: { item: OutboxItem }) => {
+  const t = useTranslate();
+  const unreachable = useReachability() === "unreachable";
+  const showsAsWaiting = useShowsAsWaiting(item);
+
+  if (item.record.state === "rejected") {
+    return (
+      <span data-sync-state="failed" className="flex shrink-0 items-center gap-1 mu-caption text-mu-danger">
+        <CircleAlertIcon aria-hidden="true" className="mu-icon-xs shrink-0" />
+        {t("offline.sync-failed")}
+      </span>
+    );
+  }
+  // A memo saved while the server answers passes through in a moment, and is not marked.
+  if (!showsAsWaiting) return null;
+  const Icon = unreachable ? CloudOffIcon : CloudUploadIcon;
+  return (
+    <Popover.Root>
+      <Popover.Trigger
+        openOnHover
+        delay={300}
+        data-sync-state="waiting"
+        aria-label={t("offline.on-device")}
+        className={cn(MEMO_HEADER_ACTION_CLASSES, "shrink-0")}
       >
-        {currentUser && !isArchived && (
-          // On desktop the picker's trigger shows only while the card is engaged or the picker is open.
-          <span className="flex sm:hidden sm:group-hover:flex sm:group-focus-within:flex sm:has-[[data-popup-open]]:flex">
-            <ReactionSelector memo={memo} trigger={<Button variant="ghost" size="sm" icon={<SmilePlusIcon />} />} />
-          </span>
-        )}
+        <Icon aria-hidden="true" />
+      </Popover.Trigger>
+      <Popover.Popup align="start" variant="list" className="w-56">
+        <Popover.Title>{t("offline.on-device")}</Popover.Title>
+        <Popover.Description>{t("offline.on-device-description")}</Popover.Description>
+      </Popover.Popup>
+    </Popover.Root>
+  );
+};
 
-        {showVisibility && memo.visibility !== Visibility.PRIVATE && (
-          // The audience is information, not an action: a hover card that a click or tap also opens.
-          <Popover.Root>
-            <Popover.Trigger
-              openOnHover
-              delay={300}
-              aria-label={visibilityOption && t(visibilityOption.labelKey)}
-              className={MEMO_HEADER_ACTION_CLASSES}
-            >
-              <VisibilityIcon visibility={memo.visibility} className="text-current" />
-            </Popover.Trigger>
-            {visibilityOption && (
-              <Popover.Popup align="end" variant="list" className="w-(--mu-menu-width)">
-                <Popover.Title>{t(visibilityOption.labelKey)}</Popover.Title>
-                <Popover.Description>{t(visibilityOption.descriptionKey)}</Popover.Description>
-              </Popover.Popup>
-            )}
-          </Popover.Root>
-        )}
+/** What can be done with a memo the server does not have: edit it, send it again once refused, or discard it. */
+const PendingActions = ({ item }: { item: OutboxItem }) => {
+  const t = useTranslate();
+  const { openEditor, blur } = useMemoViewContext();
+  const { retry } = useOutboxActions();
+  const [discardOpen, setDiscardOpen] = useState(false);
 
-        <MemoActionMenu memo={memo} parentPage={parentPage} readonly={readonly} onEdit={openEditor} />
-      </div>
+  return (
+    <div data-slot="memo-header-actions" className="flex shrink-0 select-none flex-row items-center justify-end gap-1">
+      <BlurToggle blur={blur} />
+      {/* Trying again unchanged only helps when the server never gave a clear answer. */}
+      {item.record.state === "rejected" && canRetryUnchanged(item.record.lastError) && (
+        <Tooltip.Root>
+          <Tooltip.Trigger
+            render={
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<RotateCwIcon />}
+                aria-label={t("common.retry")}
+                onClick={() => void retry(item.record.id)}
+              />
+            }
+          />
+          <Tooltip.Popup>{t("common.retry")}</Tooltip.Popup>
+        </Tooltip.Root>
+      )}
+      <Tooltip.Root>
+        <Tooltip.Trigger
+          render={<Button variant="ghost" size="sm" icon={<PencilLineIcon />} aria-label={t("common.edit")} onClick={openEditor} />}
+        />
+        <Tooltip.Popup>{t("common.edit")}</Tooltip.Popup>
+      </Tooltip.Root>
+      <Tooltip.Root>
+        <Tooltip.Trigger
+          render={
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<Trash2Icon />}
+              aria-label={t("offline.discard")}
+              onClick={() => setDiscardOpen(true)}
+            />
+          }
+        />
+        <Tooltip.Popup>{t("offline.discard")}</Tooltip.Popup>
+      </Tooltip.Root>
+      <OutboxDiscardDialog id={item.record.id} open={discardOpen} onOpenChange={setDiscardOpen} />
     </div>
   );
 };
@@ -129,7 +253,7 @@ const MemoHeader: React.FC<MemoHeaderProps> = ({ timeDisplay = "relative", showC
 const NewBadge = () => {
   const t = useTranslate();
   return (
-    <Badge tone="primary" className="shrink-0">
+    <Badge size="xs" tone="primary" className="shrink-0">
       {t("memo.new-badge")}
     </Badge>
   );
@@ -145,8 +269,8 @@ export const CreatorDisplay: React.FC<{ creator: User }> = ({ creator }) => (
   <>
     <Link
       className={cn(
-        "flex min-w-0 shrink items-center gap-1.5 rounded-mu-sm mu-label-sm text-mu-ink transition-colors hover:text-mu-ink/80",
-        "mu-focus",
+        "flex min-w-0 shrink items-center gap-1.5 rounded-mu-sm mu-label-sm text-mu-text transition-colors hover:text-mu-text/80",
+        "border border-transparent mu-focus focus-visible:border-mu-focus",
       )}
       to={getCreatorHomePath(creator.username)}
       viewTransition
@@ -156,7 +280,7 @@ export const CreatorDisplay: React.FC<{ creator: User }> = ({ creator }) => (
       </span>
       <span className="min-w-0 truncate">{creator.displayName || creator.username}</span>
     </Link>
-    <span aria-hidden="true" className="shrink-0 text-mu-ink-muted/40">
+    <span aria-hidden="true" className="shrink-0 text-mu-text-secondary/40">
       ·
     </span>
   </>
@@ -170,9 +294,12 @@ interface TimeTooltipContent {
 const TimeTooltip = ({ children, content }: { children: React.ReactElement; content: TimeTooltipContent }) => (
   <Tooltip.Root>
     <Tooltip.Trigger render={children} />
-    <Tooltip.Popup align="start" className="flex flex-col items-start gap-0.5 whitespace-nowrap text-left">
-      {content.createdAt && <span>{content.createdAt}</span>}
-      {content.updatedAt && <span>{content.updatedAt}</span>}
+    <Tooltip.Popup align="start">
+      {/* Lines wrap inside the popup's max width; long locale strings must not overflow it. */}
+      <span className="flex flex-col gap-0.5 text-left">
+        {content.createdAt && <span>{content.createdAt}</span>}
+        {content.updatedAt && <span>{content.updatedAt}</span>}
+      </span>
     </Tooltip.Popup>
   </Tooltip.Root>
 );
@@ -190,7 +317,7 @@ interface TimeDisplayProps {
 const TimeDisplay: React.FC<TimeDisplayProps> = ({ displayTime, timeTooltip, memoName, parentPage, isCurrentPage }) => (
   <TimeTooltip content={timeTooltip}>
     {isCurrentPage ? (
-      <span className="shrink-0 whitespace-nowrap mu-caption text-mu-ink-muted select-none">{displayTime}</span>
+      <span className="shrink-0 whitespace-nowrap mu-caption text-mu-text-secondary select-none">{displayTime}</span>
     ) : (
       <Link
         className={cn(MEMO_TIME_CONTROL_CLASSES, "underline-offset-2 hover:underline")}

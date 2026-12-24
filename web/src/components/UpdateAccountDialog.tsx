@@ -2,7 +2,7 @@ import { Code } from "@connectrpc/connect";
 import { Button, Dialog, Field, Input, Textarea, Tooltip } from "@usememos/ui";
 import { isEqual } from "lodash-es";
 import { XIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
@@ -43,6 +43,25 @@ function UpdateAccountDialog({ open, onOpenChange, onSuccess }: Props) {
     description: currentUser?.description ?? "",
   });
   const [emailError, setEmailError] = useState<string | undefined>();
+  // Changes whenever the dialog opens or closes, so an avatar read that finishes later is dropped.
+  const openingRef = useRef(0);
+
+  // The dialog stays mounted while closed, so each opening starts again from the saved account;
+  // otherwise a cancelled edit is saved with the next change.
+  useEffect(() => {
+    openingRef.current += 1;
+    if (!open) return;
+    fieldErrors.clear("avatar");
+    fieldErrors.clear("username");
+    setState({
+      avatarUrl: currentUser?.avatarUrl ?? "",
+      username: currentUser?.username ?? "",
+      displayName: currentUser?.displayName ?? "",
+      email: currentUser?.email ?? "",
+      description: currentUser?.description ?? "",
+    });
+    setEmailError(undefined);
+  }, [open]);
 
   const handleCloseBtnClick = () => {
     onOpenChange(false);
@@ -61,18 +80,24 @@ function UpdateAccountDialog({ open, onOpenChange, onSuccess }: Props) {
     const files = e.target.files;
     if (files && files.length > 0) {
       const image = files[0];
+      // A browser reports no change while the input already holds the chosen file. Cleared, so
+      // the same image can be chosen again after it was removed or the dialog was cancelled.
+      e.target.value = "";
       if (image.size > 2 * 1024 * 1024) {
         fieldErrors.set("avatar", t("setting.account.avatar-too-large"));
         return;
       }
+      const opening = openingRef.current;
       try {
         const base64 = await convertFileToBase64(image);
+        if (opening !== openingRef.current) return;
         fieldErrors.clear("avatar");
         setPartialState({
           avatarUrl: base64,
         });
       } catch (error) {
         console.error(error);
+        if (opening !== openingRef.current) return;
         fieldErrors.set("avatar", t("setting.account.avatar-unreadable"));
       }
     }
@@ -167,9 +192,16 @@ function UpdateAccountDialog({ open, onOpenChange, onSuccess }: Props) {
           <Field.Root invalid={!!fieldErrors.errors.avatar}>
             <div className="flex flex-row items-center gap-2">
               <span className="mu-label">{t("common.avatar")}</span>
-              <label className="relative cursor-pointer hover:opacity-80">
+              <label className="relative cursor-pointer rounded-full hover:opacity-80 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-solid has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-mu-focus">
                 <UserAvatar className="w-10 h-10" avatarUrl={state.avatarUrl} name={state.displayName || currentUser?.username} />
-                <input type="file" accept="image/*" className="absolute invisible w-full h-full inset-0" onChange={handleAvatarChanged} />
+                {/* Hidden from sight only: an invisible input cannot take keyboard focus. */}
+                <input
+                  type="file"
+                  accept="image/*"
+                  aria-label={t("common.avatar")}
+                  className="mu-visually-hidden"
+                  onChange={handleAvatarChanged}
+                />
               </label>
               {state.avatarUrl && (
                 <Tooltip.Root>
@@ -193,7 +225,7 @@ function UpdateAccountDialog({ open, onOpenChange, onSuccess }: Props) {
           <Field.Root invalid={!!fieldErrors.errors.username}>
             <Field.Label>
               {t("common.username")}
-              <span className="mu-body text-mu-ink-muted ml-1">({t("setting.account.username-note")})</span>
+              <span className="mu-body text-mu-text-secondary ml-1">({t("setting.account.username-note")})</span>
             </Field.Label>
             <Input
               id="username"
@@ -206,7 +238,7 @@ function UpdateAccountDialog({ open, onOpenChange, onSuccess }: Props) {
           <Field.Root>
             <Field.Label>
               {t("common.nickname")}
-              <span className="mu-body text-mu-ink-muted ml-1">({t("setting.account.nickname-note")})</span>
+              <span className="mu-body text-mu-text-secondary ml-1">({t("setting.account.nickname-note")})</span>
             </Field.Label>
             <Input
               id="displayName"
@@ -218,7 +250,7 @@ function UpdateAccountDialog({ open, onOpenChange, onSuccess }: Props) {
           <Field.Root invalid={!!emailError}>
             <Field.Label>
               {t("common.email")}
-              <span className="mu-body text-mu-ink-muted ml-1">({t("setting.account.email-note")})</span>
+              <span className="mu-body text-mu-text-secondary ml-1">({t("setting.account.email-note")})</span>
             </Field.Label>
             <Input id="email" type="email" value={state.email} onChange={handleEmailChanged} />
             {emailError && <Field.Error match>{emailError}</Field.Error>}
