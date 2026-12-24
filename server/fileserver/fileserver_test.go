@@ -1319,6 +1319,49 @@ func TestServeAttachmentFile_ThumbnailKeepsTransparency(t *testing.T) {
 	}
 }
 
+// A photo with a color profile gets a thumbnail that keeps the profile, both when
+// it is generated and when it comes from the cache.
+func TestServeAttachmentFile_ThumbnailKeepsColorProfile(t *testing.T) {
+	ctx := context.Background()
+	svc, fs, cleanup := newSharedProfileTestServices(ctx, t)
+	defer cleanup()
+	e := http.NewServeMux()
+	fs.RegisterRoutes(e, http.HandlerFunc(httphandler.NotFound))
+
+	var encoded bytes.Buffer
+	require.NoError(t, jpeg.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 1200, 900)), nil))
+	// An RGB profile with its size, the color space at offset 16 and a name that
+	// would otherwise make the file server fall back to the original.
+	profile := "\x00\x00\x00\x8a" + strings.Repeat("\x00", 12) + "RGB " + strings.Repeat("\x00", 108) + "Display P3"
+	icc := "\xff\xe2\x00\x9aICC_PROFILE\x00\x01\x01" + profile
+	source := encoded.String()[:2] + icc + encoded.String()[2:]
+	attachment := createPublicImageMemo(ctx, t, svc, "photo-owner", "photo.jpg", "image/jpeg", []byte(source))
+
+	for _, served := range []string{"generated", "cached"} {
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, fmt.Sprintf("/file/%s/photo.jpg?thumbnail=true", attachment.Name), nil))
+		require.Equal(t, http.StatusOK, rec.Code, served)
+		require.Equal(t, 1, strings.Count(rec.Body.String(), icc), served)
+		config, err := jpeg.DecodeConfig(rec.Body)
+		require.NoError(t, err, served)
+		require.Equal(t, thumbnailMaxSize, config.Width, served)
+	}
+}
+
+// A motion photo is stored with all of its metadata, which can push the color
+// profile past the probe.
+func TestProbeThumbnailSource_FindsLateColorProfile(t *testing.T) {
+	icc := "\xff\xe2\x00\x90ICC_PROFILE\x00\x01\x01\x00\x00\x00\x80" + strings.Repeat("\x00", 12) + "RGB " + strings.Repeat("\x00", 108)
+	metadata := strings.Repeat("\xff\xe1\xff\xff"+strings.Repeat("\x00", 0xffff-2), 17)
+	require.Greater(t, len(metadata), thumbnailMetadataProbeSize)
+	blob := []byte("\xff\xd8" + metadata + icc + "\xff\xda\x00\x02")
+
+	colorProfile, useOriginal, err := (&FileServerService{}).probeThumbnailSource(context.Background(), &store.Attachment{Type: "image/jpeg", Blob: blob})
+	require.NoError(t, err)
+	require.False(t, useOriginal)
+	require.Equal(t, icc, string(colorProfile))
+}
+
 // Deleting an attachment removes the cached thumbnail written for it.
 func TestDeleteAttachmentRemovesCachedThumbnail(t *testing.T) {
 	ctx := context.Background()

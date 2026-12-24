@@ -12,6 +12,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/usememos/memos/internal/imagelimit"
+	"github.com/usememos/memos/internal/jpegicc"
 	apipb "github.com/usememos/memos/proto/gen/api"
 	storepb "github.com/usememos/memos/proto/gen/store"
 )
@@ -89,8 +90,9 @@ func validateImageReaderPixelCount(reader io.Reader) error {
 //
 // The function preserves the correct image orientation by applying EXIF orientation tags
 // during decoding before stripping all metadata. Images are re-encoded with high quality
-// to minimize visual degradation. The re-encoded output is returned in memory; its size
-// is bounded by imagelimit.MaxPixels, which the decoder already has to hold.
+// to minimize visual degradation, and a JPEG keeps its RGB color profile. The re-encoded
+// output is returned in memory; its size is bounded by imagelimit.MaxPixels, which the
+// decoder already has to hold.
 //
 // Supported formats:
 //   - JPEG/JPG: Re-encoded as JPEG with quality 95
@@ -114,12 +116,16 @@ func stripImageExif(source io.ReadSeeker, mimeType string) ([]byte, error) {
 	}
 	var buf bytes.Buffer
 	if mimeType == "image/png" {
-		err = imaging.Encode(&buf, img, imaging.PNG)
-	} else {
-		err = imaging.Encode(&buf, img, imaging.JPEG, imaging.JPEGQuality(defaultJPEGQuality))
+		if err := imaging.Encode(&buf, img, imaging.PNG); err != nil {
+			return nil, errors.Wrap(err, "failed to encode image")
+		}
+		return buf.Bytes(), nil
 	}
-	if err != nil {
+	if err := imaging.Encode(&buf, img, imaging.JPEG, imaging.JPEGQuality(defaultJPEGQuality)); err != nil {
 		return nil, errors.Wrap(err, "failed to encode image")
 	}
-	return buf.Bytes(), nil
+	if _, err := source.Seek(0, io.SeekStart); err != nil {
+		return nil, errors.Wrap(err, "failed to rewind image")
+	}
+	return jpegicc.Insert(buf.Bytes(), jpegicc.Extract(source)), nil
 }

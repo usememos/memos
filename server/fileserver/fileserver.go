@@ -27,6 +27,7 @@ import (
 	"github.com/usememos/memos/core/access"
 	"github.com/usememos/memos/internal/httphandler"
 	"github.com/usememos/memos/internal/imagelimit"
+	"github.com/usememos/memos/internal/jpegicc"
 	"github.com/usememos/memos/internal/motionphoto"
 	"github.com/usememos/memos/internal/profile"
 	"github.com/usememos/memos/internal/ratelimit"
@@ -494,7 +495,7 @@ func (s *FileServerService) getOrGenerateThumbnail(ctx context.Context, attachme
 		return nil, errUseOriginalForThumbnail
 	}
 
-	useOriginal, err := s.shouldUseOriginalForThumbnail(ctx, attachment)
+	colorProfile, useOriginal, err := s.probeThumbnailSource(ctx, attachment)
 	if err != nil {
 		return nil, err
 	}
@@ -516,7 +517,7 @@ func (s *FileServerService) getOrGenerateThumbnail(ctx context.Context, attachme
 		return nil, errUseOriginalForThumbnail
 	}
 
-	blob, err := s.generateThumbnail(ctx, attachment, thumbnailPath)
+	blob, err := s.generateThumbnail(ctx, attachment, colorProfile, thumbnailPath)
 	if errors.Is(err, errThumbnailUnsupported) && ctx.Err() == nil {
 		// Remember the verdict so the next request serves the original
 		// without decoding again. A canceled request is not a verdict on the
@@ -539,27 +540,32 @@ func (s *FileServerService) getThumbnailPath(attachment *store.Attachment) (stri
 	return filepath.Join(cacheFolder, filename), nil
 }
 
-func (s *FileServerService) shouldUseOriginalForThumbnail(ctx context.Context, attachment *store.Attachment) (bool, error) {
+// probeThumbnailSource reports whether to serve the original because a thumbnail
+// would lose metadata that its colors depend on. The color profile of a JPEG is
+// not a reason: it is returned, for generateThumbnail to add to the thumbnail.
+func (s *FileServerService) probeThumbnailSource(ctx context.Context, attachment *store.Attachment) (colorProfile []byte, useOriginal bool, err error) {
 	if attachment.Type == "image/heic" || attachment.Type == "image/heif" {
-		return true, nil
+		return nil, true, nil
 	}
 
 	if attachment.Type != "image/jpeg" && attachment.Type != "image/jpg" && attachment.Type != "image/png" && attachment.Type != "image/webp" {
-		return false, nil
+		return nil, false, nil
 	}
 
 	reader, err := s.getAttachmentReader(ctx, attachment)
 	if err != nil {
-		return false, errors.Wrap(err, "failed to open image for metadata probe")
+		return nil, false, errors.Wrap(err, "failed to open image for metadata probe")
 	}
 	defer reader.Close()
 
 	probe, err := io.ReadAll(io.LimitReader(reader, thumbnailMetadataProbeSize))
 	if err != nil {
-		return false, errors.Wrap(err, "failed to read image metadata probe")
+		return nil, false, errors.Wrap(err, "failed to read image metadata probe")
 	}
 
-	return hasThumbnailSensitiveMetadata(probe), nil
+	// The profile can come after the probe, behind other metadata.
+	colorProfile = jpegicc.Extract(io.MultiReader(bytes.NewReader(probe), reader))
+	return colorProfile, hasThumbnailSensitiveMetadata(bytes.Replace(probe, colorProfile, nil, 1)), nil
 }
 
 func hasThumbnailSensitiveMetadata(data []byte) bool {
@@ -601,8 +607,9 @@ func hasThumbnailSensitiveMetadata(data []byte) bool {
 	return false
 }
 
-// generateThumbnail creates a new thumbnail and saves it to disk.
-func (s *FileServerService) generateThumbnail(ctx context.Context, attachment *store.Attachment, thumbnailPath string) ([]byte, error) {
+// generateThumbnail creates a new thumbnail and saves it to disk. The color
+// profile is the one probeThumbnailSource found, if any.
+func (s *FileServerService) generateThumbnail(ctx context.Context, attachment *store.Attachment, colorProfile []byte, thumbnailPath string) ([]byte, error) {
 	// Bound the decode before paying for it: the pixel count is read from
 	// the header, and the upload path only enforces it for the formats it
 	// re-encodes, so a stored image may still declare far more pixels than
@@ -636,11 +643,15 @@ func (s *FileServerService) generateThumbnail(ctx context.Context, attachment *s
 	if err := imaging.Encode(&buf, thumbnailImage, format, imaging.JPEGQuality(90)); err != nil {
 		return nil, errors.Wrap(err, "failed to encode thumbnail")
 	}
-	if err := os.WriteFile(thumbnailPath, buf.Bytes(), 0644); err != nil {
+	blob := buf.Bytes()
+	if format == imaging.JPEG {
+		blob = jpegicc.Insert(blob, colorProfile)
+	}
+	if err := os.WriteFile(thumbnailPath, blob, 0644); err != nil {
 		return nil, errors.Wrap(err, "failed to save thumbnail")
 	}
 
-	return buf.Bytes(), nil
+	return blob, nil
 }
 
 // checkThumbnailSourceBounds reads the image header and refuses images whose

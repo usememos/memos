@@ -7,6 +7,8 @@ import (
 	"image"
 	"image/color"
 	"image/jpeg"
+	"image/png"
+	"strings"
 	"testing"
 
 	"github.com/disintegration/imaging"
@@ -229,4 +231,28 @@ func writePNGChunk(buf *bytes.Buffer, chunkType string, data []byte) {
 	buf.Write(data)
 	crc := crc32.ChecksumIEEE(append([]byte(chunkType), data...))
 	_ = binary.Write(buf, binary.BigEndian, crc)
+}
+
+func TestStripImageExifKeepsColorProfile(t *testing.T) {
+	t.Parallel()
+
+	var plain bytes.Buffer
+	require.NoError(t, jpeg.Encode(&plain, image.NewRGBA(image.Rect(0, 0, 8, 8)), nil))
+	// An RGB profile that is only a header: its size, and the color space at offset 16.
+	profile := "\x00\x00\x00\x80" + strings.Repeat("\x00", 12) + "RGB " + strings.Repeat("\x00", 108)
+	icc := "\xff\xe2\x00\x90ICC_PROFILE\x00\x01\x01" + profile
+	exif := "\xff\xe1\x00\x17Exif\x00\x00secret location"
+	source := plain.String()[:2] + exif + icc + plain.String()[2:]
+
+	stripped, err := stripImageExif(strings.NewReader(source), "image/jpeg")
+	require.NoError(t, err)
+	assert.NotContains(t, string(stripped), "secret location")
+	assert.Equal(t, icc, string(stripped[2:2+len(icc)]))
+	_, err = jpeg.Decode(bytes.NewReader(stripped))
+	require.NoError(t, err)
+
+	stripped, err = stripImageExif(strings.NewReader(source), "image/png")
+	require.NoError(t, err)
+	_, err = png.Decode(bytes.NewReader(stripped))
+	require.NoError(t, err, "a JPEG declared as PNG is still stored as a valid PNG")
 }
