@@ -181,6 +181,56 @@ describe("webhook and access token settings", () => {
     expect(screen.queryByText("Backup")).not.toBeInTheDocument();
   });
 
+  it("keeps a created webhook when the first list arrives after the reload", async () => {
+    const firstList = Promise.withResolvers();
+    clients.listUserWebhooks.mockReturnValueOnce(firstList.promise);
+    clients.listUserWebhooks.mockResolvedValue({ webhooks: [backup, deploy] });
+
+    render(<WebhookSection />);
+    await createWebhook();
+    await screen.findByText("Deploy");
+    firstList.resolve({ webhooks: [backup] });
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.getByText("Deploy")).toBeInTheDocument();
+  });
+
+  it("keeps the latest edit when an earlier reload arrives last", async () => {
+    const firstReload = Promise.withResolvers();
+    clients.listUserWebhooks.mockResolvedValue({ webhooks: [deploy] });
+    clients.updateUserWebhook.mockImplementationOnce(async () => {
+      clients.listUserWebhooks.mockReturnValueOnce(firstReload.promise);
+      return {};
+    });
+    clients.updateUserWebhook.mockImplementationOnce(async () => {
+      clients.listUserWebhooks.mockResolvedValueOnce({ webhooks: [{ ...deploy, displayName: "Renamed" }] });
+      return {};
+    });
+
+    render(<WebhookSection />);
+    await editWebhook();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await editWebhook();
+    await screen.findByText("Renamed");
+    firstReload.resolve({ webhooks: [deploy] });
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.getByText("Renamed")).toBeInTheDocument();
+  });
+
+  it("still shows the first list when a later reload is refused", async () => {
+    const firstList = Promise.withResolvers();
+    clients.listUserWebhooks.mockReturnValueOnce(firstList.promise);
+    clients.listUserWebhooks.mockRejectedValue(refusal());
+
+    render(<WebhookSection />);
+    await createWebhook();
+    await waitFor(() => expect(showErrorToast).toHaveBeenCalled());
+    firstList.resolve({ webhooks: [backup] });
+
+    expect(await screen.findByText("Backup")).toBeInTheDocument();
+  });
+
   it("reports a refused webhook deletion and keeps the dialog open", async () => {
     clients.listUserWebhooks.mockResolvedValue({
       webhooks: [{ name: "users/alice/webhooks/deploy", displayName: "Deploy", url: "https://example.com/webhook" }],

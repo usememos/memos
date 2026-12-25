@@ -23,6 +23,8 @@ const WebhookSection = () => {
   const [deleteTarget, setDeleteTarget] = useState<UserWebhook | undefined>(undefined);
   const alive = useRef(true);
   const deletedNames = useRef(new Set<string>());
+  const requestedList = useRef(0);
+  const shownList = useRef(0);
 
   useEffect(() => {
     alive.current = true;
@@ -40,20 +42,25 @@ const WebhookSection = () => {
     return webhooks.filter((webhook) => !deletedNames.current.has(webhook.name));
   };
 
+  const loadWebhooks = async (isCanceled = () => false) => {
+    const request = ++requestedList.current;
+    const webhooks = await fetchWebhooks();
+    // Lists can arrive out of order. Only a newer list that did arrive replaces an older one: the latest request may be refused.
+    if (!isCanceled() && request > shownList.current) {
+      shownList.current = request;
+      setWebhooks(webhooks);
+    }
+    return webhooks;
+  };
+
   useEffect(() => {
     let canceled = false;
-    fetchWebhooks()
-      .then((webhooks) => {
-        if (!canceled) {
-          setWebhooks(webhooks);
-        }
-      })
-      .catch((error: unknown) => {
-        if (canceled) return;
-        // Nobody asked for this load, and the status row already says the app is offline.
-        if (gotNoAnswer(error)) return;
-        handleError(error, showErrorToast, { context: "List webhooks" });
-      });
+    loadWebhooks(() => canceled).catch((error: unknown) => {
+      if (canceled) return;
+      // Nobody asked for this load, and the status row already says the app is offline.
+      if (gotNoAnswer(error)) return;
+      handleError(error, showErrorToast, { context: "List webhooks" });
+    });
     return () => {
       canceled = true;
     };
@@ -61,9 +68,8 @@ const WebhookSection = () => {
 
   const handleCreateWebhookDialogConfirm = async () => {
     try {
-      const webhooks = await fetchWebhooks();
+      const webhooks = await loadWebhooks();
       const name = webhooks[webhooks.length - 1]?.displayName || "";
-      setWebhooks(webhooks);
       setIsCreateWebhookDialogOpen(false);
       toast.add({ title: t("setting.webhook.create-dialog.create-webhook-success", { name }), type: "success" });
     } catch (error) {
@@ -77,8 +83,7 @@ const WebhookSection = () => {
 
   const handleEditWebhookDialogConfirm = async () => {
     try {
-      const webhooks = await fetchWebhooks();
-      setWebhooks(webhooks);
+      await loadWebhooks();
       setEditingWebhookName(undefined);
     } catch (error) {
       if (alive.current) handleError(error, showErrorToast, { context: "Refresh webhooks" });
