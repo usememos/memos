@@ -158,7 +158,9 @@ func (s *APIService) BatchGetUsers(ctx context.Context, request *apipb.BatchGetU
 	if nonEmptyNameCount > maxBatchGetUsers {
 		return nil, status.Errorf(codes.InvalidArgument, "too many names (max %d)", maxBatchGetUsers)
 	}
-	s.chargeBatch(ctx, nonEmptyNameCount)
+	if err := s.chargeBatch(ctx, nonEmptyNameCount); err != nil {
+		return nil, err
+	}
 
 	uniqueUsernames, err := uniqueBatchUsernames(request.Names)
 	if err != nil {

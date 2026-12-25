@@ -8,6 +8,7 @@ import (
 	"math"
 	"net/http"
 	"strconv"
+	"time"
 
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
@@ -50,7 +51,8 @@ const (
 // RESOURCE_EXHAUSTED with an ErrorInfo naming the reason and scope and a RetryInfo
 // carrying the delay, so an AIP-194 client knows this recovers in seconds.
 func newRateLimitError(scope ratelimit.Scope, decision ratelimit.Decision) error {
-	retryAfter := max(int(math.Ceil(decision.RetryAfter.Seconds())), 1)
+	delay := max(decision.RetryAfter, time.Second)
+	retryAfter := int(math.Ceil(delay.Seconds()))
 	st := status.New(codes.ResourceExhausted, rateLimitMessage)
 	detailed, err := st.WithDetails(
 		&errdetails.ErrorInfo{
@@ -64,7 +66,7 @@ func newRateLimitError(scope ratelimit.Scope, decision ratelimit.Decision) error
 				"remaining":           strconv.Itoa(decision.Remaining),
 			},
 		},
-		&errdetails.RetryInfo{RetryDelay: durationpb.New(decision.RetryAfter)},
+		&errdetails.RetryInfo{RetryDelay: durationpb.New(delay)},
 	)
 	if err != nil {
 		return st.Err()
@@ -213,12 +215,33 @@ func (s *APIService) throttleAndCharge(scope ratelimit.Scope, key string, cost i
 // chargeBatch adds the extra cost of a batch request to the caller's catch-all
 // budget. The authorizer already counted the request once, so a batch of n
 // items costs n in total.
-func (s *APIService) chargeBatch(ctx context.Context, items int) {
+func (s *APIService) chargeBatch(ctx context.Context, items int) error {
+	if items <= 1 || s.RateLimiter == nil {
+		return nil
+	}
+	scope, key := callerBudget(ctx)
+	if key == "" {
+		return nil
+	}
+	decision := s.RateLimiter.Consume(scope, key, items-1)
+	if decision.Allowed {
+		return nil
+	}
+	// A retry will spend one unit in the authorizer before reaching here, so
+	// advertise a wait for the whole batch cost, not just the extra cost.
+	retry := s.RateLimiter.Allowed(scope, key, items)
+	slog.Info("rate limit refused request", slog.String("scope", string(scope)), slog.String("key", key))
+	return newRateLimitError(scope, retry)
+}
+
+// refundBatch gives back what chargeBatch took, for a batch that a later
+// check refused before doing any work.
+func (s *APIService) refundBatch(ctx context.Context, items int) {
 	if items <= 1 {
 		return
 	}
 	scope, key := callerBudget(ctx)
-	s.charge(scope, key, items-1)
+	s.refund(scope, key, items-1)
 }
 
 // requireChallenge verifies the challenge token on the request when a
