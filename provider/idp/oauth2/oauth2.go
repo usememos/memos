@@ -129,6 +129,13 @@ func (p *IdentityProvider) UserInfo(ctx context.Context, token string) (*idp.Ide
 	if err := decoder.Decode(&claims); err != nil {
 		return nil, errors.Wrap(err, "failed to unmarshal response body")
 	}
+	// Decode stops after the first value, so make sure the response ends there.
+	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
+		if err == nil {
+			err = errors.New("unexpected data after the claims")
+		}
+		return nil, errors.Wrap(err, "failed to unmarshal response body")
+	}
 	userInfo := &idp.IdentityProviderUserInfo{
 		Identifier: claimIdentifier(claims, p.config.FieldMapping.Identifier),
 	}

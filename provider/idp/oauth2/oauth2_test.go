@@ -360,6 +360,47 @@ func TestIdentityProviderUserInfoNumericIdentifier(t *testing.T) {
 	}
 }
 
+func TestIdentityProviderUserInfoRejectsMalformedBody(t *testing.T) {
+	tests := []struct {
+		name          string
+		body          string
+		contentLength string
+		wantErr       bool
+	}{
+		{"trailing whitespace", "{\"id\": \"123\"} \n", "", false},
+		{"trailing text", `{"id": "123"} trailing`, "", true},
+		{"second value", `{"id": "123"} {"id": "456"}`, "", true},
+		{"cut short", `{"id": "123"}`, "100", true},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				if test.contentLength != "" {
+					w.Header().Set("Content-Length", test.contentLength)
+				}
+				_, _ = w.Write([]byte(test.body))
+			}))
+			defer s.Close()
+
+			provider, err := NewIdentityProvider(&storepb.OAuth2Config{
+				ClientId:     "test-client-id",
+				ClientSecret: "test-client-secret",
+				TokenUrl:     s.URL,
+				UserInfoUrl:  s.URL,
+				FieldMapping: &storepb.FieldMapping{Identifier: "id"},
+			})
+			require.NoError(t, err)
+
+			_, err = provider.UserInfo(t.Context(), "test-access-token")
+			if test.wantErr {
+				require.ErrorContains(t, err, "failed to unmarshal response body")
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
+}
+
 func TestIdentityProviderUserInfoUsesContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
