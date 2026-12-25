@@ -330,8 +330,8 @@ it("keeps a memo that would be left empty, and leaves it selected", async () => 
   expect(screen.getByRole("button", { name: "memos/1" })).toHaveAttribute("aria-pressed", "true");
 });
 
-it("offers tag editing only when a selected memo has a tag", async () => {
-  render(list(new QueryClient()));
+it.each(["", "[^note#work]"])("does not offer tag editing when no tag can be edited in %j", async (content) => {
+  render(list(new QueryClient(), "home", [{ ...memo(1), content, tags: content ? ["work"] : [] }]));
   click("memos/1");
   click("common.more");
   await screen.findByRole("menuitem", { name: "memo.batch.visibility" });

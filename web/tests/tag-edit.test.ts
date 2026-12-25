@@ -19,6 +19,8 @@ describe("editTag: replace", () => {
     ["#old\n$$\nx\n$$\nnext", "#new\n$$\nx\n$$\nnext"],
     ["==**重点** #old @alice== and ==https://example.com/#old==", "==**重点** #new @alice== and ==https://example.com/#old=="],
     ["[release #old](https://example.com/#old)\n\nOutside #old", "[release #old](https://example.com/#old)\n\nOutside #new"],
+    ["See [ https://example.com/#old] and #old", "See [ https://example.com/#old] and #new"],
+    ["[text www.example.com/#old #old", "[text www.example.com/#old #new"],
   ])("changes only recognized tags in %j", (before, after) => {
     expect(editTag(before, "old", "new")).toBe(after);
   });
@@ -61,6 +63,13 @@ describe("editTag: remove", () => {
   ])("removes it with its space from %j", (before, after) => {
     expect(editTag(before, "old", null)).toBe(after);
   });
+
+  it.each(["!#old[alt](https://example.com/x.png) #keep", "#old - not a list", "**#old** text"])(
+    "gives up when removing it would change the formatting of %j",
+    (content) => {
+      expect(editTag(content, "old", null)).toBeNull();
+    },
+  );
 
   it("gives up on a tag that is not written as it reads", () => {
     expect(editTag("#a&amp;b", "a&b", "c")).toBeNull();

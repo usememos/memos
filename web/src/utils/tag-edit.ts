@@ -20,6 +20,9 @@ const offsetInContent = (node: TextNode, at: number): number | undefined => {
   return piece && piece.from + at - piece.at;
 };
 
+// The parser leaves a URL inside an open bracket as text. The server still reads it as a link.
+const URL_BEFORE = /(?:https?:\/\/|www\.)\S*$/i;
+
 /**
  * Finds the tags a memo shows, in order. Like the memo view and the server, it reads only literal text:
  * tags in code, links, images, raw HTML and URLs do not count.
@@ -39,6 +42,7 @@ const findWrittenTags = (markdown: string): WrittenTag[] => {
     if (node.type === "link" || node.type === "image") return false;
     if (node.type !== "text") return;
     for (const match of findTagMatches(node.value)) {
+      if (URL_BEFORE.test(node.value.slice(0, match.from))) continue;
       const range = locate(node, source, match.from, match.to);
       found.push({ value: match.value, from: range?.from, to: range?.to });
     }
@@ -66,6 +70,18 @@ const joinAroundRemoved = (before: string, markdown: string, to: number): { befo
   return { before, skip: 0 };
 };
 
+/** The formatting of a memo, in order. Text, paragraphs and line breaks are left out: a removed tag can take those with it. */
+const listFormatting = (markdown: string): string[] => {
+  const types: string[] = [];
+  visitWithSource(parseMemoAst(markdown), ({ type }) => {
+    if (!["text", "paragraph", "softBreak", "hardBreak"].includes(type)) types.push(type);
+  });
+  return types;
+};
+
+const isSameList = (a: readonly string[], b: readonly string[]): boolean =>
+  a.length === b.length && a.every((value, index) => value === b[index]);
+
 /**
  * Replaces `tag` and the tags under it, or removes them when `replacement` is null. Everything else in the memo stays
  * as written. Returns null when it cannot be done without changing something else, so the memo is left alone.
@@ -92,8 +108,9 @@ export function editTag(markdown: string, tag: string, replacement: string | nul
   if (cursor === 0) return markdown;
   result += markdown.slice(cursor);
 
-  // Read the result back: the other tags must be the same, in the same order. Text that touched a tag can join another.
+  // Read the result back: the other tags and the formatting must be the same, in the same order. Text on both sides of
+  // a removed tag can join into another tag, a list or an image.
   const expected = written.flatMap(({ value }) => (isTagWithin(value, tag) ? (rename(value) ?? []) : value));
   const actual = findWrittenTags(result).map(({ value }) => value);
-  return expected.length === actual.length && expected.every((value, index) => value === actual[index]) ? result : null;
+  return isSameList(expected, actual) && isSameList(listFormatting(markdown), listFormatting(result)) ? result : null;
 }

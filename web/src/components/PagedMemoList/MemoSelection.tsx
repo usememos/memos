@@ -22,7 +22,7 @@ import type { OutboxItem } from "@/lib/offline/outbox";
 import { showErrorToast, toast } from "@/lib/toast";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
-import { editTag } from "@/utils/tag-edit";
+import { editTag, listWrittenTags } from "@/utils/tag-edit";
 import MemoBatchEditDialog from "./MemoBatchEditDialog";
 import MemoBatchTagDialog from "./MemoBatchTagDialog";
 import { MemoSelectionContext, SelectedMemoNamesContext } from "./MemoSelectionContext";
@@ -251,7 +251,7 @@ function SelectionBar({ owner, archived, memos, eligible, onChange, pending, set
                 <Menu.Item icon={<EyeIcon />} onClick={() => setDialog("visibility")}>
                   {t("memo.batch.visibility")}
                 </Menu.Item>
-                {memos.some((memo) => memo.tags.length > 0) && (
+                {memos.some((memo) => listWrittenTags(memo.content).length > 0) && (
                   <Menu.Item icon={<HashIcon />} onClick={() => setDialog("tags")}>
                     {t("memo.batch.edit-tags")}
                   </Menu.Item>
