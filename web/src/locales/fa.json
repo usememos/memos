@@ -1169,6 +1169,8 @@
       "delete-success": "{{space}} حذف شد",
       "description": "فضاهایی را که به آنها تعلق دارید مشاهده کنید و اعضا و دعوت‌نامه‌ها را مدیریت کنید.",
       "description-help": "توضیح دهید که این فضا برای چیست.",
+      "hide-from-home": "پنهان کردن از خانه",
+      "hide-from-home-description": "Memo‌های آن در خود فضا نمایش داده می‌شوند.",
       "invitation-pending": "دعوت در انتظار",
       "invitations": "دعوت‌ها",
       "invite-description": "یک کاربر موجود Memos را دعوت کنید. آنها باید قبل از پیوستن به فضا، آن را بپذیرند.",

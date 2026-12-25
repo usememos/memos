@@ -978,6 +978,8 @@
       "description": "Üzv olduğunuz sahələrə baxın, üzvləri və dəvətləri idarə edin.",
       "description-help": "Bu sahənin nə üçün olduğunu izah edin.",
       "general": "Ümumi",
+      "hide-from-home": "Əsas səhifədən gizlət",
+      "hide-from-home-description": "Onun Memo sahənin özündə görünməyə davam edir.",
       "invitation-pending": "Dəvət gözləmədədir",
       "invitations": "Dəvətlər",
       "invite-description": "Mövcud Memos istifadəçisini dəvət edin. Sahəyə qoşulmaq üçün əvvəlcə dəvəti qəbul etməlidir.",

@@ -1169,6 +1169,8 @@
       "delete-success": "{{space}} đã bị xóa",
       "description": "Xem các không gian bạn thuộc về và quản lý thành viên và lời mời.",
       "description-help": "Giải thích mục đích của không gian này.",
+      "hide-from-home": "Ẩn khỏi Trang chủ",
+      "hide-from-home-description": "Các Memo vẫn hiển thị trong chính Không gian đó.",
       "invitation-pending": "Lời mời đang chờ xử lý",
       "invitations": "Lời mời",
       "invite-description": "Mời một người dùng Memos hiện có. Họ phải chấp nhận trước khi tham gia không gian.",

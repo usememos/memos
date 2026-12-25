@@ -2,8 +2,9 @@ import type { ConnectError } from "@connectrpc/connect";
 import { createContext, type ReactNode, useCallback, useContext, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import useCurrentUser from "@/hooks/useCurrentUser";
+import { useDevicePreferences } from "@/hooks/useDevicePreferences";
 import { useSpace, useSpaces } from "@/hooks/useSpaceQueries";
-import { buildCollectionScopeFilter, type CollectionScope, combineCELFilters } from "@/lib/cel-filter";
+import { buildCollectionScopeFilter, buildHiddenSpacesFilter, type CollectionScope, combineCELFilters } from "@/lib/cel-filter";
 import { buildMemoCreatorFilter } from "@/lib/resource-names";
 import { getDuplicateSpaceTitles } from "@/lib/space-display";
 import { buildCollectionPath, getCollectionCreator, getCollectionHomePath, ROUTES, resolveCollectionRoute } from "@/router/routes";
@@ -18,6 +19,8 @@ interface SpaceContextValue {
   creatorUsername?: string;
   collectionScope: CollectionScope;
   memoFilter?: string;
+  /** Spaces the viewer keeps off their own Home; empty everywhere else. `memoFilter` already leaves them out. */
+  hiddenSpaceNames: readonly string[];
   isLoadingSpaces: boolean;
   isSpacesError: boolean;
   isSpaceReady: boolean;
@@ -29,6 +32,7 @@ interface SpaceContextValue {
 
 const SpaceContext = createContext<SpaceContextValue | null>(null);
 const NO_SPACES: Space[] = [];
+const NO_SPACE_NAMES: readonly string[] = [];
 
 export function SpaceProvider({ children }: { children: ReactNode }) {
   const user = useCurrentUser();
@@ -52,6 +56,17 @@ export function SpaceProvider({ children }: { children: ReactNode }) {
     if (selectedSpace) result.set(selectedSpace.name, selectedSpace);
     return result;
   }, [spaces, selectedSpace]);
+  const { spacesHiddenFromHome } = useDevicePreferences();
+  const isOwnHome = !selectedSpaceName && Boolean(user) && creatorUsername === user?.username;
+  const joinedSpaces = spacesQuery.data;
+  const hiddenSpaceNames = useMemo(() => {
+    if (!isOwnHome || spacesHiddenFromHome.length === 0) return NO_SPACE_NAMES;
+    // The server refuses a filter that names a Space the viewer has left, so those are dropped. Until the
+    // Spaces have loaded every choice is kept, so hidden memos never show for a moment.
+    if (!joinedSpaces) return spacesHiddenFromHome;
+    const joined = new Set(joinedSpaces.map((space) => space.name));
+    return spacesHiddenFromHome.filter((name) => joined.has(name));
+  }, [isOwnHome, joinedSpaces, spacesHiddenFromHome]);
   const duplicateSpaceTitles = useMemo(() => getDuplicateSpaceTitles([...spaceByName.values()]), [spaceByName]);
   const collectionScope = useMemo<CollectionScope>(
     () => (selectedSpaceName ? { kind: "space", name: selectedSpaceName } : { kind: "all" }),
@@ -79,7 +94,9 @@ export function SpaceProvider({ children }: { children: ReactNode }) {
       memoFilter: combineCELFilters(
         buildCollectionScopeFilter(collectionScope),
         creatorUsername && buildMemoCreatorFilter(creatorUsername),
+        buildHiddenSpacesFilter(hiddenSpaceNames),
       ),
+      hiddenSpaceNames,
       isLoadingSpaces: spacesQuery.isPending,
       isSpacesError: spacesQuery.isError,
       isSpaceReady: !selectedSpaceName || (Boolean(userName) && spaceQuery.isSuccess),
@@ -95,6 +112,7 @@ export function SpaceProvider({ children }: { children: ReactNode }) {
       selectedSpaceName,
       creatorUsername,
       collectionScope,
+      hiddenSpaceNames,
       spacesQuery.isPending,
       spacesQuery.isError,
       userName,

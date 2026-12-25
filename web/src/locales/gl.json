@@ -1266,6 +1266,8 @@
       "delete-success": "Eliminouse {{space}}",
       "description": "Ver os espazos aos que pertences e xestionar membros e invitacións.",
       "description-help": "Explicar para que serve este espazo.",
+      "hide-from-home": "Ocultar do Inicio",
+      "hide-from-home-description": "As súas Memos seguen visibles no propio espazo.",
       "invitation-pending": "Invitación pendente",
       "invitations": "Invitacións",
       "invite-description": "Convidar a un usuario existente de Memos. Debe aceptalo antes de unirse ao espazo.",

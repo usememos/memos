@@ -1266,6 +1266,8 @@
       "delete-success": "{{space}} is verwijderd",
       "description": "Bekijk de ruimtes waartoe u behoort en beheer leden en uitnodigingen.",
       "description-help": "Leg uit waarvoor deze ruimte dient.",
+      "hide-from-home": "Verbergen op startpagina",
+      "hide-from-home-description": "De Memo’s blijven zichtbaar in de ruimte zelf.",
       "invitation-pending": "Uitnodiging in behandeling",
       "invitations": "Uitnodigingen",
       "invite-description": "Nodig een bestaande gebruiker Memos uit. Deze moet de uitnodiging accepteren voordat hij/zij lid kan worden van de ruimte.",

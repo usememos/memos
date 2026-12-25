@@ -1272,6 +1272,8 @@
       "delete-success": "Prostor {{space}} je bil izbrisan",
       "description": "Oglejte si prostore, ki jim pripadate, in upravljajte člane ter povabila.",
       "description-help": "Pojasnite, čemu je namenjen ta prostor.",
+      "hide-from-home": "Skrij z domače strani",
+      "hide-from-home-description": "Memo ostanejo vidni v samem prostoru.",
       "invitation-pending": "Povabilo čaka na prejem",
       "invitations": "Povabila",
       "invite-description": "Povabite obstoječega uporabnika Memos. Preden se pridruži prostoru, mora sprejeti.",

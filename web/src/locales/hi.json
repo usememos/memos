@@ -1169,6 +1169,8 @@
       "delete-success": "{{space}} डिलीट हो गया था",
       "description": "आप जिन स्पेस से जुड़े हैं उन्हें देखें और मेंबर और इनविटेशन मैनेज करें।",
       "description-help": "बताएं कि यह स्पेस किस लिए है।",
+      "hide-from-home": "होम से छिपाएँ",
+      "hide-from-home-description": "इसके Memo स्पेस में दिखते रहेंगे।",
       "invitation-pending": "इनविटेशन पेंडिंग है",
       "invitations": "इनविटेशन",
       "invite-description": "किसी मौजूदा Memos यूज़र को इनवाइट करें। स्पेस जॉइन करने से पहले उन्हें एक्सेप्ट करना होगा।",

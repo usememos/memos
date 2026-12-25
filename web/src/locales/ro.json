@@ -1307,6 +1307,8 @@
       "delete-success": "{{space}} a fost șters",
       "description": "Vizualizați spațiile din care faceți parte și gestionați membrii și invitațiile.",
       "description-help": "Explicați la ce este folosit acest spațiu.",
+      "hide-from-home": "Ascunde din Acasă",
+      "hide-from-home-description": "Memo-urile sale rămân vizibile în spațiul propriu-zis.",
       "invitation-pending": "Invitație în așteptare",
       "invitations": "Invitații",
       "invite-description": "Invitați un utilizator Memos existent. Acesta trebuie să accepte înainte de a se alătura spațiului.",

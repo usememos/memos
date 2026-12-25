@@ -1259,6 +1259,8 @@
       "delete-success": "{{space}} 已被删除",
       "description": "查看你所属的空间并管理成员和邀请。",
       "description-help": "说明此空间的用途。",
+      "hide-from-home": "在主页中隐藏",
+      "hide-from-home-description": "其中的 Memo 仍会显示在该空间内。",
       "invitation-pending": "邀请待处理",
       "invitations": "邀请",
       "invite-description": "邀请现有 Memos 用户。他们必须接受邀请才能加入空间。",

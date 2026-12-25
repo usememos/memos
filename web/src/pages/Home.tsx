@@ -23,7 +23,7 @@ const Home = () => {
   const { isUserSettingsInitialized } = useAuth();
   const { claimHomeAutoFocus } = useGlobalMemoEditor();
   const { filters } = useMemoFilterContext();
-  const { memoFilter: contextFilter, selectedSpaceName, creatorUsername } = useSpaceContext();
+  const { memoFilter: contextFilter, hiddenSpaceNames, selectedSpaceName, creatorUsername } = useSpaceContext();
   const defaultCreateTime = useMemo(() => deriveDefaultCreateTimeFromFilters(filters), [filters]);
 
   const memoFilter = useMemoFilters({
@@ -74,6 +74,7 @@ const Home = () => {
           contextFilter={contextFilter}
           showPending={canComposeInScope}
           pendingSpace={selectedSpaceName}
+          pendingHiddenSpaces={hiddenSpaceNames}
           emptyState={
             <EmptyLine
               message={t("memo.no-memos-yet")}

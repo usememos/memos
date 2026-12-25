@@ -816,6 +816,8 @@
       "description": "Üyesi olduğun alanları görüntüle, üyeleri ve davetleri yönet.",
       "description-help": "Bu alanın ne amaçla kullanıldığını kısaca anlat.",
       "general": "Genel",
+      "hide-from-home": "Ana Sayfa’da gizle",
+      "hide-from-home-description": "Memo’lar alanın kendisinde görünmeye devam eder.",
       "invitation-pending": "Davet bekleniyor",
       "invitations": "Davetler",
       "invite-description": "Mevcut bir Memos kullanıcısını davet et. Alana katılabilmesi için daveti kabul etmesi gerekir.",

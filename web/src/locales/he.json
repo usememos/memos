@@ -1340,6 +1340,8 @@
       "delete-success": "{{space}} נמחק",
       "description": "צפה במרחבים שאתה שייך אליהם ונהל חברים והזמנות.",
       "description-help": "הסבר למה מיועד המרחב הזה.",
+      "hide-from-home": "הסתרה מדף הבית",
+      "hide-from-home-description": "ה־Memo שלו נשארים גלויים במרחב עצמו.",
       "invitation-pending": "הזמנה ממתינה",
       "invitations": "הזמנות",
       "invite-description": "הזמן משתמש קיים של Memos. עליו לאשר לפני שהוא מצטרף למרחב.",

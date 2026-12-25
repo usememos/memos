@@ -1304,6 +1304,8 @@
       "delete-success": "{{space}} kustutati",
       "description": "Vaata ruume, kuhu kuulud, ja halda liikmeid ja kutseid.",
       "description-help": "Selgita, milleks see ruum on mõeldud.",
+      "hide-from-home": "Peida kodulehelt",
+      "hide-from-home-description": "Selle Memo jäävad ruumis endas nähtavaks.",
       "invitation-pending": "Kutse ootel",
       "invitations": "Kutsed",
       "invite-description": "Kutsu olemasolev Memos kasutaja. Nad peavad enne ruumiga liitumist kutse vastu võtma.",

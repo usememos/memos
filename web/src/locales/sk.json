@@ -1310,6 +1310,8 @@
       "delete-success": "Položka {{space}} bola odstránená",
       "description": "Zobraziť priestory, do ktorých patríte, a spravovať členov a pozvánky.",
       "description-help": "Vysvetliť, na čo je tento priestor určený.",
+      "hide-from-home": "Skryť z domovskej stránky",
+      "hide-from-home-description": "Jeho Memo zostanú viditeľné v samotnom priestore.",
       "invitation-pending": "Čaká na odoslanie pozvánky",
       "invitations": "Pozvánky",
       "invite-description": "Pozvať existujúceho používateľa Memos. Pred vstupom do priestoru musí pozvánku prijať.",

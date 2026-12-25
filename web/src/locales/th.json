@@ -1169,6 +1169,8 @@
       "delete-success": "{{space}} ถูกลบแล้ว",
       "description": "ดูพื้นที่ที่คุณเป็นสมาชิกและจัดการสมาชิกและคำเชิญ",
       "description-help": "อธิบายว่าพื้นที่นี้มีไว้สำหรับอะไร",
+      "hide-from-home": "ซ่อนจากหน้าหลัก",
+      "hide-from-home-description": "Memo ยังคงแสดงในพื้นที่นั้นเอง",
       "invitation-pending": "กำลังรอการเชิญ",
       "invitations": "การเชิญ",
       "invite-description": "เชิญผู้ใช้ Memos ที่มีอยู่แล้ว พวกเขาต้องยอมรับก่อนจึงจะเข้าร่วมพื้นที่ได้",

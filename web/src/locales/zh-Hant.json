@@ -1141,6 +1141,8 @@
       "description": "查看你所屬的空間，並管理成員與邀請。",
       "description-help": "說明此空間的用途。",
       "general": "一般",
+      "hide-from-home": "在首頁中隱藏",
+      "hide-from-home-description": "其中的 Memo 仍會顯示在該空間內。",
       "invitation-pending": "邀請待處理",
       "invitations": "邀請",
       "invite-description": "邀請現有的 Memos 使用者。對方必須接受邀請後才能加入空間。",

@@ -1269,6 +1269,8 @@
       "delete-success": "S'ha eliminat {{space}}",
       "description": "Visualitza els espais als quals pertanys i gestiona els membres i les invitacions.",
       "description-help": "Explica per a què serveix aquest espai.",
+      "hide-from-home": "Amaga de l'inici",
+      "hide-from-home-description": "Els seus Memos continuen visibles dins de l'espai.",
       "invitation-pending": "Invitació pendent",
       "invitations": "Invitacions",
       "invite-description": "Convida un usuari existent de Memos. Ha d'acceptar-ho abans d'unir-se a l'espai.",

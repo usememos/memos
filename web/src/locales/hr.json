@@ -1269,6 +1269,8 @@
       "delete-success": "{{space}} je izbrisan",
       "description": "Pogledajte prostore kojima pripadate i upravljajte članovima i pozivnicama.",
       "description-help": "Objasnite čemu služi ovaj prostor.",
+      "hide-from-home": "Sakrij s glavne stranice",
+      "hide-from-home-description": "Njegovi Memo ostaju vidljivi u samom prostoru.",
       "invitation-pending": "Pozivnica na čekanju",
       "invitations": "Pozivnice",
       "invite-description": "Pozovi postojećeg korisnika Memos. Mora prihvatiti prije pridruživanja prostoru.",

@@ -1,4 +1,4 @@
-import { Badge, Button, Field, Input, List, Select, Skeleton, Tabs, Textarea } from "@usememos/ui";
+import { Badge, Button, Field, Input, List, Select, Skeleton, Switch, Tabs, Textarea } from "@usememos/ui";
 import { ArrowLeftIcon, Clock3Icon, PlusIcon, ShieldCheckIcon, UserPlusIcon } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -6,12 +6,14 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import CreateSpaceDialog from "@/components/CreateSpaceDialog";
 import InviteSpaceMemberDialog from "@/components/Settings/InviteSpaceMemberDialog";
 import JoinedSpacesList from "@/components/Settings/JoinedSpacesList";
+import { SettingList, SettingListItem } from "@/components/Settings/SettingList";
 import SettingSection from "@/components/Settings/SettingSection";
 import SpaceIcon from "@/components/SpaceIcon";
 import SpaceIconPicker from "@/components/SpaceIconPicker";
 import SpaceRoleBadge from "@/components/SpaceRoleBadge";
 import UserAvatar from "@/components/UserAvatar";
 import useCurrentUser from "@/hooks/useCurrentUser";
+import { getDevicePreferences, updateDevicePreferences, useDevicePreferences } from "@/hooks/useDevicePreferences";
 import {
   useAcceptSpaceInvitation,
   useDeclineSpaceInvitation,
@@ -301,6 +303,7 @@ const SpaceDetail = ({ space, viewerName, onBack }: SpaceDetailProps) => {
   );
   const usersQuery = useUsersByUsernames(usernames);
   const usersByUsername = usersQuery.data ?? new Map<string, User | undefined>();
+  const { spacesHiddenFromHome } = useDevicePreferences();
   const [tab, setTab] = useState<DetailTab>("general");
   const [title, setTitle] = useState(space.title);
   const [description, setDescription] = useState(space.description);
@@ -334,6 +337,11 @@ const SpaceDetail = ({ space, viewerName, onBack }: SpaceDetailProps) => {
     setDescription(space.description);
     setIcon(space.icon);
   }, [space.description, space.title, space.icon]);
+
+  const handleHideFromHomeChange = (hidden: boolean) => {
+    const others = getDevicePreferences().spacesHiddenFromHome.filter((name) => name !== space.name);
+    updateDevicePreferences({ spacesHiddenFromHome: hidden ? [...others, space.name] : others });
+  };
 
   const handleSave = async () => {
     const trimmedTitle = title.trim();
@@ -500,6 +508,21 @@ const SpaceDetail = ({ space, viewerName, onBack }: SpaceDetailProps) => {
                 </Button>
               </div>
             ) : null}
+          </section>
+
+          <section aria-labelledby="space-device-heading" className="space-y-2.5">
+            <h4 id="space-device-heading" className="mu-label">
+              {t("setting.preference.device-title")}
+            </h4>
+            <SettingList aria-labelledby="space-device-heading">
+              <SettingListItem label={t("setting.spaces.hide-from-home")} description={t("setting.spaces.hide-from-home-description")}>
+                <Switch
+                  aria-label={t("setting.spaces.hide-from-home")}
+                  checked={spacesHiddenFromHome.includes(space.name)}
+                  onCheckedChange={handleHideFromHomeChange}
+                />
+              </SettingListItem>
+            </SettingList>
           </section>
 
           <section aria-labelledby="space-access-heading" className="space-y-2.5">

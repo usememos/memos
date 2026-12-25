@@ -1266,6 +1266,8 @@
       "delete-success": "{{space}} har tagits bort",
       "description": "Visa utrymmen du tillhör och hantera medlemmar och inbjudningar.",
       "description-help": "Förklara vad detta utrymme är till för.",
+      "hide-from-home": "Dölj från Hem",
+      "hide-from-home-description": "Dess Memo visas fortfarande i själva utrymmet.",
       "invitation-pending": "Inbjudan väntar",
       "invitations": "Inbjudningar",
       "invite-description": "Bjud in en befintlig Memos-användare. De måste acceptera innan de går med i utrymmet.",

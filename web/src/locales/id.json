@@ -1169,6 +1169,8 @@
       "delete-success": "{{space}} telah dihapus",
       "description": "Lihat ruang yang Anda ikuti dan kelola anggota dan undangan.",
       "description-help": "Jelaskan untuk apa ruang ini.",
+      "hide-from-home": "Sembunyikan dari Beranda",
+      "hide-from-home-description": "Memo di dalamnya tetap terlihat di Ruang itu sendiri.",
       "invitation-pending": "Undangan tertunda",
       "invitations": "Undangan",
       "invite-description": "Undang pengguna Memos yang sudah ada. Mereka harus menerima sebelum bergabung ke ruang ini.",

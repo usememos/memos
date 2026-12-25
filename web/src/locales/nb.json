@@ -1266,6 +1266,8 @@
       "delete-success": "{{space}} ble slettet",
       "description": "Vis områder du tilhører og administrer medlemmer og invitasjoner.",
       "description-help": "Forklar hva dette området er til for.",
+      "hide-from-home": "Skjul fra Hjem",
+      "hide-from-home-description": "Memo vises fortsatt i selve rommet.",
       "invitation-pending": "Invitasjon venter",
       "invitations": "Invitasjoner",
       "invite-description": "Inviter en eksisterende Memos-bruker. De må godta før de blir med i området.",

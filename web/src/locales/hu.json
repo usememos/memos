@@ -1264,6 +1264,8 @@
       "delete-success": "A(z) {{space}} elem törölve lett",
       "description": "Tekintse meg azokat a tereket, amelyekhez tartozik, és kezelje a tagokat és a meghívókat.",
       "description-help": "Magyarázza el, hogy mire szolgál ez a tér.",
+      "hide-from-home": "Elrejtés a főoldalról",
+      "hide-from-home-description": "A hozzá tartozó Memo magában a térben továbbra is láthatók.",
       "invitation-pending": "Meghívó függőben",
       "invitations": "Meghívók",
       "invite-description": "Hívjon meg egy meglévő Memos felhasználót. A térhez való csatlakozás előtt el kell fogadnia a meghívást.",

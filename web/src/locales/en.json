@@ -978,6 +978,8 @@
       "description": "View spaces you belong to and manage members and invitations.",
       "description-help": "Explain what this space is for.",
       "general": "General",
+      "hide-from-home": "Hide from Home",
+      "hide-from-home-description": "Its memos stay visible in the space itself.",
       "invitation-pending": "Invitation pending",
       "invitations": "Invitations",
       "invite-description": "Invite an existing Memos user. They must accept before joining the space.",

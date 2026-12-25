@@ -1308,6 +1308,8 @@
       "delete-success": "{{space}} buvo ištrintas",
       "description": "Peržiūrėkite erdves, kurioms priklausote, ir tvarkykite narius bei kvietimus.",
       "description-help": "Paaiškinkite, kam skirta ši erdvė.",
+      "hide-from-home": "Slėpti iš pradžios puslapio",
+      "hide-from-home-description": "Jos Memo lieka matomi pačioje erdvėje.",
       "invitation-pending": "Laukiama kvietimo",
       "invitations": "Kvietimai",
       "invite-description": "Pakvieskite esamą Memos vartotoją. Prieš prisijungdami prie erdvės, jie turi priimti.",

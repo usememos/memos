@@ -1304,6 +1304,8 @@
       "delete-success": "{{space}} blev slettet",
       "description": "Se rum, du tilhører, og administrer medlemmer og invitationer.",
       "description-help": "Forklar, hvad dette rum er til.",
+      "hide-from-home": "Skjul fra Hjem",
+      "hide-from-home-description": "Dets Memos vises stadig i selve rummet.",
       "invitation-pending": "Invitation afventer",
       "invitations": "Invitationer",
       "invite-description": "Inviter en eksisterende Memos-bruger. De skal acceptere, før de deltager i rummet.",

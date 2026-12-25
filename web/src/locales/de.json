@@ -1266,6 +1266,8 @@
       "delete-success": "{{space}} wurde gelöscht",
       "description": "Bereiche anzeigen, denen Sie angehören, und Mitglieder und Einladungen verwalten.",
       "description-help": "Zweck dieses Bereichs erläutern.",
+      "hide-from-home": "Auf der Startseite ausblenden",
+      "hide-from-home-description": "Die Memos bleiben im Bereich selbst sichtbar.",
       "invitation-pending": "Einladung ausstehend",
       "invitations": "Einladungen",
       "invite-description": "Einen bestehenden Benutzer Memos einladen. Dieser muss die Einladung annehmen, bevor er dem Bereich beitreten kann.",

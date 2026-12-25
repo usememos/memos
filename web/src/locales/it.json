@@ -1269,6 +1269,8 @@
       "delete-success": "{{space}} è stato eliminato",
       "description": "Visualizza gli spazi a cui appartieni e gestisci membri e inviti.",
       "description-help": "Descrivi lo scopo di questo spazio.",
+      "hide-from-home": "Nascondi dalla Home",
+      "hide-from-home-description": "I suoi Memo restano visibili nello spazio stesso.",
       "invitation-pending": "Invito in sospeso",
       "invitations": "Inviti",
       "invite-description": "Invita un utente Memos esistente. L'utente deve accettare prima di poter accedere allo spazio.",

@@ -1272,6 +1272,8 @@
       "delete-success": "{{space}} został usunięty",
       "description": "Wyświetl przestrzenie, do których należysz, i zarządzaj członkami oraz zaproszeniami.",
       "description-help": "Wyjaśnij, do czego służy ta przestrzeń.",
+      "hide-from-home": "Ukryj na stronie głównej",
+      "hide-from-home-description": "Memo pozostają widoczne w samej przestrzeni.",
       "invitation-pending": "Oczekujące zaproszenie",
       "invitations": "Zaproszenia",
       "invite-description": "Zaproś istniejącego użytkownika Memos. Musi on zaakceptować zaproszenie przed dołączeniem do przestrzeni.",

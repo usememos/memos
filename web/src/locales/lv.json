@@ -1307,6 +1307,8 @@
       "delete-success": "{{space}} tika dzēsts",
       "description": "Skatiet telpas, kurām piederat, un pārvaldiet dalībniekus un ielūgumus.",
       "description-help": "Paskaidrojiet, kam šī telpa paredzēta.",
+      "hide-from-home": "Paslēpt no sākuma",
+      "hide-from-home-description": "Tās Memo joprojām ir redzami pašā telpā.",
       "invitation-pending": "Uzaicinājums gaida apstiprinājumu",
       "invitations": "Ielūgumi",
       "invite-description": "Uzaiciniet esošu Memos lietotāju. Viņam ir jāpiekrīt, pirms pievienojas telpai.",

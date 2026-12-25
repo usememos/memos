@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, Link, Outlet, RouterProvider, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SpaceProvider, useSpaceContext } from "@/contexts/SpaceContext";
+import { updateDevicePreferences } from "@/hooks/useDevicePreferences";
 import { getSpaceSwitchPath } from "@/router/routes";
 
 const state = vi.hoisted(() => ({
@@ -11,10 +12,11 @@ const state = vi.hoisted(() => ({
     { name: "spaces/b", title: "Same" },
   ],
   ready: true,
+  spacesLoaded: true,
 }));
 vi.mock("@/hooks/useCurrentUser", () => ({ default: () => ({ name: state.user, username: state.user.slice("users/".length) }) }));
 vi.mock("@/hooks/useSpaceQueries", () => ({
-  useSpaces: () => ({ data: state.spaces, isPending: false, isError: false }),
+  useSpaces: () => ({ data: state.spacesLoaded ? state.spaces : undefined, isPending: !state.spacesLoaded, isError: false }),
   useSpace: (_user: string, name?: string) => ({
     data: state.ready ? state.spaces.find((s) => s.name === name) : undefined,
     isSuccess: state.ready,
@@ -55,9 +57,45 @@ const setup = (path = "/") => {
   render(<RouterProvider router={router} />);
   return router;
 };
+describe("Spaces hidden from Home", () => {
+  const hidden = '!(space in ["spaces/a"])';
+  beforeEach(() => {
+    localStorage.clear();
+    state.ready = true;
+    state.spacesLoaded = true;
+    state.user = "users/alice";
+    updateDevicePreferences({ spacesHiddenFromHome: ["spaces/a"] });
+  });
+  it.each(["/", "/calendar/2026/09?creator=alice"])("leaves them out of the viewer's own memos: %s", (path) => {
+    setup(path);
+    expect(screen.getByTestId("filter")).toHaveTextContent(hidden);
+  });
+  it.each(["/explore", "/spaces/a", "/?creator=bob"])("keeps them everywhere else: %s", (path) => {
+    setup(path);
+    expect(screen.getByTestId("filter")).not.toHaveTextContent("space in");
+  });
+  it("follows the choice as it changes", () => {
+    setup("/");
+    act(() => updateDevicePreferences({ spacesHiddenFromHome: [] }));
+    expect(screen.getByTestId("filter")).not.toHaveTextContent("space in");
+  });
+  it("drops a Space the viewer has left, which the server would refuse", () => {
+    updateDevicePreferences({ spacesHiddenFromHome: ["spaces/a", "spaces/left"] });
+    setup("/");
+    expect(screen.getByTestId("filter")).toHaveTextContent(hidden);
+    expect(screen.getByTestId("filter")).not.toHaveTextContent("spaces/left");
+  });
+  it("hides them before the Spaces have loaded", () => {
+    state.spacesLoaded = false;
+    setup("/");
+    expect(screen.getByTestId("filter")).toHaveTextContent(hidden);
+  });
+});
 describe("URL-owned Space context", () => {
   beforeEach(() => {
+    localStorage.clear();
     state.ready = true;
+    state.spacesLoaded = true;
     state.user = "users/alice";
   });
   it("reads All on global pages", () => {

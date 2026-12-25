@@ -1181,6 +1181,8 @@
       "delete-success": "تم حذف {{space}}",
       "description": "عرض المساحات التي تنتمي إليها وإدارة الأعضاء والدعوات.",
       "description-help": "شرح الغرض من هذه المساحة.",
+      "hide-from-home": "إخفاء من الصفحة الرئيسية",
+      "hide-from-home-description": "تبقى عناصر Memo ظاهرة في المساحة نفسها.",
       "invitation-pending": "دعوة معلقة",
       "invitations": "الدعوات",
       "invite-description": "دعوة مستخدم موجود Memos. يجب عليه قبول الدعوة قبل الانضمام إلى المساحة.",
