@@ -153,7 +153,7 @@ export function GlobalMemoEditorProvider({ children, container }: { children: Re
       >
         {editorIsOpen && (
           <DialogPrimitive.Portal container={container}>
-            <DialogPrimitive.Backdrop className="fixed inset-0 z-(--mu-layer-overlay) bg-mu-overlay backdrop-blur-sm" />
+            <DialogPrimitive.Backdrop className="fixed inset-0 z-(--mu-layer-overlay) bg-mu-overlay backdrop-blur-sm print:hidden" />
             <DialogPrimitive.Popup
               className="fixed inset-x-0 top-0 z-(--mu-layer-overlay) outline-none"
               onKeyDown={stopHandledEscape}
