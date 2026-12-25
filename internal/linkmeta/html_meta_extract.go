@@ -380,11 +380,30 @@ func firstAttribute(node *html.Node, names ...string) string {
 	return ""
 }
 
+// isUnrenderedElement reports whether an element's text is code or fallback
+// markup that a page does not show. Wikipedia, for example, puts style elements
+// inside its paragraphs.
+func isUnrenderedElement(node *html.Node) bool {
+	if node == nil || node.Type != html.ElementNode {
+		return false
+	}
+	switch strings.ToLower(node.Data) {
+	case "style", "script", "noscript":
+		return true
+	default:
+		return false
+	}
+}
+
+// rawNodeText returns the text inside node. Unrendered elements below it are
+// skipped, but node itself may be one, such as a JSON-LD script.
 func rawNodeText(node *html.Node) string {
 	var builder strings.Builder
 	walkNodes(node, func(candidate *html.Node) {
 		if candidate.Type == html.TextNode {
-			builder.WriteString(candidate.Data)
+			if candidate.Parent == node || !isUnrenderedElement(candidate.Parent) {
+				builder.WriteString(candidate.Data)
+			}
 		} else if candidate.Type == html.ElementNode && candidate.Data == "br" {
 			builder.WriteByte('\n')
 		}

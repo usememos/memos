@@ -154,6 +154,30 @@ func TestExtractDocumentMetadataPrecedenceAndFallbacks(t *testing.T) {
 	}
 }
 
+func TestExtractDocumentMetadataSkipsUnrenderedText(t *testing.T) {
+	const expected = "Dhaka (pronounced [ˈɖʱaka]) is the capital and largest city of Bangladesh."
+	tests := []struct {
+		name    string
+		element string
+	}{
+		{name: "style", element: `<style>.mw-parser-output .IPA-label-small{font-size:85%}</style>`},
+		{name: "script", element: `<script>window.ads = [];</script>`},
+		{name: "noscript", element: `<noscript><img src="/lazy.png"></noscript>`},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			document, err := html.Parse(strings.NewReader(`<body><h1>Dhaka` + test.element + `</h1>
+				<p>Dhaka (<span>` + test.element + `pronounced [ˈɖʱaka]</span>) is the capital and largest city of Bangladesh.</p></body>`))
+			require.NoError(t, err)
+
+			sources, _ := extractDocumentMetadata(document)
+			assert.Equal(t, "Dhaka", sources.semantic.title)
+			assert.Equal(t, expected, sources.semantic.description)
+		})
+	}
+}
+
 func TestExtractJSONLDImageForms(t *testing.T) {
 	tests := []struct {
 		name  string
