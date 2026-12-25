@@ -56,7 +56,7 @@ export const METADATA_ROW_SLOT_BUTTON_CLASSES = cn(
  * rest; on touch layouts they sit inline and always show.
  */
 export const METADATA_ROW_CONTROLS_CLASSES = cn(
-  "flex shrink-0 items-center gap-0.5 transition-opacity md:absolute md:inset-y-0 md:end-1 md:opacity-0",
+  "flex shrink-0 items-center gap-0.5 transition-opacity print:hidden md:absolute md:inset-y-0 md:end-1 md:opacity-0",
   "md:group-hover/row:opacity-100 md:group-focus-within/row:opacity-100",
 );
 /**
