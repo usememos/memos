@@ -115,6 +115,8 @@ export const useAudioRecorder = (options: UseAudioRecorderOptions) => {
     setError(undefined);
 
     return () => {
+      // Allowing the microphone after this must not start a recording nobody can stop.
+      startRequestIdRef.current += 1;
       resetRecorderRefs();
     };
     // Mount-only: detect support once and tear down on unmount.
