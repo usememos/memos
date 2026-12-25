@@ -33,6 +33,7 @@ const confirmDelete = async () => {
 
 const deploy = { name: "users/alice/webhooks/deploy", displayName: "Deploy", url: "https://example.com/webhook" };
 const backup = { name: "users/alice/webhooks/backup", displayName: "Backup", url: "https://example.com/backup" };
+const noAnswer = () => new TransportError(new TypeError("Failed to fetch"));
 const refusal = () => new ConnectError("too many requests, try again later", Code.ResourceExhausted);
 
 const createWebhook = async () => {
@@ -126,6 +127,33 @@ describe("webhook and access token settings", () => {
 
     await waitFor(() => expect(showErrorToast).toHaveBeenCalledWith("too many requests, try again later"));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("leaves a reload that got no answer after creating a webhook to the offline status", async () => {
+    clients.listUserWebhooks.mockResolvedValueOnce({ webhooks: [] });
+    clients.listUserWebhooks.mockRejectedValue(noAnswer());
+
+    render(<WebhookSection />);
+    await createWebhook();
+
+    await waitFor(() => expect(clients.listUserWebhooks).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(showErrorToast).not.toHaveBeenCalled();
+  });
+
+  it("leaves a reload that got no answer after editing a webhook to the offline status", async () => {
+    clients.listUserWebhooks.mockResolvedValue({ webhooks: [deploy] });
+    clients.updateUserWebhook.mockImplementation(async () => {
+      clients.listUserWebhooks.mockClear().mockRejectedValue(noAnswer());
+      return {};
+    });
+
+    render(<WebhookSection />);
+    await editWebhook();
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(clients.listUserWebhooks).toHaveBeenCalledTimes(1);
+    expect(showErrorToast).not.toHaveBeenCalled();
   });
 
   it("does not report a refused list after creating a webhook and leaving the page", async () => {

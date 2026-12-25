@@ -74,7 +74,7 @@ const WebhookSection = () => {
       setIsCreateWebhookDialogOpen(false);
       toast.add({ title: t("setting.webhook.create-dialog.create-webhook-success", { name }), type: "success" });
     } catch (error) {
-      if (alive.current) handleError(error, showErrorToast, { context: "Refresh webhooks" });
+      if (alive.current && !gotNoAnswer(error)) handleError(error, showErrorToast, { context: "Refresh webhooks" });
     }
   };
 
@@ -87,7 +87,7 @@ const WebhookSection = () => {
       await loadWebhooks();
       setEditingWebhookName(undefined);
     } catch (error) {
-      if (alive.current) handleError(error, showErrorToast, { context: "Refresh webhooks" });
+      if (alive.current && !gotNoAnswer(error)) handleError(error, showErrorToast, { context: "Refresh webhooks" });
     }
   };
 
