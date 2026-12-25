@@ -39,10 +39,14 @@ func (s *APIService) BatchGetLinkMetadata(ctx context.Context, request *apipb.Ba
 	if len(request.Urls) > maxBatchGetLinkMetadata {
 		return nil, status.Errorf(codes.InvalidArgument, "too many urls (max %d)", maxBatchGetLinkMetadata)
 	}
+	// Check the catch-all cost first, so a catch-all refusal does not spend
+	// the dedicated link_metadata budget.
+	if err := s.chargeBatch(ctx, len(request.Urls)); err != nil {
+		return nil, err
+	}
 	if err := s.throttleLinkMetadata(ctx, len(request.Urls)); err != nil {
 		return nil, err
 	}
-	s.chargeBatch(ctx, len(request.Urls))
 
 	linkMetadata := make([]*apipb.LinkMetadata, 0, len(request.Urls))
 	for _, url := range request.Urls {

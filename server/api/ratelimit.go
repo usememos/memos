@@ -213,12 +213,23 @@ func (s *APIService) throttleAndCharge(scope ratelimit.Scope, key string, cost i
 // chargeBatch adds the extra cost of a batch request to the caller's catch-all
 // budget. The authorizer already counted the request once, so a batch of n
 // items costs n in total.
-func (s *APIService) chargeBatch(ctx context.Context, items int) {
-	if items <= 1 {
-		return
+func (s *APIService) chargeBatch(ctx context.Context, items int) error {
+	if items <= 1 || s.RateLimiter == nil {
+		return nil
 	}
 	scope, key := callerBudget(ctx)
-	s.charge(scope, key, items-1)
+	if key == "" {
+		return nil
+	}
+	decision := s.RateLimiter.Consume(scope, key, items-1)
+	if decision.Allowed {
+		return nil
+	}
+	// A retry will spend one unit in the authorizer before reaching here, so
+	// advertise a wait for the whole batch cost, not just the extra cost.
+	retry := s.RateLimiter.Allowed(scope, key, items)
+	slog.Info("rate limit refused request", slog.String("scope", string(scope)), slog.String("key", key))
+	return newRateLimitError(scope, retry)
 }
 
 // requireChallenge verifies the challenge token on the request when a

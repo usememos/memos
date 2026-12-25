@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"strconv"
 	"testing"
@@ -106,4 +107,89 @@ func TestStartupRateLimitOnBothTransports(t *testing.T) {
 	forged := post("/api/auth/signin", nextBody(), map[string]string{"X-Forwarded-For": "10.0.0.9"})
 	defer forged.Body.Close()
 	require.Equal(t, http.StatusTooManyRequests, forged.StatusCode)
+}
+
+// TestBatchRateLimitOnBothTransports proves a batch whose item cost exceeds
+// the catch-all budget is refused on the wire, from both the gateway and
+// Connect, with the standard rate-limit error and headers.
+func TestBatchRateLimitOnBothTransports(t *testing.T) {
+	ctx := context.Background()
+	inst := bootInstance(ctx, t, instanceOptions{instanceURL: "http://127.0.0.1", rateLimit: true})
+	post := func(path string, names []string, headers map[string]string) (*http.Response, []byte) {
+		t.Helper()
+		encoded, err := json.Marshal(map[string]any{"names": names})
+		require.NoError(t, err)
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, inst.baseURL+path, bytes.NewReader(encoded))
+		require.NoError(t, err)
+		req.Header.Set("Content-Type", "application/json")
+		for key, value := range headers {
+			req.Header.Set(key, value)
+		}
+		resp, err := inst.client.Do(req)
+		require.NoError(t, err)
+		body, err := io.ReadAll(resp.Body)
+		require.NoError(t, err)
+		require.NoError(t, resp.Body.Close())
+		return resp, body
+	}
+	names := func(count int) []string {
+		result := make([]string, count)
+		for i := range result {
+			result[i] = "instance/settings/BASIC"
+		}
+		return result
+	}
+
+	// 100 + 100 + 1 consume 201 of the 300 anonymous units. The next 100-item
+	// batch spends its base unit in the authorizer and then needs 99 more
+	// catch-all units; only 98 remain, so the handler refuses before doing work.
+	for range 2 {
+		resp, body := post("/api/instance/settings:batchGet", names(100), nil)
+		require.Equal(t, http.StatusOK, resp.StatusCode, "%s", body)
+	}
+	resp, body := post("/api/instance/settings:batchGet", names(1), nil)
+	require.Equal(t, http.StatusOK, resp.StatusCode, "%s", body)
+
+	refused, body := post("/api/instance/settings:batchGet", names(100), nil)
+	require.Equal(t, http.StatusTooManyRequests, refused.StatusCode, "%s", body)
+	require.NotEmpty(t, refused.Header.Get("Retry-After"))
+	require.Contains(t, refused.Header.Get("RateLimit"), `"anonymous";`)
+	require.Equal(t, `"anonymous";q=300;w=60`, refused.Header.Get("RateLimit-Policy"))
+	var gatewayError struct {
+		Code    int    `json:"code"`
+		Message string `json:"message"`
+		Details []struct {
+			Type   string            `json:"@type"`
+			Reason string            `json:"reason"`
+			Domain string            `json:"domain"`
+			Meta   map[string]string `json:"metadata"`
+		} `json:"details"`
+	}
+	require.NoError(t, json.Unmarshal(body, &gatewayError))
+	require.Equal(t, 8, gatewayError.Code, "RESOURCE_EXHAUSTED")
+	types := map[string]string{}
+	for _, detail := range gatewayError.Details {
+		types[detail.Type] = detail.Reason
+	}
+	require.Equal(t, "RATE_LIMITED", types["type.googleapis.com/google.rpc.ErrorInfo"])
+	require.Contains(t, types, "type.googleapis.com/google.rpc.RetryInfo")
+
+	connectResp, connectBody := post("/memos.api.InstanceService/BatchGetInstanceSettings", names(100), map[string]string{"Connect-Protocol-Version": "1"})
+	require.Equal(t, http.StatusTooManyRequests, connectResp.StatusCode, "%s", connectBody)
+	require.NotEmpty(t, connectResp.Header.Get("Retry-After"))
+	require.Contains(t, connectResp.Header.Get("RateLimit"), `"anonymous";`)
+	var connectError struct {
+		Code    string `json:"code"`
+		Message string `json:"message"`
+		Details []struct {
+			Type string `json:"type"`
+		} `json:"details"`
+	}
+	require.NoError(t, json.Unmarshal(connectBody, &connectError))
+	require.Equal(t, "resource_exhausted", connectError.Code)
+	connectTypes := []string{}
+	for _, detail := range connectError.Details {
+		connectTypes = append(connectTypes, detail.Type)
+	}
+	require.ElementsMatch(t, []string{"google.rpc.ErrorInfo", "google.rpc.RetryInfo"}, connectTypes)
 }
