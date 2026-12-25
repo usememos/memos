@@ -1327,7 +1327,7 @@
       "endpoint": "Endepunkt",
       "endpoint-description": "Tenesteendepunkt, til dømes ei adresse for AWS S3, Cloudflare R2, MinIO eller ei anna kompatibel teneste.",
       "filepath-template": "Filstigmal",
-      "filepath-template-description": "Vert nytta av lokal lagring og S3-lagring. Støttar {timestamp}, {uuid} og {filename}. Standard: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Vert nytta av lokal lagring og S3-lagring. Støttar {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} og {second}. Standard: assets/{timestamp}_{uuid}_{filename}.",
       "insecure-skip-tls-verify": "Hopp over TLS-verifisering",
       "insecure-skip-tls-verify-description": "Slå av TLS-sertifikatverifisering for S3-endepunktet. Slå berre på for tiltrudde endepunkt med sjølvsignert sertifikat; dette fjernar vernet mot mellommannsåtak.",
       "label": "Lagring",

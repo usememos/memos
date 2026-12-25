@@ -930,7 +930,7 @@
       "database-note-backup": "Auf kleinen Servern können Sie Anhänge und Memos gemeinsam sichern.",
       "database-note-size": "Bei vielen oder großen Anhängen kann die Datenbank schnell wachsen.",
       "endpoint-description": "Service-Endpunkt, z. B. ein AWS S3, Cloudflare R2, MinIO oder ein anderes kompatibles URL.",
-      "filepath-template-description": "Wird vom lokalen und S3-Speicher verwendet. Unterstützt {timestamp}, {uuid} und {filename}. Standard: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Wird vom lokalen und S3-Speicher verwendet. Unterstützt {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} und {second}. Standard: assets/{timestamp}_{uuid}_{filename}.",
       "local-description": "Speichern Sie neue Anhänge im Dateisystem des Servers. Dies ist die Standardeinstellung für neue Instanzen.",
       "local-note-backup": "Behalten Sie das Anhangsverzeichnis bei und sichern Sie es, insbesondere bei Docker- oder Containerbereitstellungen.",
       "local-note-path": "Relative Pfade werden unter das Instanzprofildatenverzeichnis geschrieben.",

@@ -1092,7 +1092,7 @@
       "endpoint": "Galapunkts",
       "endpoint-description": "Pakalpojuma galapunkts, piemēram, AWS S3, Cloudflare R2, MinIO vai cits saderīgs URL.",
       "filepath-template": "Faila ceļa veidne",
-      "filepath-template-description": "Izmanto vietējā un S3 krātuvē. Atbalsta {timestamp}, {uuid} un {filename}. Noklusējums: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Izmanto vietējā un S3 krātuvē. Atbalsta {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} un {second}. Noklusējums: assets/{timestamp}_{uuid}_{filename}.",
       "label": "Uzglabāšana",
       "local-description": "Saglabājiet jaunus pielikumus servera failu sistēmā. Šī ir noklusējuma vērtība jauniem gadījumiem.",
       "local-note-backup": "Turpiniet un dublējiet pielikumu direktoriju, īpaši Docker vai konteinera izvietošanā.",

@@ -1309,7 +1309,7 @@
       "endpoint": "এন্ডপয়েন্ট",
       "endpoint-description": "সার্ভিস এন্ডপয়েন্ট, যেমন AWS S3, Cloudflare R2, MinIO বা অন্য কোনো সামঞ্জস্যপূর্ণ URL।",
       "filepath-template": "ফাইলপাথ টেমপ্লেট",
-      "filepath-template-description": "লোকাল ও S3 স্টোরেজে ব্যবহৃত হয়। {timestamp}, {uuid} ও {filename} সমর্থন করে। ডিফল্ট: assets/{timestamp}_{uuid}_{filename}।",
+      "filepath-template-description": "লোকাল ও S3 স্টোরেজে ব্যবহৃত হয়। {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} ও {second} সমর্থন করে। ডিফল্ট: assets/{timestamp}_{uuid}_{filename}।",
       "insecure-skip-tls-verify": "TLS যাচাই এড়িয়ে যান",
       "insecure-skip-tls-verify-description": "S3 এন্ডপয়েন্টের জন্য TLS সার্টিফিকেট যাচাই বন্ধ করুন। শুধু সেলফ-সাইনড সার্টিফিকেট ব্যবহারকারী বিশ্বস্ত এন্ডপয়েন্টের জন্য চালু করুন; এতে ম্যান-ইন-দ্য-মিডল আক্রমণ থেকে সুরক্ষা থাকে না।",
       "label": "স্টোরেজ",

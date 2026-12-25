@@ -1089,7 +1089,7 @@
       "endpoint": "Slutpunkt",
       "endpoint-description": "Serviceslutpunkt, såsom en AWS S3, Cloudflare R2, MinIO eller anden kompatibel URL.",
       "filepath-template": "Filepath skabelon",
-      "filepath-template-description": "Anvendes af lokal og S3-lagring. Understøtter {timestamp}, {uuid} og {filename}. Standard: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Anvendes af lokal og S3-lagring. Understøtter {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} og {second}. Standard: assets/{timestamp}_{uuid}_{filename}.",
       "label": "Opbevaring",
       "local-description": "Gem nye vedhæftede filer på serverens filsystem. Dette er standard for nye forekomster.",
       "local-note-backup": "Vedvarende og sikkerhedskopier det vedhæftede bibliotek, især i Docker- eller containerimplementeringer.",

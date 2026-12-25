@@ -1095,7 +1095,7 @@
       "endpoint": "Koncový bod",
       "endpoint-description": "Koncový bod služby, ako napríklad AWS S3, Cloudflare R2, MinIO alebo iný kompatibilný URL.",
       "filepath-template": "Šablóna cesty k súboru",
-      "filepath-template-description": "Používa sa lokálnym úložiskom a úložiskom S3. Podporuje {timestamp}, {uuid} a {filename}. Predvolená hodnota: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Používa sa lokálnym úložiskom a úložiskom S3. Podporuje {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} a {second}. Predvolená hodnota: assets/{timestamp}_{uuid}_{filename}.",
       "label": "Skladovanie",
       "local-description": "Uložte nové prílohy v súborovom systéme servera. Toto je predvolené nastavenie pre nové inštancie.",
       "local-note-backup": "Pretrvávajte a zálohujte adresár príloh, najmä v Docker alebo nasadení kontajnerov.",

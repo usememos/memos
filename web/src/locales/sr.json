@@ -1092,7 +1092,7 @@
       "endpoint": "Крајња тачка",
       "endpoint-description": "Крајња тачка услуге, као што је АВС S3, Cloudflare R2, MinIO или други компатибилни URL.",
       "filepath-template": "Шаблон путање датотеке",
-      "filepath-template-description": "Користи се за локално и S3 складиште. Подржава {timestamp}, {uuid} и {filename}. Подразумевано: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Користи се за локално и S3 складиште. Подржава {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} и {second}. Подразумевано: assets/{timestamp}_{uuid}_{filename}.",
       "label": "Складиштење",
       "local-description": "Чувајте нове прилоге на систему датотека сервера. Ово је подразумевано за нове инстанце.",
       "local-note-backup": "Наставите и направите резервну копију директоријума прилога, посебно у Docker или примени контејнера.",

@@ -932,7 +932,7 @@
       "database-note-backup": "Sui server di piccole dimensioni è possibile eseguire il backup degli allegati e di Memo insieme.",
       "database-note-size": "Il database può crescere rapidamente con molti o allegati di grandi dimensioni.",
       "endpoint-description": "Endpoint del servizio, ad esempio AWS S3, Cloudflare R2, MinIO o altro URL compatibile.",
-      "filepath-template-description": "Utilizzato dall'archiviazione locale e S3. Supporta {timestamp}, {uuid} e {filename}. Impostazione predefinita: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Utilizzato dall'archiviazione locale e S3. Supporta {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} e {second}. Impostazione predefinita: assets/{timestamp}_{uuid}_{filename}.",
       "local-description": "Memorizzare nuovi allegati sul file system del server. Questa è l'impostazione predefinita per le nuove istanze.",
       "local-note-backup": "Mantenere ed eseguire il backup della directory degli allegati, in particolare nelle distribuzioni Docker o in contenitori.",
       "local-note-path": "I percorsi relativi vengono scritti nella directory dei dati del profilo dell'istanza.",

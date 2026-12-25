@@ -934,7 +934,7 @@
       "database-note-backup": "Na malých serverech můžete zálohovat přílohy a Memo společně.",
       "database-note-size": "Databáze se může rychle rozrůstat s mnoha nebo velkými přílohami.",
       "endpoint-description": "Koncový bod služby, jako je AWS S3, Cloudflare R2, MinIO nebo jiný kompatibilní URL.",
-      "filepath-template-description": "Používá místní úložiště a úložiště S3. Podporuje {timestamp}, {uuid} a {filename}. Výchozí: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Používá místní úložiště a úložiště S3. Podporuje {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} a {second}. Výchozí: assets/{timestamp}_{uuid}_{filename}.",
       "local-description": "Ukládejte nové přílohy v systému souborů serveru. Toto je výchozí nastavení pro nové instance.",
       "local-note-backup": "Udržujte a zálohujte adresář příloh, zejména v nasazení Docker nebo kontejneru.",
       "local-note-path": "Relativní cesty jsou zapsány v datovém adresáři profilu instance.",

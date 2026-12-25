@@ -808,7 +808,7 @@
       "database-note-backup": "Di server kecil Anda dapat mencadangkan lampiran dan Memo secara bersamaan.",
       "database-note-size": "Basis data dapat berkembang dengan cepat dengan banyak lampiran atau lampiran yang besar.",
       "endpoint-description": "Titik akhir layanan, seperti AWS S3, Cloudflare R2, MinIO, atau URL kompatibel lainnya.",
-      "filepath-template-description": "Digunakan oleh penyimpanan lokal dan S3. Mendukung {timestamp}, {uuid}, dan {filename}. Default: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Digunakan oleh penyimpanan lokal dan S3. Mendukung {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute}, dan {second}. Default: assets/{timestamp}_{uuid}_{filename}.",
       "insecure-skip-tls-verify": "Lewati verifikasi TLS",
       "insecure-skip-tls-verify-description": "Nonaktifkan verifikasi sertifikat TLS untuk endpoint S3. Aktifkan hanya untuk endpoint tepercaya yang menggunakan sertifikat yang ditandatangani sendiri; ini menghilangkan perlindungan terhadap serangan man-in-the-middle.",
       "local-description": "Simpan lampiran baru di sistem file server. Ini adalah default untuk instance baru.",

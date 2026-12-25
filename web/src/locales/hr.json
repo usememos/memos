@@ -932,7 +932,7 @@
       "database-note-backup": "Na malim poslužiteljima možete sigurnosno kopirati privitke i Memo zajedno.",
       "database-note-size": "Baza podataka može brzo rasti s mnogo ili velikim privicima.",
       "endpoint-description": "Krajnja točka usluge, kao što je AWS S3, Cloudflare R2, MinIO ili drugi kompatibilni URL.",
-      "filepath-template-description": "Koristi se lokalnom i S3 pohranom. Podržava {timestamp}, {uuid} i {filename}. Zadano: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Koristi se lokalnom i S3 pohranom. Podržava {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} i {second}. Zadano: assets/{timestamp}_{uuid}_{filename}.",
       "local-description": "Spremite nove privitke na datotečni sustav poslužitelja. Ovo je zadana postavka za nove instance.",
       "local-note-backup": "Ustrajte i sigurnosno kopirajte direktorij privitaka, posebno u Docker ili spremnicima.",
       "local-note-path": "Relativne staze su zapisane ispod direktorija podataka profila instance.",

@@ -1125,7 +1125,7 @@
       "endpoint": "נקודת קצה",
       "endpoint-description": "נקודת קצה של השירות, כגון AWS S3, Cloudflare R2, MinIO או כתובת תואמת אחרת.",
       "filepath-template": "תבנית נתיב קובץ",
-      "filepath-template-description": "משמש באחסון מקומי וב־S3. תומך ב־{timestamp}, {uuid} ו־{filename}. ברירת מחדל: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "משמש באחסון מקומי וב־S3. תומך ב־{timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} ו־{second}. ברירת מחדל: assets/{timestamp}_{uuid}_{filename}.",
       "insecure-skip-tls-verify": "דלג על אימות TLS",
       "insecure-skip-tls-verify-description": "השביתו את אימות תעודת ה־TLS עבור נקודת הקצה של S3. הפעילו רק עבור נקודות קצה מהימנות המשתמשות בתעודה בחתימה עצמית; פעולה זו מסירה את ההגנה מפני התקפת אדם בתווך.",
       "label": "אחסון",

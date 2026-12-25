@@ -932,7 +932,7 @@
       "database-note-backup": "En servidors petits, podeu fer una còpia de seguretat dels fitxers adjunts i Memos junts.",
       "database-note-size": "La base de dades pot créixer ràpidament amb molts o grans fitxers adjunts.",
       "endpoint-description": "Punt final del servei, com ara un AWS S3, Cloudflare R2, MinIO o un altre URL compatible.",
-      "filepath-template-description": "Utilitzat per l'emmagatzematge local i S3. Admet {timestamp}, {uuid} i {filename}. Per defecte: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Utilitzat per l'emmagatzematge local i S3. Admet {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} i {second}. Per defecte: assets/{timestamp}_{uuid}_{filename}.",
       "local-description": "Emmagatzema nous fitxers adjunts al sistema de fitxers del servidor. Aquest és el valor predeterminat per a les instàncies noves.",
       "local-note-backup": "Persisteix i fes una còpia de seguretat del directori de fitxers adjunts, especialment en desplegaments de contenidors o Docker.",
       "local-note-path": "Els camins relatius s'escriuen al directori de dades del perfil d'instància.",

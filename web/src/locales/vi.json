@@ -808,7 +808,7 @@
       "database-note-backup": "Trên các máy chủ nhỏ, bạn có thể sao lưu các tệp đính kèm và Memo cùng nhau.",
       "database-note-size": "Cơ sở dữ liệu có thể phình to nhanh khi có nhiều tệp đính kèm hoặc tệp đính kèm lớn.",
       "endpoint-description": "Điểm cuối dịch vụ, chẳng hạn như AWS S3, Cloudflare R2, MinIO hoặc URL tương thích khác.",
-      "filepath-template-description": "Được sử dụng bởi bộ nhớ cục bộ và S3. Hỗ trợ {timestamp}, {uuid} và {filename}. Mặc định: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Được sử dụng bởi bộ nhớ cục bộ và S3. Hỗ trợ {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} và {second}. Mặc định: assets/{timestamp}_{uuid}_{filename}.",
       "insecure-skip-tls-verify": "Bỏ qua xác minh TLS",
       "insecure-skip-tls-verify-description": "Vô hiệu hóa xác minh chứng chỉ TLS cho điểm cuối S3. Chỉ bật cho các điểm cuối đáng tin cậy sử dụng chứng chỉ tự ký; điều này loại bỏ khả năng bảo vệ chống lại các cuộc tấn công trung gian.",
       "local-description": "Lưu trữ các tệp đính kèm mới trên hệ thống tệp máy chủ. Đây là mặc định cho các máy chủ mới.",

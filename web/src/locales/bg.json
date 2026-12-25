@@ -1089,7 +1089,7 @@
       "endpoint": "Крайна точка",
       "endpoint-description": "Крайна точка на услугата, като AWS S3, Cloudflare R2, MinIO или друг съвместим URL.",
       "filepath-template": "Шаблон за път на файл",
-      "filepath-template-description": "Използва се от локално и S3 хранилище. Поддържа {timestamp}, {uuid} и {filename}. По подразбиране: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Използва се от локално и S3 хранилище. Поддържа {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} и {second}. По подразбиране: assets/{timestamp}_{uuid}_{filename}.",
       "label": "Съхранение",
       "local-description": "Съхранявайте нови прикачени файлове във файловата система на сървъра. Това е по подразбиране за нови копия.",
       "local-note-backup": "Поддържайте и архивирайте директорията с прикачени файлове, особено при внедряване на Docker или контейнер.",

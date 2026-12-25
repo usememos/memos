@@ -930,7 +930,7 @@
       "database-note-backup": "På små servere kan du sikkerhetskopiere vedlegg og Memo sammen.",
       "database-note-size": "Databasen kan vokse raskt med mange eller store vedlegg.",
       "endpoint-description": "Tjenesteendepunkt, for eksempel en AWS S3, Cloudflare R2, MinIO eller annen kompatibel URL.",
-      "filepath-template-description": "Brukes av lokal og S3-lagring. Støtter {timestamp}, {uuid} og {filename}. Standard: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Brukes av lokal og S3-lagring. Støtter {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} og {second}. Standard: assets/{timestamp}_{uuid}_{filename}.",
       "local-description": "Lagre nye vedlegg på serverfilsystemet. Dette er standard for nye forekomster.",
       "local-note-backup": "Vedvarende og sikkerhetskopier vedleggskatalogen, spesielt i Docker- eller containerdistribusjoner.",
       "local-note-path": "Relative baner skrives under forekomstprofildatakatalogen.",

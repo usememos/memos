@@ -1095,7 +1095,7 @@
       "endpoint": "Galutinis taškas",
       "endpoint-description": "Paslaugos galutinis taškas, pvz., AWS S3, Cloudflare R2, MinIO arba kitas suderinamas URL.",
       "filepath-template": "Failo kelio šablonas",
-      "filepath-template-description": "Naudojama vietinėje ir S3 saugykloje. Palaiko {timestamp}, {uuid} ir {filename}. Numatytasis: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Naudojama vietinėje ir S3 saugykloje. Palaiko {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} ir {second}. Numatytasis: assets/{timestamp}_{uuid}_{filename}.",
       "label": "Sandėliavimas",
       "local-description": "Išsaugokite naujus priedus serverio failų sistemoje. Tai yra numatytasis naujų atvejų nustatymas.",
       "local-note-backup": "Išlaikykite atsarginę priedų katalogo kopiją, ypač diegiant Docker arba konteinerį.",

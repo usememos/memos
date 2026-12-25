@@ -808,7 +808,7 @@
       "database-note-backup": "در سرورهای کوچک می‌توانید از پیوست‌ها و Memo‌ها نسخه پشتیبان تهیه کنید.",
       "database-note-size": "پایگاه داده می‌تواند به سرعت با پیوست‌های زیاد یا بزرگ رشد کند.",
       "endpoint-description": "نقطه پایانی سرویس، مانند AWS S3، Cloudflare R2، MinIO یا URL سازگار دیگر.",
-      "filepath-template-description": "توسط ذخیره‌سازی محلی و S3 استفاده می‌شود. از {timestamp}، {uuid} و {filename} پشتیبانی می‌کند. پیش‌فرض: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "توسط ذخیره‌سازی محلی و S3 استفاده می‌شود. از {timestamp}، {uuid}، {filename}، {year}، {month}، {day}، {hour}، {minute} و {second} پشتیبانی می‌کند. پیش‌فرض: assets/{timestamp}_{uuid}_{filename}.",
       "insecure-skip-tls-verify": "رد شدن از تأیید TLS",
       "insecure-skip-tls-verify-description": "تأیید گواهی TLS را برای نقطه پایانی S3 غیرفعال کنید. فقط برای نقاط پایانی قابل اعتماد با استفاده از گواهی خودامضا فعال کنید؛ این کار محافظت در برابر حملات مرد میانی را از بین می‌برد.",
       "local-description": "پیوست‌های جدید را در سیستم فایل سرور ذخیره کنید. این پیش‌فرض برای نمونه‌های جدید است.",

@@ -810,7 +810,7 @@
       "database-note-backup": "Em servidores pequenos, você pode fazer backup de anexos e Memos juntos.",
       "database-note-size": "O banco de dados pode crescer rapidamente com muitos anexos ou anexos grandes.",
       "endpoint-description": "Endpoint do serviço, como um AWS S3, Cloudflare R2, MinIO ou outro URL compatível.",
-      "filepath-template-description": "Usado pelo armazenamento local e S3. Suporta {timestamp}, {uuid} e {filename}. Padrão: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Usado pelo armazenamento local e S3. Suporta {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} e {second}. Padrão: assets/{timestamp}_{uuid}_{filename}.",
       "insecure-skip-tls-verify": "Ignorar verificação TLS",
       "insecure-skip-tls-verify-description": "Desativar verificação de certificado TLS para o endpoint S3. Ative somente para endpoints confiáveis ​​que usam um certificado autoassinado; isso remove a proteção contra ataques man-in-the-middle.",
       "local-description": "Armazenar novos anexos no sistema de arquivos do servidor. Este é o padrão para novas instâncias.",

@@ -934,7 +934,7 @@
       "database-note-backup": "Na majhnih strežnikih lahko varnostno kopirate priloge in Memo skupaj.",
       "database-note-size": "Baza podatkov se lahko hitro poveča s številnimi ali velikimi prilogami.",
       "endpoint-description": "Končna točka storitve, kot je AWS S3, Cloudflare R2, MinIO ali drug združljiv URL.",
-      "filepath-template-description": "Uporablja ga lokalna shramba in shramba S3. Podpira {timestamp}, {uuid} in {filename}. Privzeto: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Uporablja ga lokalna shramba in shramba S3. Podpira {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} in {second}. Privzeto: assets/{timestamp}_{uuid}_{filename}.",
       "local-description": "Shranite nove priloge v datotečni sistem strežnika. To je privzeto za nove primerke.",
       "local-note-backup": "Vztrajajte in varnostno kopirajte imenik prilog, zlasti v Docker ali razmestitvah vsebnika.",
       "local-note-path": "Relativne poti so zapisane pod imenikom podatkov profila primerka.",

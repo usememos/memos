@@ -930,7 +930,7 @@
       "database-note-backup": "მცირე სერვერებზე შეგიძლიათ დანართების და Memo-ები-ის ერთად სარეზერვო ასლის შექმნა.",
       "database-note-size": "მონაცემთა ბაზა შეიძლება სწრაფად გაიზარდოს მრავალი ან დიდი დანართით.",
       "endpoint-description": "სერვისის საბოლოო წერტილი, როგორიცაა AWS S3, Cloudflare R2, MinIO ან სხვა თავსებადი URL.",
-      "filepath-template-description": "გამოიყენება ადგილობრივი და S3 საცავებით. მხარს უჭერს {timestamp}, {uuid} და {filename}. ნაგულისხმევი: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "გამოიყენება ადგილობრივი და S3 საცავებით. მხარს უჭერს {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} და {second}. ნაგულისხმევი: assets/{timestamp}_{uuid}_{filename}.",
       "local-description": "შეინახეთ ახალი დანართები სერვერის ფაილურ სისტემაში. ეს არის ნაგულისხმევი ახალი შემთხვევებისთვის.",
       "local-note-backup": "შეინახეთ და შექმენით სარეზერვო ასლები დანართის დირექტორიაში, განსაკუთრებით Docker ან კონტეინერის განლაგებისას.",
       "local-note-path": "შედარებითი ბილიკები იწერება მაგალითის პროფილის მონაცემთა დირექტორიაში.",

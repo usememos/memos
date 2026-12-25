@@ -934,7 +934,7 @@
       "database-note-backup": "На невеликих серверах можна створювати резервні копії вкладень і Memo разом.",
       "database-note-size": "База даних може швидко зростати за допомогою багатьох або великих вкладень.",
       "endpoint-description": "Кінцева точка служби, наприклад AWS S3, Cloudflare R2, MinIO або інший сумісний URL.",
-      "filepath-template-description": "Використовується локальним і S3 сховищем. Підтримує {timestamp}, {uuid} і {filename}. За замовчуванням: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Використовується локальним і S3 сховищем. Підтримує {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} і {second}. За замовчуванням: assets/{timestamp}_{uuid}_{filename}.",
       "local-description": "Зберігайте нові вкладення у файловій системі сервера. Це значення за умовчанням для нових екземплярів.",
       "local-note-backup": "Зберігайте та створюйте резервну копію каталогу вкладень, особливо в Docker або розгортанні контейнерів.",
       "local-note-path": "Відносні шляхи записуються в каталозі даних профілю примірника.",
