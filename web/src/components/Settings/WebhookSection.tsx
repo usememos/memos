@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { userServiceClient } from "@/connect";
 import useCurrentUser from "@/hooks/useCurrentUser";
-import { toast } from "@/lib/toast";
+import { handleError } from "@/lib/error";
+import { gotNoAnswer } from "@/lib/offline/reachability";
+import { showErrorToast, toast } from "@/lib/toast";
 import { UserWebhook } from "@/types/proto/api/user_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import CreateWebhookDialog from "../CreateWebhookDialog";
@@ -29,7 +31,13 @@ const WebhookSection = () => {
   };
 
   useEffect(() => {
-    fetchWebhooks().then(setWebhooks);
+    fetchWebhooks()
+      .then(setWebhooks)
+      .catch((error: unknown) => {
+        // Nobody asked for this load, and the status row already says the app is offline.
+        if (gotNoAnswer(error)) return;
+        handleError(error, showErrorToast, { context: "List webhooks" });
+      });
   }, [currentUser]);
 
   const handleCreateWebhookDialogConfirm = async () => {
@@ -56,7 +64,12 @@ const WebhookSection = () => {
 
   const confirmDeleteWebhook = async () => {
     if (!deleteTarget) return;
-    await userServiceClient.deleteUserWebhook({ name: deleteTarget.name });
+    try {
+      await userServiceClient.deleteUserWebhook({ name: deleteTarget.name });
+    } catch (error) {
+      handleError(error, showErrorToast, { context: "Delete webhook" });
+      throw error;
+    }
     setWebhooks((prev) => prev.filter((item) => item.name !== deleteTarget.name));
     const name = deleteTarget.displayName;
     setDeleteTarget(undefined);

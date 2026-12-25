@@ -251,7 +251,12 @@ const AccessTokenSection = () => {
   const confirmDeleteAccessToken = async () => {
     if (!deleteTarget) return;
     const { name: tokenName, description } = deleteTarget;
-    await userServiceClient.deletePersonalAccessToken({ name: tokenName });
+    try {
+      await userServiceClient.deletePersonalAccessToken({ name: tokenName });
+    } catch (error) {
+      handleError(error, showErrorToast, { context: "Delete access token" });
+      throw error;
+    }
     setPersonalAccessTokens((prev) => prev.filter((token) => token.name !== tokenName));
     setDeleteTarget(undefined);
     toast.add({ title: t("setting.access-token.access-token-deleted", { description }), type: "success" });
