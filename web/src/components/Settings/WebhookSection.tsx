@@ -31,21 +31,34 @@ const WebhookSection = () => {
   };
 
   useEffect(() => {
+    let canceled = false;
     fetchWebhooks()
-      .then(setWebhooks)
+      .then((webhooks) => {
+        if (!canceled) {
+          setWebhooks(webhooks);
+        }
+      })
       .catch((error: unknown) => {
+        if (canceled) return;
         // Nobody asked for this load, and the status row already says the app is offline.
         if (gotNoAnswer(error)) return;
         handleError(error, showErrorToast, { context: "List webhooks" });
       });
+    return () => {
+      canceled = true;
+    };
   }, [currentUser]);
 
   const handleCreateWebhookDialogConfirm = async () => {
-    const webhooks = await fetchWebhooks();
-    const name = webhooks[webhooks.length - 1]?.displayName || "";
-    setWebhooks(webhooks);
-    setIsCreateWebhookDialogOpen(false);
-    toast.add({ title: t("setting.webhook.create-dialog.create-webhook-success", { name }), type: "success" });
+    try {
+      const webhooks = await fetchWebhooks();
+      const name = webhooks[webhooks.length - 1]?.displayName || "";
+      setWebhooks(webhooks);
+      setIsCreateWebhookDialogOpen(false);
+      toast.add({ title: t("setting.webhook.create-dialog.create-webhook-success", { name }), type: "success" });
+    } catch (error) {
+      handleError(error, showErrorToast, { context: "Refresh webhooks" });
+    }
   };
 
   const handleEditWebhook = (webhook: UserWebhook) => {
@@ -53,9 +66,13 @@ const WebhookSection = () => {
   };
 
   const handleEditWebhookDialogConfirm = async () => {
-    const webhooks = await fetchWebhooks();
-    setWebhooks(webhooks);
-    setEditingWebhookName(undefined);
+    try {
+      const webhooks = await fetchWebhooks();
+      setWebhooks(webhooks);
+      setEditingWebhookName(undefined);
+    } catch (error) {
+      handleError(error, showErrorToast, { context: "Refresh webhooks" });
+    }
   };
 
   const handleDeleteWebhook = (webhook: UserWebhook) => {

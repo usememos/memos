@@ -7,6 +7,9 @@ import { TransportError } from "@/lib/offline/reachability";
 
 const clients = vi.hoisted(() => ({
   listUserWebhooks: vi.fn(),
+  createUserWebhook: vi.fn(),
+  getUserWebhookSigningSecret: vi.fn(),
+  updateUserWebhook: vi.fn(),
   deleteUserWebhook: vi.fn(),
   listPersonalAccessTokens: vi.fn(),
   deletePersonalAccessToken: vi.fn(),
@@ -53,6 +56,66 @@ describe("webhook and access token settings", () => {
     await waitFor(() => expect(clients.listUserWebhooks).toHaveBeenCalled());
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(showErrorToast).not.toHaveBeenCalled();
+  });
+
+  it("does not report a refused webhook list after the page is left", async () => {
+    let refuse: (error: unknown) => void = () => {};
+    clients.listUserWebhooks.mockReturnValue(
+      new Promise((_, reject) => {
+        refuse = reject;
+      }),
+    );
+
+    const { unmount } = render(<WebhookSection />);
+    await waitFor(() => expect(clients.listUserWebhooks).toHaveBeenCalled());
+    unmount();
+    refuse(new ConnectError("too many requests, try again later", Code.ResourceExhausted));
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(showErrorToast).not.toHaveBeenCalled();
+  });
+
+  it("reports a refused webhook list after creating a webhook", async () => {
+    clients.listUserWebhooks.mockResolvedValueOnce({ webhooks: [] });
+    clients.listUserWebhooks.mockRejectedValue(new ConnectError("too many requests, try again later", Code.ResourceExhausted));
+    clients.createUserWebhook.mockResolvedValue({ name: "users/alice/webhooks/deploy" });
+    clients.getUserWebhookSigningSecret.mockResolvedValue({ signingSecret: "whsec_test" });
+
+    render(<WebhookSection />);
+    fireEvent.click(screen.getByRole("button", { name: "common.create" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByPlaceholderText("setting.webhook.create-dialog.an-easy-to-remember-name"), {
+      target: { value: "Deploy" },
+    });
+    fireEvent.change(within(dialog).getByPlaceholderText("setting.webhook.create-dialog.url-example-post-receive"), {
+      target: { value: "https://example.com/webhook" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "common.create" }));
+    await within(dialog).findByDisplayValue("whsec_test");
+    expect(showErrorToast).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getAllByRole("button", { name: "common.close" })[0]);
+
+    await waitFor(() => expect(showErrorToast).toHaveBeenCalledWith("too many requests, try again later"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("reports a refused webhook list after editing a webhook", async () => {
+    clients.listUserWebhooks.mockResolvedValue({
+      webhooks: [{ name: "users/alice/webhooks/deploy", displayName: "Deploy", url: "https://example.com/webhook" }],
+    });
+    clients.updateUserWebhook.mockImplementation(async () => {
+      clients.listUserWebhooks.mockRejectedValue(new ConnectError("too many requests, try again later", Code.ResourceExhausted));
+      return {};
+    });
+
+    render(<WebhookSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "common.edit: Deploy" }));
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByDisplayValue("Deploy");
+    fireEvent.click(within(dialog).getByRole("button", { name: "common.save" }));
+
+    await waitFor(() => expect(showErrorToast).toHaveBeenCalledWith("too many requests, try again later"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
   it("reports a refused webhook deletion and keeps the dialog open", async () => {
