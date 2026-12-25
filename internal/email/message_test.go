@@ -329,6 +329,39 @@ func TestMessageFormatQuotesSpecialsInFromName(t *testing.T) {
 	}
 }
 
+func TestMessageFormatSetsMessageID(t *testing.T) {
+	tests := []struct {
+		name      string
+		fromEmail string
+		domain    string
+	}{
+		{name: "sender domain", fromEmail: "memos@example.com", domain: "example.com"},
+		{name: "internationalized domain", fromEmail: "memos@bücher.example", domain: "xn--bcher-kva.example"},
+		{name: "address without a domain", fromEmail: "memos", domain: "localhost"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			msg := Message{To: []string{"user@example.com"}, Subject: "Test", Body: "Test"}
+			seen := map[string]bool{}
+			for range 2 {
+				message, err := mail.ReadMessage(strings.NewReader(msg.Format(tt.fromEmail, "Memos")))
+				if err != nil {
+					t.Fatal(err)
+				}
+				id := message.Header.Get("Message-ID")
+				left, ok := strings.CutSuffix(id, "@"+tt.domain+">")
+				if !ok || !strings.HasPrefix(left, "<") || len(left) < 2 {
+					t.Fatalf("Message-ID = %q, want <unique@%s>", id, tt.domain)
+				}
+				if seen[id] {
+					t.Fatalf("Message-ID %q was used twice", id)
+				}
+				seen[id] = true
+			}
+		})
+	}
+}
+
 func TestGetAllRecipients(t *testing.T) {
 	msg := Message{
 		To:  []string{"user1@example.com", "user2@example.com"},
