@@ -1,6 +1,6 @@
 import { Button, List, Tooltip } from "@usememos/ui";
 import { PencilIcon, PlusIcon, TrashIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { userServiceClient } from "@/connect";
 import useCurrentUser from "@/hooks/useCurrentUser";
@@ -21,13 +21,23 @@ const WebhookSection = () => {
   const [isCreateWebhookDialogOpen, setIsCreateWebhookDialogOpen] = useState(false);
   const [editingWebhookName, setEditingWebhookName] = useState<string | undefined>(undefined);
   const [deleteTarget, setDeleteTarget] = useState<UserWebhook | undefined>(undefined);
+  const alive = useRef(true);
+  const deletedNames = useRef(new Set<string>());
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
 
   const fetchWebhooks = async () => {
     if (!currentUser) return [];
     const { webhooks } = await userServiceClient.listUserWebhooks({
       parent: currentUser.name,
     });
-    return webhooks;
+    // A list requested before a deletion can arrive after it and still hold the deleted webhook.
+    return webhooks.filter((webhook) => !deletedNames.current.has(webhook.name));
   };
 
   useEffect(() => {
@@ -57,7 +67,7 @@ const WebhookSection = () => {
       setIsCreateWebhookDialogOpen(false);
       toast.add({ title: t("setting.webhook.create-dialog.create-webhook-success", { name }), type: "success" });
     } catch (error) {
-      handleError(error, showErrorToast, { context: "Refresh webhooks" });
+      if (alive.current) handleError(error, showErrorToast, { context: "Refresh webhooks" });
     }
   };
 
@@ -71,7 +81,7 @@ const WebhookSection = () => {
       setWebhooks(webhooks);
       setEditingWebhookName(undefined);
     } catch (error) {
-      handleError(error, showErrorToast, { context: "Refresh webhooks" });
+      if (alive.current) handleError(error, showErrorToast, { context: "Refresh webhooks" });
     }
   };
 
@@ -87,6 +97,7 @@ const WebhookSection = () => {
       handleError(error, showErrorToast, { context: "Delete webhook" });
       throw error;
     }
+    deletedNames.current.add(deleteTarget.name);
     setWebhooks((prev) => prev.filter((item) => item.name !== deleteTarget.name));
     const name = deleteTarget.displayName;
     setDeleteTarget(undefined);
