@@ -613,6 +613,8 @@
     "hide-space-from-home": "הסתרת {{space}} מדף הבית",
     "include-comments": "הכללת תגובות",
     "include-comments-hint": "הצגת תגובות לצד Memo ברשימות.",
+    "show-space-on-home": "הצגת {{space}} בדף הבית",
+    "space-shown-on-home": "{{space}} מוצג בדף הבית",
     "space-hidden-from-home": "{{space}} הוסתר מדף הבית"
   },
   "message": {

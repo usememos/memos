@@ -497,6 +497,8 @@
     "hide-space-from-home": "ซ่อน {{space}} จากหน้าหลัก",
     "include-comments": "รวมความคิดเห็น",
     "include-comments-hint": "แสดงความคิดเห็นร่วมกับ Memo ในรายการ",
+    "show-space-on-home": "แสดง {{space}} ในหน้าหลัก",
+    "space-shown-on-home": "แสดง {{space}} ในหน้าหลักแล้ว",
     "space-hidden-from-home": "ซ่อน {{space}} จากหน้าหลักแล้ว"
   },
   "message": {

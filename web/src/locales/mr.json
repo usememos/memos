@@ -497,6 +497,8 @@
     "hide-space-from-home": "{{space}} होमवरून लपवा",
     "include-comments": "टिप्पण्या समाविष्ट करा",
     "include-comments-hint": "याद्यांमध्ये Memoसोबत टिप्पण्या दाखवा।",
+    "show-space-on-home": "{{space}} होमवर दाखवा",
+    "space-shown-on-home": "{{space}} होमवर दाखवले आहे",
     "space-hidden-from-home": "{{space}} होमवरून लपवले"
   },
   "message": {

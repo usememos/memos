@@ -542,6 +542,8 @@
     "hide-space-from-home": "Sakrij {{space}} s glavne stranice",
     "include-comments": "Uključi komentare",
     "include-comments-hint": "Prikaži komentare uz Memo na popisima.",
+    "show-space-on-home": "Prikaži {{space}} na glavnoj stranici",
+    "space-shown-on-home": "{{space}} se prikazuje na glavnoj stranici",
     "space-hidden-from-home": "{{space}} je skriveno s glavne stranice"
   },
   "message": {

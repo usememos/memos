@@ -111,17 +111,21 @@ export const useMemoActionHandlers = ({ memo, parentPage, onEdit, setDeleteDialo
     memoUpdatedCallback();
   }, [memo.name, memo.state, t, isInMemoDetailPage, navigateTo, memoUpdatedCallback, updateMemo]);
 
-  const handleHideSpaceFromHome = useCallback(
-    (space: Space) => {
-      setSpaceHiddenFromHome(space.name, true);
-      const id = toast.add({
-        title: t("memo.space-hidden-from-home", { space: space.title }),
+  const handleSpaceHomeAction = useCallback(
+    (space: Space, hide: boolean) => {
+      setSpaceHiddenFromHome(space.name, hide);
+      // One message per Space, so an earlier "hidden" never stays beside a newer "shown".
+      const id = `space-home:${space.name}`;
+      toast.close(id);
+      toast.add({
+        id,
+        title: t(hide ? "memo.space-hidden-from-home" : "memo.space-shown-on-home", { space: space.title }),
         type: "success",
         timeout: 8000,
         actionProps: {
           children: t("memo.batch.undo"),
           onClick: () => {
-            setSpaceHiddenFromHome(space.name, false);
+            setSpaceHiddenFromHome(space.name, !hide);
             toast.close(id);
           },
         },
@@ -181,7 +185,7 @@ export const useMemoActionHandlers = ({ memo, parentPage, onEdit, setDeleteDialo
     handleTogglePinMemoBtnClick,
     handleEditMemoClick,
     handleToggleMemoStatusClick,
-    handleHideSpaceFromHome,
+    handleSpaceHomeAction,
     handleCopyLink,
     handleCopyContent,
     handleCheckAllTaskListItemsClick,

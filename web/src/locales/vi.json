@@ -497,6 +497,8 @@
     "hide-space-from-home": "Ẩn {{space}} khỏi Trang chủ",
     "include-comments": "Bao gồm bình luận",
     "include-comments-hint": "Hiển thị bình luận cùng với Memo trong danh sách.",
+    "show-space-on-home": "Hiện {{space}} trên Trang chủ",
+    "space-shown-on-home": "{{space}} được hiện trên Trang chủ",
     "space-hidden-from-home": "Đã ẩn {{space}} khỏi Trang chủ"
   },
   "message": {

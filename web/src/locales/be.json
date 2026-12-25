@@ -576,6 +576,8 @@
     "hide-space-from-home": "Схаваць {{space}} з галоўнай",
     "include-comments": "Уключаць каментарыі",
     "include-comments-hint": "Паказваць каментарыі побач з Memo ў спісах.",
+    "show-space-on-home": "Паказваць {{space}} на галоўнай",
+    "space-shown-on-home": "{{space}} паказваецца на галоўнай",
     "space-hidden-from-home": "{{space}} схавана з галоўнай",
     "layout": "Размяшчэнне",
     "layout-auto": "Аўта",

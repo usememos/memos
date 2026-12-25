@@ -580,6 +580,8 @@
     "hide-space-from-home": "Paslēpt {{space}} no sākuma",
     "include-comments": "Iekļaut komentārus",
     "include-comments-hint": "Sarakstos rādīt komentārus kopā ar Memo.",
+    "show-space-on-home": "Rādīt {{space}} sākumā",
+    "space-shown-on-home": "{{space}} tiek rādīta sākumā",
     "space-hidden-from-home": "{{space}} ir paslēpta no sākuma"
   },
   "message": {

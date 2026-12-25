@@ -581,6 +581,8 @@
     "hide-space-from-home": "Skryť {{space}} z domovskej stránky",
     "include-comments": "Zahrnúť komentáre",
     "include-comments-hint": "Zobraziť komentáre v zoznamoch spolu s Memo.",
+    "show-space-on-home": "Zobraziť {{space}} na domovskej stránke",
+    "space-shown-on-home": "{{space}} sa zobrazuje na domovskej stránke",
     "space-hidden-from-home": "{{space}} je skryté z domovskej stránky"
   },
   "message": {

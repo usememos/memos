@@ -620,6 +620,8 @@
     "hide-space-from-home": "在首頁中隱藏 {{space}}",
     "include-comments": "包含留言",
     "include-comments-hint": "在列表中同時顯示留言與 Memo。",
+    "show-space-on-home": "在首頁中顯示 {{space}}",
+    "space-shown-on-home": "已在首頁中顯示 {{space}}",
     "space-hidden-from-home": "已在首頁中隱藏 {{space}}"
   },
   "message": {

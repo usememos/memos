@@ -580,6 +580,8 @@
     "hide-space-from-home": "Сакриј {{space}} са почетне",
     "include-comments": "Укључи коментаре",
     "include-comments-hint": "Прикажи коментаре уз Memo на листама.",
+    "show-space-on-home": "Прикажи {{space}} на почетној",
+    "space-shown-on-home": "{{space}} се приказује на почетној",
     "space-hidden-from-home": "{{space}} је сакривено са почетне"
   },
   "message": {

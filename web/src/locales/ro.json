@@ -580,6 +580,8 @@
     "hide-space-from-home": "Ascunde {{space}} din Acasă",
     "include-comments": "Include comentariile",
     "include-comments-hint": "Afișează comentariile împreună cu Memo-uri în liste.",
+    "show-space-on-home": "Afișează {{space}} în Acasă",
+    "space-shown-on-home": "{{space}} este afișat în Acasă",
     "space-hidden-from-home": "{{space}} este ascuns din Acasă"
   },
   "message": {

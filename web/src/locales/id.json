@@ -497,6 +497,8 @@
     "hide-space-from-home": "Sembunyikan {{space}} dari Beranda",
     "include-comments": "Sertakan komentar",
     "include-comments-hint": "Tampilkan komentar bersama Memo dalam daftar.",
+    "show-space-on-home": "Tampilkan {{space}} di Beranda",
+    "space-shown-on-home": "{{space}} ditampilkan di Beranda",
     "space-hidden-from-home": "{{space}} disembunyikan dari Beranda"
   },
   "message": {

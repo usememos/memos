@@ -541,6 +541,8 @@
     "hide-space-from-home": "{{space}}: მთავარი გვერდიდან დამალვა",
     "include-comments": "კომენტარების ჩართვა",
     "include-comments-hint": "სიებში კომენტარების ჩვენება Memo-ები ერთად.",
+    "show-space-on-home": "{{space}}: მთავარ გვერდზე ჩვენება",
+    "space-shown-on-home": "{{space}} ნაჩვენებია მთავარ გვერდზე",
     "space-hidden-from-home": "{{space}} დამალულია მთავარი გვერდიდან"
   },
   "message": {

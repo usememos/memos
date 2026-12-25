@@ -541,6 +541,8 @@
     "hide-space-from-home": "{{space}}をホームに表示しない",
     "include-comments": "コメントを含める",
     "include-comments-hint": "一覧にMemoと一緒にコメントを表示します。",
+    "show-space-on-home": "{{space}}をホームに表示",
+    "space-shown-on-home": "{{space}}をホームに表示しました",
     "space-hidden-from-home": "{{space}}をホームで非表示にしました"
   },
   "message": {

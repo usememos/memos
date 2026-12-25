@@ -541,6 +541,8 @@
     "hide-space-from-home": "{{space}} elrejtése a főoldalról",
     "include-comments": "Hozzászólások belefoglalása",
     "include-comments-hint": "A listákban a hozzászólások a Memo együtt jelennek meg.",
+    "show-space-on-home": "{{space}} megjelenítése a főoldalon",
+    "space-shown-on-home": "{{space}} megjelenik a főoldalon",
     "space-hidden-from-home": "{{space}} elrejtve a főoldalról"
   },
   "message": {

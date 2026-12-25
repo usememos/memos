@@ -644,6 +644,8 @@
     "hide-space-from-home": "{{space}} sahəsini əsas səhifədən gizlət",
     "include-comments": "Şərhləri daxil et",
     "include-comments-hint": "Siyahılarda şərhləri Memo birlikdə göstər.",
+    "show-space-on-home": "{{space}} sahəsini əsas səhifədə göstər",
+    "space-shown-on-home": "{{space}} əsas səhifədə göstərilir",
     "space-hidden-from-home": "{{space}} əsas səhifədən gizlədildi"
   },
   "message": {

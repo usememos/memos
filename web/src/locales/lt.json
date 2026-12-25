@@ -581,6 +581,8 @@
     "hide-space-from-home": "Slėpti {{space}} iš pradžios puslapio",
     "include-comments": "Įtraukti komentarus",
     "include-comments-hint": "Sąrašuose rodyti komentarus kartu su Memo.",
+    "show-space-on-home": "Rodyti {{space}} pradžios puslapyje",
+    "space-shown-on-home": "{{space}} rodoma pradžios puslapyje",
     "space-hidden-from-home": "{{space}} paslėpta iš pradžios puslapio"
   },
   "message": {

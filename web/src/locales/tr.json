@@ -573,6 +573,8 @@
     "hide-space-from-home": "{{space}} alanını Ana Sayfa’da gizle",
     "include-comments": "Yorumları dahil et",
     "include-comments-hint": "Listelerde yorumları Memo’lar birlikte göster.",
+    "show-space-on-home": "{{space}} alanını Ana Sayfa’da göster",
+    "space-shown-on-home": "{{space}} Ana Sayfa’da gösteriliyor",
     "space-hidden-from-home": "{{space}} Ana Sayfa’da gizlendi"
   },
   "message": {

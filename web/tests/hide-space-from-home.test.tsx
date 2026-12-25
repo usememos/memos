@@ -4,17 +4,18 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import MemoActionMenu from "@/components/MemoActionMenu";
-import { getDevicePreferences } from "@/hooks/useDevicePreferences";
+import { getDevicePreferences, updateDevicePreferences } from "@/hooks/useDevicePreferences";
 import { toast } from "@/lib/toast";
 import { State } from "@/types/proto/api/common_pb";
 import { MemoSchema } from "@/types/proto/api/memo_service_pb";
 
-const state = vi.hoisted(() => ({ onHome: true }));
+const state = vi.hoisted(() => ({ action: "hide" as "hide" | "show" | undefined }));
 
-vi.mock("@/lib/toast", () => ({ toast: { add: vi.fn(() => "toast-1"), close: vi.fn() }, showErrorToast: vi.fn() }));
+vi.mock("@/lib/toast", () => ({ toast: { add: vi.fn(), close: vi.fn() }, showErrorToast: vi.fn() }));
 vi.mock("@/contexts/InstanceContext", () => ({ useInstance: () => ({ profile: { instanceUrl: "" } }) }));
 vi.mock("@/contexts/SpaceContext", () => ({
-  useSpaceToHideFromHome: (name?: string) => (state.onHome && name ? { name, title: "Dreams" } : undefined),
+  useSpaceHomeAction: (name?: string) =>
+    state.action && name ? { space: { name, title: "Dreams" }, hide: state.action === "hide" } : undefined,
 }));
 vi.mock("@/utils/i18n", () => ({
   useTranslate: () => (key: string, params?: { space?: string }) => (params?.space ? `${key} ${params.space}` : key),
@@ -38,7 +39,7 @@ describe("Hide a Space from Home in the memo menu", () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
-    state.onHome = true;
+    state.action = "hide";
   });
 
   it("hides the whole Space, and Undo puts it back", async () => {
@@ -50,7 +51,20 @@ describe("Hide a Space from Home in the memo menu", () => {
     expect(options.title).toBe("memo.space-hidden-from-home Dreams");
     act(() => options.actionProps?.onClick?.({} as never));
     expect(getDevicePreferences().spacesHiddenFromHome).toEqual([]);
-    expect(toast.close).toHaveBeenCalledWith("toast-1");
+    expect(toast.close).toHaveBeenLastCalledWith(options.id);
+  });
+
+  it("shows a hidden Space on Home again, and Undo hides it", async () => {
+    state.action = "show";
+    updateDevicePreferences({ spacesHiddenFromHome: ["spaces/dreams"] });
+    await openMenu({ space: "spaces/dreams" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "memo.show-space-on-home Dreams" }));
+    expect(getDevicePreferences().spacesHiddenFromHome).toEqual([]);
+
+    const options = vi.mocked(toast.add).mock.calls[0][0];
+    expect(options.title).toBe("memo.space-shown-on-home Dreams");
+    act(() => options.actionProps?.onClick?.({} as never));
+    expect(getDevicePreferences().spacesHiddenFromHome).toEqual(["spaces/dreams"]);
   });
 
   it("is not offered for a memo without a Space", async () => {
@@ -58,8 +72,8 @@ describe("Hide a Space from Home in the memo menu", () => {
     expect(screen.queryByRole("menuitem", { name: /hide-space-from-home/ })).not.toBeInTheDocument();
   });
 
-  it("is not offered away from Home", async () => {
-    state.onHome = false;
+  it("is not offered where there is nothing to change", async () => {
+    state.action = undefined;
     await openMenu({ space: "spaces/dreams" });
     expect(screen.queryByRole("menuitem", { name: HIDE })).not.toBeInTheDocument();
   });

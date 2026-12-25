@@ -541,6 +541,8 @@
     "hide-space-from-home": "Dölj {{space}} från Hem",
     "include-comments": "Inkludera kommentarer",
     "include-comments-hint": "Visa kommentarer tillsammans med Memo i listor.",
+    "show-space-on-home": "Visa {{space}} på Hem",
+    "space-shown-on-home": "{{space}} visas på Hem",
     "space-hidden-from-home": "{{space}} är dolt från Hem"
   },
   "message": {

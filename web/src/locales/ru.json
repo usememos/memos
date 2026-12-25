@@ -543,6 +543,8 @@
     "hide-space-from-home": "Скрыть {{space}} с главной",
     "include-comments": "Включать комментарии",
     "include-comments-hint": "Показывать комментарии вместе с Memo в списках.",
+    "show-space-on-home": "Показывать {{space}} на главной",
+    "space-shown-on-home": "{{space}} отображается на главной",
     "space-hidden-from-home": "{{space}} скрыто с главной"
   },
   "message": {

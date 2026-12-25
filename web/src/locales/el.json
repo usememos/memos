@@ -579,6 +579,8 @@
     "hide-space-from-home": "Απόκρυψη του {{space}} από την αρχική",
     "include-comments": "Συμπερίληψη σχολίων",
     "include-comments-hint": "Εμφάνιση σχολίων μαζί με τα Memo στις λίστες.",
+    "show-space-on-home": "Εμφάνιση του {{space}} στην αρχική",
+    "space-shown-on-home": "Το {{space}} εμφανίζεται στην αρχική",
     "space-hidden-from-home": "Έγινε απόκρυψη του {{space}} από την αρχική"
   },
   "message": {

@@ -541,6 +541,8 @@
     "hide-space-from-home": "{{space}} verbergen op startpagina",
     "include-comments": "Opmerkingen opnemen",
     "include-comments-hint": "Toon opmerkingen samen met Memo’s in lijsten.",
+    "show-space-on-home": "{{space}} tonen op startpagina",
+    "space-shown-on-home": "{{space}} wordt getoond op de startpagina",
     "space-hidden-from-home": "{{space}} is verborgen op de startpagina"
   },
   "message": {

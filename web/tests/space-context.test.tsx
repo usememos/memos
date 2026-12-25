@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, Link, Outlet, RouterProvider, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SpaceProvider, useSpaceContext, useSpaceToHideFromHome } from "@/contexts/SpaceContext";
+import { SpaceProvider, useSpaceContext, useSpaceHomeAction } from "@/contexts/SpaceContext";
 import { updateDevicePreferences } from "@/hooks/useDevicePreferences";
 import { getSpaceSwitchPath } from "@/router/routes";
 
@@ -27,13 +27,13 @@ vi.mock("@/hooks/useSpaceQueries", () => ({
 const Probe = () => {
   const location = useLocation();
   const context = useSpaceContext();
-  const spaceToHide = useSpaceToHideFromHome("spaces/a");
+  const homeAction = useSpaceHomeAction("spaces/a");
   return (
     <>
       <output data-testid="path">{location.pathname + location.search}</output>
       <output data-testid="space">{context.selectedSpaceName || "all"}</output>
       <output data-testid="filter">{context.memoFilter || "all"}</output>
-      <output data-testid="hideable">{spaceToHide?.name ?? "none"}</output>
+      <output data-testid="home-action">{homeAction ? `${homeAction.hide ? "hide" : "show"} ${homeAction.space.name}` : "none"}</output>
       <output data-testid="ready">{String(context.isSpaceReady)}</output>
       <output data-testid="duplicates">{[...context.duplicateSpaceTitles].join(",")}</output>
       <Link to={getSpaceSwitchPath(location, "spaces/b")}>B</Link>
@@ -77,14 +77,20 @@ describe("Spaces hidden from Home", () => {
     expect(screen.getByTestId("filter")).not.toHaveTextContent("space in");
   });
   it.each([
-    ["/", "spaces/a"],
+    ["/", "hide spaces/a"],
+    ["/spaces/a", "show spaces/a"],
+    ["/spaces/b", "none"],
     ["/explore", "none"],
-    ["/spaces/a", "none"],
     ["/?creator=bob", "none"],
     ["/memos/123", "none"],
-  ])("offers to hide a Space only from the viewer's own memos: %s", (path, expected) => {
+  ])("offers to hide a Space from Home and to show it again from inside it: %s", (path, expected) => {
     setup(path);
-    expect(screen.getByTestId("hideable").textContent).toBe(expected);
+    expect(screen.getByTestId("home-action").textContent).toBe(expected);
+  });
+  it("offers nothing inside a Space that Home already shows", () => {
+    updateDevicePreferences({ spacesHiddenFromHome: [] });
+    setup("/spaces/a");
+    expect(screen.getByTestId("home-action").textContent).toBe("none");
   });
   it("follows the choice as it changes", () => {
     setup("/");

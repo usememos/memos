@@ -574,6 +574,8 @@
     "hide-space-from-home": "হোম থেকে {{space}} লুকান",
     "include-comments": "মন্তব্য অন্তর্ভুক্ত করুন",
     "include-comments-hint": "তালিকায় Memo-এর পাশাপাশি মন্তব্যও দেখান।",
+    "show-space-on-home": "হোমে {{space}} দেখান",
+    "space-shown-on-home": "হোমে {{space}} দেখানো হচ্ছে",
     "space-hidden-from-home": "হোম থেকে {{space}} লুকানো হয়েছে",
     "layout": "লেআউট",
     "layout-auto": "স্বয়ংক্রিয়",

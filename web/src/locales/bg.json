@@ -579,6 +579,8 @@
     "hide-space-from-home": "Скриване на {{space}} от началото",
     "include-comments": "Включване на коментари",
     "include-comments-hint": "Показване на коментарите заедно с Memo в списъците.",
+    "show-space-on-home": "Показване на {{space}} в началото",
+    "space-shown-on-home": "{{space}} се показва в началото",
     "space-hidden-from-home": "{{space}} е скрито от началото"
   },
   "message": {

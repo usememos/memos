@@ -579,6 +579,8 @@
     "hide-space-from-home": "Skjul {{space}} fra Hjem",
     "include-comments": "Medtag kommentarer",
     "include-comments-hint": "Vis kommentarer sammen med Memos i lister.",
+    "show-space-on-home": "Vis {{space}} på Hjem",
+    "space-shown-on-home": "{{space}} vises på Hjem",
     "space-hidden-from-home": "{{space}} er skjult fra Hjem"
   },
   "message": {

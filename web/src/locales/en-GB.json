@@ -541,6 +541,8 @@
     "hide-space-from-home": "Hide {{space}} from Home",
     "include-comments": "Include comments",
     "include-comments-hint": "Show comments alongside memos in lists.",
+    "show-space-on-home": "Show {{space}} on Home",
+    "space-shown-on-home": "{{space}} is shown on Home",
     "space-hidden-from-home": "{{space}} is hidden from Home"
   },
   "message": {

@@ -542,6 +542,8 @@
     "hide-space-from-home": "Ocultar {{space}} do Início",
     "include-comments": "Incluir comentários",
     "include-comments-hint": "Mostrar comentários juntamente com os Memos nas listas.",
+    "show-space-on-home": "Mostrar {{space}} no Início",
+    "space-shown-on-home": "{{space}} aparece no Início",
     "space-hidden-from-home": "{{space}} foi ocultado do Início"
   },
   "message": {

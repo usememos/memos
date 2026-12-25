@@ -543,6 +543,8 @@
     "hide-space-from-home": "Ukryj {{space}} na stronie głównej",
     "include-comments": "Uwzględnij komentarze",
     "include-comments-hint": "Pokazuj komentarze razem z Memo na listach.",
+    "show-space-on-home": "Pokaż {{space}} na stronie głównej",
+    "space-shown-on-home": "{{space}} widać na stronie głównej",
     "space-hidden-from-home": "Ukryto {{space}} na stronie głównej"
   },
   "message": {

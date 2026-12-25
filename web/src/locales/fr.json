@@ -542,6 +542,8 @@
     "hide-space-from-home": "Masquer {{space}} de l’accueil",
     "include-comments": "Inclure les commentaires",
     "include-comments-hint": "Afficher les commentaires avec les Memos dans les listes.",
+    "show-space-on-home": "Afficher {{space}} dans l’accueil",
+    "space-shown-on-home": "{{space}} est affiché dans l’accueil",
     "space-hidden-from-home": "{{space}} est masqué de l’accueil"
   },
   "message": {

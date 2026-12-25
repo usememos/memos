@@ -542,6 +542,8 @@
     "hide-space-from-home": "Nascondi {{space}} dalla Home",
     "include-comments": "Includi commenti",
     "include-comments-hint": "Mostra i commenti insieme ai Memo negli elenchi.",
+    "show-space-on-home": "Mostra {{space}} nella Home",
+    "space-shown-on-home": "{{space}} è visibile nella Home",
     "space-hidden-from-home": "{{space}} è nascosto dalla Home"
   },
   "message": {

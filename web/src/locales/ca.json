@@ -542,6 +542,8 @@
     "hide-space-from-home": "Amaga {{space}} de l'inici",
     "include-comments": "Inclou els comentaris",
     "include-comments-hint": "Mostra els comentaris juntament amb els Memos a les llistes.",
+    "show-space-on-home": "Mostra {{space}} a l'inici",
+    "space-shown-on-home": "{{space}} es mostra a l'inici",
     "space-hidden-from-home": "{{space}} s'ha amagat de l'inici"
   },
   "message": {

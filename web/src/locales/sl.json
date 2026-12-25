@@ -543,6 +543,8 @@
     "hide-space-from-home": "Skrij {{space}} z domače strani",
     "include-comments": "Vključi komentarje",
     "include-comments-hint": "V seznamih prikaži komentarje skupaj z Memo.",
+    "show-space-on-home": "Pokaži {{space}} na domači strani",
+    "space-shown-on-home": "{{space}} je prikazan na domači strani",
     "space-hidden-from-home": "{{space}} je skrit z domače strani"
   },
   "message": {

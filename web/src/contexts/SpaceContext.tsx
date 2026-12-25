@@ -141,10 +141,18 @@ export function useSpaceByName(spaceName: string | undefined) {
   return useContext(SpaceContext)?.spaceByName.get(spaceName ?? "");
 }
 
-/** The named Space when the viewer is on their own Home, where it can be hidden. Works without a provider. */
-export function useSpaceToHideFromHome(spaceName: string | undefined) {
+/**
+ * The change a memo's menu offers for its Space: hide it while on the viewer's own Home, or show it again from
+ * inside the hidden Space, where its memos are still found. Works without a provider.
+ */
+export function useSpaceHomeAction(spaceName: string | undefined): { space: Space; hide: boolean } | undefined {
   const context = useContext(SpaceContext);
-  return context?.isOwnHome ? context.spaceByName.get(spaceName ?? "") : undefined;
+  const { spacesHiddenFromHome } = useDevicePreferences();
+  const space = context?.spaceByName.get(spaceName ?? "");
+  if (!context || !space) return undefined;
+  if (context.isOwnHome) return { space, hide: true };
+  if (context.selectedSpaceName === space.name && spacesHiddenFromHome.includes(space.name)) return { space, hide: false };
+  return undefined;
 }
 
 /** The viewer's role in the named Space, if their Space data includes it. */

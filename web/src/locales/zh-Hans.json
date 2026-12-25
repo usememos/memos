@@ -534,6 +534,8 @@
     "hide-space-from-home": "在主页中隐藏 {{space}}",
     "include-comments": "包含评论",
     "include-comments-hint": "在列表中同时显示评论和 Memo。",
+    "show-space-on-home": "在主页中显示 {{space}}",
+    "space-shown-on-home": "已在主页中显示 {{space}}",
     "space-hidden-from-home": "已在主页中隐藏 {{space}}"
   },
   "message": {

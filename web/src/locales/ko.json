@@ -497,6 +497,8 @@
     "hide-space-from-home": "홈에서 {{space}} 숨기기",
     "include-comments": "댓글 포함",
     "include-comments-hint": "목록에 Memo와 함께 댓글을 표시합니다.",
+    "show-space-on-home": "홈에 {{space}} 표시",
+    "space-shown-on-home": "홈에 {{space}} 공간을 표시합니다",
     "space-hidden-from-home": "홈에서 {{space}} 공간을 숨겼습니다"
   },
   "message": {
