@@ -577,8 +577,10 @@
     "remove-reaction": "Îndepărtați reacția",
     "full-width": "Lățime completă",
     "full-width-hint": "Memo-uri folosesc toată lățimea ferestrei, în liste și pe propria pagină.",
+    "hide-space-from-home": "Ascunde {{space}} din Acasă",
     "include-comments": "Include comentariile",
-    "include-comments-hint": "Afișează comentariile împreună cu Memo-uri în liste."
+    "include-comments-hint": "Afișează comentariile împreună cu Memo-uri în liste.",
+    "space-hidden-from-home": "{{space}} este ascuns din Acasă"
   },
   "message": {
     "archived-successfully": "Arhivat",

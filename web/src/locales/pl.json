@@ -540,8 +540,10 @@
     "remove-reaction": "Usuń reakcję",
     "full-width": "Pełna szerokość",
     "full-width-hint": "Memo zajmują całą szerokość okna, na listach i na własnej stronie.",
+    "hide-space-from-home": "Ukryj {{space}} na stronie głównej",
     "include-comments": "Uwzględnij komentarze",
-    "include-comments-hint": "Pokazuj komentarze razem z Memo na listach."
+    "include-comments-hint": "Pokazuj komentarze razem z Memo na listach.",
+    "space-hidden-from-home": "Ukryto {{space}} na stronie głównej"
   },
   "message": {
     "archived-successfully": "Zarchiwizowane",

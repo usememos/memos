@@ -494,8 +494,10 @@
     "remove-reaction": "반응 제거",
     "full-width": "전체 너비",
     "full-width-hint": "목록과 개별 페이지에서 Memo를 창 전체 너비로 표시합니다.",
+    "hide-space-from-home": "홈에서 {{space}} 숨기기",
     "include-comments": "댓글 포함",
-    "include-comments-hint": "목록에 Memo와 함께 댓글을 표시합니다."
+    "include-comments-hint": "목록에 Memo와 함께 댓글을 표시합니다.",
+    "space-hidden-from-home": "홈에서 {{space}} 공간을 숨겼습니다"
   },
   "message": {
     "archived-successfully": "보관됨",

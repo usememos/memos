@@ -494,8 +494,10 @@
     "remove-reaction": "حذف واکنش",
     "full-width": "تمام عرض",
     "full-width-hint": "Memo‌ها از تمام عرض پنجره استفاده می‌کنند، در فهرست‌ها و در صفحهٔ خودشان.",
+    "hide-space-from-home": "پنهان کردن {{space}} از خانه",
     "include-comments": "شامل نظرات",
-    "include-comments-hint": "نمایش نظرات در کنار Memo‌ها در فهرست‌ها."
+    "include-comments-hint": "نمایش نظرات در کنار Memo‌ها در فهرست‌ها.",
+    "space-hidden-from-home": "{{space}} از خانه پنهان شد"
   },
   "message": {
     "archived-successfully": "بایگانی شد",

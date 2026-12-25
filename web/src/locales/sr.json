@@ -577,8 +577,10 @@
     "remove-reaction": "Уклоните реакцију",
     "full-width": "Пуна ширина",
     "full-width-hint": "Memo користе пуну ширину прозора, на листама и на сопственој страници.",
+    "hide-space-from-home": "Сакриј {{space}} са почетне",
     "include-comments": "Укључи коментаре",
-    "include-comments-hint": "Прикажи коментаре уз Memo на листама."
+    "include-comments-hint": "Прикажи коментаре уз Memo на листама.",
+    "space-hidden-from-home": "{{space}} је сакривено са почетне"
   },
   "message": {
     "archived-successfully": "Архивирано",

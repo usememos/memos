@@ -576,8 +576,10 @@
     "remove-reaction": "Eemaldage reaktsioon",
     "full-width": "Täislaius",
     "full-width-hint": "Memo kasutavad kogu akna laiust nii loendites kui ka oma lehel.",
+    "hide-space-from-home": "Peida {{space}} kodulehelt",
     "include-comments": "Kaasa kommentaarid",
-    "include-comments-hint": "Näita loendites kommentaare koos Memo."
+    "include-comments-hint": "Näita loendites kommentaare koos Memo.",
+    "space-hidden-from-home": "{{space}} on kodulehelt peidetud"
   },
   "message": {
     "archived-successfully": "Arhiveeritud",

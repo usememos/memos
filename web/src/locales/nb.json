@@ -538,8 +538,10 @@
     "remove-reaction": "Fjern reaksjonen",
     "full-width": "Full bredde",
     "full-width-hint": "Memo bruker hele vindusbredden, i lister og på sin egen side.",
+    "hide-space-from-home": "Skjul {{space}} fra Hjem",
     "include-comments": "Inkluder kommentarer",
-    "include-comments-hint": "Vis kommentarer sammen med Memo i lister."
+    "include-comments-hint": "Vis kommentarer sammen med Memo i lister.",
+    "space-hidden-from-home": "{{space}} er skjult fra Hjem"
   },
   "message": {
     "archived-successfully": "Arkivert",

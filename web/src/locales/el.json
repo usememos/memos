@@ -576,8 +576,10 @@
     "remove-reaction": "Αφαιρέστε την αντίδραση",
     "full-width": "Πλήρες πλάτος",
     "full-width-hint": "Τα Memo χρησιμοποιούν όλο το πλάτος του παραθύρου, στις λίστες και στη δική τους σελίδα.",
+    "hide-space-from-home": "Απόκρυψη του {{space}} από την αρχική",
     "include-comments": "Συμπερίληψη σχολίων",
-    "include-comments-hint": "Εμφάνιση σχολίων μαζί με τα Memo στις λίστες."
+    "include-comments-hint": "Εμφάνιση σχολίων μαζί με τα Memo στις λίστες.",
+    "space-hidden-from-home": "Έγινε απόκρυψη του {{space}} από την αρχική"
   },
   "message": {
     "archived-successfully": "Αρχειοθετήθηκε",

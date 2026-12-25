@@ -540,8 +540,10 @@
     "remove-reaction": "Odstraňte reakci",
     "full-width": "Plná šířka",
     "full-width-hint": "Memo využívají celou šířku okna, v seznamech i na vlastní stránce.",
+    "hide-space-from-home": "Skrýt {{space}} z domovské stránky",
     "include-comments": "Zahrnout komentáře",
-    "include-comments-hint": "Zobrazit komentáře v seznamech spolu s Memo."
+    "include-comments-hint": "Zobrazit komentáře v seznamech spolu s Memo.",
+    "space-hidden-from-home": "{{space}} je skryto z domovské stránky"
   },
   "message": {
     "archived-successfully": "Archivováno",

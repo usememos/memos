@@ -540,8 +540,10 @@
     "remove-reaction": "Удалить реакцию",
     "full-width": "Во всю ширину",
     "full-width-hint": "Memo занимают всю ширину окна, в списках и на собственной странице.",
+    "hide-space-from-home": "Скрыть {{space}} с главной",
     "include-comments": "Включать комментарии",
-    "include-comments-hint": "Показывать комментарии вместе с Memo в списках."
+    "include-comments-hint": "Показывать комментарии вместе с Memo в списках.",
+    "space-hidden-from-home": "{{space}} скрыто с главной"
   },
   "message": {
     "archived-successfully": "В архиве",

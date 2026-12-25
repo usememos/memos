@@ -577,8 +577,10 @@
     "remove-reaction": "Noņemiet reakciju",
     "full-width": "Pilns platums",
     "full-width-hint": "Memo izmanto visu loga platumu gan sarakstos, gan savā lapā.",
+    "hide-space-from-home": "Paslēpt {{space}} no sākuma",
     "include-comments": "Iekļaut komentārus",
-    "include-comments-hint": "Sarakstos rādīt komentārus kopā ar Memo."
+    "include-comments-hint": "Sarakstos rādīt komentārus kopā ar Memo.",
+    "space-hidden-from-home": "{{space}} ir paslēpta no sākuma"
   },
   "message": {
     "archived-successfully": "Arhivēts",

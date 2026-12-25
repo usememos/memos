@@ -540,8 +540,10 @@
     "remove-reaction": "Видалити реакцію",
     "full-width": "На всю ширину",
     "full-width-hint": "Memo займають усю ширину вікна, у списках і на власній сторінці.",
+    "hide-space-from-home": "Приховати {{space}} з головної",
     "include-comments": "Включати коментарі",
-    "include-comments-hint": "Показувати коментарі разом із Memo у списках."
+    "include-comments-hint": "Показувати коментарі разом із Memo у списках.",
+    "space-hidden-from-home": "{{space}} приховано з головної"
   },
   "message": {
     "archived-successfully": "Архівовано",

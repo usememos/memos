@@ -641,8 +641,10 @@
     "remove-reaction": "Reaksiyanı çıxar",
     "full-width": "Tam en",
     "full-width-hint": "Memo siyahılarda və öz səhifəsində pəncərənin tam enindən istifadə edir.",
+    "hide-space-from-home": "{{space}} sahəsini əsas səhifədən gizlət",
     "include-comments": "Şərhləri daxil et",
-    "include-comments-hint": "Siyahılarda şərhləri Memo birlikdə göstər."
+    "include-comments-hint": "Siyahılarda şərhləri Memo birlikdə göstər.",
+    "space-hidden-from-home": "{{space}} əsas səhifədən gizlədildi"
   },
   "message": {
     "archived-successfully": "Uğurla arxivləndi",

@@ -576,8 +576,10 @@
     "remove-reaction": "Fjern reaktion",
     "full-width": "Fuld bredde",
     "full-width-hint": "Memos bruger hele vinduets bredde, i lister og på deres egen side.",
+    "hide-space-from-home": "Skjul {{space}} fra Hjem",
     "include-comments": "Medtag kommentarer",
-    "include-comments-hint": "Vis kommentarer sammen med Memos i lister."
+    "include-comments-hint": "Vis kommentarer sammen med Memos i lister.",
+    "space-hidden-from-home": "{{space}} er skjult fra Hjem"
   },
   "message": {
     "archived-successfully": "Arkiveret",

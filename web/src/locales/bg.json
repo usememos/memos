@@ -576,8 +576,10 @@
     "remove-reaction": "Премахнете реакцията",
     "full-width": "Пълна ширина",
     "full-width-hint": "Memo използват цялата ширина на прозореца, в списъците и на собствената си страница.",
+    "hide-space-from-home": "Скриване на {{space}} от началото",
     "include-comments": "Включване на коментари",
-    "include-comments-hint": "Показване на коментарите заедно с Memo в списъците."
+    "include-comments-hint": "Показване на коментарите заедно с Memo в списъците.",
+    "space-hidden-from-home": "{{space}} е скрито от началото"
   },
   "message": {
     "archived-successfully": "Архивирано",

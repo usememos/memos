@@ -610,8 +610,10 @@
     "remove-reaction": "הסר תגובה",
     "full-width": "רוחב מלא",
     "full-width-hint": "ה־Memo משתמשים בכל רוחב החלון, ברשימות ובעמוד שלהם.",
+    "hide-space-from-home": "הסתרת {{space}} מדף הבית",
     "include-comments": "הכללת תגובות",
-    "include-comments-hint": "הצגת תגובות לצד Memo ברשימות."
+    "include-comments-hint": "הצגת תגובות לצד Memo ברשימות.",
+    "space-hidden-from-home": "{{space}} הוסתר מדף הבית"
   },
   "message": {
     "archived-successfully": "בארכיון",

@@ -539,8 +539,10 @@
     "remove-reaction": "Ukloni reakciju",
     "full-width": "Puna širina",
     "full-width-hint": "Memo koriste punu širinu prozora, na popisima i na vlastitoj stranici.",
+    "hide-space-from-home": "Sakrij {{space}} s glavne stranice",
     "include-comments": "Uključi komentare",
-    "include-comments-hint": "Prikaži komentare uz Memo na popisima."
+    "include-comments-hint": "Prikaži komentare uz Memo na popisima.",
+    "space-hidden-from-home": "{{space}} je skriveno s glavne stranice"
   },
   "message": {
     "archived-successfully": "Arhivirano",

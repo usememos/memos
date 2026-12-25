@@ -494,8 +494,10 @@
     "remove-reaction": "ลบการตอบสนอง",
     "full-width": "เต็มความกว้าง",
     "full-width-hint": "Memo ใช้ความกว้างเต็มหน้าต่าง ทั้งในรายการและในหน้าของตัวเอง",
+    "hide-space-from-home": "ซ่อน {{space}} จากหน้าหลัก",
     "include-comments": "รวมความคิดเห็น",
-    "include-comments-hint": "แสดงความคิดเห็นร่วมกับ Memo ในรายการ"
+    "include-comments-hint": "แสดงความคิดเห็นร่วมกับ Memo ในรายการ",
+    "space-hidden-from-home": "ซ่อน {{space}} จากหน้าหลักแล้ว"
   },
   "message": {
     "archived-successfully": "เก็บถาวรแล้ว",

@@ -539,8 +539,10 @@
     "remove-reaction": "Rimuovi la reazione",
     "full-width": "Larghezza intera",
     "full-width-hint": "I Memo occupano tutta la larghezza della finestra, negli elenchi e nella propria pagina.",
+    "hide-space-from-home": "Nascondi {{space}} dalla Home",
     "include-comments": "Includi commenti",
-    "include-comments-hint": "Mostra i commenti insieme ai Memo negli elenchi."
+    "include-comments-hint": "Mostra i commenti insieme ai Memo negli elenchi.",
+    "space-hidden-from-home": "{{space}} è nascosto dalla Home"
   },
   "message": {
     "archived-successfully": "Archiviato",

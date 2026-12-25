@@ -617,8 +617,10 @@
     "remove-reaction": "移除表情回應",
     "full-width": "全寬顯示",
     "full-width-hint": "Memo 在列表和詳情頁中都使用視窗的全部寬度。",
+    "hide-space-from-home": "在首頁中隱藏 {{space}}",
     "include-comments": "包含留言",
-    "include-comments-hint": "在列表中同時顯示留言與 Memo。"
+    "include-comments-hint": "在列表中同時顯示留言與 Memo。",
+    "space-hidden-from-home": "已在首頁中隱藏 {{space}}"
   },
   "message": {
     "archived-successfully": "封存成功",

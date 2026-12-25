@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, Link, Outlet, RouterProvider, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SpaceProvider, useSpaceContext } from "@/contexts/SpaceContext";
+import { SpaceProvider, useSpaceContext, useSpaceToHideFromHome } from "@/contexts/SpaceContext";
 import { updateDevicePreferences } from "@/hooks/useDevicePreferences";
 import { getSpaceSwitchPath } from "@/router/routes";
 
@@ -27,11 +27,13 @@ vi.mock("@/hooks/useSpaceQueries", () => ({
 const Probe = () => {
   const location = useLocation();
   const context = useSpaceContext();
+  const spaceToHide = useSpaceToHideFromHome("spaces/a");
   return (
     <>
       <output data-testid="path">{location.pathname + location.search}</output>
       <output data-testid="space">{context.selectedSpaceName || "all"}</output>
       <output data-testid="filter">{context.memoFilter || "all"}</output>
+      <output data-testid="hideable">{spaceToHide?.name ?? "none"}</output>
       <output data-testid="ready">{String(context.isSpaceReady)}</output>
       <output data-testid="duplicates">{[...context.duplicateSpaceTitles].join(",")}</output>
       <Link to={getSpaceSwitchPath(location, "spaces/b")}>B</Link>
@@ -73,6 +75,16 @@ describe("Spaces hidden from Home", () => {
   it.each(["/explore", "/spaces/a", "/?creator=bob"])("keeps them everywhere else: %s", (path) => {
     setup(path);
     expect(screen.getByTestId("filter")).not.toHaveTextContent("space in");
+  });
+  it.each([
+    ["/", "spaces/a"],
+    ["/explore", "none"],
+    ["/spaces/a", "none"],
+    ["/?creator=bob", "none"],
+    ["/memos/123", "none"],
+  ])("offers to hide a Space only from the viewer's own memos: %s", (path, expected) => {
+    setup(path);
+    expect(screen.getByTestId("hideable").textContent).toBe(expected);
   });
   it("follows the choice as it changes", () => {
     setup("/");

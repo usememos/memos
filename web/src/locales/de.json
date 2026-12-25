@@ -538,8 +538,10 @@
     "remove-reaction": "Reaktion entfernen",
     "full-width": "Volle Breite",
     "full-width-hint": "Memos nutzen die volle Fensterbreite, in Listen und auf ihrer eigenen Seite.",
+    "hide-space-from-home": "{{space}} auf der Startseite ausblenden",
     "include-comments": "Kommentare einbeziehen",
-    "include-comments-hint": "Kommentare in Listen zusammen mit Memos anzeigen."
+    "include-comments-hint": "Kommentare in Listen zusammen mit Memos anzeigen.",
+    "space-hidden-from-home": "{{space}} wird auf der Startseite ausgeblendet"
   },
   "message": {
     "archived-successfully": "Archiviert",

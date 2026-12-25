@@ -539,8 +539,10 @@
     "remove-reaction": "Elimina la reacció",
     "full-width": "Amplada completa",
     "full-width-hint": "Els Memos ocupen tota l'amplada de la finestra, a les llistes i a la seva pròpia pàgina.",
+    "hide-space-from-home": "Amaga {{space}} de l'inici",
     "include-comments": "Inclou els comentaris",
-    "include-comments-hint": "Mostra els comentaris juntament amb els Memos a les llistes."
+    "include-comments-hint": "Mostra els comentaris juntament amb els Memos a les llistes.",
+    "space-hidden-from-home": "{{space}} s'ha amagat de l'inici"
   },
   "message": {
     "archived-successfully": "Arxivat",

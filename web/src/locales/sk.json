@@ -578,8 +578,10 @@
     "remove-reaction": "Odstráňte reakciu",
     "full-width": "Plná šírka",
     "full-width-hint": "Memo využívajú celú šírku okna, v zoznamoch aj na vlastnej stránke.",
+    "hide-space-from-home": "Skryť {{space}} z domovskej stránky",
     "include-comments": "Zahrnúť komentáre",
-    "include-comments-hint": "Zobraziť komentáre v zoznamoch spolu s Memo."
+    "include-comments-hint": "Zobraziť komentáre v zoznamoch spolu s Memo.",
+    "space-hidden-from-home": "{{space}} je skryté z domovskej stránky"
   },
   "message": {
     "archived-successfully": "Archivované",

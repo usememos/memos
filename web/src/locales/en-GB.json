@@ -538,8 +538,10 @@
     "remove-reaction": "Remove reaction",
     "full-width": "Full width",
     "full-width-hint": "Memos use the full width of the window, in lists and on their own page.",
+    "hide-space-from-home": "Hide {{space}} from Home",
     "include-comments": "Include comments",
-    "include-comments-hint": "Show comments alongside memos in lists."
+    "include-comments-hint": "Show comments alongside memos in lists.",
+    "space-hidden-from-home": "{{space}} is hidden from Home"
   },
   "message": {
     "archived-successfully": "Archived",

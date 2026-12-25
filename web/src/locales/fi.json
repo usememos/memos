@@ -576,8 +576,10 @@
     "remove-reaction": "Poista reaktio",
     "full-width": "Täysi leveys",
     "full-width-hint": "Memot käyttävät ikkunan koko leveyden luetteloissa ja omalla sivullaan.",
+    "hide-space-from-home": "Piilota {{space}} kotinäkymästä",
     "include-comments": "Sisällytä kommentit",
-    "include-comments-hint": "Näytä kommentit Memot rinnalla luetteloissa."
+    "include-comments-hint": "Näytä kommentit Memot rinnalla luetteloissa.",
+    "space-hidden-from-home": "{{space}} on piilotettu kotinäkymästä"
   },
   "message": {
     "archived-successfully": "Arkistoitu",

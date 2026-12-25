@@ -494,8 +494,10 @@
     "remove-reaction": "रिएक्शन हटाएँ",
     "full-width": "पूरी चौड़ाई",
     "full-width-hint": "Memo सूचियों में और अपने पेज पर विंडो की पूरी चौड़ाई का उपयोग करते हैं।",
+    "hide-space-from-home": "{{space}} को होम से छिपाएँ",
     "include-comments": "टिप्पणियाँ शामिल करें",
-    "include-comments-hint": "सूचियों में Memo के साथ टिप्पणियाँ दिखाएँ।"
+    "include-comments-hint": "सूचियों में Memo के साथ टिप्पणियाँ दिखाएँ।",
+    "space-hidden-from-home": "{{space}} को होम से छिपाया गया"
   },
   "message": {
     "archived-successfully": "संग्रहीत",

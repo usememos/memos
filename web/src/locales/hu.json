@@ -538,8 +538,10 @@
     "remove-reaction": "Távolítsa el a reakciót",
     "full-width": "Teljes szélesség",
     "full-width-hint": "A Memo az ablak teljes szélességét használják a listákban és a saját oldalukon is.",
+    "hide-space-from-home": "{{space}} elrejtése a főoldalról",
     "include-comments": "Hozzászólások belefoglalása",
-    "include-comments-hint": "A listákban a hozzászólások a Memo együtt jelennek meg."
+    "include-comments-hint": "A listákban a hozzászólások a Memo együtt jelennek meg.",
+    "space-hidden-from-home": "{{space}} elrejtve a főoldalról"
   },
   "message": {
     "archived-successfully": "Archivált",

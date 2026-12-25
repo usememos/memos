@@ -539,8 +539,10 @@
     "remove-reaction": "Supprimer la réaction",
     "full-width": "Pleine largeur",
     "full-width-hint": "Les Memos occupent toute la largeur de la fenêtre, dans les listes et sur leur propre page.",
+    "hide-space-from-home": "Masquer {{space}} de l’accueil",
     "include-comments": "Inclure les commentaires",
-    "include-comments-hint": "Afficher les commentaires avec les Memos dans les listes."
+    "include-comments-hint": "Afficher les commentaires avec les Memos dans les listes.",
+    "space-hidden-from-home": "{{space}} est masqué de l’accueil"
   },
   "message": {
     "archived-successfully": "Archivé",

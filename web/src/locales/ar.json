@@ -498,8 +498,10 @@
     "remove-reaction": "إزالة التفاعل",
     "full-width": "العرض الكامل",
     "full-width-hint": "تستخدم Memo كامل عرض النافذة، في القوائم وفي صفحتها الخاصة.",
+    "hide-space-from-home": "إخفاء {{space}} من الصفحة الرئيسية",
     "include-comments": "تضمين التعليقات",
-    "include-comments-hint": "عرض التعليقات مع Memo في القوائم."
+    "include-comments-hint": "عرض التعليقات مع Memo في القوائم.",
+    "space-hidden-from-home": "تم إخفاء {{space}} من الصفحة الرئيسية"
   },
   "message": {
     "archived-successfully": "مؤرشف",

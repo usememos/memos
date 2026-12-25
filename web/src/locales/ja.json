@@ -538,8 +538,10 @@
     "remove-reaction": "反応を取り除く",
     "full-width": "全幅表示",
     "full-width-hint": "一覧でも個別ページでも、Memoをウィンドウの幅いっぱいに表示します。",
+    "hide-space-from-home": "{{space}}をホームに表示しない",
     "include-comments": "コメントを含める",
-    "include-comments-hint": "一覧にMemoと一緒にコメントを表示します。"
+    "include-comments-hint": "一覧にMemoと一緒にコメントを表示します。",
+    "space-hidden-from-home": "{{space}}をホームで非表示にしました"
   },
   "message": {
     "archived-successfully": "アーカイブ済み",

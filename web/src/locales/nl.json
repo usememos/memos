@@ -538,8 +538,10 @@
     "remove-reaction": "Reactie verwijderen",
     "full-width": "Volledige breedte",
     "full-width-hint": "Memo’s gebruiken de volledige breedte van het venster, in lijsten en op hun eigen pagina.",
+    "hide-space-from-home": "{{space}} verbergen op startpagina",
     "include-comments": "Opmerkingen opnemen",
-    "include-comments-hint": "Toon opmerkingen samen met Memo’s in lijsten."
+    "include-comments-hint": "Toon opmerkingen samen met Memo’s in lijsten.",
+    "space-hidden-from-home": "{{space}} is verborgen op de startpagina"
   },
   "message": {
     "archived-successfully": "Gearchiveerd",

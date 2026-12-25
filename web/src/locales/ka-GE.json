@@ -538,8 +538,10 @@
     "remove-reaction": "რეაქციის ამოღება",
     "full-width": "სრული სიგანე",
     "full-width-hint": "Memo-ები იყენებს ფანჯრის სრულ სიგანეს სიებში და საკუთარ გვერდზე.",
+    "hide-space-from-home": "{{space}}: მთავარი გვერდიდან დამალვა",
     "include-comments": "კომენტარების ჩართვა",
-    "include-comments-hint": "სიებში კომენტარების ჩვენება Memo-ები ერთად."
+    "include-comments-hint": "სიებში კომენტარების ჩვენება Memo-ები ერთად.",
+    "space-hidden-from-home": "{{space}} დამალულია მთავარი გვერდიდან"
   },
   "message": {
     "archived-successfully": "დაარქივებულია",

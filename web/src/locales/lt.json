@@ -578,8 +578,10 @@
     "remove-reaction": "Pašalinti reakciją",
     "full-width": "Visas plotis",
     "full-width-hint": "Memo naudoja visą lango plotį sąrašuose ir savo puslapyje.",
+    "hide-space-from-home": "Slėpti {{space}} iš pradžios puslapio",
     "include-comments": "Įtraukti komentarus",
-    "include-comments-hint": "Sąrašuose rodyti komentarus kartu su Memo."
+    "include-comments-hint": "Sąrašuose rodyti komentarus kartu su Memo.",
+    "space-hidden-from-home": "{{space}} paslėpta iš pradžios puslapio"
   },
   "message": {
     "archived-successfully": "Suarchyvuota",

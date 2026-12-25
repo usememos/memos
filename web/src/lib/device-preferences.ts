@@ -142,3 +142,9 @@ export function updateDevicePreferences(patch: Partial<DevicePreferences>): void
   }
   notify();
 }
+
+/** Keeps a Space's memos off the viewer's own Home, or puts them back. */
+export function setSpaceHiddenFromHome(spaceName: string, hidden: boolean): void {
+  const others = getDevicePreferences().spacesHiddenFromHome.filter((name) => name !== spaceName);
+  updateDevicePreferences({ spacesHiddenFromHome: hidden ? [...others, spaceName] : others });
+}

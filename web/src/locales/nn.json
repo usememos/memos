@@ -641,8 +641,10 @@
     "remove-reaction": "Fjern reaksjon",
     "full-width": "Full breidd",
     "full-width-hint": "Memo brukar heile vindaugsbreidda, i lister og på si eiga side.",
+    "hide-space-from-home": "Skjul {{space}} frå Heim",
     "include-comments": "Inkluder kommentarar",
-    "include-comments-hint": "Vis kommentarar saman med Memo i lister."
+    "include-comments-hint": "Vis kommentarar saman med Memo i lister.",
+    "space-hidden-from-home": "{{space}} er skjult frå Heim"
   },
   "message": {
     "archived-successfully": "Arkivert",

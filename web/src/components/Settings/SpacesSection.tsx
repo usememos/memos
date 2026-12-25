@@ -13,7 +13,7 @@ import SpaceIconPicker from "@/components/SpaceIconPicker";
 import SpaceRoleBadge from "@/components/SpaceRoleBadge";
 import UserAvatar from "@/components/UserAvatar";
 import useCurrentUser from "@/hooks/useCurrentUser";
-import { getDevicePreferences, updateDevicePreferences, useDevicePreferences } from "@/hooks/useDevicePreferences";
+import { setSpaceHiddenFromHome, useDevicePreferences } from "@/hooks/useDevicePreferences";
 import {
   useAcceptSpaceInvitation,
   useDeclineSpaceInvitation,
@@ -338,11 +338,6 @@ const SpaceDetail = ({ space, viewerName, onBack }: SpaceDetailProps) => {
     setIcon(space.icon);
   }, [space.description, space.title, space.icon]);
 
-  const handleHideFromHomeChange = (hidden: boolean) => {
-    const others = getDevicePreferences().spacesHiddenFromHome.filter((name) => name !== space.name);
-    updateDevicePreferences({ spacesHiddenFromHome: hidden ? [...others, space.name] : others });
-  };
-
   const handleSave = async () => {
     const trimmedTitle = title.trim();
     if (!trimmedTitle || !isAdmin || updateSpace.isPending) return;
@@ -519,7 +514,7 @@ const SpaceDetail = ({ space, viewerName, onBack }: SpaceDetailProps) => {
                 <Switch
                   aria-label={t("setting.spaces.hide-from-home")}
                   checked={spacesHiddenFromHome.includes(space.name)}
-                  onCheckedChange={handleHideFromHomeChange}
+                  onCheckedChange={(hidden) => setSpaceHiddenFromHome(space.name, hidden)}
                 />
               </SettingListItem>
             </SettingList>

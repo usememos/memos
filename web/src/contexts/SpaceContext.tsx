@@ -21,6 +21,8 @@ interface SpaceContextValue {
   memoFilter?: string;
   /** Spaces the viewer keeps off their own Home; empty everywhere else. `memoFilter` already leaves them out. */
   hiddenSpaceNames: readonly string[];
+  /** The viewer is looking at their own memos outside any Space: Home, or its calendar, map and attachments. */
+  isOwnHome: boolean;
   isLoadingSpaces: boolean;
   isSpacesError: boolean;
   isSpaceReady: boolean;
@@ -97,6 +99,7 @@ export function SpaceProvider({ children }: { children: ReactNode }) {
         buildHiddenSpacesFilter(hiddenSpaceNames),
       ),
       hiddenSpaceNames,
+      isOwnHome,
       isLoadingSpaces: spacesQuery.isPending,
       isSpacesError: spacesQuery.isError,
       isSpaceReady: !selectedSpaceName || (Boolean(userName) && spaceQuery.isSuccess),
@@ -113,6 +116,7 @@ export function SpaceProvider({ children }: { children: ReactNode }) {
       creatorUsername,
       collectionScope,
       hiddenSpaceNames,
+      isOwnHome,
       spacesQuery.isPending,
       spacesQuery.isError,
       userName,
@@ -135,6 +139,12 @@ export function useSpaceContext() {
 /** Look up a Space already available to the viewer, without requiring a provider. */
 export function useSpaceByName(spaceName: string | undefined) {
   return useContext(SpaceContext)?.spaceByName.get(spaceName ?? "");
+}
+
+/** The named Space when the viewer is on their own Home, where it can be hidden. Works without a provider. */
+export function useSpaceToHideFromHome(spaceName: string | undefined) {
+  const context = useContext(SpaceContext);
+  return context?.isOwnHome ? context.spaceByName.get(spaceName ?? "") : undefined;
 }
 
 /** The viewer's role in the named Space, if their Space data includes it. */

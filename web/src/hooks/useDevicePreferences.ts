@@ -12,6 +12,7 @@ export {
   DEVICE_PREFERENCES_KEY,
   type DevicePreferences,
   getDevicePreferences,
+  setSpaceHiddenFromHome,
   updateDevicePreferences,
 } from "@/lib/device-preferences";
 
