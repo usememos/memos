@@ -33,8 +33,12 @@ describe("memo-markdown on-demand loader recovery", () => {
     expect(container.innerHTML).toContain("<details");
   });
 
-  it("recovers KaTeX math rendering after a failed dynamic import", async () => {
+  it("recovers KaTeX math rendering and removes failed stylesheet links after a failed dynamic import", async () => {
     vi.doMock("katex", () => Promise.reject(new Error("Failed to fetch dynamically imported module")));
+    const failedStylesheet = document.createElement("link");
+    failedStylesheet.rel = "stylesheet";
+    failedStylesheet.href = "/assets/katex-Bv5fr4tV.css";
+    document.head.append(failedStylesheet);
     const { memoExtensions } = await import("@/lib/memo-markdown");
     const mathExt = memoExtensions().find((extension) => extension.name === "math");
     const renderView = mathExt?.views?.math;
@@ -43,6 +47,7 @@ describe("memo-markdown on-demand loader recovery", () => {
     const fakeEditor = { root: document.createElement("div") } as unknown as Editor;
     const firstEl = document.createElement("span");
     await expect(renderView!("$x^2$", firstEl, "inline", { editor: fakeEditor })).rejects.toThrow();
+    expect(failedStylesheet.isConnected).toBe(false);
 
     vi.doUnmock("katex");
     const secondEl = document.createElement("span");

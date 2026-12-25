@@ -35,6 +35,12 @@ const loadKatex = (): Promise<KatexModule> => {
       return katexModule;
     })
     .catch((error) => {
+      // Vite's CSS preload helper leaves failed stylesheet links in <head> and skips them on retry.
+      if (typeof document !== "undefined") {
+        for (const link of document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')) {
+          if (!link.sheet && /(?:^|\/)katex[^/]*\.css(?:[?#]|$)/i.test(link.href)) link.remove();
+        }
+      }
       katexPromise = null;
       throw error;
     });

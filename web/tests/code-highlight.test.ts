@@ -5,7 +5,10 @@ beforeEach(() => {
   vi.doUnmock("@pierre/highlights");
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe("code highlighting", () => {
   it("leaves plain text undecorated and loads normalized language aliases on demand", async () => {
@@ -65,15 +68,50 @@ describe("code highlighting", () => {
   });
 
   it("keeps plain code when the Wasm module cannot initialize", async () => {
+    vi.useFakeTimers();
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 200 })));
     vi.doMock("@pierre/highlights", () => {
       throw new Error("WebAssembly unavailable");
     });
-    const { highlightLoadedCode, loadHighlighter } = await import("@/lib/code-highlight");
+    const { highlightLoadedCode, loadHighlighter, onHighlighterRecovery } = await import("@/lib/code-highlight");
+    const recoveries = vi.fn(() => {
+      void loadHighlighter("js");
+    });
+    onHighlighterRecovery(recoveries);
+
     expect(await loadHighlighter("js")).toBe(false);
     expect(highlightLoadedCode("const value = 1;", "js")).toEqual([]);
     // Other languages also stay plain without re-attempting the failed engine until recovery.
     expect(highlightLoadedCode("const value = 1;", "typescript")).toEqual([]);
+
+    // Online retries are bounded and stop permanently when Wasm keeps failing.
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(recoveries).toHaveBeenCalledTimes(2);
+    expect(highlightLoadedCode("const value = 1;", "js")).toEqual([]);
+  });
+
+  it("schedules a bounded recovery when the engine fails while the server still answers", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 200 })));
+    vi.doMock("@pierre/highlights", () => {
+      throw new Error("Failed to fetch dynamically imported module");
+    });
+    const { highlightLoadedCode, loadHighlighter, onHighlighterRecovery } = await import("@/lib/code-highlight");
+    const recovered = vi.fn();
+    onHighlighterRecovery(recovered);
+
+    expect(await loadHighlighter("typescript")).toBe(false);
+    expect(highlightLoadedCode("const value = 1;", "typescript")).toEqual([]);
+
+    vi.doUnmock("@pierre/highlights");
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(recovered).toHaveBeenCalledTimes(1);
+    expect(highlightLoadedCode("const value = 1;", "typescript")).toBeUndefined();
+    expect(await loadHighlighter("typescript")).toBe(true);
+    expect(highlightLoadedCode("const value = 1;", "typescript")?.[0]).toMatchObject({
+      from: 0,
+      class: "memos-code-token",
+    });
   });
 
   it("recovers on direct retry without leaving earlier failed languages stranded", async () => {

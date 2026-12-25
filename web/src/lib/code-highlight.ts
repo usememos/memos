@@ -49,11 +49,27 @@ const loadHighlights = () =>
   }));
 
 type HighlightsModule = Awaited<ReturnType<typeof loadHighlights>>;
+const MAX_ONLINE_RETRIES = 2;
+const ONLINE_RETRY_BASE_MS = 1_000;
 let highlightsModule: HighlightsModule | undefined;
 let highlightsPromise: Promise<HighlightsModule> | undefined;
 let highlightsFailed = false;
 let reachabilityEpoch = 0;
+let onlineRetries = 0;
+let onlineRetryTimer: ReturnType<typeof setTimeout> | undefined;
 const recoveryListeners = new Set<() => void>();
+
+const clearOnlineRetry = () => {
+  if (onlineRetryTimer !== undefined) {
+    clearTimeout(onlineRetryTimer);
+    onlineRetryTimer = undefined;
+  }
+};
+
+const notifyRecovery = () => {
+  highlightsFailed = false;
+  for (const listener of recoveryListeners) listener();
+};
 
 /** Calls `listener` when a failed engine load is cleared for retry after reconnecting. */
 export const onHighlighterRecovery = (listener: () => void): (() => void) => {
@@ -65,12 +81,13 @@ export const onHighlighterRecovery = (listener: () => void): (() => void) => {
 
 onReachable(() => {
   reachabilityEpoch++;
+  onlineRetries = 0;
+  clearOnlineRetry();
   const hadPending = !highlightsModule && Boolean(highlightsPromise);
   // Drop an unsettled pre-reconnect load so callers after reconnect do not share a doomed attempt.
   if (!highlightsModule) highlightsPromise = undefined;
   if (!highlightsFailed && !hadPending) return;
-  highlightsFailed = false;
-  for (const listener of recoveryListeners) listener();
+  notifyRecovery();
 });
 
 const getHighlights = (): Promise<HighlightsModule> => {
@@ -79,6 +96,8 @@ const getHighlights = (): Promise<HighlightsModule> => {
     const pending = loadHighlights()
       .then((loaded) => {
         highlightsModule = loaded;
+        onlineRetries = 0;
+        clearOnlineRetry();
         return loaded;
       })
       .catch((error) => {
@@ -112,8 +131,21 @@ export const loadHighlighter = async (language: string): Promise<boolean> => {
     highlights = (await getHighlights().catch(() => undefined)) ?? highlightsModule;
     if (!highlights && epoch === reachabilityEpoch) {
       highlightsFailed = true;
-      // Dynamic import() bypasses reachabilityFetch; probe so a silent outage can recover on reconnect.
-      if (getReachability() === "online") void checkReachability();
+      // Dynamic import() bypasses reachabilityFetch; probe so a silent outage transitions to
+      // unreachable, and schedule a bounded retry if the server already answers.
+      if (getReachability() === "online") {
+        const failedEpoch = epoch;
+        void checkReachability().then((reachable) => {
+          if (!reachable || highlightsModule || !highlightsFailed || failedEpoch !== reachabilityEpoch) return;
+          if (onlineRetryTimer !== undefined || onlineRetries >= MAX_ONLINE_RETRIES) return;
+          const delay = ONLINE_RETRY_BASE_MS * 2 ** onlineRetries++;
+          onlineRetryTimer = setTimeout(() => {
+            onlineRetryTimer = undefined;
+            if (highlightsModule || !highlightsFailed || failedEpoch !== reachabilityEpoch) return;
+            notifyRecovery();
+          }, delay);
+        });
+      }
       return false;
     }
   }
