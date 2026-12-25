@@ -1309,7 +1309,7 @@
       "endpoint": "Endpoint",
       "endpoint-description": "Service endpoint, such as an AWS S3, Cloudflare R2, MinIO, or other compatible URL.",
       "filepath-template": "File path template",
-      "filepath-template-description": "Used by local and S3 storage. Supports {timestamp}, {uuid}, and {filename}. Default: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Used by local and S3 storage. Supports {filename}, {uuid}, {timestamp}, {year}, {month}, {day}, {hour}, {minute}, and {second}. Default: assets/{timestamp}_{uuid}_{filename}.",
       "insecure-skip-tls-verify": "Skip TLS verification",
       "insecure-skip-tls-verify-description": "Skip certificate verification only for trusted S3 endpoints with a self-signed certificate. This removes protection against man-in-the-middle attacks.",
       "label": "Storage",
