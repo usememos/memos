@@ -1600,6 +1600,8 @@
     "play-live-photo": "Hovra eller tryck för att spela upp livefotot"
   },
   "audio-player": {
+    "play": "Spela upp {{name}}",
+    "pause": "Pausa {{name}}",
     "seek": "Spola i {{name}}",
     "back": "Bakåt {{seconds}} sekunder",
     "forward": "Framåt {{seconds}} sekunder",

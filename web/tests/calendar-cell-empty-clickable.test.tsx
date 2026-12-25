@@ -68,17 +68,25 @@ describe("CalendarCell empty-day clickability", () => {
   it("fills a selected day with the accent like a checked filter row, keeping the numeral weight", () => {
     render(<CalendarCell day={makeDay({ isSelected: true })} maxCount={5} tooltipText="May 1, 2025" onClick={() => {}} />);
 
-    const button = screen.getByRole("button", { name: /selected/ });
+    const button = screen.getByRole("button", { name: "May 1, 2025", pressed: true });
     expect(chipOf(button)).toHaveClass("bg-mu-primary", "text-mu-on-primary");
     expect(chipOf(button)).not.toHaveClass("font-medium");
     expect(chipOf(button)).not.toHaveClass("ring-2", "ring-inset");
     expect(chipOf(button)).not.toHaveClass("font-semibold", "font-bold");
   });
 
+  it("announces the selected day as a state, not as English text in its name", () => {
+    const { rerender } = render(<CalendarCell day={makeDay()} maxCount={5} tooltipText="1. Mai 2025" onClick={() => {}} />);
+    expect(screen.getByRole("button", { name: "1. Mai 2025", pressed: false })).toBeInTheDocument();
+
+    rerender(<CalendarCell day={makeDay({ isSelected: true })} maxCount={5} tooltipText="1. Mai 2025" onClick={() => {}} />);
+    expect(screen.getByRole("button", { name: "1. Mai 2025", pressed: true })).toBeInTheDocument();
+  });
+
   it("keeps the accent fill on a selected empty day under hover", () => {
     render(<CalendarCell day={makeDay({ isSelected: true })} maxCount={5} tooltipText="May 1, 2025" onClick={() => {}} />);
 
-    const chip = chipOf(screen.getByRole("button", { name: /selected/ }));
+    const chip = chipOf(screen.getByRole("button", { name: "May 1, 2025", pressed: true }));
     // The empty-cell hover tint would replace bg-mu-primary on hover and strand the light numeral.
     expect(chip).not.toHaveClass("group-hover/day:bg-mu-well/40", "bg-transparent");
     expect(chip).toHaveClass("bg-mu-primary");

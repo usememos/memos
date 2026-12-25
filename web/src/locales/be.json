@@ -1608,6 +1608,8 @@
     "play-live-photo": "Навядзіце або націсніце, каб прайграць Live Photo"
   },
   "audio-player": {
+    "play": "Прайграць {{name}}",
+    "pause": "Паставіць на паўзу: {{name}}",
     "seek": "Перамотка: {{name}}",
     "back": "Назад на {{seconds}} с",
     "forward": "Наперад на {{seconds}} с",

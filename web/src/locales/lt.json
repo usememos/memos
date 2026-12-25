@@ -1608,6 +1608,8 @@
     "play-live-photo": "Užveskite žymeklį arba paspauskite, kad paleistumėte gyvą nuotrauką"
   },
   "audio-player": {
+    "play": "Groti {{name}}",
+    "pause": "Pristabdyti {{name}}",
     "seek": "Atkūrimo vieta: {{name}}",
     "back": "Atgal {{seconds}} sekundžių",
     "forward": "Pirmyn {{seconds}} sekundžių",

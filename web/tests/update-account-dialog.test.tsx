@@ -6,6 +6,7 @@ import UpdateAccountDialog from "@/components/UpdateAccountDialog";
 import { UserSchema } from "@/types/proto/api/user_service_pb";
 
 const state = vi.hoisted(() => ({
+  toast: vi.fn(),
   updateUser: vi.fn(),
   setCurrentUser: vi.fn(),
   convertFileToBase64: vi.fn(),
@@ -38,6 +39,8 @@ vi.mock("@/lib/browser", async (importOriginal) => ({
   convertFileToBase64: state.convertFileToBase64,
 }));
 
+vi.mock("@/lib/toast", () => ({ showErrorToast: state.toast, toast: { add: vi.fn() } }));
+
 vi.mock("@/utils/i18n", () => ({
   useTranslate: () => (key: string) => key,
 }));
@@ -46,6 +49,8 @@ describe("UpdateAccountDialog", () => {
   beforeEach(() => {
     state.updateUser.mockReset().mockImplementation(async ({ user }) => user);
     state.setCurrentUser.mockReset();
+    state.toast.mockReset();
+    currentUser.username = "alice";
     state.convertFileToBase64.mockReset();
   });
 
@@ -143,6 +148,66 @@ describe("UpdateAccountDialog", () => {
     rerender(<UpdateAccountDialog open onOpenChange={onOpenChange} />);
     expect(screen.queryByText(message)).toBeNull();
     expect(document.getElementById("username")).toHaveValue("alice");
+  });
+
+  const saveUsername = (username: string) => {
+    fireEvent.change(document.getElementById("username")!, { target: { value: username } });
+    fireEvent.click(screen.getByRole("button", { name: "common.save" }));
+  };
+
+  it("explains the username format under the field without asking the server", () => {
+    render(<UpdateAccountDialog open onOpenChange={vi.fn()} />);
+    saveUsername("jean dupont");
+
+    expect(screen.getByRole("alert")).toHaveTextContent("auth.username-invalid");
+    expect(document.getElementById("username")).toHaveAttribute("aria-invalid", "true");
+    expect(state.updateUser).not.toHaveBeenCalled();
+  });
+
+  it("says under the field that the username is taken, until it is edited", async () => {
+    state.updateUser.mockRejectedValueOnce(new ConnectError("username is already in use", Code.AlreadyExists));
+    render(<UpdateAccountDialog open onOpenChange={vi.fn()} />);
+    saveUsername("bob");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("auth.username-taken");
+    expect(screen.queryByText("setting.account.email-in-use")).toBeNull();
+    expect(state.toast).not.toHaveBeenCalled();
+
+    fireEvent.change(document.getElementById("username")!, { target: { value: "bobby" } });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("drops the taken message when the same username is sent again", async () => {
+    state.updateUser.mockRejectedValueOnce(new ConnectError("username is already in use", Code.AlreadyExists));
+    state.updateUser.mockRejectedValueOnce(new ConnectError("email is already in use", Code.AlreadyExists));
+    render(<UpdateAccountDialog open onOpenChange={vi.fn()} />);
+    saveUsername("bob");
+    expect(await screen.findByRole("alert")).toHaveTextContent("auth.username-taken");
+
+    fireEvent.click(screen.getByRole("button", { name: "common.save" }));
+    expect(await screen.findByText("setting.account.email-in-use")).toBeVisible();
+    expect(screen.queryByText("auth.username-taken")).toBeNull();
+  });
+
+  it("does not call a newer username taken when an earlier one is refused", async () => {
+    let refuse: (error: unknown) => void = () => {};
+    state.updateUser.mockReturnValue(new Promise((_resolve, reject) => (refuse = reject)));
+    render(<UpdateAccountDialog open onOpenChange={vi.fn()} />);
+    saveUsername("bob");
+    fireEvent.change(document.getElementById("username")!, { target: { value: "bobby" } });
+    await act(async () => refuse(new ConnectError("username is already in use", Code.AlreadyExists)));
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("still saves other changes when the current username predates the format rule", async () => {
+    currentUser.username = "old_name";
+    render(<UpdateAccountDialog open onOpenChange={vi.fn()} />);
+    fireEvent.change(document.getElementById("description")!, { target: { value: "Hello" } });
+    fireEvent.click(screen.getByRole("button", { name: "common.save" }));
+
+    await waitFor(() => expect(state.updateUser).toHaveBeenCalledTimes(1));
+    expect(state.updateUser.mock.calls[0][0].updateMask).toEqual(["description"]);
   });
 
   it("clears a server email error when reopened", async () => {

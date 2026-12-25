@@ -1616,6 +1616,8 @@
     "play-live-photo": "مرّر المؤشر أو اضغط لتشغيل الصورة المباشرة"
   },
   "audio-player": {
+    "play": "تشغيل {{name}}",
+    "pause": "إيقاف مؤقت {{name}}",
     "seek": "التنقل في {{name}}",
     "back": "الرجوع {{seconds}} ثوانٍ",
     "forward": "التقدم {{seconds}} ثوانٍ",

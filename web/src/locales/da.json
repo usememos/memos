@@ -1600,6 +1600,8 @@
     "play-live-photo": "Hold markøren over eller tryk for at afspille live fotoet"
   },
   "audio-player": {
+    "play": "Afspil {{name}}",
+    "pause": "Sæt {{name}} på pause",
     "seek": "Spol i {{name}}",
     "back": "{{seconds}} sekunder tilbage",
     "forward": "{{seconds}} sekunder frem",

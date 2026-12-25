@@ -1604,6 +1604,8 @@
     "play-live-photo": "Survolez ou appuyez pour lire la photo en direct"
   },
   "audio-player": {
+    "play": "Lire {{name}}",
+    "pause": "Mettre {{name}} en pause",
     "seek": "Se déplacer dans {{name}}",
     "back": "Reculer de {{seconds}} secondes",
     "forward": "Avancer de {{seconds}} secondes",

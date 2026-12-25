@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
@@ -121,17 +122,22 @@ func (p *IdentityProvider) UserInfo(ctx context.Context, token string) (*idp.Ide
 		return nil, errors.Errorf("userinfo request failed with status %d: %s", resp.StatusCode, string(body))
 	}
 
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, errors.Wrap(err, "failed to read response body")
-	}
-
 	var claims map[string]any
-	if err := json.Unmarshal(body, &claims); err != nil {
+	decoder := json.NewDecoder(resp.Body)
+	// A float64 cannot hold every numeric user ID exactly.
+	decoder.UseNumber()
+	if err := decoder.Decode(&claims); err != nil {
+		return nil, errors.Wrap(err, "failed to unmarshal response body")
+	}
+	// Decode stops after the first value, so make sure the response ends there.
+	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
+		if err == nil {
+			err = errors.New("unexpected data after the claims")
+		}
 		return nil, errors.Wrap(err, "failed to unmarshal response body")
 	}
 	userInfo := &idp.IdentityProviderUserInfo{
-		Identifier: claimString(claims, p.config.FieldMapping.Identifier),
+		Identifier: claimIdentifier(claims, p.config.FieldMapping.Identifier),
 	}
 	if userInfo.Identifier == "" {
 		return nil, errors.Errorf("the field %q is not found in claims or has empty value", p.config.FieldMapping.Identifier)
@@ -153,26 +159,47 @@ func (p *IdentityProvider) UserInfo(ctx context.Context, token string) (*idp.Ide
 	return userInfo, nil
 }
 
-// claimString resolves a claim path to a string. Exact keys win so claim names
-// containing dots keep working; otherwise dot-separated segments descend into
-// nested objects.
+// numericIdentifierPattern matches a positive integer as written in JSON. Zero
+// is left out because it usually stands for an unset ID.
+var numericIdentifierPattern = regexp.MustCompile(`^[1-9][0-9]*$`)
+
+// claimIdentifier resolves the claim that identifies the user. Some providers,
+// such as GitHub and GitLab, send the user ID as a JSON number.
+func claimIdentifier(claims map[string]any, path string) string {
+	if number, ok := claimValue(claims, path).(json.Number); ok {
+		if numericIdentifierPattern.MatchString(number.String()) {
+			return number.String()
+		}
+		return ""
+	}
+	return claimString(claims, path)
+}
+
+// claimString resolves a claim path to a string, or "" for any other value.
 func claimString(claims map[string]any, path string) string {
+	if value, ok := claimValue(claims, path).(string); ok {
+		return value
+	}
+	return ""
+}
+
+// claimValue resolves a claim path, or returns nil when there is no such claim.
+// Exact keys win so claim names containing dots keep working; otherwise
+// dot-separated segments descend into nested objects.
+func claimValue(claims map[string]any, path string) any {
 	value, ok := claims[path]
 	if !ok {
 		value = any(claims)
 		for segment := range strings.SplitSeq(path, ".") {
 			object, ok := value.(map[string]any)
 			if !ok {
-				return ""
+				return nil
 			}
 			value, ok = object[segment]
 			if !ok {
-				return ""
+				return nil
 			}
 		}
 	}
-	if value, ok := value.(string); ok {
-		return value
-	}
-	return ""
+	return value
 }

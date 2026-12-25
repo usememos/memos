@@ -123,7 +123,7 @@ stmt, _ := engine.CompileToStatement(ctx, `has_task_list && visibility == "PUBLI
   `size(tags)` length check (relies on tags being a set).
 - **`size()`** — `size(tags)` renders to JSON array length; `size(content)` (and
   other string fields) render to `LENGTH` / `CHAR_LENGTH` (MySQL) for code-point
-  counts.
+  counts. The method form (`tags.size()`, `content.size()`) is equivalent.
 - **Arithmetic** — `+`, `-`, `*`, `/`, `%` constant-fold on literal/`now`/`duration`
   operands (division and modulo guard against a zero divisor).
 

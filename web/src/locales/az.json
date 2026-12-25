@@ -1600,6 +1600,8 @@
     "play-live-photo": "Live Photo-nu oynatmaq üçün üzərinə gəlin və ya basın"
   },
   "audio-player": {
+    "play": "{{name}} faylını oynat",
+    "pause": "{{name}} faylına fasilə ver",
     "seek": "{{name}} faylında keçid",
     "back": "{{seconds}} saniyə geri",
     "forward": "{{seconds}} saniyə irəli",

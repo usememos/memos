@@ -90,13 +90,15 @@ const AudioAttachmentItem = ({ filename, sourceUrl, mimeType, size }: AudioAttac
   const fileTypeLabel = getFileTypeLabel(mimeType);
   const fileSizeLabel = size ? formatFileSize(size) : undefined;
   const PlaybackIcon = isPlaying ? PauseIcon : PlayIcon;
-  const playbackLabel = isPlaying ? `Pause ${filename}` : `Play ${filename}`;
+  const playbackLabel = t(isPlaying ? "audio-player.pause" : "audio-player.play", { name: filename });
 
   useEffect(() => {
     if (!audioRef.current) {
       return;
     }
 
+    // The first play binds the source, which resets the element to its default rate.
+    audioRef.current.defaultPlaybackRate = playbackRate;
     audioRef.current.playbackRate = playbackRate;
   }, [playbackRate]);
 
@@ -144,13 +146,7 @@ const AudioAttachmentItem = ({ filename, sourceUrl, mimeType, size }: AudioAttac
   return (
     <>
       <div className={METADATA_ROW_BOX_CLASSES}>
-        <button
-          type="button"
-          className={METADATA_ROW_SLOT_BUTTON_CLASSES}
-          onClick={togglePlayback}
-          aria-pressed={isPlaying}
-          aria-label={playbackLabel}
-        >
+        <button type="button" className={METADATA_ROW_SLOT_BUTTON_CLASSES} onClick={togglePlayback} aria-label={playbackLabel}>
           <PlaybackIcon className={METADATA_ROW_ICON_CLASSES} />
         </button>
         {/* The name opens the player; an open glyph takes the detail rail's place once the row is engaged. */}

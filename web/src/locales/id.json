@@ -1600,6 +1600,8 @@
     "play-live-photo": "Arahkan kursor atau tekan untuk memutar foto langsung"
   },
   "audio-player": {
+    "play": "Putar {{name}}",
+    "pause": "Jeda {{name}}",
     "seek": "Geser posisi {{name}}",
     "back": "Mundur {{seconds}} detik",
     "forward": "Maju {{seconds}} detik",

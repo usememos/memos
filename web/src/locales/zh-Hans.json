@@ -1600,6 +1600,8 @@
     "play-live-photo": "悬停或按下以播放实况照片"
   },
   "audio-player": {
+    "play": "播放 {{name}}",
+    "pause": "暂停 {{name}}",
     "seek": "调整 {{name}} 的播放进度",
     "back": "后退 {{seconds}} 秒",
     "forward": "前进 {{seconds}} 秒",

@@ -67,6 +67,28 @@ func TestCompileSizeOnContentRendersLengthPerDialect(t *testing.T) {
 	}
 }
 
+func TestCompileSizeMethodMatchesSizeFunction(t *testing.T) {
+	t.Parallel()
+
+	engine, err := NewEngine(NewSchema())
+	require.NoError(t, err)
+
+	cases := []struct{ method, function string }{
+		{`tags.size() > 0`, `size(tags) > 0`},
+		{`content.size() > 5`, `size(content) > 5`},
+	}
+	for _, tc := range cases {
+		for _, dialect := range []DialectName{DialectSQLite, DialectPostgres, DialectMySQL} {
+			opts := RenderOptions{Dialect: dialect}
+			want, err := engine.CompileToStatement(context.Background(), tc.function, opts)
+			require.NoError(t, err, tc.function)
+			got, err := engine.CompileToStatement(context.Background(), tc.method, opts)
+			require.NoError(t, err, tc.method)
+			require.Equal(t, want, got, "%s on %s", tc.method, dialect)
+		}
+	}
+}
+
 // ---------------------------------------------------------------------------
 // Timestamp accessor methods (getFullYear, getMonth, ...)
 // ---------------------------------------------------------------------------

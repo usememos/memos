@@ -1608,6 +1608,8 @@
     "play-live-photo": "Najedź lub naciśnij, aby odtworzyć zdjęcie na żywo"
   },
   "audio-player": {
+    "play": "Odtwórz {{name}}",
+    "pause": "Wstrzymaj {{name}}",
     "seek": "Przewiń {{name}}",
     "back": "Do tyłu o {{seconds}} s",
     "forward": "Do przodu o {{seconds}} s",
