@@ -51,27 +51,116 @@ describe("code highlighting", () => {
     }
   });
 
-  it("leaves unsupported languages plain", async () => {
+  it("leaves unsupported languages plain even after reconnecting", async () => {
+    const { reportReachable, reportUnreachable } = await import("@/lib/offline/reachability");
     const { highlightLoadedCode, loadHighlighter } = await import("@/lib/code-highlight");
-    await loadHighlighter("brainfuck");
+    expect(await loadHighlighter("brainfuck")).toBe(true);
     expect(highlightLoadedCode("++[>++<-]", "brainfuck")).toEqual([]);
-    await loadHighlighter("not-a-language");
+    expect(await loadHighlighter("not-a-language")).toBe(true);
+    expect(highlightLoadedCode("<script>&</script>", "not-a-language")).toEqual([]);
+
+    reportUnreachable();
+    reportReachable();
     expect(highlightLoadedCode("<script>&</script>", "not-a-language")).toEqual([]);
   });
 
   it("keeps plain code when the Wasm module cannot initialize", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 200 })));
     vi.doMock("@pierre/highlights", () => {
       throw new Error("WebAssembly unavailable");
     });
     const { highlightLoadedCode, loadHighlighter } = await import("@/lib/code-highlight");
-    await loadHighlighter("js");
+    expect(await loadHighlighter("js")).toBe(false);
     expect(highlightLoadedCode("const value = 1;", "js")).toEqual([]);
+    // Other languages also stay plain without re-attempting the failed engine until recovery.
+    expect(highlightLoadedCode("const value = 1;", "typescript")).toEqual([]);
+  });
+
+  it("recovers on direct retry without leaving earlier failed languages stranded", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 200 })));
+    vi.doMock("@pierre/highlights", () => {
+      throw new Error("Failed to fetch dynamically imported module");
+    });
+    const { highlightLoadedCode, loadHighlighter } = await import("@/lib/code-highlight");
+
+    expect(await loadHighlighter("typescript")).toBe(false);
+    expect(highlightLoadedCode("const value = 1;", "typescript")).toEqual([]);
+
+    vi.doUnmock("@pierre/highlights");
+    // Loading another language directly without an offline->online transition clears the engine failure.
+    expect(await loadHighlighter("js")).toBe(true);
+    expect(highlightLoadedCode("const value = 1;", "js")?.[0]).toMatchObject({
+      from: 0,
+      class: "memos-code-token",
+    });
+    expect(highlightLoadedCode("const value = 1;", "typescript")).toBeUndefined();
+    expect(await loadHighlighter("typescript")).toBe(true);
+    expect(highlightLoadedCode("const value = 1;", "typescript")?.[0]).toMatchObject({
+      from: 0,
+      class: "memos-code-token",
+    });
+  });
+
+  it("bypasses an unsettled pre-reconnect load and retries it once the server is reachable", async () => {
+    let rejectFirst!: (reason: Error) => void;
+    vi.doMock(
+      "@pierre/highlights",
+      () =>
+        new Promise((_, reject) => {
+          rejectFirst = reject;
+        }),
+    );
+    const { reportReachable, reportUnreachable } = await import("@/lib/offline/reachability");
+    const { highlightLoadedCode, loadHighlighter } = await import("@/lib/code-highlight");
+
+    reportUnreachable();
+    const pending = loadHighlighter("typescript");
+    await vi.waitFor(() => expect(rejectFirst).toBeTypeOf("function"));
+
+    vi.doUnmock("@pierre/highlights");
+    reportReachable();
+    // A caller after reconnect must not stall behind the unsettled pre-reconnect attempt.
+    expect(await loadHighlighter("js")).toBe(true);
+    expect(highlightLoadedCode("const value = 1;", "js")?.[0]).toMatchObject({
+      from: 0,
+      class: "memos-code-token",
+    });
+
+    rejectFirst(new Error("Failed to fetch dynamically imported module"));
+    expect(await pending).toBe(true);
+    expect(highlightLoadedCode("const value = 1;", "typescript")?.[0]).toMatchObject({
+      from: 0,
+      class: "memos-code-token",
+    });
+  });
+
+  it("probes reachability when the engine fails while online so a silent outage recovers", async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new TypeError("network down"));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.doMock("@pierre/highlights", () => {
+      throw new Error("Failed to fetch dynamically imported module");
+    });
+    const { getReachability, reportReachable } = await import("@/lib/offline/reachability");
+    const { highlightLoadedCode, loadHighlighter } = await import("@/lib/code-highlight");
+
+    expect(getReachability()).toBe("online");
+    expect(await loadHighlighter("typescript")).toBe(false);
+    await vi.waitFor(() => expect(getReachability()).toBe("unreachable"));
+
+    vi.doUnmock("@pierre/highlights");
+    reportReachable();
+    expect(highlightLoadedCode("const value = 1;", "typescript")).toBeUndefined();
+    expect(await loadHighlighter("typescript")).toBe(true);
+    expect(highlightLoadedCode("const value = 1;", "typescript")?.[0]).toMatchObject({
+      from: 0,
+      class: "memos-code-token",
+    });
   });
 
   it("keeps plain code when light-dark colors are unavailable", async () => {
     vi.stubGlobal("CSS", { supports: () => false });
     const { highlightLoadedCode, loadHighlighter } = await import("@/lib/code-highlight");
-    await loadHighlighter("js");
+    expect(await loadHighlighter("js")).toBe(true);
     expect(highlightLoadedCode("const value = 1;", "js")).toEqual([]);
   });
 });

@@ -11,7 +11,7 @@ import {
   type Theme,
   tags,
 } from "@usememos/editor";
-import { highlightLoadedCode, loadHighlighter } from "@/lib/code-highlight";
+import { highlightLoadedCode, loadHighlighter, onHighlighterRecovery } from "@/lib/code-highlight";
 import { colorToHex } from "@/lib/color";
 import { headingClasses, markdownStyles, mentionStyles, tagStyles } from "@/lib/markdownStyles";
 import { findTagMetadata } from "@/lib/tag";
@@ -29,10 +29,15 @@ let katexPromise: Promise<KatexModule> | null = null;
 
 /** Loads KaTeX and its stylesheet once. */
 const loadKatex = (): Promise<KatexModule> => {
-  katexPromise ??= Promise.all([import("katex"), import("katex/dist/katex.min.css")]).then(([module]) => {
-    katexModule = module.default;
-    return katexModule;
-  });
+  katexPromise ??= Promise.all([import("katex"), import("katex/dist/katex.min.css")])
+    .then(([module]) => {
+      katexModule = module.default;
+      return katexModule;
+    })
+    .catch((error) => {
+      katexPromise = null;
+      throw error;
+    });
   return katexPromise;
 };
 
@@ -46,7 +51,11 @@ const renderMath = (tex: string, element: HTMLElement, { displayMode }: { readon
 /** Editors whose code needs highlighting again once a language finishes loading. */
 const highlightedEditors = new Set<import("@usememos/editor").Editor>();
 /** Languages loading now, so each load redecorates the editors once, however many blocks wait for it. */
-const loadingLanguages = new Set<string>();
+const loadingLanguages = new Map<string, Promise<unknown>>();
+onHighlighterRecovery(() => {
+  loadingLanguages.clear();
+  highlightedEditors.forEach((editor) => editor.redecorate());
+});
 
 /**
  * Token-based syntax highlighting for code blocks, while editing and when read-only.
@@ -64,13 +73,16 @@ const codeHighlight = (): Extension => ({
     if (ranges === undefined) {
       const key = language.trim().toLowerCase();
       if (!loadingLanguages.has(key)) {
-        loadingLanguages.add(key);
-        void loadHighlighter(language)
-          .then(
-            () => highlightedEditors.forEach((editor) => editor.redecorate()),
-            () => undefined,
-          )
-          .finally(() => loadingLanguages.delete(key));
+        const pending = loadHighlighter(language).then(
+          (loaded) => {
+            if (loadingLanguages.get(key) === pending) loadingLanguages.delete(key);
+            if (loaded) highlightedEditors.forEach((editor) => editor.redecorate());
+          },
+          () => {
+            if (loadingLanguages.get(key) === pending) loadingLanguages.delete(key);
+          },
+        );
+        loadingLanguages.set(key, pending);
       }
       return [];
     }
@@ -117,10 +129,15 @@ let htmlSanitizerPromise: Promise<HtmlSanitizer> | null = null;
 /** Raw HTML (`<details>`, `<kbd>`, trusted embeds) through memos' sanitizer, loaded the first time it is needed. */
 export const memoSanitizeHtml: SanitizeHtml = (tree) => {
   if (htmlSanitizer) return htmlSanitizer(tree);
-  htmlSanitizerPromise ??= import("@/lib/sanitized-html").then((module) => {
-    htmlSanitizer = module.sanitizeMemoHtml;
-    return htmlSanitizer;
-  });
+  htmlSanitizerPromise ??= import("@/lib/sanitized-html")
+    .then((module) => {
+      htmlSanitizer = module.sanitizeMemoHtml;
+      return htmlSanitizer;
+    })
+    .catch((error) => {
+      htmlSanitizerPromise = null;
+      throw error;
+    });
   return htmlSanitizerPromise.then((sanitize) => sanitize(tree));
 };
 
