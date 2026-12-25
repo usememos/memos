@@ -120,7 +120,7 @@ func (s *APIService) UpdateUserSetting(ctx context.Context, request *apipb.Updat
 			case "save_media_metadata":
 				updatedGeneral.SaveMediaMetadata = incomingGeneral.SaveMediaMetadata
 			default:
-				// Ignore unsupported fields.
+				return nil, status.Errorf(codes.InvalidArgument, "unsupported update mask path for general setting: %s", field)
 			}
 		}
 

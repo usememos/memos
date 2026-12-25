@@ -6,6 +6,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 	colorpb "google.golang.org/genproto/googleapis/type/color"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	apipb "github.com/usememos/memos/proto/gen/api"
@@ -132,6 +134,47 @@ func TestGeneralUserSettingSaveMediaMetadata(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.False(t, updated.GetGeneralSetting().GetSaveMediaMetadata())
+}
+
+func TestGeneralUserSettingRejectsUnsupportedUpdateMask(t *testing.T) {
+	ctx := context.Background()
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+
+	user, err := ts.CreateRegularUser(ctx, "general-mask-user")
+	require.NoError(t, err)
+	userCtx := ts.CreateUserContext(ctx, user.ID)
+	settingName := "users/general-mask-user/settings/GENERAL"
+	update := func(setting *apipb.UserSetting_GeneralSetting, paths ...string) (*apipb.UserSetting, error) {
+		return ts.Service.UpdateUserSetting(userCtx, &apipb.UpdateUserSettingRequest{
+			UserSetting: &apipb.UserSetting{
+				Name:  settingName,
+				Value: &apipb.UserSetting_GeneralSetting_{GeneralSetting: setting},
+			},
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: paths},
+		})
+	}
+
+	_, err = update(&apipb.UserSetting_GeneralSetting{Locale: "ja", MemoVisibility: "PROTECTED"}, "locale", "memo_visibility")
+	require.NoError(t, err)
+
+	for name, paths := range map[string][]string{
+		"camel case path":      {"memoVisibility"},
+		"nested path":          {"general_setting.memo_visibility"},
+		"unknown path":         {"unknown"},
+		"mixed supported path": {"locale", "memoVisibility"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := update(&apipb.UserSetting_GeneralSetting{Locale: "de", MemoVisibility: "PUBLIC"}, paths...)
+			require.Equal(t, codes.InvalidArgument, status.Code(err))
+			require.Contains(t, err.Error(), "unsupported update mask path for general setting: "+paths[len(paths)-1])
+
+			setting, err := ts.Service.GetUserSetting(userCtx, &apipb.GetUserSettingRequest{Name: settingName})
+			require.NoError(t, err)
+			require.Equal(t, "ja", setting.GetGeneralSetting().GetLocale())
+			require.Equal(t, "PROTECTED", setting.GetGeneralSetting().GetMemoVisibility())
+		})
+	}
 }
 
 func TestUserTagSettings(t *testing.T) {
