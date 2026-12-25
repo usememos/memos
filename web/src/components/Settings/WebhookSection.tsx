@@ -1,10 +1,12 @@
 import { Button, List, Tooltip } from "@usememos/ui";
 import { PencilIcon, PlusIcon, TrashIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { userServiceClient } from "@/connect";
 import useCurrentUser from "@/hooks/useCurrentUser";
-import { toast } from "@/lib/toast";
+import { handleError } from "@/lib/error";
+import { gotNoAnswer } from "@/lib/offline/reachability";
+import { showErrorToast, toast } from "@/lib/toast";
 import { UserWebhook } from "@/types/proto/api/user_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import CreateWebhookDialog from "../CreateWebhookDialog";
@@ -19,6 +21,17 @@ const WebhookSection = () => {
   const [isCreateWebhookDialogOpen, setIsCreateWebhookDialogOpen] = useState(false);
   const [editingWebhookName, setEditingWebhookName] = useState<string | undefined>(undefined);
   const [deleteTarget, setDeleteTarget] = useState<UserWebhook | undefined>(undefined);
+  const alive = useRef(true);
+  const deletedNames = useRef(new Set<string>());
+  const requestedList = useRef(0);
+  const shownList = useRef(0);
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
 
   const fetchWebhooks = async () => {
     if (!currentUser) return [];
@@ -28,16 +41,41 @@ const WebhookSection = () => {
     return webhooks;
   };
 
+  const loadWebhooks = async (isCanceled = () => false) => {
+    const request = ++requestedList.current;
+    const fetched = await fetchWebhooks();
+    // A list requested before a deletion can arrive after it and still hold the deleted webhook.
+    const webhooks = fetched.filter((webhook) => !deletedNames.current.has(webhook.name));
+    // Lists can arrive out of order. Only a newer list that did arrive replaces an older one: the latest request may be refused.
+    if (!isCanceled() && request > shownList.current) {
+      shownList.current = request;
+      setWebhooks(webhooks);
+    }
+    return webhooks;
+  };
+
   useEffect(() => {
-    fetchWebhooks().then(setWebhooks);
+    let canceled = false;
+    loadWebhooks(() => canceled).catch((error: unknown) => {
+      if (canceled) return;
+      // Nobody asked for this load, and the status row already says the app is offline.
+      if (gotNoAnswer(error)) return;
+      handleError(error, showErrorToast, { context: "List webhooks" });
+    });
+    return () => {
+      canceled = true;
+    };
   }, [currentUser]);
 
   const handleCreateWebhookDialogConfirm = async () => {
-    const webhooks = await fetchWebhooks();
-    const name = webhooks[webhooks.length - 1]?.displayName || "";
-    setWebhooks(webhooks);
-    setIsCreateWebhookDialogOpen(false);
-    toast.add({ title: t("setting.webhook.create-dialog.create-webhook-success", { name }), type: "success" });
+    try {
+      const webhooks = await loadWebhooks();
+      const name = webhooks[webhooks.length - 1]?.displayName || "";
+      setIsCreateWebhookDialogOpen(false);
+      toast.add({ title: t("setting.webhook.create-dialog.create-webhook-success", { name }), type: "success" });
+    } catch (error) {
+      if (alive.current && !gotNoAnswer(error)) handleError(error, showErrorToast, { context: "Refresh webhooks" });
+    }
   };
 
   const handleEditWebhook = (webhook: UserWebhook) => {
@@ -45,9 +83,12 @@ const WebhookSection = () => {
   };
 
   const handleEditWebhookDialogConfirm = async () => {
-    const webhooks = await fetchWebhooks();
-    setWebhooks(webhooks);
-    setEditingWebhookName(undefined);
+    try {
+      await loadWebhooks();
+      setEditingWebhookName(undefined);
+    } catch (error) {
+      if (alive.current && !gotNoAnswer(error)) handleError(error, showErrorToast, { context: "Refresh webhooks" });
+    }
   };
 
   const handleDeleteWebhook = (webhook: UserWebhook) => {
@@ -56,7 +97,13 @@ const WebhookSection = () => {
 
   const confirmDeleteWebhook = async () => {
     if (!deleteTarget) return;
-    await userServiceClient.deleteUserWebhook({ name: deleteTarget.name });
+    try {
+      await userServiceClient.deleteUserWebhook({ name: deleteTarget.name });
+    } catch (error) {
+      handleError(error, showErrorToast, { context: "Delete webhook" });
+      throw error;
+    }
+    deletedNames.current.add(deleteTarget.name);
     setWebhooks((prev) => prev.filter((item) => item.name !== deleteTarget.name));
     const name = deleteTarget.displayName;
     setDeleteTarget(undefined);
