@@ -236,9 +236,10 @@ reservations because it checked no credential. SSO continues to use the existing
 
 ### 2026-12-25 (Unreleased) — Batch handlers enforce their item cost
 
-Batch handlers check and consume the extra `items - 1` catch-all units before doing any work, so the first refusal
-wins and an over-budget batch does not run. Link metadata checks that catch-all cost before the dedicated
-`link_metadata` scope: a catch-all refusal does not spend `link_metadata`, while a later `link_metadata` refusal keeps
-the catch-all cost already charged to the attempt. A batch refusal advertises a retry delay for the full batch cost,
-because a retry also spends one unit in the authorizer; a zero or sub-second delay is presented as one second in both
-the error metadata and `RetryInfo`.
+Batch handlers check and consume the extra `items - 1` catch-all units before processing batch items, so the first
+refusal wins and an over-budget batch does not process its items. Handlers may still resolve request context first,
+such as `BatchDeleteAttachments` looking up the current user through `fetchCurrentUser`. Link metadata checks that
+catch-all cost before the dedicated `link_metadata` scope: a catch-all refusal does not spend `link_metadata`, while a
+later `link_metadata` refusal keeps the catch-all cost already charged to the attempt. A batch refusal advertises a
+retry delay for the full batch cost, because a retry also spends one unit in the authorizer; a zero or sub-second delay
+is presented as one second in both the error metadata and `RetryInfo`.

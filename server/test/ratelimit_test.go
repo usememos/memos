@@ -5,13 +5,17 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
 	"testing"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/usememos/memos/internal/clientip"
 	"github.com/usememos/memos/internal/profile"
@@ -175,18 +179,37 @@ func TestBatchRateLimitOnBothTransports(t *testing.T) {
 		}
 		return result
 	}
+	batch := names(100)
 
-	// 100 + 100 + 1 consume 201 of the 300 anonymous units. The next 100-item
-	// batch spends its base unit in the authorizer and then needs 99 more
-	// catch-all units; only 98 remain, so the handler refuses before doing work.
+	// 100 + 100 + 4 consume 204 of the 300 anonymous units. The next 100-item
+	// batch spends its base unit in the authorizer, bringing usage to 205, and
+	// then needs 99 more catch-all units; only 95 remain, so the handler refuses
+	// before doing work. At 205 used, the wait for the full 100-item cost (62s)
+	// differs from the wait for only the extra 99 units (61s), so the delay
+	// assertions below distinguish the two costs.
 	for range 2 {
-		resp, body := post("/api/instance/settings:batchGet", names(100), nil)
+		resp, body := post("/api/instance/settings:batchGet", batch, nil)
 		require.Equal(t, http.StatusOK, resp.StatusCode, "%s", body)
 	}
-	resp, body := post("/api/instance/settings:batchGet", names(1), nil)
-	require.Equal(t, http.StatusOK, resp.StatusCode, "%s", body)
+	for range 4 {
+		resp, body := post("/api/instance/settings:batchGet", names(1), nil)
+		require.Equal(t, http.StatusOK, resp.StatusCode, "%s", body)
+	}
 
-	refused, body := post("/api/instance/settings:batchGet", names(100), nil)
+	requireAdvertisedRetryAfter := func(t *testing.T, header, metadataSeconds string, retryDelay, want time.Duration) {
+		t.Helper()
+		wantDelay := max(want, time.Second)
+		wantSeconds := int(math.Ceil(wantDelay.Seconds()))
+		headerSeconds, err := strconv.Atoi(header)
+		require.NoError(t, err, "Retry-After header")
+		metadataValue, err := strconv.Atoi(metadataSeconds)
+		require.NoError(t, err, "ErrorInfo retry_after_seconds")
+		require.Equal(t, wantSeconds, headerSeconds)
+		require.Equal(t, wantSeconds, metadataValue)
+		require.Equal(t, wantDelay, retryDelay)
+	}
+
+	refused, body := post("/api/instance/settings:batchGet", batch, nil)
 	require.Equal(t, http.StatusTooManyRequests, refused.StatusCode, "%s", body)
 	require.NotEmpty(t, refused.Header.Get("Retry-After"))
 	require.Contains(t, refused.Header.Get("RateLimit"), `"anonymous";`)
@@ -195,22 +218,40 @@ func TestBatchRateLimitOnBothTransports(t *testing.T) {
 		Code    int    `json:"code"`
 		Message string `json:"message"`
 		Details []struct {
-			Type   string            `json:"@type"`
-			Reason string            `json:"reason"`
-			Domain string            `json:"domain"`
-			Meta   map[string]string `json:"metadata"`
+			Type       string            `json:"@type"`
+			Reason     string            `json:"reason"`
+			Domain     string            `json:"domain"`
+			Metadata   map[string]string `json:"metadata"`
+			RetryDelay string            `json:"retryDelay"`
 		} `json:"details"`
 	}
 	require.NoError(t, json.Unmarshal(body, &gatewayError))
 	require.Equal(t, 8, gatewayError.Code, "RESOURCE_EXHAUSTED")
 	types := map[string]string{}
+	var gatewayRetryAfter string
+	var gatewayRetryDelay time.Duration
 	for _, detail := range gatewayError.Details {
 		types[detail.Type] = detail.Reason
+		switch detail.Type {
+		case "type.googleapis.com/google.rpc.ErrorInfo":
+			gatewayRetryAfter = detail.Metadata["retry_after_seconds"]
+		case "type.googleapis.com/google.rpc.RetryInfo":
+			parsed, err := time.ParseDuration(detail.RetryDelay)
+			require.NoError(t, err)
+			gatewayRetryDelay = parsed
+		}
 	}
 	require.Equal(t, "RATE_LIMITED", types["type.googleapis.com/google.rpc.ErrorInfo"])
 	require.Contains(t, types, "type.googleapis.com/google.rpc.RetryInfo")
+	requireAdvertisedRetryAfter(
+		t,
+		refused.Header.Get("Retry-After"),
+		gatewayRetryAfter,
+		gatewayRetryDelay,
+		service.RateLimiter.Allowed(ratelimit.ScopeAnonymous, "127.0.0.1", len(batch)).RetryAfter,
+	)
 
-	connectResp, connectBody := post("/memos.api.InstanceService/BatchGetInstanceSettings", names(100), map[string]string{"Connect-Protocol-Version": "1"})
+	connectResp, connectBody := post("/memos.api.InstanceService/BatchGetInstanceSettings", batch, map[string]string{"Connect-Protocol-Version": "1"})
 	require.Equal(t, http.StatusTooManyRequests, connectResp.StatusCode, "%s", connectBody)
 	require.NotEmpty(t, connectResp.Header.Get("Retry-After"))
 	require.Contains(t, connectResp.Header.Get("RateLimit"), `"anonymous";`)
@@ -218,14 +259,37 @@ func TestBatchRateLimitOnBothTransports(t *testing.T) {
 		Code    string `json:"code"`
 		Message string `json:"message"`
 		Details []struct {
-			Type string `json:"type"`
+			Type  string `json:"type"`
+			Value string `json:"value"`
 		} `json:"details"`
 	}
 	require.NoError(t, json.Unmarshal(connectBody, &connectError))
 	require.Equal(t, "resource_exhausted", connectError.Code)
 	connectTypes := []string{}
+	var connectRetryAfter string
+	var connectRetryDelay time.Duration
 	for _, detail := range connectError.Details {
 		connectTypes = append(connectTypes, detail.Type)
+		raw, err := connect.DecodeBinaryHeader(detail.Value)
+		require.NoError(t, err)
+		switch detail.Type {
+		case "google.rpc.ErrorInfo":
+			info := &errdetails.ErrorInfo{}
+			require.NoError(t, proto.Unmarshal(raw, info))
+			require.Equal(t, "RATE_LIMITED", info.GetReason())
+			connectRetryAfter = info.GetMetadata()["retry_after_seconds"]
+		case "google.rpc.RetryInfo":
+			retry := &errdetails.RetryInfo{}
+			require.NoError(t, proto.Unmarshal(raw, retry))
+			connectRetryDelay = retry.GetRetryDelay().AsDuration()
+		}
 	}
 	require.ElementsMatch(t, []string{"google.rpc.ErrorInfo", "google.rpc.RetryInfo"}, connectTypes)
+	requireAdvertisedRetryAfter(
+		t,
+		connectResp.Header.Get("Retry-After"),
+		connectRetryAfter,
+		connectRetryDelay,
+		service.RateLimiter.Allowed(ratelimit.ScopeAnonymous, "127.0.0.1", len(batch)).RetryAfter,
+	)
 }
