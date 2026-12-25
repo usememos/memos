@@ -15,6 +15,8 @@ import (
 	"github.com/usememos/memos/store"
 )
 
+const memoUpdatedWebhookActivity = "memos.memo.updated"
+
 // DispatchMemoCreatedWebhook dispatches a webhook when a memo is created.
 func (s *APIService) DispatchMemoCreatedWebhook(ctx context.Context, memo *apipb.Memo) error {
 	return s.dispatchMemoRelatedWebhook(ctx, memo, "memos.memo.created")
@@ -22,7 +24,7 @@ func (s *APIService) DispatchMemoCreatedWebhook(ctx context.Context, memo *apipb
 
 // DispatchMemoUpdatedWebhook dispatches webhook when memo is updated.
 func (s *APIService) DispatchMemoUpdatedWebhook(ctx context.Context, memo *apipb.Memo) error {
-	return s.dispatchMemoRelatedWebhook(ctx, memo, "memos.memo.updated")
+	return s.dispatchMemoRelatedWebhook(ctx, memo, memoUpdatedWebhookActivity)
 }
 
 // DispatchMemoDeletedWebhook dispatches webhook when memo is deleted.
@@ -91,13 +93,45 @@ func (s *APIService) dispatchMemoRelatedWebhook(ctx context.Context, memo *apipb
 	if creator == nil {
 		return status.Errorf(codes.NotFound, "memo creator not found")
 	}
-	creatorID := creator.ID
-	webhooks, err := s.Store.GetUserWebhooks(ctx, creatorID)
+	// Attachment and relation updates can also come from an administrator.
+	if activityType == memoUpdatedWebhookActivity && auth.GetUserID(ctx) != creator.ID {
+		return s.dispatchMemoUpdatedWebhookAsCreator(ctx, creator.ID, memo.Name)
+	}
+	webhooks, err := s.Store.GetUserWebhooks(ctx, creator.ID)
 	if err != nil {
 		return err
 	}
 	for _, hook := range webhooks {
 		webhook.PostAsync(newMemoWebhookRequest(hook, activityType, memo))
+	}
+	return nil
+}
+
+func (s *APIService) getMemoAsCreator(ctx context.Context, creatorID int32, name string) (*apipb.Memo, error) {
+	creator, err := s.Store.GetUser(ctx, &store.FindUser{ID: &creatorID})
+	if err != nil || !access.IsActiveUser(creator) {
+		return nil, err
+	}
+	memo, err := s.GetMemo(auth.SetUserInContext(ctx, creator, ""), &apipb.GetMemoRequest{Name: name})
+	switch status.Code(err) {
+	case codes.NotFound, codes.PermissionDenied, codes.Unauthenticated:
+		return nil, nil
+	default:
+		return memo, err
+	}
+}
+
+func (s *APIService) dispatchMemoUpdatedWebhookAsCreator(ctx context.Context, creatorID int32, memoName string) error {
+	hooks, err := s.Store.GetUserWebhooks(ctx, creatorID)
+	if err != nil || len(hooks) == 0 {
+		return err
+	}
+	payload, err := s.getMemoAsCreator(ctx, creatorID, memoName)
+	if err != nil || payload == nil {
+		return err
+	}
+	for _, hook := range hooks {
+		webhook.PostAsync(newMemoWebhookRequest(hook, memoUpdatedWebhookActivity, payload))
 	}
 	return nil
 }
@@ -129,9 +163,14 @@ func newMemoWebhookRequest(hook *storepb.WebhooksUserSetting_Webhook, activityTy
 	}
 }
 
+// memoSnippetLength is how much of a memo its snippet carries. A snippet is drawn on one line that
+// the client cuts to its own width, so it is long enough to fill a wide row rather than sized for
+// a narrow one.
+const memoSnippetLength = 160
+
 func (s *APIService) getMemoContentSnippet(content string) (string, error) {
 	// Use goldmark service for snippet generation
-	snippet, err := s.MarkdownService.GenerateSnippet([]byte(content), 64)
+	snippet, err := s.MarkdownService.GenerateSnippet([]byte(content), memoSnippetLength)
 	if err != nil {
 		return "", errors.Wrap(err, "failed to generate snippet")
 	}

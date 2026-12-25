@@ -1,76 +1,159 @@
-import { FOCUS_VISIBLE_OUTLINE_CLASSES } from "@/components/ui/focus";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import useCurrentUser from "@/hooks/useCurrentUser";
+import { Toggle, Tooltip } from "@usememos/ui";
+import { type CSSProperties, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { emojiName } from "@/lib/emoji";
 import { cn } from "@/lib/utils";
-import { State } from "@/types/proto/api/common_pb";
-import type { Memo } from "@/types/proto/api/memo_service_pb";
-import type { User } from "@/types/proto/api/user_service_pb";
-import { formatReactionTooltip, useReactionActions } from "./hooks";
+import type { ReactionActions } from "./hooks";
+import "./reaction.css";
 
-/**
- * A reaction is a token attached to the memo, not a control, so it takes the pill shape
- * the space and New badges use rather than the rounded box of a button, and like them it
- * has a faint resting surface: a token must read as one even where it cannot be pressed.
- * Everything else is the quiet grammar: 28px, 13px, muted ink that darkens under a light
- * wash, and the accent fill for the one that is on — your own reaction, or the add
- * control while its picker is open.
- */
-export const REACTION_PILL_CLASSES =
-  "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-muted/40 px-2.5 text-ui text-muted-foreground/70";
-const REACTION_PILL_INTERACTIVE_CLASSES = cn(
-  REACTION_PILL_CLASSES,
-  "cursor-pointer transition-colors hover:bg-muted/70 hover:text-foreground aria-pressed:bg-accent aria-pressed:text-accent-foreground data-popup-open:bg-accent data-popup-open:text-accent-foreground",
-  FOCUS_VISIBLE_OUTLINE_CLASSES,
-);
-/** The strip's add control is a control, not a token: a round quiet face of the pills' height with no resting surface. */
-export const REACTION_ADD_CLASSES = cn(REACTION_PILL_INTERACTIVE_CLASSES, "size-7 justify-center bg-transparent px-0 hover:bg-muted/60");
-
-interface Props {
-  memo: Memo;
-  reactionType: string;
-  users: User[];
+// Match common reactions by their base glyph, including skin tones and presentation variants.
+function reactionHue(emoji: string) {
+  if (/^[❤💕💖💗💓💞💘💝🩷😍🥰😘🌸]/u.test(emoji)) return 355;
+  if (/^[🔥🧡💥💯😡🤬]/u.test(emoji)) return 40;
+  if (/^[👍👎👏🤝💪💛⭐🌟✨😀-🙏]/u.test(emoji)) return 75;
+  if (/^[✅💚🌱🌿🍀]/u.test(emoji)) return 150;
+  if (/^[🎉🥳🚀💜🦄]/u.test(emoji)) return 295;
+  return 255;
 }
 
-const ReactionView = (props: Props) => {
-  const { memo, reactionType, users } = props;
-  const currentUser = useCurrentUser();
-  const hasReaction = users.some((user) => currentUser && user.username === currentUser.username);
-  const readonly = memo.state === State.ARCHIVED;
+function useReactionMotion(count: number, adding: boolean) {
+  const keyboardClick = useRef<boolean | undefined>(undefined);
+  const previous = useRef(count);
+  const [change, setChange] = useState<{ from?: number; added: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const from = previous.current;
+    previous.current = count;
+    // A saved reaction replaces the optimistic one without changing the count. Let the burst finish.
+    if (from === count && !adding) return;
+    // The picker returns focus to its trigger. A direct click has its own input information.
+    const keyboard = keyboardClick.current ?? document.activeElement?.matches(":focus-visible");
+    keyboardClick.current = undefined;
+    if (keyboard || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      setChange(null);
+      return;
+    }
+    setChange({ from: from === count ? undefined : from, added: adding });
+  }, [count, adding]);
 
-  const { handleReactionClick } = useReactionActions({ memo });
+  return { change, keyboardClick, finish: () => setChange(null) };
+}
 
-  const isClickable = Boolean(currentUser) && !readonly;
+interface Props {
+  actions: ReactionActions;
+  reactionType: string;
+  names: string[];
+}
+
+const ReactionView = ({ actions, reactionType, names }: Props) => {
+  const count = names.length;
+  const participants = names.join(", ");
+  const pressed = actions.hasReacted(reactionType);
+  const clickable = actions.canReact || (actions.canWithdraw && pressed);
+  const tone = pressed ? ({ "--reaction-hue": reactionHue(reactionType) } as CSSProperties) : undefined;
+  const { change, keyboardClick, finish } = useReactionMotion(count, actions.pendingAddition === reactionType);
+  const [open, setOpen] = useState(false);
+  const triggerId = useId();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const longPressed = useRef(false);
+  const clearTimer = () => clearTimeout(timer.current);
+  useEffect(() => clearTimer, []);
+
   const label = (
-    <>
-      <span className="text-sm leading-none">{reactionType}</span>
-      <span className="text-2xs tabular-nums text-muted-foreground/60">{users.length}</span>
-    </>
+    <span
+      className="inline-flex items-center gap-1"
+      aria-hidden
+      onAnimationEnd={(event) => {
+        if (event.animationName === (change?.added ? "reaction-sparks" : "reaction-roll")) {
+          finish();
+        }
+      }}
+    >
+      <span className={cn("mu-body relative", change?.added && "reaction-pop")}>
+        <span className="block">{reactionType}</span>
+      </span>
+      <span className="mu-caption overflow-hidden tabular-nums">
+        <span
+          key={count}
+          className="reaction-count relative block"
+          data-previous={change?.from}
+          data-decreased={(change?.from && change.from > count) || undefined}
+        >
+          {count}
+        </span>
+      </span>
+    </span>
   );
+  const accessibleName = `${emojiName(reactionType)}: ${count} · ${participants}`;
 
   return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            isClickable ? (
-              <button
-                type="button"
-                className={REACTION_PILL_INTERACTIVE_CLASSES}
-                aria-pressed={hasReaction}
-                onClick={() => handleReactionClick(reactionType)}
-              />
-            ) : (
-              <span className={REACTION_PILL_CLASSES} />
-            )
+    <Tooltip.Root open={open} onOpenChange={setOpen} triggerId={triggerId}>
+      <Tooltip.Trigger
+        id={triggerId}
+        onPointerDown={(event) => {
+          if (event.pointerType !== "touch") return;
+          longPressed.current = false;
+          clearTimer();
+          timer.current = setTimeout(() => {
+            longPressed.current = true;
+            setOpen(true);
+          }, 500);
+        }}
+        onPointerUp={() => {
+          clearTimer();
+          if (longPressed.current) timer.current = setTimeout(() => setOpen(false), 2000);
+        }}
+        onPointerCancel={() => {
+          clearTimer();
+          longPressed.current = false;
+          setOpen(false);
+        }}
+        onPointerLeave={() => {
+          clearTimer();
+          if (longPressed.current) setOpen(false);
+        }}
+        onContextMenu={(event) => {
+          if (longPressed.current) event.preventDefault();
+        }}
+        onClickCapture={(event) => {
+          if (longPressed.current) {
+            event.preventDefault();
+            event.stopPropagation();
+            longPressed.current = false;
           }
-        >
-          {label}
-        </TooltipTrigger>
-        <TooltipContent>
-          <p>{formatReactionTooltip(users, reactionType)}</p>
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+        }}
+        render={
+          clickable ? (
+            <Toggle
+              variant="soft"
+              shape="pill"
+              size="sm"
+              className={cn("shrink-0", pressed && "reaction-selected")}
+              style={tone}
+              aria-label={accessibleName}
+              aria-disabled={actions.isPending}
+              pressed={pressed}
+              onPressedChange={(_, { event }) => {
+                if (actions.handleReactionClick(reactionType)) keyboardClick.current = event instanceof MouseEvent && event.detail === 0;
+              }}
+            />
+          ) : (
+            <span
+              role="img"
+              aria-label={accessibleName}
+              style={tone}
+              className={cn(
+                "inline-flex h-6 shrink-0 items-center rounded-mu-full px-2",
+                pressed ? "border reaction-selected" : "bg-mu-hover text-mu-text-secondary",
+              )}
+            />
+          )
+        }
+      >
+        {label}
+      </Tooltip.Trigger>
+      <Tooltip.Popup className="max-w-64">
+        <p>{participants}</p>
+      </Tooltip.Popup>
+    </Tooltip.Root>
   );
 };
 

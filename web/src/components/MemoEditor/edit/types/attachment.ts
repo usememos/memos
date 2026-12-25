@@ -1,6 +1,7 @@
+import { create } from "@bufbuild/protobuf";
 import type { Attachment, MediaMetadata, MotionMedia } from "@/types/proto/api/attachment_service_pb";
-import { MotionMediaFamily, MotionMediaRole } from "@/types/proto/api/attachment_service_pb";
-import { getAttachmentThumbnailUrl, getAttachmentType, getAttachmentUrl } from "@/utils/attachment";
+import { AttachmentSchema, MotionMediaFamily, MotionMediaRole } from "@/types/proto/api/attachment_service_pb";
+import { getAttachmentThumbnailUrl, getAttachmentType, getAttachmentUrl, isImage, isMidiFile } from "@/utils/attachment";
 import { buildAttachmentVisualItems } from "@/utils/media-item";
 
 export type FileCategory = "image" | "video" | "motion" | "audio" | "document";
@@ -33,6 +34,33 @@ export interface LocalFile {
    * from a source with nothing to extract). The promise never rejects.
    */
   readonly mediaMetadata?: Promise<MediaMetadata | undefined>;
+  /**
+   * The saved attachment this file replaces the content of (an edited drawing).
+   * The attachment keeps its name and place; the file uploads over it on save.
+   */
+  readonly replaces?: string;
+  /**
+   * The ID this file will upload under, chosen ahead because the text already refers to
+   * it: an image placed in the text while the server could not be reached. It uploads with
+   * the memo, and the reference in the text is then already right.
+   */
+  readonly attachmentId?: string;
+}
+
+/**
+ * The attachment a file with a chosen ID will become, for resolving the reference the text
+ * holds. It is shown from the file's local bytes. Undefined for a file with no ID yet.
+ */
+export function attachmentOfLocalFile(localFile: LocalFile): Attachment | undefined {
+  if (!localFile.attachmentId) return undefined;
+  return create(AttachmentSchema, {
+    name: `attachments/${localFile.attachmentId}`,
+    filename: localFile.file.name,
+    type: localFile.file.type,
+    size: BigInt(localFile.file.size),
+    motionMedia: localFile.motionMedia,
+    externalLink: localFile.previewUrl,
+  });
 }
 
 const AUDIO_RECORDING_FILENAME_RE = /^(?:voice-(?:recording|note)|audio-recording)-(\d{8})-(\d{4,6})/i;
@@ -57,11 +85,14 @@ export const getAudioRecordingTimeLabel = (filename: string): string | undefined
   return undefined;
 };
 
+// Follows getAttachmentType, which the memo view reads: a file the browser cannot show or play
+// (a Photoshop document, a MIDI file) is a document here too, so it gets a row rather than a
+// broken picture or player.
 function categorizeFile(mimeType: string, motionMedia?: MotionMedia): FileCategory {
   if (motionMedia) return "motion";
-  if (mimeType.startsWith("image/")) return "image";
+  if (isImage(mimeType)) return "image";
   if (mimeType.startsWith("video/")) return "video";
-  if (mimeType.startsWith("audio/")) return "audio";
+  if (mimeType.startsWith("audio/") && !isMidiFile(mimeType)) return "audio";
   return "document";
 }
 
@@ -189,12 +220,16 @@ export function filterByCategory(items: AttachmentItem[], categories: FileCatego
   return items.filter((item) => categorySet.has(item.category));
 }
 
+/** Pictures and videos, shown in the gallery; everything else is a row. */
+export const isMediaItem = (item: AttachmentItem): boolean =>
+  item.category === "image" || item.category === "video" || item.category === "motion";
+
 export function separateMediaAndDocs(items: AttachmentItem[]): { media: AttachmentItem[]; docs: AttachmentItem[] } {
   const media: AttachmentItem[] = [];
   const docs: AttachmentItem[] = [];
 
   for (const item of items) {
-    if (item.category === "image" || item.category === "video" || item.category === "motion") {
+    if (isMediaItem(item)) {
       media.push(item);
     } else {
       docs.push(item);
@@ -203,3 +238,6 @@ export function separateMediaAndDocs(items: AttachmentItem[]): { media: Attachme
 
   return { media, docs };
 }
+
+/** A drawing "Edit drawing" opens: a file still in the draft, or a saved attachment. */
+export type DrawingSource = { kind: "local"; localFile: LocalFile } | { kind: "attachment"; attachment: Attachment };

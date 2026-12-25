@@ -1,27 +1,28 @@
+import { Badge, Button, Dialog, Input, Textarea, Toggle, ToggleGroup, Tooltip } from "@usememos/ui";
 import { CornerDownLeftIcon, SearchIcon } from "lucide-react";
 import { type ChangeEvent, type FormEvent, type KeyboardEvent, useEffect, useId, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
 import { useAppSidebar } from "@/contexts/AppSidebarContext";
+import { useInstance } from "@/contexts/InstanceContext";
 import { getFilterSearch, isSearchFilter, type MemoFilter, useMemoFilterContext } from "@/contexts/MemoFilterContext";
 import { useSpaceContext } from "@/contexts/SpaceContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { useMemoViews } from "@/hooks/useUserQueries";
 import { getMemoViewId, isMemoCollectionRoute } from "@/lib/memo-views";
 import { extractSpaceUidFromName, formatSpaceUidForDisplay } from "@/lib/space-display";
-import { getCollectionCreator, withCollectionCreator } from "@/router/routes";
+import { getCollectionCreator, resolveCollectionRoute, withCollectionCreator } from "@/router/routes";
 import { useTranslate } from "@/utils/i18n";
 import { getRouteActionPolicy, getSidebarRouteKind } from "./routes";
 
 export type QuickFindMode = "text" | "cel";
 
-const buildSearchFilters = (query: string, mode: QuickFindMode): MemoFilter[] => {
+/** How a Text search runs: by the words it contains, or through AI by what it is about. */
+export type QuickFindSearch = "words" | "about";
+
+const buildSearchFilters = (query: string, mode: QuickFindMode, search: QuickFindSearch = "words"): MemoFilter[] => {
   const trimmed = query.trim();
   if (mode === "cel") return trimmed ? [{ factor: "celSearch", value: trimmed }] : [];
+  if (search === "about") return trimmed ? [{ factor: "aboutSearch", value: trimmed }] : [];
   return Array.from(new Set(trimmed.split(/\s+/).filter(Boolean))).map((value) => ({ factor: "contentSearch", value }));
 };
 
@@ -30,15 +31,18 @@ export const buildQuickFindFilters = (
   currentFilters: MemoFilter[],
   preserveCurrentScope: boolean,
   mode: QuickFindMode,
+  search: QuickFindSearch = "words",
 ): MemoFilter[] => {
   const scopeFilters = preserveCurrentScope ? currentFilters.filter((filter) => !isSearchFilter(filter)) : [];
-  return [...scopeFilters, ...buildSearchFilters(query, mode)];
+  return [...scopeFilters, ...buildSearchFilters(query, mode, search)];
 };
 
 /** The inverse of buildQuickFindFilters: the query and mode that the active filters were submitted with. */
 export const readQuickFindQuery = (filters: MemoFilter[]): { query: string; mode: QuickFindMode } => {
   const celSearch = filters.find((filter) => filter.factor === "celSearch");
   if (celSearch) return { query: celSearch.value, mode: "cel" };
+  const aboutSearch = filters.find((filter) => filter.factor === "aboutSearch");
+  if (aboutSearch) return { query: aboutSearch.value, mode: "text" };
   return {
     query: filters
       .filter((filter) => filter.factor === "contentSearch")
@@ -59,9 +63,10 @@ export const resolveQuickFindSubmission = (
   currentFilters: MemoFilter[],
   mode: QuickFindMode,
   search = "",
+  kind: QuickFindSearch = "words",
 ): QuickFindSubmission => {
   const routePolicy = getRouteActionPolicy(pathname, search);
-  const filters = buildQuickFindFilters(query, currentFilters, routePolicy.searchScope !== "all", mode);
+  const filters = buildQuickFindFilters(query, currentFilters, routePolicy.searchScope !== "all", mode, kind);
   return {
     filters,
     destination: routePolicy.searchDestination
@@ -73,7 +78,8 @@ export const resolveQuickFindSubmission = (
 const getScopeLabel = (pathname: string, t: ReturnType<typeof useTranslate>) => {
   const routeKind = getSidebarRouteKind(pathname);
   if (routeKind === "archived") return t("common.archived");
-  if (routeKind === "explore") return t("common.explore");
+  // A Space's timeline shares Explore's scope but is not the Explore page.
+  if (routeKind === "explore" && !resolveCollectionRoute(pathname).spaceName) return t("common.explore");
   return t("common.memos");
 };
 
@@ -89,7 +95,12 @@ const QuickFindDialog = () => {
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState<QuickFindMode>("text");
   const [autoFocusField, setAutoFocusField] = useState(true);
+  // Whether the AI search row under the field is highlighted; Enter runs what is highlighted.
+  const [aboutActive, setAboutActive] = useState(false);
+  const { profile } = useInstance();
   const hintId = useId();
+  const aboutListId = useId();
+  const aboutOptionId = useId();
   const viewApplies = isMemoCollectionRoute(location.pathname);
   const selectedMemoView = viewApplies ? memoViews.find((item) => getMemoViewId(item.name) === memoView) : undefined;
   const lensLabel = selectedMemoView?.title || getScopeLabel(location.pathname, t);
@@ -108,13 +119,21 @@ const QuickFindDialog = () => {
   useEffect(() => {
     if (!quickFindOpen) return;
     setAutoFocusField(true);
+    setAboutActive(false);
     const active = readQuickFindQuery(filters);
     setMode(active.mode);
     setQuery(active.query);
   }, [filters, quickFindOpen]);
 
-  const submitQuery = () => {
-    const submission = resolveQuickFindSubmission(location.pathname, query, filters, mode, location.search);
+  // The AI search is offered for a typed Text search, to a signed-in person, when the instance has it.
+  const trimmedQuery = query.trim();
+  // The field is a combobox only where the AI row can appear; otherwise it stays a plain text field.
+  const offersAboutSearch = Boolean(currentUser && profile.aiFeatures?.semanticSearch && mode === "text");
+  const canSearchAbout = offersAboutSearch && Boolean(trimmedQuery);
+  const aboutHighlighted = canSearchAbout && aboutActive;
+
+  const submitQuery = (kind: QuickFindSearch = "words") => {
+    const submission = resolveQuickFindSubmission(location.pathname, query, filters, mode, location.search, kind);
 
     if (submission.destination) {
       setMemoView(undefined);
@@ -128,101 +147,145 @@ const QuickFindDialog = () => {
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    submitQuery();
+    submitQuery(aboutHighlighted ? "about" : "words");
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    // The IME owns candidate selection and confirmation until composition ends.
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    // The arrows move between the field (today's word search) and the AI search row under it.
+    if (canSearchAbout && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+      event.preventDefault();
+      setAboutActive(event.key === "ArrowDown");
+      return;
+    }
     // Shift+Enter inserts a newline in an expression; every other Enter submits.
     if (event.key !== "Enter" || (mode === "cel" && event.shiftKey)) return;
-    // Enter that commits an IME composition must not also submit the search.
-    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     event.preventDefault();
-    submitQuery();
+    submitQuery(aboutHighlighted ? "about" : "words");
   };
 
   const fieldProps = {
     autoFocus: autoFocusField,
     value: query,
-    onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setQuery(event.target.value),
+    onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      setQuery(event.target.value);
+      // New words start from the field again, so Enter keeps meaning today's search.
+      setAboutActive(false);
+    },
     onKeyDown: handleKeyDown,
   };
 
   return (
-    <Dialog open={quickFindOpen} onOpenChange={setQuickFindOpen}>
-      <DialogContent
-        size="lg"
-        backdrop="subtle"
-        className="top-[12vh]! translate-y-0! overflow-hidden border-border/70 p-0! shadow-xl sm:top-[16vh]! [&>div:first-child]:gap-0!"
-        showCloseButton={false}
+    <Dialog.Root open={quickFindOpen} onOpenChange={setQuickFindOpen}>
+      {/* Anchored near the top, not centered, so switching modes grows the panel downward instead of shifting it. */}
+      <Dialog.Popup
+        variant="bare"
+        sheet={false}
+        className="w-lg self-start mt-[max(0px,calc(12vh-var(--mu-space-6)))] sm:mt-[max(0px,calc(16vh-var(--mu-space-6)))]"
       >
-        <DialogTitle className="sr-only">{t("common.search")}</DialogTitle>
-        <DialogDescription className="sr-only">
-          {t("common.search")} {scopeLabel}
-        </DialogDescription>
+        <Dialog.Title className="mu-visually-hidden">{t("common.search")}</Dialog.Title>
+        <Dialog.Description className="mu-visually-hidden">{t("search.search-scope", { scope: scopeLabel })}</Dialog.Description>
         <form onSubmit={handleSubmit}>
-          <div className="flex items-center justify-between gap-3 border-b border-border/50 px-4 py-2">
-            <span className="min-w-0 truncate text-xs text-muted-foreground" title={scopeLabel}>
+          <div className="flex items-center justify-between gap-3 border-b border-mu-line/50 px-4 py-2">
+            <span className="min-w-0 truncate mu-caption text-mu-text-secondary" title={scopeLabel}>
               {compactScopeLabel}
             </span>
-            <Tabs value={mode} onValueChange={(value) => setMode(value as QuickFindMode)} size="sm" className="shrink-0">
-              <TabsList
-                aria-label={t("search.mode")}
-                // Arrow navigation keeps focus on the tabs; clicking a mode focuses its field.
-                onKeyDownCapture={() => setAutoFocusField(false)}
-                onClickCapture={() => setAutoFocusField(true)}
-              >
-                {(["text", "cel"] as const).map((value) => (
-                  <TabsTrigger key={value} value={value}>
-                    {value === "cel" ? t("search.expression-mode") : t("search.text")}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
+            <ToggleGroup
+              size="sm"
+              className="shrink-0"
+              aria-label={t("search.mode")}
+              value={[mode]}
+              onValueChange={([next]: string[]) => next && setMode(next as QuickFindMode)}
+              // Keyboard choices keep focus on the switch; clicking a mode focuses its field.
+              onKeyDownCapture={() => setAutoFocusField(false)}
+              onClickCapture={() => setAutoFocusField(true)}
+            >
+              {(["text", "cel"] as const).map((value) => (
+                <Toggle key={value} value={value}>
+                  {value === "cel" ? t("search.expression-mode") : t("search.text")}
+                </Toggle>
+              ))}
+            </ToggleGroup>
           </div>
           {mode === "cel" ? (
             <div className="space-y-3 p-4">
               <Textarea
                 {...fieldProps}
                 rows={3}
-                className="field-sizing-fixed max-h-[40dvh] resize-y font-mono text-sm leading-6"
+                className="field-sizing-fixed max-h-[40dvh] resize-y font-mono"
                 placeholder={'"work" in tags && !content.contains("GitHub")'}
                 aria-label={t("search.expression")}
                 aria-describedby={hintId}
               />
               <div className="flex items-end justify-between gap-3">
-                <div className="min-w-0 space-y-1 text-xs text-muted-foreground">
+                <div className="min-w-0 space-y-1 mu-caption text-mu-text-secondary">
                   <p id={hintId}>{t("search.keyboard-hint")}</p>
                   <a
                     href="https://usememos.com/docs/usage/shortcuts#filter-expression-syntax"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-block underline underline-offset-2 hover:text-foreground"
+                    className="inline-block underline underline-offset-2 hover:text-mu-text"
                   >
                     {t("search.syntax-help")}
                   </a>
                 </div>
-                <Button type="submit" size="sm" className="shrink-0">
+                <Button variant="primary" type="submit" size="sm" className="shrink-0">
                   {t("common.search")}
                 </Button>
               </div>
             </div>
           ) : (
-            <div className="flex h-[52px] shrink-0 items-center gap-2.5 px-4">
-              <SearchIcon className="size-[17px] shrink-0 text-muted-foreground" strokeWidth={1.8} />
+            <div className={canSearchAbout ? "px-4 pt-3 pb-2" : "px-4 py-3"}>
               <Input
                 {...fieldProps}
-                className="h-10 border-0 bg-transparent px-0 !text-[14px] focus-visible:outline-offset-2"
-                placeholder={`${t("common.search")} ${compactScopeLabel}`}
-                aria-label={`${t("common.search")} ${scopeLabel}`}
+                {...(offersAboutSearch && {
+                  role: "combobox",
+                  "aria-expanded": canSearchAbout,
+                  "aria-controls": canSearchAbout ? aboutListId : undefined,
+                  "aria-activedescendant": aboutHighlighted ? aboutOptionId : undefined,
+                  "aria-autocomplete": "none" as const,
+                })}
+                prefix={<SearchIcon />}
+                placeholder={t("search.search-scope", { scope: compactScopeLabel })}
+                aria-label={t("search.search-scope", { scope: scopeLabel })}
+                suffix={
+                  <Tooltip.Root>
+                    <Tooltip.Trigger
+                      render={
+                        <Button type="submit" variant="ghost" size="sm" aria-label={t("common.search")} icon={<CornerDownLeftIcon />} />
+                      }
+                    />
+                    <Tooltip.Popup>{t("common.search")}</Tooltip.Popup>
+                  </Tooltip.Root>
+                }
               />
-              <Button type="submit" variant="quiet" size="icon-compact" aria-label={t("common.search")}>
-                <CornerDownLeftIcon className="size-3.5" />
-              </Button>
+            </div>
+          )}
+          {canSearchAbout && (
+            <div id={aboutListId} role="listbox" aria-label={t("search.ai-search")} className="flex flex-col px-2 pb-2">
+              {/* Picked with the arrows and Enter from the field, or with a click; it never takes focus from the field. */}
+              <div
+                id={aboutOptionId}
+                role="option"
+                aria-selected={aboutHighlighted}
+                data-highlighted={aboutHighlighted ? "" : undefined}
+                className="mu-menu-item mu-s-md cursor-default gap-2 pointer-coarse:min-h-11"
+                onPointerMove={() => setAboutActive(true)}
+                onPointerLeave={() => setAboutActive(false)}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => submitQuery("about")}
+              >
+                <span className="min-w-0 truncate mu-body text-mu-text">{t("search.find-about", { query: trimmedQuery })}</span>
+                <span className="flex shrink-0">
+                  <Badge tone="outline">{t("search.ai-label")}</Badge>
+                </span>
+              </div>
             </div>
           )}
         </form>
-      </DialogContent>
-    </Dialog>
+      </Dialog.Popup>
+    </Dialog.Root>
   );
 };
 

@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	apipb "github.com/usememos/memos/proto/gen/api"
@@ -470,6 +472,120 @@ func TestUpdateIdentityProvider(t *testing.T) {
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "invalid identity provider name")
 	})
+
+	t.Run("UpdateIdentityProvider config with omitted type", func(t *testing.T) {
+		ts := NewTestService(t)
+		defer ts.Cleanup()
+
+		hostUser, err := ts.CreateHostUser(ctx, "admin")
+		require.NoError(t, err)
+		userCtx := ts.CreateUserContext(ctx, hostUser.ID)
+
+		created, err := ts.Service.CreateIdentityProvider(userCtx, &apipb.CreateIdentityProviderRequest{
+			IdentityProvider: &apipb.IdentityProvider{
+				Title: "OAuth Provider",
+				Type:  apipb.IdentityProvider_OAUTH2,
+				Config: &apipb.IdentityProviderConfig{
+					Config: &apipb.IdentityProviderConfig_Oauth2Config{
+						Oauth2Config: &apipb.OAuth2Config{
+							ClientId:     "old-client",
+							ClientSecret: "initial-secret",
+							AuthUrl:      "https://example.com/auth",
+							TokenUrl:     "https://example.com/token",
+							UserInfoUrl:  "https://example.com/user",
+							FieldMapping: &apipb.FieldMapping{Identifier: "sub"},
+						},
+					},
+				},
+			},
+		})
+		require.NoError(t, err)
+
+		// Partial update with mask=["config"] and Type omitted must persist config.
+		updated, err := ts.Service.UpdateIdentityProvider(userCtx, &apipb.UpdateIdentityProviderRequest{
+			IdentityProvider: &apipb.IdentityProvider{
+				Name: created.Name,
+				Config: &apipb.IdentityProviderConfig{
+					Config: &apipb.IdentityProviderConfig_Oauth2Config{
+						Oauth2Config: &apipb.OAuth2Config{
+							ClientId:    "new-client",
+							AuthUrl:     "https://example.com/auth",
+							TokenUrl:    "https://example.com/token",
+							UserInfoUrl: "https://example.com/user",
+							FieldMapping: &apipb.FieldMapping{
+								Identifier: "sub",
+							},
+						},
+					},
+				},
+			},
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"config"}},
+		})
+		require.NoError(t, err)
+		require.Equal(t, apipb.IdentityProvider_OAUTH2, updated.Type)
+		require.Equal(t, "new-client", updated.Config.GetOauth2Config().ClientId)
+
+		// Partial update with mask=["title", "config"] and Type omitted must not silently drop config.
+		updated2, err := ts.Service.UpdateIdentityProvider(userCtx, &apipb.UpdateIdentityProviderRequest{
+			IdentityProvider: &apipb.IdentityProvider{
+				Name:  created.Name,
+				Title: "Renamed Provider",
+				Config: &apipb.IdentityProviderConfig{
+					Config: &apipb.IdentityProviderConfig_Oauth2Config{
+						Oauth2Config: &apipb.OAuth2Config{
+							ClientId:    "newer-client",
+							AuthUrl:     "https://example.com/auth",
+							TokenUrl:    "https://example.com/token",
+							UserInfoUrl: "https://example.com/user",
+							FieldMapping: &apipb.FieldMapping{
+								Identifier: "sub",
+							},
+						},
+					},
+				},
+			},
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"title", "config"}},
+		})
+		require.NoError(t, err)
+		require.Equal(t, "Renamed Provider", updated2.Title)
+		require.Equal(t, "newer-client", updated2.Config.GetOauth2Config().ClientId)
+	})
+
+	t.Run("UpdateIdentityProvider rejects unsupported update mask path", func(t *testing.T) {
+		ts := NewTestService(t)
+		defer ts.Cleanup()
+
+		hostUser, err := ts.CreateHostUser(ctx, "admin")
+		require.NoError(t, err)
+		userCtx := ts.CreateUserContext(ctx, hostUser.ID)
+
+		created, err := ts.Service.CreateIdentityProvider(userCtx, &apipb.CreateIdentityProviderRequest{
+			IdentityProvider: &apipb.IdentityProvider{
+				Title: "OAuth Provider",
+				Type:  apipb.IdentityProvider_OAUTH2,
+				Config: &apipb.IdentityProviderConfig{
+					Config: &apipb.IdentityProviderConfig_Oauth2Config{
+						Oauth2Config: &apipb.OAuth2Config{
+							ClientId:     "old-client",
+							ClientSecret: "initial-secret",
+							AuthUrl:      "https://example.com/auth",
+							TokenUrl:     "https://example.com/token",
+							UserInfoUrl:  "https://example.com/user",
+							FieldMapping: &apipb.FieldMapping{Identifier: "sub"},
+						},
+					},
+				},
+			},
+		})
+		require.NoError(t, err)
+
+		_, err = ts.Service.UpdateIdentityProvider(userCtx, &apipb.UpdateIdentityProviderRequest{
+			IdentityProvider: &apipb.IdentityProvider{Name: created.Name},
+			UpdateMask:       &fieldmaskpb.FieldMask{Paths: []string{"unknown_field"}},
+		})
+		require.Error(t, err)
+		require.Equal(t, codes.InvalidArgument, status.Code(err))
+	})
 }
 
 func TestDeleteIdentityProvider(t *testing.T) {
@@ -610,4 +726,61 @@ func TestIdentityProviderPermissions(t *testing.T) {
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "user not authenticated")
 	})
+}
+
+func TestIdentityProviderValidation(t *testing.T) {
+	ctx := context.Background()
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+	hostUser, err := ts.CreateHostUser(ctx, "admin")
+	require.NoError(t, err)
+	adminCtx := ts.CreateUserContext(ctx, hostUser.ID)
+
+	oauth2 := func(mutate func(*apipb.OAuth2Config)) *apipb.IdentityProvider {
+		config := &apipb.OAuth2Config{
+			ClientId:     "client",
+			ClientSecret: "secret",
+			AuthUrl:      "https://idp.example.com/authorize",
+			TokenUrl:     "https://idp.example.com/token",
+			UserInfoUrl:  "https://idp.example.com/userinfo",
+			FieldMapping: &apipb.FieldMapping{Identifier: "sub"},
+		}
+		if mutate != nil {
+			mutate(config)
+		}
+		return &apipb.IdentityProvider{
+			Title:  "SSO",
+			Type:   apipb.IdentityProvider_OAUTH2,
+			Config: &apipb.IdentityProviderConfig{Config: &apipb.IdentityProviderConfig_Oauth2Config{Oauth2Config: config}},
+		}
+	}
+
+	for name, provider := range map[string]*apipb.IdentityProvider{
+		"missing field mapping": oauth2(func(c *apipb.OAuth2Config) { c.FieldMapping = nil }),
+		"relative token url":    oauth2(func(c *apipb.OAuth2Config) { c.TokenUrl = "/token" }),
+		"missing client id":     oauth2(func(c *apipb.OAuth2Config) { c.ClientId = "" }),
+		"missing config":        {Title: "SSO", Type: apipb.IdentityProvider_OAUTH2},
+	} {
+		_, err := ts.Service.CreateIdentityProvider(adminCtx, &apipb.CreateIdentityProviderRequest{IdentityProvider: provider})
+		require.Equal(t, codes.InvalidArgument, status.Code(err), name)
+	}
+	_, err = ts.Service.CreateIdentityProvider(adminCtx, &apipb.CreateIdentityProviderRequest{})
+	require.Equal(t, codes.InvalidArgument, status.Code(err))
+
+	created, err := ts.Service.CreateIdentityProvider(adminCtx, &apipb.CreateIdentityProviderRequest{IdentityProvider: oauth2(nil)})
+	require.NoError(t, err)
+
+	// An update is validated as the merged provider, so clearing the title fails
+	// even though the request only names one field.
+	_, err = ts.Service.UpdateIdentityProvider(adminCtx, &apipb.UpdateIdentityProviderRequest{
+		IdentityProvider: &apipb.IdentityProvider{Name: created.Name, Title: " "},
+		UpdateMask:       &fieldmaskpb.FieldMask{Paths: []string{"title"}},
+	})
+	require.Equal(t, codes.InvalidArgument, status.Code(err))
+
+	_, err = ts.Service.UpdateIdentityProvider(adminCtx, &apipb.UpdateIdentityProviderRequest{
+		IdentityProvider: &apipb.IdentityProvider{Name: created.Name, Title: "Renamed"},
+		UpdateMask:       &fieldmaskpb.FieldMask{Paths: []string{"title"}},
+	})
+	require.NoError(t, err)
 }

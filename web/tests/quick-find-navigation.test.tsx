@@ -9,6 +9,7 @@ import { SpaceProvider, useSpaceContext } from "@/contexts/SpaceContext";
 const state = vi.hoisted(() => ({
   currentUser: { name: "users/alice" } as { name: string } | undefined,
   spaces: [{ name: "spaces/product", title: "Product", description: "" }],
+  semanticSearch: false,
   filters: [] as Array<{ factor: "contentSearch" | "celSearch" | "tagSearch"; value: string }>,
   setFilters: vi.fn(),
   setMemoView: vi.fn(),
@@ -29,6 +30,11 @@ vi.mock("@/contexts/MemoFilterContext", async (importOriginal) => {
   };
 });
 
+vi.mock("@/contexts/InstanceContext", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/contexts/InstanceContext")>()),
+  useInstance: () => ({ profile: { aiFeatures: { semanticSearch: state.semanticSearch } } }),
+}));
+
 vi.mock("@/hooks/useCurrentUser", () => ({
   default: () => state.currentUser,
 }));
@@ -48,7 +54,7 @@ vi.mock("@/hooks/useUserQueries", () => ({
 }));
 
 vi.mock("@/utils/i18n", () => ({
-  useTranslate: () => (key: string) => key,
+  useTranslate: () => (key: string, params?: { scope?: string }) => (params?.scope ? `${key} ${params.scope}` : key),
 }));
 
 const Harness = () => {
@@ -74,6 +80,7 @@ describe("Quick Find navigation", () => {
     sessionStorage.clear();
     state.currentUser = { name: "users/alice" };
     state.spaces = [{ name: "spaces/product", title: "Product", description: "" }];
+    state.semanticSearch = false;
     state.filters = [];
     state.setFilters.mockClear();
     state.setMemoView.mockClear();
@@ -100,11 +107,21 @@ describe("Quick Find navigation", () => {
   };
   const openQuickFind = () => fireEvent.click(screen.getByRole("button", { name: "Open Quick Find" }));
 
+  it("submits a text query from the input's search action", async () => {
+    renderSearch();
+    openQuickFind();
+    fireEvent.change(await screen.findByRole("textbox"), { target: { value: "roadmap" } });
+    fireEvent.click(screen.getByRole("button", { name: "common.search" }));
+
+    expect(state.setFilters).toHaveBeenCalledWith([{ factor: "contentSearch", value: "roadmap" }]);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
   it("preserves the draft when changing modes and submits CEL with Enter", async () => {
     renderSearch();
     openQuickFind();
     fireEvent.change(await screen.findByRole("textbox"), { target: { value: "pinned || has_link" } });
-    fireEvent.click(screen.getByRole("tab", { name: "search.expression-mode" }));
+    fireEvent.click(screen.getByRole("button", { name: "search.expression-mode" }));
     const expression = screen.getByRole("textbox");
     expect(expression.tagName).toBe("TEXTAREA");
     expect(expression).toHaveValue("pinned || has_link");
@@ -116,20 +133,20 @@ describe("Quick Find navigation", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
-  it("keeps keyboard focus on the mode tabs while preserving the draft", async () => {
+  it("moves keyboard focus across the mode switch without losing the draft", async () => {
     renderSearch();
     openQuickFind();
     fireEvent.change(await screen.findByRole("textbox"), { target: { value: "pinned" } });
-    const textTab = screen.getByRole("tab", { name: "search.text" });
-    act(() => textTab.focus());
-    fireEvent.keyDown(textTab, { key: "ArrowRight" });
-    const expressionTab = screen.getByRole("tab", { name: "search.expression-mode" });
-    await waitFor(() => expect(expressionTab).toHaveFocus());
-    expect(expressionTab).toHaveAttribute("aria-selected", "true");
+    const textMode = screen.getByRole("button", { name: "search.text" });
+    act(() => textMode.focus());
+    fireEvent.keyDown(textMode, { key: "ArrowRight" });
+    const expressionMode = screen.getByRole("button", { name: "search.expression-mode" });
+    await waitFor(() => expect(expressionMode).toHaveFocus());
+    // Arrow keys move focus; pressing a mode chooses it.
+    expect(textMode).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(expressionMode);
+    expect(expressionMode).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("textbox")).toHaveValue("pinned");
-    fireEvent.keyDown(expressionTab, { key: "ArrowLeft" });
-    await waitFor(() => expect(textTab).toHaveFocus());
-    expect(textTab).toHaveAttribute("aria-selected", "true");
   });
 
   it("restores the expression from its chip and discards cancelled changes", async () => {
@@ -141,23 +158,23 @@ describe("Quick Find navigation", () => {
     openQuickFind();
     const expression = await screen.findByRole("textbox");
     expect(expression).toHaveValue("pinned\n || has_code");
-    expect(screen.getByRole("tab", { name: "search.expression-mode" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: "search.expression-mode" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.change(expression, { target: { value: "has_link" } });
     fireEvent.keyDown(expression, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(state.setFilters).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "search.edit-query" }));
     expect(await screen.findByRole("textbox")).toHaveValue("pinned\n || has_code");
-    fireEvent.click(screen.getByRole("tab", { name: "search.text" }));
+    fireEvent.click(screen.getByRole("button", { name: "search.text" }));
     expect(screen.getByRole("textbox")).toHaveValue("pinned || has_code");
-    fireEvent.click(screen.getByRole("tab", { name: "search.expression-mode" }));
+    fireEvent.click(screen.getByRole("button", { name: "search.expression-mode" }));
     expect(screen.getByRole("textbox")).toHaveValue("pinned\n || has_code");
   });
 
   it.each(["text", "cel"])("ignores Enter during IME composition in %s mode", async (mode) => {
     renderSearch();
     openQuickFind();
-    if (mode === "cel") fireEvent.click(screen.getByRole("tab", { name: "search.expression-mode" }));
+    if (mode === "cel") fireEvent.click(screen.getByRole("button", { name: "search.expression-mode" }));
     const input = await screen.findByRole("textbox");
     fireEvent.change(input, { target: { value: "pinned" } });
     const composingEnter = createEvent.keyDown(input, { key: "Enter", isComposing: true });
@@ -170,6 +187,24 @@ describe("Quick Find navigation", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
+  it.each([{ isComposing: true }, { keyCode: 229 }])("leaves IME candidate arrows alone with %j", async (composition) => {
+    state.semanticSearch = true;
+    renderSearch();
+    openQuickFind();
+    const input = await screen.findByRole("combobox");
+    fireEvent.change(input, { target: { value: "日本" } });
+
+    expect(fireEvent.keyDown(input, { key: "ArrowDown", ...composition })).toBe(true);
+    expect(screen.getByRole("option")).toHaveAttribute("aria-selected", "false");
+
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(screen.getByRole("option")).toHaveAttribute("aria-selected", "true");
+    expect(fireEvent.keyDown(input, { key: "ArrowUp", ...composition })).toBe(true);
+    expect(screen.getByRole("option")).toHaveAttribute("aria-selected", "true");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(state.setFilters).toHaveBeenCalledWith([{ factor: "aboutSearch", value: "日本" }]);
+  });
+
   it("removes only CEL using the chip remove button", async () => {
     state.filters = [
       { factor: "celSearch", value: "pinned" },
@@ -179,7 +214,7 @@ describe("Quick Find navigation", () => {
     openQuickFind();
     fireEvent.keyDown(await screen.findByRole("textbox"), { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    const [removeCel] = screen.getAllByRole("button", { name: "Remove filter" });
+    const [removeCel] = screen.getAllByRole("button", { name: "memo.filters.remove" });
     fireEvent.click(removeCel);
     const predicate = state.removeFilter.mock.calls[0][0];
     expect(state.filters.filter((filter) => !predicate(filter))).toEqual([{ factor: "tagSearch", value: "work" }]);
@@ -210,8 +245,8 @@ describe("Quick Find navigation", () => {
 
     openQuickFind();
     const input = await screen.findByRole("textbox");
-    expect(input).toHaveAttribute("placeholder", "common.search Product · common.memos");
-    expect(input).toHaveAttribute("aria-label", "common.search Product · common.memos");
+    expect(input).toHaveAttribute("placeholder", "search.search-scope Product · common.memos");
+    expect(input).toHaveAttribute("aria-label", "search.search-scope Product · common.memos");
   });
 
   it("shows a UID for matching titles and compacts its UUID only in the placeholder", async () => {
@@ -224,8 +259,8 @@ describe("Quick Find navigation", () => {
 
     openQuickFind();
     const input = await screen.findByRole("textbox");
-    expect(input).toHaveAttribute("placeholder", "common.search Product (123e4567…) · common.memos");
-    expect(input).toHaveAttribute("aria-label", `common.search Product (${uuid}) · common.memos`);
+    expect(input).toHaveAttribute("placeholder", "search.search-scope Product (123e4567…) · common.memos");
+    expect(input).toHaveAttribute("aria-label", `search.search-scope Product (${uuid}) · common.memos`);
   });
 
   it("preserves an anonymous global page in history", async () => {

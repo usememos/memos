@@ -7,6 +7,7 @@ import (
 	"context"
 	"log/slog"
 	"math"
+	"math/bits"
 	"sync"
 	"time"
 )
@@ -38,6 +39,10 @@ const (
 	ScopeUploadUser Scope = "upload_user"
 	// ScopeTranscribeUser counts transcription calls per user.
 	ScopeTranscribeUser Scope = "transcribe_user"
+	// ScopeSuggestTagsUser counts AI tag suggestion requests per user.
+	ScopeSuggestTagsUser Scope = "suggest_tags_user"
+	// ScopeSemanticSearchUser counts semantic memo searches per user.
+	ScopeSemanticSearchUser Scope = "semantic_search_user"
 	// ScopeWriteUser counts content creation per user.
 	ScopeWriteUser Scope = "write_user"
 	// ScopeArchiveUser counts memo exports and imports per user.
@@ -74,6 +79,8 @@ func DefaultPolicy() Policy {
 		ScopePasswordResetEmail: {Limit: 3, Window: time.Hour},
 		ScopeLinkMetadata:       {Limit: 60, Window: time.Minute},
 		ScopeUploadUser:         {Limit: 120, Window: time.Minute},
+		ScopeSuggestTagsUser:    {Limit: 20, Window: time.Hour},
+		ScopeSemanticSearchUser: {Limit: 120, Window: time.Hour},
 		ScopeTranscribeUser:     {Limit: 20, Window: time.Hour},
 		ScopeWriteUser:          {Limit: 120, Window: time.Minute},
 		ScopeArchiveUser:        {Limit: 10, Window: time.Hour},
@@ -335,14 +342,25 @@ func (e *entry) roll(rule Rule, now time.Time) {
 }
 
 // estimate is the sliding-window count: the current window plus the share of
-// the previous window that still overlaps the last Window of time.
+// the previous window that still overlaps the last Window of time. The share
+// is rounded down in integer nanoseconds so an exact boundary keeps the unit
+// that retryAfter also expects it to keep.
 func (e *entry) estimate(rule Rule, now time.Time) int {
-	elapsed := now.Sub(e.windowStart)
-	overlap := 1 - float64(elapsed)/float64(rule.Window)
-	if overlap < 0 {
-		overlap = 0
+	overlap := max(rule.Window-now.Sub(e.windowStart), 0)
+	return e.current + int(mulDivFloor(int64(e.previous), int64(overlap), int64(rule.Window)))
+}
+
+// mulDivFloor is part*size/whole rounded down, carried through a 128 bit
+// product so a long window multiplied by a large limit cannot wrap int64
+// before the division. size is never larger than whole, so the quotient fits
+// in an int64.
+func mulDivFloor(part, size, whole int64) int64 {
+	if part <= 0 || size <= 0 || whole <= 0 {
+		return 0
 	}
-	return e.current + int(float64(e.previous)*overlap)
+	high, low := bits.Mul64(uint64(part), uint64(size))
+	share, _ := bits.Div64(high, low, uint64(whole))
+	return int64(share)
 }
 
 // retryAfter is the delay until a request of cost would be admitted, in whole
@@ -382,10 +400,16 @@ func (e *entry) retryAfter(rule Rule, now time.Time, cost int) time.Duration {
 // computed in integer nanoseconds with ceiling division so the boundary is
 // never placed a rounding error too early.
 func decayTime(window time.Duration, total, allowance int) time.Duration {
-	if allowance >= total {
+	if window <= 0 || total <= 0 || allowance >= total {
 		return 0
 	}
-	numerator := int64(window) * int64(total-allowance)
-	denominator := int64(total)
-	return time.Duration((numerator + denominator - 1) / denominator)
+	if allowance <= 0 {
+		return window
+	}
+	high, low := bits.Mul64(uint64(window), uint64(total-allowance))
+	quotient, remainder := bits.Div64(high, low, uint64(total))
+	if remainder > 0 {
+		quotient++
+	}
+	return time.Duration(quotient)
 }

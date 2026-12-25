@@ -1,9 +1,10 @@
+import type { ReactNode } from "react";
 import type { MemoSuggestion } from "@/lib/memo-suggestions";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
 import type { Location, Memo, Visibility } from "@/types/proto/api/memo_service_pb";
 import type { EditorFileOrigin } from "../extensions";
 import type { AudioRecorderStatus } from "../hooks/useAudioRecorder";
-import type { LocalFile } from "./attachment";
+import type { DrawingSource, LocalFile } from "./attachment";
 
 /** What MemoEditor hands an editing session: its subject, the host's defaults, and where the draft lives. */
 export interface EditSessionProps {
@@ -12,14 +13,27 @@ export interface EditSessionProps {
   draftKey: string;
   /** Inside a card that is the frame already: no background, border or padding of its own outside focus mode. */
   frameless?: boolean;
+  /** Leads the timestamp row, before the time: the card's creator while it edits in place. */
+  timestampLead?: ReactNode;
   placeholder?: string;
-  /** Existing memo to edit; the session starts from it and persists no draft. */
+  /**
+   * Existing memo to edit. The session starts from it, or from the draft of an earlier edit
+   * that was not finished, and keeps a draft while the edit differs from the memo.
+   */
   memo?: Memo;
+  /** The copy of `memo` the session's first state was built from; saves diff the draft against it. Defaults to `memo`. */
+  initialMemo?: Memo;
+  /** Drops a restored draft and starts the edit again from the memo as it is now. */
+  onUseCurrentMemo?: (isFocusMode: boolean) => void;
   parentMemoName?: string;
+  /** The parent's Space, when the commenter is given it: a comment shared with a Space is filed there. */
+  parentSpace?: string;
   /** Context-derived suggestions for a new top-level memo. */
   suggestions?: readonly MemoSuggestion[];
   /** Assigns a newly created top-level memo to this Space. Ignored for edits and comments. */
   defaultSpace?: string;
+  /** The audience a new memo or comment starts with, and returns to after each save; see `defaultVisibilityFor`. */
+  defaultVisibility?: Visibility;
   /** A callback can decide whether focus is still appropriate after draft restoration. */
   autoFocus?: boolean | (() => boolean);
   /**
@@ -50,19 +64,13 @@ export interface EditSessionProps {
 }
 
 export interface EditorContentProps {
+  onFocusModeExit?: () => void;
+  onSuggestTags?: (content: string) => void;
   placeholder?: string;
   sourceMode: EditorSourceModeToggle;
   /** Invoked by the in-editor save shortcut (Cmd/Ctrl+Enter). */
   onSubmit: () => void;
   onFiles: (files: File[], origin: EditorFileOrigin) => void;
-}
-
-/**
- * The ＋ menu's view toggles. They change how the editor presents itself
- * inline, so a hosted editor omits the whole group.
- */
-export interface EditorViewToggles {
-  onToggleFocusMode: () => void;
 }
 
 /** The composer's source-mode switch: a checked item in the ＋ menu. The text itself shows the mode. */
@@ -72,19 +80,24 @@ export interface EditorSourceModeToggle {
 }
 
 export interface EditorToolbarProps {
+  onExpand?: () => void;
   onSave: () => void;
   onCancel?: () => void;
   memoName?: string;
+  creator?: string;
   /** Set when the editor composes a comment on this memo; picks the commit verb. */
   parentMemoName?: string;
   /** The Space that owns the memo being created or edited, if any. */
   space?: string;
   /** Only unscoped, new top-level memos can choose a destination. */
   canChooseSpace?: boolean;
+  /** The audience the draft started with: a new memo placed in a Space leaves it for the Space's members, and returns to it. */
+  defaultVisibility?: Visibility;
   onAudioRecorderClick: () => void;
-  viewToggles?: EditorViewToggles;
   sourceMode: EditorSourceModeToggle;
   onInsertImages: (files: File[]) => void;
+  /** Opens the drawing sheet for a new drawing. */
+  onDrawingClick?: () => void;
 }
 
 export interface EditorMetadataProps {
@@ -95,6 +108,10 @@ export interface EditorMetadataProps {
   uploadingLocalFileURLs: ReadonlySet<string>;
   onInsertAttachments: (attachments: Attachment[]) => void;
   onInsertLocalFiles: (localFiles: LocalFile[]) => void;
+  /** Opens a drawing attachment in the drawing sheet. */
+  onEditDrawing?: (source: DrawingSource) => void;
+  /** The attachment row whose drawing is being opened. */
+  openingDrawing?: string;
 }
 
 export interface AudioRecorderPanelProps {
@@ -108,11 +125,6 @@ export interface AudioRecorderPanelProps {
   isTranscribing?: boolean;
 }
 
-export interface FocusModeOverlayProps {
-  isActive: boolean;
-  onToggle: () => void;
-}
-
 export interface FocusModeExitButtonProps {
   /** "minimize" collapses inline focus mode back into the page; "close" dismisses a host-owned frame. */
   action: "minimize" | "close";
@@ -120,19 +132,21 @@ export interface FocusModeExitButtonProps {
 }
 
 export interface InsertMenuProps {
+  onExpand?: () => void;
   isUploading?: boolean;
   isSaving?: boolean;
   location?: Location;
   onLocationChange: (location?: Location) => void;
   memoName?: string;
   onAudioRecorderClick?: () => void;
-  viewToggles?: EditorViewToggles;
   sourceMode: EditorSourceModeToggle;
   onInsertImages: (files: File[]) => void;
+  onDrawingClick?: () => void;
 }
 
 export interface AudienceMenuProps {
   value: Visibility;
+  creator?: string;
   onChange: (visibility: Visibility) => void;
   /** The memo's actual placement; independent of the ambient collection scope. */
   space?: string;

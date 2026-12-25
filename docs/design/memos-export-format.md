@@ -1,6 +1,6 @@
 # Memos Export Format
 
-Status: Implemented
+Status: Implemented in v0.31.0
 
 Date: 2026-09-16
 
@@ -9,6 +9,10 @@ Existing domain language: [Memos context](../../CONTEXT.md)
 Related: [Multi-Spaces Design](multi-spaces.md)
 
 Normative schemas: [`memo-export/1.0/manifest.schema.json`](memo-export/1.0/manifest.schema.json), [`memo-export/1.0/memo.schema.json`](memo-export/1.0/memo.schema.json)
+
+CI coverage as of 2026-11-24: the [reader tests](../../core/memoexport/memoexport_test.go) read the golden archives and the
+[import tests](../../server/api/test/memo_export_test.go) import both 1.0 fixtures. Direct validation of those fixtures against
+the two schemas described under [Versioning and evolution](#versioning-and-evolution) is still pending.
 
 ## Summary
 
@@ -296,3 +300,72 @@ Each version has its own schema directory, `docs/design/memo-export/<MAJOR.MINOR
 - A `SELECTION` scope for a filtered subset, for example one Space or one tag, using the same record layout.
 - Persisting a content digest on stored attachments so that import can find identical bytes anywhere in the account instead of only under the same UID.
 - Firing memo webhooks and mention notifications for imported memos. An import currently publishes one live-refresh event and nothing else.
+
+## Amendments
+
+### 2026-10-31 (26.10.0) — export is an administrator download
+
+Export left `UserService`. `ExportMemos` and `ExportMemosRequest` are removed; `ImportMemos` is unchanged and every
+member still imports into their own account.
+
+The archive is now served by the file server at `GET /file/users/{username}/export`, which authenticates like
+attachments do, with the `Authorization` header or the session cookie. Only an instance administrator may call it, for
+any user, so an administrator can hand a departing member their archive. The archive is still personal: `scope.kind` is
+`USER` and the content rules above are unchanged.
+
+Why: the RPC built the whole ZIP, attachment bytes included, in server memory before answering, and the browser then
+held it twice more. The route writes the ZIP straight into the response: attachment bytes pass through without being
+held, so server memory no longer grows with the attachments, only with the memo rows, and the browser streams the
+download to disk. One export runs per instance at a time; a second request receives
+`429` with `another export is running`. The `archive_user` budget of ten per hour still applies, charged to the
+administrator. `HEAD` runs every check and returns the headers alone, which the web client uses as a preflight so a
+refusal becomes a message rather than a downloaded error document. Every memo row the archive needs is loaded before
+the first byte, so permission, not-found, and database errors on those rows arrive as status codes. Attachment content
+is read while the archive streams; a missing file or a storage error there ends the download as a truncated ZIP, which
+the reader rejects.
+
+The export route is a plain HTTP route and no longer appears in the generated clients or the OpenAPI document. The
+`Export semantics` and `Transport` sections above describe the RPC as it shipped in 26.10.0-rc.2.
+
+### 2026-12-05 (Unreleased): attachments with invalid stored media types
+
+Exports record `application/octet-stream` when an attachment's stored type is not a concrete media type, such as
+`image/*`. The attachment contents and the stored attachment record are unchanged. Archive readers still reject invalid
+media types.
+
+When import creates an attachment, it validates and normalizes the recorded `type` and stores that value. It sniffs
+attachment bytes to decide whether to strip EXIF metadata, not to choose the stored type. An attachment exported as
+`application/octet-stream` therefore keeps that type when created on import.
+
+### 2026-12-18 (Unreleased): derived UIDs for memos imported into another account
+
+Import semantics step 3 created a memo whose UID another account holds under a random UID, and step 5 did the same for
+attachments. Nothing tied the new memo to its archive UID, so importing the same archive into that account again
+created every such memo a second time, and the plan reported them as `renamed` instead of `existing`. That broke the
+goal that importing an archive twice yields the same state as importing it once.
+
+Such a memo or attachment now gets a UID derived from the importing user's ID and the archive UID (a name-based UUID,
+base57 encoded). An attachment gets it on any collision that is not bound to the existing attachment, including one with
+the importer's own attachment. A later import looks up that UID too: when the importing user holds it, the record counts
+as `existing` and the conflict policy applies to that memo, also after the original was deleted. When a third account
+holds the derived UID, the importer falls back to a random UID as before. Importing into an instance where the UIDs are
+free is unchanged, and no schema or archive change is needed.
+
+### 2026-12-19 (Unreleased): external attachment links must be http or https
+
+Import fails a record when an attachment entry's `externalLink` is not an absolute `http` or `https` URL with a host,
+or has leading or trailing whitespace. The rest of the archive continues, as for the other failures listed under
+Import semantics.
+
+Why: import is the only way to create an external attachment, and it stored the link as written. The file server
+redirects only to `http` and `https` links and answered any other with an error, while API clients received the link
+unchanged in `Attachment.external_link`.
+
+### 2026-12-19 (Unreleased): attachment filenames from older releases
+
+Import no longer applies the upload filename rule to an attachment entry. Releases before that rule existed stored
+names such as `.env`, `notes.`, or `a/b.txt`; export writes them as they are, and import failed every memo that carried
+one. Import now stores the entry's `filename` unchanged. Upload, replace, and rename keep the rule.
+
+The storage location never takes such a name as written: when a filename would not pass the upload rule, the path
+segment built from it uses the same safe name as the archive's `attachments/{uid}/{safe_filename}` path.

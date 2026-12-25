@@ -10,6 +10,35 @@ const baseAttachment = {
   type: "image/png",
 } as Attachment;
 
+describe("attachment filename URL paths", () => {
+  const builders = [
+    { name: "download", build: getAttachmentUrl, query: [] },
+    { name: "thumbnail", build: getAttachmentThumbnailUrl, query: [["thumbnail", "true"]] },
+    { name: "motion clip", build: getAttachmentMotionClipUrl, query: [["motion", "true"]] },
+  ];
+
+  for (const { name, build, query } of builders) {
+    it.each(["100% complete.txt", "ảnh#1?.png", "literal%20name.txt"])(`keeps %s as a filename in the ${name} URL`, (filename) => {
+      const url = new URL(build({ ...baseAttachment, filename } as Attachment));
+
+      expect(decodeURIComponent(url.pathname.split("/").at(-1)!)).toBe(filename);
+      expect(url.hash).toBe("");
+      expect([...url.searchParams.entries()]).toEqual(query);
+    });
+  }
+
+  for (const filename of [".", ".."]) {
+    it(`uses the UID-only route for the legacy filename ${filename}`, () => {
+      const attachment = { ...baseAttachment, filename } as Attachment;
+      const path = `${origin}/file/${attachment.name}`;
+
+      expect(getAttachmentUrl(attachment)).toBe(path);
+      expect(getAttachmentThumbnailUrl(attachment)).toBe(`${path}?thumbnail=true`);
+      expect(getAttachmentMotionClipUrl(attachment)).toBe(`${path}?motion=true`);
+    });
+  }
+});
+
 // Regression tests for #6128: share-mode thumbnails/motion clips must keep the share token on externalLink.
 describe("attachment URL builders in share mode", () => {
   it("appends thumbnail=true to an externalLink that carries a share token", () => {

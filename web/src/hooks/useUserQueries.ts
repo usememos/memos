@@ -12,6 +12,7 @@ import {
   UserNotification,
   UserNotification_Status,
   UserSetting,
+  UserSetting_EditorSetting,
   UserSetting_GeneralSetting,
   UserSetting_Key,
   UserSettingSchema,
@@ -70,6 +71,13 @@ export function useUserStats(username?: string, options?: { enabled?: boolean; f
     enabled: !!username && (options?.enabled ?? true),
   });
 }
+
+/** The usage query of one user, for code that reads the limits outside React. It shares `useUserUsage`'s cache key. */
+export const userUsageQueryOptions = (username: string) =>
+  queryOptions({
+    queryKey: userKeys.usage(username),
+    queryFn: () => userServiceClient.getUserUsage({ name: `${username}/usage` }),
+  });
 
 /** A user's memo count and stored bytes, and the usage limits in effect for the user. */
 export function useUserUsage(username?: string, options?: { enabled?: boolean }) {
@@ -134,21 +142,40 @@ const updateCachedNotifications = (queryClient: QueryClient, update: (notificati
   }
 };
 
+const archiveNotification = (name: string) =>
+  userServiceClient.updateUserNotification({
+    notification: { name, status: UserNotification_Status.ARCHIVED },
+    updateMask: create(FieldMaskSchema, { paths: ["status"] }),
+  });
+
 export function useArchiveNotification() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (name: string) =>
-      userServiceClient.updateUserNotification({
-        notification: { name, status: UserNotification_Status.ARCHIVED },
-        updateMask: create(FieldMaskSchema, { paths: ["status"] }),
-      }),
+    mutationFn: archiveNotification,
     onSuccess: (updated) => {
       updateCachedNotifications(queryClient, (notifications) =>
         notifications.map((notification) => (notification.name === updated.name ? updated : notification)),
       );
       void queryClient.invalidateQueries({ queryKey: userKeys.notifications() });
     },
+  });
+}
+
+/**
+ * Marks every given notification as read. It waits for all of the requests before failing, so
+ * the list is read again only once every write has landed and a partial failure shows what changed.
+ */
+export function useArchiveNotifications() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (names: string[]) => {
+      const results = await Promise.allSettled(names.map(archiveNotification));
+      const failure = results.find((result) => result.status === "rejected");
+      if (failure) throw failure.reason;
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: userKeys.notifications() }),
   });
 }
 
@@ -167,23 +194,28 @@ export function useDeleteNotification() {
   });
 }
 
-export function useTagCounts(forCurrentUser = false) {
+/**
+ * Tag counts over the memos `filter` selects. A caller whose counts sit beside a memo list
+ * passes the list's comment scope, so a tag never counts comments the list leaves out.
+ */
+export function useTagCounts(forCurrentUser = false, options?: { filter?: string }) {
   const currentUser = useCurrentUser();
+  const filter = options?.filter;
 
   return useQuery<UserStats | Record<string, number>, Error, Record<string, number>>({
     queryKey:
       forCurrentUser && currentUser?.name
-        ? userKeys.userStats(currentUser.name)
-        : [...userKeys.stats(), "tagCounts", forCurrentUser ? "current" : "all"],
+        ? userKeys.userStats(currentUser.name, filter)
+        : [...userKeys.stats(), "tagCounts", forCurrentUser ? "current" : "all", filter ?? ""],
     queryFn: async (): Promise<UserStats | Record<string, number>> => {
       if (forCurrentUser) {
         if (!currentUser?.name) {
           return {};
         }
-        return userServiceClient.getUserStats({ name: currentUser.name });
+        return userServiceClient.getUserStats({ name: currentUser.name, filter });
       } else {
         // Fetch all user stats
-        const { userStats } = await userServiceClient.listUserStats({ parent: ALL_USERS_PARENT });
+        const { userStats } = await userServiceClient.listUserStats({ parent: ALL_USERS_PARENT, filter });
 
         // Aggregate tag counts from all users
         return mergeTagCounts(...userStats.map((stats) => stats.tagCounts));
@@ -305,6 +337,31 @@ export function useUpdateUserGeneralSetting(currentUserName?: string) {
         updateMask: create(FieldMaskSchema, { paths: updateMask }),
       });
       return updatedSetting;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [...userKeys.all, "settings"] });
+    },
+  });
+}
+
+// Hook to update the user's EDITOR setting
+export function useUpdateUserEditorSetting(currentUserName?: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (editorSetting: UserSetting_EditorSetting) => {
+      if (!currentUserName) {
+        throw new Error("No current user");
+      }
+
+      const userSetting = create(UserSettingSchema, {
+        name: buildUserSettingName(currentUserName, UserSetting_Key.EDITOR),
+        value: { case: "editorSetting", value: editorSetting },
+      });
+      return await userServiceClient.updateUserSetting({
+        userSetting,
+        updateMask: create(FieldMaskSchema, { paths: ["source_mode"] }),
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [...userKeys.all, "settings"] });

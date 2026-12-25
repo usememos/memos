@@ -1,22 +1,12 @@
 import {
-  type Block,
-  type Doc,
-  defaultResolveUrl,
   type Extension,
   footnotes,
-  isPlainTextBlock,
-  isTextBlock,
   type Labels,
-  type MarkdownOptions,
   math,
   mentions,
-  parseMarkdown,
   type ResolveUrl,
-  type Span,
+  type SanitizeHtml,
   type SyntaxView,
-  scanMentions,
-  scanTags,
-  type TagScanner,
   type TagsOptions,
   type Theme,
   tags,
@@ -25,19 +15,12 @@ import { highlightLoadedCode, loadHighlighter } from "@/lib/code-highlight";
 import { colorToHex } from "@/lib/color";
 import { headingClasses, markdownStyles, mentionStyles, tagStyles } from "@/lib/markdownStyles";
 import { findTagMetadata } from "@/lib/tag";
+import { isAllowedLinkUrl } from "@/lib/url-policy";
 import { cn } from "@/lib/utils";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
 import type { UserSetting_TagsSetting } from "@/types/proto/api/user_service_pb";
 import type { useTranslate } from "@/utils/i18n";
 import { resolveManagedAttachmentImageSource } from "@/utils/managed-attachment";
-
-/**
- * The memo Markdown dialect, shared by the composer and the read-only memo view
- * so a memo reads the same while editing and after saving: a single newline is
- * a line break, and setext headings are off, so a line
- * followed by `---` stays a paragraph and a divider.
- */
-export const MEMO_MARKDOWN: MarkdownOptions = { breaks: true, setext: false };
 
 type KatexModule = typeof import("katex").default;
 
@@ -99,21 +82,22 @@ const codeHighlight = (): Extension => ({
  * Mermaid diagrams for ```mermaid code blocks, drawn by Pele: the diagram types load on
  * first use, the SVG takes its colors from the `.pele` variables in index.css, so a new
  * color scheme needs no redraw, and the layout adapts to the memo's width. The code
- * shows until the diagram is drawn, and stays if it fails.
+ * shows until the diagram is drawn, and stays if it fails. The view's element is not
+ * in the page while it is drawn, so the font and the width are the editor root's.
  */
-const renderDiagram: SyntaxView = (source, element) => {
+const renderDiagram: SyntaxView = (source, element, _kind, { editor }) => {
   const pre = document.createElement("pre");
   pre.textContent = source;
   element.appendChild(pre);
   return (async () => {
     const { PeleError, renderAsync } = await import("pele/lazy");
     await document.fonts?.ready;
-    const style = getComputedStyle(element);
+    const style = getComputedStyle(editor.root);
     try {
       const { svg } = await renderAsync(source, {
         fontFamily: style.fontFamily || "sans-serif",
         fontFamilyMono: style.getPropertyValue("--font-mono").trim() || "monospace",
-        maxWidth: element.clientWidth || undefined,
+        maxWidth: editor.root.clientWidth || undefined,
         // A memo column is narrow; the diagram shrinks to fit, but keeps the direction its author wrote.
         autoDirection: false,
         idPrefix: `diagram-${Math.random().toString(36).slice(2)}`,
@@ -126,18 +110,18 @@ const renderDiagram: SyntaxView = (source, element) => {
   })();
 };
 
-type HtmlRenderer = typeof import("@/lib/sanitized-html").renderSanitizedHtml;
-let htmlRenderer: HtmlRenderer | null = null;
-let htmlRendererPromise: Promise<HtmlRenderer> | null = null;
+type HtmlSanitizer = typeof import("@/lib/sanitized-html").sanitizeMemoHtml;
+let htmlSanitizer: HtmlSanitizer | null = null;
+let htmlSanitizerPromise: Promise<HtmlSanitizer> | null = null;
 
 /** Raw HTML (`<details>`, `<kbd>`, trusted embeds) through memos' sanitizer, loaded the first time it is needed. */
-const renderHtml: SyntaxView = (source, element, kind) => {
-  if (htmlRenderer) return htmlRenderer(source, element, kind);
-  htmlRendererPromise ??= import("@/lib/sanitized-html").then((module) => {
-    htmlRenderer = module.renderSanitizedHtml;
-    return htmlRenderer;
+export const memoSanitizeHtml: SanitizeHtml = (tree) => {
+  if (htmlSanitizer) return htmlSanitizer(tree);
+  htmlSanitizerPromise ??= import("@/lib/sanitized-html").then((module) => {
+    htmlSanitizer = module.sanitizeMemoHtml;
+    return htmlSanitizer;
   });
-  return htmlRendererPromise.then((render) => render(source, element, kind));
+  return htmlSanitizerPromise.then((sanitize) => sanitize(tree));
 };
 
 /** A tag's custom color from the user's tag settings, as a hex value, or undefined for the theme color. */
@@ -153,16 +137,24 @@ const CUSTOM_TAG_CLASS = cn(TAG_CLASS, tagStyles.customColor);
 
 /**
  * How a #tag looks wherever a memo is shown, in the composer and the memo view alike:
- * a pill in the theme color, or in the color the user gave the tag, which the element
+ * an inline tint in the theme color, or in the color the user gave the tag, which the element
  * carries as `--tag-color` for tagStyles.customColor to draw from. `getTagsSetting`
  * is read when a block is decorated; call `editor.redecorate()` when it changes.
  */
-export const memoTagOptions = (getTagsSetting: () => UserSetting_TagsSetting | undefined): Pick<TagsOptions, "class" | "attributes"> => ({
-  class: (match) => (tagColor(match.slice(1), getTagsSetting()) ? CUSTOM_TAG_CLASS : DEFAULT_TAG_CLASS),
+export const memoTagOptions = (
+  getTagsSetting: () => UserSetting_TagsSetting | undefined,
+  isInteractive: () => boolean = () => false,
+): Pick<TagsOptions, "class" | "attributes"> => ({
+  class: (match) =>
+    cn(tagColor(match.slice(1), getTagsSetting()) ? CUSTOM_TAG_CLASS : DEFAULT_TAG_CLASS, isInteractive() && tagStyles.interactive),
   attributes: (match): Record<string, string> => {
     const tag = match.slice(1);
     const color = tagColor(tag, getTagsSetting());
-    return color ? { "data-tag": tag, style: `--tag-color: ${color}` } : { "data-tag": tag };
+    return {
+      "data-tag": tag,
+      ...(color ? { style: `--tag-color: ${color}` } : {}),
+      ...(isInteractive() ? { role: "button", tabindex: "0" } : {}),
+    };
   },
 });
 
@@ -184,7 +176,7 @@ export const memoMentionOptions = (isResolved: (username: string) => boolean): P
 });
 
 interface MemoExtensionOptions {
-  /** `tags()` class and attributes, for the memo view's pills and colors. */
+  /** `tags()` class and attributes, for the memo view's inline tags and colors. */
   readonly tags?: Pick<TagsOptions, "class" | "attributes" | "onClick">;
   /** `mentions()` class and attributes, for links to the people who exist. */
   readonly mentions?: Pick<TagsOptions, "class" | "attributes" | "onClick">;
@@ -193,8 +185,9 @@ interface MemoExtensionOptions {
 /**
  * The extensions every memo surface reads with, the composer and the memo view
  * alike: math (KaTeX, loaded on demand), footnotes, #tags and @mentions,
- * highlighted code, Mermaid diagrams (drawn by Pele) and sanitized raw HTML.
- * Everything the editor renders shows its source at the caret while editing.
+ * highlighted code and Mermaid diagrams (drawn by Pele). Raw HTML is the
+ * editor's `sanitizeHtml` option, memoSanitizeHtml. Everything the editor
+ * renders shows its source at the caret while editing.
  */
 export const memoExtensions = (options: MemoExtensionOptions = {}): Extension[] => [
   math({ render: renderMath }),
@@ -202,7 +195,7 @@ export const memoExtensions = (options: MemoExtensionOptions = {}): Extension[] 
   tags(options.tags),
   mentions(options.mentions),
   codeHighlight(),
-  { name: "memoViews", views: { "code:mermaid": renderDiagram, html: renderHtml } },
+  { name: "memoViews", views: { "code:mermaid": renderDiagram } },
 ];
 
 /** Images load from relative URLs and https only, as memos' sanitizer allowed; anything else is dropped. */
@@ -211,8 +204,8 @@ const isAllowedImageSource = (src: string): boolean => !/^[a-z][a-z0-9+.-]*:/i.t
 /**
  * memos' URL policy: images the memo names load from relative or https URLs only, and
  * managed attachment images then resolve to their served URL, which is the instance's
- * own origin and may be plain http. Links also allow `sms:`, which hands off to another
- * app, beyond the editor's defaults.
+ * own origin and may be plain http. Links follow memos' link policy, which keeps a custom
+ * scheme such as `obsidian://` or `slack://` and drops the ones that run script.
  */
 export const memoResolveUrl =
   (attachments: readonly Attachment[] = []): ResolveUrl =>
@@ -220,57 +213,59 @@ export const memoResolveUrl =
     if (kind === "image") {
       return isAllowedImageSource(url) ? (resolveManagedAttachmentImageSource(url, [...attachments]) ?? url) : null;
     }
-    return /^sms:/i.test(url.trim()) ? url.trim() : defaultResolveUrl(url, kind);
+    return isAllowedLinkUrl(url.trim()) ? url.trim() : null;
   };
 
 /**
- * The editor's look in memos' palette. Every color is one of the app's own CSS
- * variables, set once for both schemes (`colors`), since the variables already
- * follow the active memos theme; `inherit` follows the `color-scheme` memos sets
- * on the document. No `highlight` token: memos' HTML sanitizer drops `<mark>`, and
- * should it ever pass, the editor's yellow is what a highlighter means, where a
- * tint of the primary color would read as a tag pill or a selection.
+ * The editor's look on @usememos/ui's tokens. Every color is one of the package's
+ * CSS variables, set once for both schemes (`colors`), since the variables already
+ * follow the active memos theme; `inherit` follows the `color-scheme` the theme sets
+ * on the document. Keep the editor's yellow for `==highlight==` so it stays
+ * distinct from a tag or a selection.
  */
 export const MEMO_EDITOR_THEME: Theme = (() => {
   const colors = {
-    text: "var(--foreground)",
-    muted: "var(--muted-foreground)",
+    text: "var(--mu-text)",
+    muted: "var(--mu-text-secondary)",
     background: "transparent",
-    accent: "var(--primary)",
-    link: "var(--primary)",
-    codeBackground: "var(--muted)",
-    border: "var(--border)",
-    popupBackground: "var(--popover)",
-    popupBorder: "var(--border)",
-    hover: "var(--accent)",
-    danger: "var(--destructive)",
+    accent: "var(--mu-accent)",
+    link: "var(--mu-accent)",
+    codeBackground: "var(--mu-well)",
+    border: "var(--mu-line)",
+    popupBackground: "var(--mu-surface)",
+    popupBorder: "var(--mu-line)",
+    hover: "var(--mu-hover)",
+    danger: "var(--mu-danger)",
+    calloutNote: "var(--mu-accent)",
+    calloutTip: "var(--mu-success)",
+    calloutImportant: "var(--mu-accent)",
+    calloutWarning: "var(--mu-warning)",
+    calloutCaution: "var(--mu-danger)",
   };
   return {
     colorScheme: "inherit",
     tokens: {
       colors,
       font: "inherit",
-      mono: "var(--font-mono, ui-monospace, monospace)",
+      mono: "var(--mu-font-mono)",
       fontSize: 16,
       lineHeight: 24,
-      radius: "calc(var(--radius) - 2px)",
-      blockGap: 8,
+      radius: "var(--mu-radius-md)",
+      blockGap: 12,
     },
     classes: {
       heading: headingClasses,
+      bold: "font-semibold",
+      strike: "text-mu-text-secondary decoration-1",
       code: markdownStyles.inlineCode,
+      codeBlock: markdownStyles.codeBlock,
+      taskList: markdownStyles.taskList,
       link: markdownStyles.link,
       // The editor sizes and spaces its images; raw HTML images keep markdownStyles.image.
-      image: "rounded-lg",
+      image: "rounded-mu-lg",
     },
   };
 })();
-
-/** The composer's look in focus mode: the same theme, set larger for writing at length. */
-export const MEMO_FOCUS_EDITOR_THEME: Theme = {
-  ...MEMO_EDITOR_THEME,
-  tokens: { ...MEMO_EDITOR_THEME.tokens, fontSize: 17, lineHeight: 28 },
-};
 
 /** The editor's UI strings in the user's language. */
 export const memoEditorLabels = (t: ReturnType<typeof useTranslate>): Partial<Labels> => ({
@@ -345,51 +340,3 @@ export const memoEditorLabels = (t: ReturnType<typeof useTranslate>): Partial<La
   footnotes: t("editor.footnotes"),
   backToReference: t("editor.back-to-reference"),
 });
-
-/** Whether a span is literal text for tags: not code, raw HTML, a link, an image, or an extension token. */
-const isLiteralSpan = (span: Span): boolean =>
-  Boolean(span.link || span.image || span.token || span.marks.includes("code") || span.marks.includes("html"));
-
-/** The inline containers of a block: its content, or every table cell. */
-function* blockContainers(block: Block): Generator<readonly Span[]> {
-  if (block.type === "table") {
-    for (const row of block.rows) for (const cell of row) yield cell;
-    return;
-  }
-  if (isTextBlock(block) && !isPlainTextBlock(block)) yield block.content;
-}
-
-/**
- * Matches of `scan` in a document, without the trigger, in order and without
- * duplicates. Each run of text with one format is scanned on its own, as the
- * editor's `tags()` and `mentions()` highlighting does, so code, links and
- * other literal text never count.
- */
-const collectMatches = (blocks: readonly Block[], scan: TagScanner): string[] => {
-  const found = new Set<string>();
-  for (const block of blocks) {
-    for (const content of blockContainers(block)) {
-      for (const span of content) {
-        if (isLiteralSpan(span)) continue;
-        for (const range of scan(span.text, 0, span.text.length)) found.add(span.text.slice(range.from + 1, range.to));
-      }
-    }
-  }
-  return [...found];
-};
-
-/** Tags written in a document, as highlighted: `#work/project` gives `work/project`. */
-export const collectTags = (blocks: readonly Block[]): string[] => collectMatches(blocks, scanTags);
-
-// The syntax the memo extensions add (math, footnotes, and the escapes of tags and mentions), for parsing outside an editor.
-const MEMO_SYNTAX = memoExtensions().flatMap((extension) => (extension.markdown ? [extension.markdown] : []));
-
-/** Parses a memo the way the composer and the memo view read it. */
-export const parseMemoMarkdown = (markdown: string): Doc => parseMarkdown(markdown, { ...MEMO_MARKDOWN, syntax: MEMO_SYNTAX });
-
-/**
- * Usernames a memo mentions, as the memo view highlights them: `@name` outside code,
- * links and other literal text. Only these need resolving to profile links.
- */
-export const extractMentionUsernames = (markdown: string): string[] =>
-  markdown.includes("@") ? collectMatches(parseMemoMarkdown(markdown).blocks, scanMentions) : [];

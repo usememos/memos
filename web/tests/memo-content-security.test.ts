@@ -2,12 +2,17 @@ import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import { isTrustedIframeSrc } from "@/lib/html-sanitize-schema";
 import { memoResolveUrl } from "@/lib/memo-markdown";
-import { renderSanitizedHtml } from "@/lib/sanitized-html";
+import { sanitizeMemoHtml } from "@/lib/sanitized-html";
 import { AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
 
-const renderHtml = (source: string): string => {
+// As the editor hands raw HTML to `sanitizeHtml`: parsed by the browser into a fragment that is not in the page.
+const renderHtml = (source: string): string | null => {
+  const template = document.createElement("template");
+  template.innerHTML = source;
+  const sanitized = sanitizeMemoHtml(template.content);
+  if (!sanitized) return null;
   const element = document.createElement("div");
-  renderSanitizedHtml(source, element);
+  element.append(sanitized);
   return element.innerHTML;
 };
 
@@ -19,13 +24,18 @@ describe("raw HTML sanitization", () => {
     expect(html).not.toMatch(/position:fixed/);
   });
 
-  it("strips scripts and event handlers", () => {
-    const html = renderHtml(
-      '<div onclick="alert(1)">a<script>alert(2)</script><img src="https://img.example/a.png" onerror="alert(3)"></div>',
-    );
-    expect(html).not.toMatch(/onclick|onerror|<script|alert/);
+  it("strips event handlers from rendered HTML", () => {
+    const html = renderHtml('<div onclick="alert(1)">a<img src="https://img.example/a.png" onerror="alert(3)"></div>');
+    expect(html).not.toMatch(/onclick|onerror|alert/);
     expect(html).toContain("https://img.example/a.png");
   });
+
+  it.each(["embed", "math", "noembed", "noframes", "noscript", "object", "plaintext", "script", "style", "svg", "template", "xmp"])(
+    "leaves a fragment containing <%s> for the editor to show as source",
+    (tag) => {
+      expect(renderHtml(`<div><${tag}>content</${tag}></div>`)).toBeNull();
+    },
+  );
 
   it("keeps tel: and sms: link targets and strips script-capable ones", () => {
     const html = renderHtml('<p><a href="tel:+440000000000">phone</a> <a href="sms:+44">text</a> <a href="javascript:alert(1)">x</a></p>');
@@ -44,11 +54,12 @@ describe("raw HTML sanitization", () => {
     expect(html).toMatch(/img\.example\/a\.png/);
   });
 
-  it("drops untrusted iframe embeds", () => {
+  it("keeps trusted iframe embeds and falls back to source for missing or untrusted URLs", () => {
     expect(renderHtml('<iframe src="https://www.youtube.com/embed/abc123" title="demo"></iframe>')).toMatch(
       /<iframe[^>]+youtube\.com\/embed\/abc123/,
     );
-    expect(renderHtml('<iframe src="https://evil.example/embed/abc123" title="demo"></iframe>')).not.toMatch(/<iframe/);
+    expect(renderHtml('<iframe src="https://evil.example/embed/abc123" title="demo"></iframe>')).toBeNull();
+    expect(renderHtml("<iframe></iframe>")).toBeNull();
   });
 
   it("upgrades scheme-relative and uppercase-scheme sources to https", () => {
@@ -57,8 +68,8 @@ describe("raw HTML sanitization", () => {
     expect(renderHtml('<iframe src=" HTTPS://www.youtube.com/embed/abc123"></iframe>')).toMatch(youtube);
     expect(renderHtml('<img src="HTTPS://img.example/a.png">')).toContain('src="https://img.example/a.png"');
     expect(renderHtml('<img src="//img.example/a.png">')).toContain('src="https://img.example/a.png"');
-    expect(renderHtml('<iframe src="http://www.youtube.com/embed/abc123"></iframe>')).not.toMatch(/<iframe/);
-    expect(renderHtml('<iframe src="//evil.example/embed/abc123"></iframe>')).not.toMatch(/<iframe/);
+    expect(renderHtml('<iframe src="http://www.youtube.com/embed/abc123"></iframe>')).toBeNull();
+    expect(renderHtml('<iframe src="//evil.example/embed/abc123"></iframe>')).toBeNull();
   });
 
   it("renders Bilibili's share snippet as a non-autoplaying, full-width player", () => {
@@ -75,15 +86,35 @@ describe("raw HTML sanitization", () => {
     expect(
       renderHtml('<iframe src="https://player.bilibili.com/player.html?bvid=BV1xx411c7mD" width="640" height="360"></iframe>'),
     ).not.toMatch(/aspect-video/);
-    expect(renderHtml('<iframe src="//player.bilibili.com.evil.example/player.html?bvid=BV1xx411c7mD"></iframe>')).not.toMatch(/<iframe/);
-    expect(renderHtml('<iframe src="http://player.bilibili.com/player.html?bvid=BV1xx411c7mD"></iframe>')).not.toMatch(/<iframe/);
+    expect(renderHtml('<iframe src="//player.bilibili.com.evil.example/player.html?bvid=BV1xx411c7mD"></iframe>')).toBeNull();
+    expect(renderHtml('<iframe src="http://player.bilibili.com/player.html?bvid=BV1xx411c7mD"></iframe>')).toBeNull();
   });
 
-  it("renders Markdown between disclosure tags and keeps the authored open state", () => {
-    const html = renderHtml("<details open>\n<summary>More <b>info</b></summary>\n\nSome **bold** text\n\n</details>");
+  it("keeps the disclosure's open state and the editor's markers for the Markdown between the tags", () => {
+    const html = renderHtml("<details open>\n<summary>More <b>info</b></summary>\n\uE000\n</details>");
     expect(html).toMatch(/<details[^>]* open=""/);
     expect(html).toMatch(/<summary[^>]*>More <b>info<\/b><\/summary>/);
-    expect(html).toContain("<strong>bold</strong>");
+    expect(html).toContain("\uE000");
+  });
+
+  it("keeps the text of removed wrappers", () => {
+    expect(renderHtml("<marquee>\uE001 moving</marquee>")).toBe("\uE001 moving");
+  });
+
+  it("keeps only the allowed class names and the span data the tag and mention classes use", () => {
+    expect(renderHtml('<span class="tag evil" data-tag="work" aria-label="tag">#work</span>')).toBe(
+      '<span class="tag" data-tag="work" aria-label="tag">#work</span>',
+    );
+    expect(renderHtml('<div class="fixed inset-0" data-x="1" aria-hidden="true">a</div>')).toBe("<div>a</div>");
+    expect(renderHtml('<code class="language-ts math-inline">x</code>')).toBe('<code class="language-ts math-inline">x</code>');
+  });
+
+  it("keeps heading and footnote ids as written", () => {
+    expect(renderHtml('<h2 id="setup">Setup</h2><a href="#fn-1" id="ref-1">1</a>')).toMatch(/id="setup".*href="#fn-1" id="ref-1"/);
+  });
+
+  it("makes checkboxes read-only checkboxes", () => {
+    expect(renderHtml('<input type="text" checked value="x">')).toMatch(/<input[^>]* type="checkbox"[^>]* disabled=""/);
   });
 });
 
@@ -108,6 +139,50 @@ describe("trusted iframe providers", () => {
   });
 });
 
+describe("link URL policy", () => {
+  const resolve = memoResolveUrl();
+
+  it("keeps links to web pages and to other apps, and drops the script-capable schemes", () => {
+    expect(resolve("/notes", "link")).toBe("/notes");
+    expect(resolve("https://example.com/a", "link")).toBe("https://example.com/a");
+    expect(resolve("obsidian://open?vault=notes", "link")).toBe("obsidian://open?vault=notes");
+    expect(resolve("slack://channel?team=T123", "link")).toBe("slack://channel?team=T123");
+    expect(resolve("sms:+44", "link")).toBe("sms:+44");
+    expect(resolve("javascript:alert(1)", "link")).toBeNull();
+    expect(resolve("JaVaScRiPt:alert(1)", "link")).toBeNull();
+    expect(resolve("java\tscript:alert(1)", "link")).toBeNull();
+    expect(resolve("java\nscript:alert(1)", "link")).toBeNull();
+    expect(resolve("\u0001javascript:alert(1)", "link")).toBeNull();
+    expect(resolve("data:text/html,<script>alert(1)</script>", "link")).toBeNull();
+  });
+
+  it.each([
+    "javascript:alert(1)",
+    "JaVaScRiPt:alert(1)",
+    "java\tscript:alert(1)",
+    "java\nscript:alert(1)",
+    "\u0001javascript:alert(1)",
+    "data:text/html,x",
+    "vbscript:msgbox(1)",
+    "livescript:alert(1)",
+    "mocha:alert(1)",
+  ])("strips unsafe raw HTML link targets: %s", (url) => {
+    const element = document.createElement("a");
+    element.setAttribute("href", url);
+    element.textContent = "unsafe";
+    const tree = document.createDocumentFragment();
+    tree.append(element);
+    const sanitized = sanitizeMemoHtml(tree);
+    expect(sanitized?.querySelector("a")?.hasAttribute("href")).toBe(false);
+    expect(resolve(url, "link")).toBeNull();
+  });
+
+  it("keeps a custom-scheme anchor's href in raw HTML", () => {
+    expect(renderHtml('<p><a href="obsidian://open?vault=notes">notes</a></p>')).toContain('href="obsidian://open?vault=notes"');
+    expect(renderHtml('<p><a href="javascript:alert(1)">x</a></p>')).not.toContain("javascript:");
+  });
+});
+
 describe("image URL policy", () => {
   const resolve = memoResolveUrl([create(AttachmentSchema, { name: "attachments/photo", filename: "photo.png", type: "image/png" })]);
 
@@ -116,6 +191,8 @@ describe("image URL policy", () => {
     expect(resolve("https://img.example/a.png", "image")).toBe("https://img.example/a.png");
     expect(resolve("http://tracker.example/a.png", "image")).toBeNull();
     expect(resolve("javascript:alert(1)", "image")).toBeNull();
+    expect(resolve("obsidian://open?vault=notes", "image")).toBeNull();
+    expect(renderHtml('<img src="obsidian://open?vault=notes">')).not.toContain("obsidian:");
   });
 
   it("resolves a managed attachment image to the instance's own URL, even over plain http", () => {

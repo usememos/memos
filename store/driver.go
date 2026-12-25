@@ -37,10 +37,27 @@ type Driver interface {
 	DeleteMemoWithPolicy(ctx context.Context, delete *DeleteMemoWithPolicy) (*DeleteMemoWithPolicyResult, error)
 	// CountUserMemos counts the memos a user created, comments included, in every row status and Space.
 	CountUserMemos(ctx context.Context, creatorID int32) (int64, error)
+	// ListMemoIDs lists, in ascending order, the ID of every memo find describes. Fields that
+	// only shape a page (Limit, Offset, ordering, ExcludeContent) are ignored.
+	ListMemoIDs(ctx context.Context, find *FindMemo) ([]int32, error)
+
+	// Memo embedding model related methods.
+	UpsertMemoEmbedding(ctx context.Context, upsert *MemoEmbedding) error
+	ListMemoEmbeddings(ctx context.Context, find *FindMemoEmbedding) ([]*MemoEmbedding, error)
+	// ListStaleMemoEmbeddingIDs lists, in ascending order and after afterMemoID, up to limit IDs of
+	// memos whose embedding is missing, was made by another model, or predates the memo's last update.
+	ListStaleMemoEmbeddingIDs(ctx context.Context, model string, afterMemoID int32, limit int) ([]int32, error)
+	// DeleteOrphanMemoEmbeddings deletes the embeddings of memos that no longer exist and returns their memo IDs.
+	// On error it returns the IDs it had already deleted.
+	DeleteOrphanMemoEmbeddings(ctx context.Context) ([]int32, error)
+	DeleteAllMemoEmbeddings(ctx context.Context) error
+	GetMemoEmbeddingStats(ctx context.Context, model string) (*MemoEmbeddingStats, error)
 
 	// Space model related methods.
 	CreateSpace(ctx context.Context, create *Space, creatorID int32) (*Space, error)
 	ListSpaces(ctx context.Context, find *FindSpace) ([]*Space, error)
+	LockSpaceOrderTx(ctx context.Context, tx *sql.Tx, userID int32) (map[string]SpaceOrderEntry, error)
+	UpdateSpaceOrderTx(ctx context.Context, tx *sql.Tx, userID int32, entry SpaceOrderEntry) error
 	UpdateSpace(ctx context.Context, update *UpdateSpace, actorUserID int32) (*Space, error)
 	DeleteSpace(ctx context.Context, delete *DeleteSpace) (*DeleteSpaceResult, error)
 	ListSpaceMembers(ctx context.Context, find *FindSpaceMember) ([]*SpaceMember, error)
@@ -62,16 +79,27 @@ type Driver interface {
 	CreateInstanceSettingIfNotExists(ctx context.Context, create *InstanceSetting) (bool, error)
 	// UpdateInstanceSettingIfUnchanged replaces the value only when the stored value still equals oldValue, and reports whether it did.
 	UpdateInstanceSettingIfUnchanged(ctx context.Context, name, oldValue, newValue string) (bool, error)
+	// GetInstanceSettingTx reads one setting within tx, locking its row where the database supports row locks, or returns nil when it is absent.
+	GetInstanceSettingTx(ctx context.Context, tx *sql.Tx, name string) (*InstanceSetting, error)
+	// CreateInstanceSettingIfNotExistsTx is CreateInstanceSettingIfNotExists within tx.
+	CreateInstanceSettingIfNotExistsTx(ctx context.Context, tx *sql.Tx, create *InstanceSetting) (bool, error)
+	// UpdateInstanceSettingIfUnchangedTx is UpdateInstanceSettingIfUnchanged within tx.
+	UpdateInstanceSettingIfUnchangedTx(ctx context.Context, tx *sql.Tx, name, oldValue, newValue string) (bool, error)
 	UpsertInstanceSetting(ctx context.Context, upsert *InstanceSetting) (*InstanceSetting, error)
 	// UpsertInstanceSettingTx writes the setting within tx, for callers that must commit it together with other statements.
 	UpsertInstanceSettingTx(ctx context.Context, tx *sql.Tx, upsert *InstanceSetting) error
 	ListInstanceSettings(ctx context.Context, find *FindInstanceSetting) ([]*InstanceSetting, error)
 	DeleteInstanceSetting(ctx context.Context, delete *DeleteInstanceSetting) error
+	DeleteInstanceSettingTx(ctx context.Context, tx *sql.Tx, delete *DeleteInstanceSetting) error
 
 	// User model related methods.
 	CreateUser(ctx context.Context, create *User) (*User, error)
 	UpdateUser(ctx context.Context, update *UpdateUser) (*User, error)
 	ListUsers(ctx context.Context, find *FindUser) ([]*User, error)
+	// CreateUserTx, UpdateUserTx, and ListUsersTx are the same methods within tx.
+	CreateUserTx(ctx context.Context, tx *sql.Tx, create *User) (*User, error)
+	UpdateUserTx(ctx context.Context, tx *sql.Tx, update *UpdateUser) (*User, error)
+	ListUsersTx(ctx context.Context, tx *sql.Tx, find *FindUser) ([]*User, error)
 	DeleteUser(ctx context.Context, delete *DeleteUser) (*DeleteUserResult, error)
 
 	// UserSetting model related methods.
@@ -88,8 +116,16 @@ type Driver interface {
 	ListIdentityProviders(ctx context.Context, find *FindIdentityProvider) ([]*IdentityProvider, error)
 	UpdateIdentityProvider(ctx context.Context, update *UpdateIdentityProvider) (*IdentityProvider, error)
 	DeleteIdentityProvider(ctx context.Context, delete *DeleteIdentityProvider) error
-	ApplyAuthenticationConfigMutation(ctx context.Context, mutation *AuthenticationConfigMutation) error
-	IsRetryableAuthenticationMutationError(err error) bool
+	// The identity provider methods within tx.
+	CreateIdentityProviderTx(ctx context.Context, tx *sql.Tx, create *IdentityProvider) (*IdentityProvider, error)
+	ListIdentityProvidersTx(ctx context.Context, tx *sql.Tx, find *FindIdentityProvider) ([]*IdentityProvider, error)
+	UpdateIdentityProviderTx(ctx context.Context, tx *sql.Tx, update *UpdateIdentityProvider) (*IdentityProvider, error)
+	DeleteIdentityProviderTx(ctx context.Context, tx *sql.Tx, delete *DeleteIdentityProvider) error
+	// ApplyAuthenticationConfigMutationTx reads the authentication configuration, validates the mutation, and applies it within tx.
+	ApplyAuthenticationConfigMutationTx(ctx context.Context, tx *sql.Tx, mutation *AuthenticationConfigMutation) error
+
+	// IsRetryableTransactionError reports whether err is a serialization or locking conflict that running the transaction again can resolve.
+	IsRetryableTransactionError(err error) bool
 
 	// Inbox model related methods.
 	CreateInbox(ctx context.Context, create *Inbox) (*Inbox, error)
@@ -114,4 +150,8 @@ type Driver interface {
 	CreateUserWithIdentity(ctx context.Context, createUser *User, createIdentity *UserIdentity) (*User, error)
 	ListUserIdentities(ctx context.Context, find *FindUserIdentity) ([]*UserIdentity, error)
 	DeleteUserIdentities(ctx context.Context, delete *DeleteUserIdentity) error
+	// The identity link methods within tx.
+	CreateUserIdentityTx(ctx context.Context, tx *sql.Tx, create *UserIdentity) (*UserIdentity, error)
+	ListUserIdentitiesTx(ctx context.Context, tx *sql.Tx, find *FindUserIdentity) ([]*UserIdentity, error)
+	DeleteUserIdentitiesTx(ctx context.Context, tx *sql.Tx, delete *DeleteUserIdentity) error
 }

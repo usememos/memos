@@ -3,8 +3,8 @@ package filter
 import (
 	"fmt"
 
-	"github.com/google/cel-go/cel"
-	"github.com/google/cel-go/ext"
+	"cel.dev/cel-go/cel"
+	"cel.dev/cel-go/ext"
 )
 
 // DialectName enumerates supported SQL dialects.
@@ -66,16 +66,24 @@ type RelatedRows struct {
 
 // Field captures the schema metadata for an exposed CEL identifier.
 type Field struct {
-	Name                 string
-	Kind                 FieldKind
-	Type                 FieldType
-	Column               Column
-	JSONPath             []string
-	Related              *RelatedRows
-	AliasFor             string
-	SupportsContains     bool
-	Expressions          map[DialectName]string
-	AllowedComparisonOps map[ComparisonOperator]bool
+	Name             string
+	Kind             FieldKind
+	Type             FieldType
+	Column           Column
+	JSONPath         []string
+	Related          *RelatedRows
+	AliasFor         string
+	SupportsContains bool
+	// MatchesMarkdownEscapedText marks a column whose stored text carries the
+	// editor's Markdown backslash escapes ("\[x\]" for on-screen "[x]"), so a
+	// contains match must also try the column with backslashes stripped.
+	MatchesMarkdownEscapedText bool
+	Expressions                map[DialectName]string
+	AllowedComparisonOps       map[ComparisonOperator]bool
+	// Nullable marks a scalar whose SQL expression is NULL on some rows, such as
+	// a memo outside any Space or a top-level memo's parent. Comparisons with a
+	// value render NULL-safe, so that negating them keeps those rows.
+	Nullable bool
 }
 
 // Schema collects CEL environment options and field metadata.
@@ -111,12 +119,30 @@ func (s Schema) ResolveAlias(name string) (Field, bool) {
 func NewSchema() Schema {
 	fields := map[string]Field{
 		"content": {
-			Name:             "content",
-			Kind:             FieldKindScalar,
-			Type:             FieldTypeString,
-			Column:           Column{Table: "memo", Name: "content"},
-			SupportsContains: true,
-			Expressions:      map[DialectName]string{},
+			Name:                       "content",
+			Kind:                       FieldKindScalar,
+			Type:                       FieldTypeString,
+			Column:                     Column{Table: "memo", Name: "content"},
+			SupportsContains:           true,
+			MatchesMarkdownEscapedText: true,
+			Expressions:                map[DialectName]string{},
+		},
+		// The memo's own resource name, so a caller can fetch a known set of memos
+		// in one list call: name in ["memos/a", "memos/b"].
+		"name": {
+			Name:   "name",
+			Kind:   FieldKindScalar,
+			Type:   FieldTypeString,
+			Column: Column{Table: "memo", Name: "uid"},
+			Expressions: map[DialectName]string{
+				DialectSQLite:   "('memos/' || %s)",
+				DialectMySQL:    "CONCAT('memos/', %s)",
+				DialectPostgres: "('memos/' || %s)",
+			},
+			AllowedComparisonOps: map[ComparisonOperator]bool{
+				CompareEq:  true,
+				CompareNeq: true,
+			},
 		},
 		"creator": {
 			Name:   "creator",
@@ -203,8 +229,28 @@ func NewSchema() Schema {
 				DialectPostgres: "CASE WHEN memo.space_id IS NULL THEN NULL WHEN %[1]s IS NULL THEN '' ELSE ('spaces/' || %[1]s) END",
 			},
 			AllowedComparisonOps: map[ComparisonOperator]bool{
+				CompareEq:  true,
+				CompareNeq: true,
+			},
+			Nullable: true,
+		},
+		// A comment's parent lives in memo_relation, so it is read with a
+		// correlated subquery rather than a join every memo query would need.
+		// The result is NULL for a top-level memo.
+		"parent": {
+			Name:   "parent",
+			Kind:   FieldKindScalar,
+			Type:   FieldTypeString,
+			Column: Column{Table: "memo", Name: "id"},
+			Expressions: map[DialectName]string{
+				DialectSQLite:   "(SELECT ('memos/' || parent_memo.uid) FROM memo_relation AS parent_relation JOIN memo AS parent_memo ON parent_memo.id = parent_relation.related_memo_id WHERE parent_relation.memo_id = %[1]s AND parent_relation.type = 'COMMENT' ORDER BY parent_memo.id LIMIT 1)",
+				DialectMySQL:    "(SELECT CONCAT('memos/', parent_memo.uid) FROM memo_relation AS parent_relation JOIN memo AS parent_memo ON parent_memo.id = parent_relation.related_memo_id WHERE parent_relation.memo_id = %[1]s AND parent_relation.type = 'COMMENT' ORDER BY parent_memo.id LIMIT 1)",
+				DialectPostgres: "(SELECT ('memos/' || parent_memo.uid) FROM memo_relation AS parent_relation JOIN memo AS parent_memo ON parent_memo.id = parent_relation.related_memo_id WHERE parent_relation.memo_id = %[1]s AND parent_relation.type = 'COMMENT' ORDER BY parent_memo.id LIMIT 1)",
+			},
+			AllowedComparisonOps: map[ComparisonOperator]bool{
 				CompareEq: true,
 			},
+			Nullable: true,
 		},
 		"tags": {
 			Name:     "tags",
@@ -317,6 +363,7 @@ func NewSchema() Schema {
 
 	envOptions := []cel.EnvOption{
 		cel.Variable("content", cel.StringType),
+		cel.Variable("name", cel.StringType),
 		cel.Variable("creator", cel.StringType),
 		cel.Variable("creator_id", cel.IntType),
 		cel.Variable("created_ts", cel.TimestampType),
@@ -327,6 +374,8 @@ func NewSchema() Schema {
 		cel.Variable("visibility", cel.StringType),
 		// Dyn permits the explicit null comparison used for memos without a space.
 		cel.Variable("space", cel.DynType),
+		// Dyn for the same reason: `parent == null` selects top-level memos.
+		cel.Variable("parent", cel.DynType),
 		cel.Variable("has_task_list", cel.BoolType),
 		cel.Variable("has_link", cel.BoolType),
 		cel.Variable("has_code", cel.BoolType),
@@ -402,6 +451,7 @@ func NewAttachmentSchema() Schema {
 				CompareEq:  true,
 				CompareNeq: true,
 			},
+			Nullable: true,
 		},
 		"space": {
 			Name:   "space",
@@ -414,8 +464,10 @@ func NewAttachmentSchema() Schema {
 				DialectPostgres: "CASE WHEN attachment.memo_id IS NULL OR memo.space_id IS NULL THEN NULL WHEN %[1]s IS NULL THEN '' ELSE ('spaces/' || %[1]s) END",
 			},
 			AllowedComparisonOps: map[ComparisonOperator]bool{
-				CompareEq: true,
+				CompareEq:  true,
+				CompareNeq: true,
 			},
+			Nullable: true,
 		},
 	}
 

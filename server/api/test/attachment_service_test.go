@@ -231,7 +231,7 @@ func TestCreateAttachmentCleansSavedBlobWhenStoreCreateFails(t *testing.T) {
 	persistedPostCommit, err := ts.Store.GetAttachment(ctx, &store.FindAttachment{UID: &postCommitUID})
 	require.NoError(t, err)
 	require.NotNil(t, persistedPostCommit)
-	require.Equal(t, postCommitPath, filepath.FromSlash(persistedPostCommit.Reference))
+	require.Equal(t, "assets/post-commit.txt", persistedPostCommit.Reference, "the reference is relative to the data directory")
 
 	cleanupFailurePath := filepath.Join(ts.Profile.Data, "assets", "cleanup-failure.txt")
 	t.Cleanup(func() { _ = os.Remove(cleanupFailurePath) })
@@ -409,6 +409,59 @@ func TestCreateAttachmentMemoPermission(t *testing.T) {
 		require.NoError(t, err)
 		require.Empty(t, attachments)
 	})
+}
+
+func TestUpdateAttachmentRejectsUnsupportedUpdateMask(t *testing.T) {
+	ctx := context.Background()
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+
+	user, err := ts.CreateRegularUser(ctx, "attachment-mask-user")
+	require.NoError(t, err)
+	userCtx := ts.CreateUserContext(ctx, user.ID)
+	attachment, err := ts.Service.CreateAttachment(userCtx, &apipb.CreateAttachmentRequest{Attachment: &apipb.Attachment{
+		Filename: "original.txt",
+		Type:     "text/plain",
+		Content:  []byte("content"),
+	}})
+	require.NoError(t, err)
+	uid, err := api.ExtractAttachmentUIDFromName(attachment.Name)
+	require.NoError(t, err)
+	update := func(filename string, paths ...string) (*apipb.Attachment, error) {
+		return ts.Service.UpdateAttachment(userCtx, &apipb.UpdateAttachmentRequest{
+			Attachment: &apipb.Attachment{Name: attachment.Name, Filename: filename},
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: paths},
+		})
+	}
+
+	updated, err := update("renamed.txt", "filename")
+	require.NoError(t, err)
+	require.Equal(t, "renamed.txt", updated.Filename)
+	stored, err := ts.Store.GetAttachment(ctx, &store.FindAttachment{UID: &uid})
+	require.NoError(t, err)
+	require.NotNil(t, stored)
+	historicalTs := int64(1_700_000_000)
+	require.NoError(t, ts.Store.UpdateAttachment(ctx, &store.UpdateAttachment{ID: stored.ID, UpdatedTs: &historicalTs}))
+	before, err := ts.Store.GetAttachment(ctx, &store.FindAttachment{UID: &uid})
+	require.NoError(t, err)
+	require.Equal(t, historicalTs, before.UpdatedTs)
+
+	for name, paths := range map[string][]string{
+		"single unsupported path": {"type"},
+		"mixed supported path":    {"filename", "type"},
+		"unknown path":            {"unknown"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := update("must-not-apply.txt", paths...)
+			require.Equal(t, codes.InvalidArgument, status.Code(err))
+			require.Contains(t, err.Error(), "unsupported update mask path: "+paths[len(paths)-1])
+			after, err := ts.Store.GetAttachment(ctx, &store.FindAttachment{UID: &uid})
+			require.NoError(t, err)
+			require.Equal(t, before.Filename, after.Filename)
+			require.Equal(t, before.Type, after.Type)
+			require.Equal(t, before.UpdatedTs, after.UpdatedTs)
+		})
+	}
 }
 
 func TestLinkedAttachmentMutationsRevalidateMemoSpaceMembership(t *testing.T) {
@@ -608,10 +661,16 @@ func TestListAttachmentsSpaceFilter(t *testing.T) {
 	})
 	require.Equal(t, codes.NotFound, status.Code(err))
 
-	_, err = ts.Service.ListAttachments(ownerCtx, &apipb.ListAttachmentsRequest{
-		Filter: `space != null`,
+	placedResponse, err := ts.Service.ListAttachments(ownerCtx, &apipb.ListAttachmentsRequest{
+		PageSize: 100,
+		Filter:   `space != null`,
 	})
-	require.Equal(t, codes.InvalidArgument, status.Code(err))
+	require.NoError(t, err)
+	require.ElementsMatch(t, []string{
+		"attachment-api-space-a-file.txt",
+		"attachment-api-space-a-shared-file.txt",
+		"attachment-api-space-b-file.txt",
+	}, attachmentFilenames(placedResponse))
 }
 
 func TestAttachmentCreatorIsUploader(t *testing.T) {
@@ -876,6 +935,47 @@ func TestBatchDeleteAttachments(t *testing.T) {
 	})
 }
 
+func TestDeleteAttachmentAuthorization(t *testing.T) {
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+	ctx := context.Background()
+
+	admin, err := ts.CreateHostUser(ctx, "admin_delete_att")
+	require.NoError(t, err)
+	owner, err := ts.CreateRegularUser(ctx, "owner_delete_att")
+	require.NoError(t, err)
+	other, err := ts.CreateRegularUser(ctx, "other_delete_att")
+	require.NoError(t, err)
+
+	adminCtx := ts.CreateUserContext(ctx, admin.ID)
+	ownerCtx := ts.CreateUserContext(ctx, owner.ID)
+	otherCtx := ts.CreateUserContext(ctx, other.ID)
+
+	created, err := ts.Service.CreateAttachment(ownerCtx, &apipb.CreateAttachmentRequest{
+		Attachment: &apipb.Attachment{Filename: "owner.txt", Type: "text/plain", Content: []byte("data")},
+	})
+	require.NoError(t, err)
+
+	// Non-owner regular user gets PermissionDenied, not NotFound.
+	_, err = ts.Service.DeleteAttachment(otherCtx, &apipb.DeleteAttachmentRequest{Name: created.Name})
+	require.Error(t, err)
+	require.Equal(t, codes.PermissionDenied, status.Code(err))
+
+	// Non-existent UID gets NotFound.
+	_, err = ts.Service.DeleteAttachment(adminCtx, &apipb.DeleteAttachmentRequest{Name: "attachments/nonexistent-uid"})
+	require.Error(t, err)
+	require.Equal(t, codes.NotFound, status.Code(err))
+
+	// Instance admin can delete another user's attachment.
+	_, err = ts.Service.DeleteAttachment(adminCtx, &apipb.DeleteAttachmentRequest{Name: created.Name})
+	require.NoError(t, err)
+
+	// Verify attachment is actually gone.
+	_, err = ts.Service.GetAttachment(adminCtx, &apipb.GetAttachmentRequest{Name: created.Name})
+	require.Error(t, err)
+	require.Equal(t, codes.NotFound, status.Code(err))
+}
+
 func TestBatchDeleteAttachmentsReportsPostCommitStorageCleanupFailure(t *testing.T) {
 	ts := NewTestService(t)
 	defer ts.Cleanup()
@@ -974,6 +1074,90 @@ func TestDeleteMotionMediaGroupRequiresWholeGroup(t *testing.T) {
 	require.Equal(t, codes.FailedPrecondition, status.Code(err))
 	_, err = ts.Service.BatchDeleteAttachments(userCtx, &apipb.BatchDeleteAttachmentsRequest{Names: []string{still.Name, video.Name}})
 	require.NoError(t, err)
+}
+
+func TestAdminDeleteMotionMediaGroupRequiresWholeGroup(t *testing.T) {
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+	ctx := context.Background()
+	user, err := ts.CreateRegularUser(ctx, "delete-motion-group-owner")
+	require.NoError(t, err)
+	userCtx := ts.CreateUserContext(ctx, user.ID)
+	admin, err := ts.CreateHostUser(ctx, "delete-motion-group-admin")
+	require.NoError(t, err)
+	adminCtx := ts.CreateUserContext(ctx, admin.ID)
+
+	still, err := ts.Service.CreateAttachment(userCtx, &apipb.CreateAttachmentRequest{Attachment: &apipb.Attachment{
+		Filename: "live.jpg",
+		Type:     "image/jpeg",
+		Content:  []byte("still"),
+		MotionMedia: &apipb.MotionMedia{
+			Family:  apipb.MotionMediaFamily_APPLE_LIVE_PHOTO,
+			Role:    apipb.MotionMediaRole_STILL,
+			GroupId: "admin-delete-live-group",
+		},
+	}})
+	require.NoError(t, err)
+	video, err := ts.Service.CreateAttachment(userCtx, &apipb.CreateAttachmentRequest{Attachment: &apipb.Attachment{
+		Filename: "live.mov",
+		Type:     "video/quicktime",
+		Content:  []byte("video"),
+		MotionMedia: &apipb.MotionMedia{
+			Family:  apipb.MotionMediaFamily_APPLE_LIVE_PHOTO,
+			Role:    apipb.MotionMediaRole_VIDEO,
+			GroupId: "admin-delete-live-group",
+		},
+	}})
+	require.NoError(t, err)
+
+	_, err = ts.Service.BatchDeleteAttachments(adminCtx, &apipb.BatchDeleteAttachmentsRequest{Names: []string{still.Name}})
+	require.Equal(t, codes.FailedPrecondition, status.Code(err))
+
+	_, err = ts.Service.BatchDeleteAttachments(adminCtx, &apipb.BatchDeleteAttachmentsRequest{Names: []string{still.Name, video.Name}})
+	require.NoError(t, err)
+}
+
+func TestAdminBatchDeleteScopesMotionGroupToCreator(t *testing.T) {
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+	ctx := context.Background()
+	owner, err := ts.CreateRegularUser(ctx, "motion-owner")
+	require.NoError(t, err)
+	other, err := ts.CreateRegularUser(ctx, "motion-other")
+	require.NoError(t, err)
+	admin, err := ts.CreateHostUser(ctx, "motion-admin")
+	require.NoError(t, err)
+	ownerCtx := ts.CreateUserContext(ctx, owner.ID)
+	otherCtx := ts.CreateUserContext(ctx, other.ID)
+	adminCtx := ts.CreateUserContext(ctx, admin.ID)
+
+	create := func(userCtx context.Context, filename, mediaType string, motion *apipb.MotionMedia) string {
+		t.Helper()
+		attachment, err := ts.Service.CreateAttachment(userCtx, &apipb.CreateAttachmentRequest{Attachment: &apipb.Attachment{
+			Filename: filename, Type: mediaType, Content: []byte("fixture"), MotionMedia: motion,
+		}})
+		require.NoError(t, err)
+		return attachment.Name
+	}
+	motion := func(role apipb.MotionMediaRole) *apipb.MotionMedia {
+		return &apipb.MotionMedia{
+			Family: apipb.MotionMediaFamily_APPLE_LIVE_PHOTO, Role: role, GroupId: "shared-group-id",
+		}
+	}
+	still := create(ownerCtx, "live.jpg", "image/jpeg", motion(apipb.MotionMediaRole_STILL))
+	video := create(ownerCtx, "live.mov", "video/quicktime", motion(apipb.MotionMediaRole_VIDEO))
+	otherStill := create(otherCtx, "other.jpg", "image/jpeg", motion(apipb.MotionMediaRole_STILL))
+	otherVideo := create(otherCtx, "other.mov", "video/quicktime", motion(apipb.MotionMediaRole_VIDEO))
+	unrelated := create(otherCtx, "note.txt", "text/plain", nil)
+
+	_, err = ts.Service.BatchDeleteAttachments(adminCtx, &apipb.BatchDeleteAttachmentsRequest{
+		Names: []string{still, video, unrelated},
+	})
+	require.NoError(t, err)
+	remaining, err := ts.Service.ListAttachments(otherCtx, &apipb.ListAttachmentsRequest{})
+	require.NoError(t, err)
+	require.Len(t, remaining.Attachments, 2)
+	require.ElementsMatch(t, []string{otherStill, otherVideo}, []string{remaining.Attachments[0].Name, remaining.Attachments[1].Name})
 }
 
 func TestDeleteMotionMediaGroupChecksBeyondDefaultAttachmentPage(t *testing.T) {

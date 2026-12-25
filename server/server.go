@@ -50,7 +50,7 @@ type Server struct {
 	httpServer *http.Server
 	apiService *api.APIService
 
-	// backgroundCancel stops the startup jobs, and backgroundJobs waits for
+	// backgroundCancel stops the background jobs, and backgroundJobs waits for
 	// them, before the store closes.
 	backgroundCancel context.CancelFunc
 	backgroundJobs   sync.WaitGroup
@@ -103,6 +103,8 @@ func NewServer(ctx context.Context, profile *profile.Profile, store *store.Store
 	frontendService := frontend.NewFrontendService(profile, store)
 	frontendService.Serve(ctx, mux, apiHandler)
 	fileServerService := fileserver.NewFileServerService(s.Profile, s.Store, s.Secret)
+	fileServerService.MemoExporter = apiService
+	fileServerService.RateLimiter = apiService.RateLimiter
 	fileServerService.RegisterRoutes(mux, apiHandler)
 	// Preserve unclean-path routing without ServeMux's automatic redirects.
 	fallback := frontendService.Handler(apiHandler)
@@ -163,10 +165,14 @@ func (s *Server) Start() error {
 	return nil
 }
 
-// startBackgroundJobs runs one-off data jobs that must not delay serving.
+// startBackgroundJobs runs data jobs that must not delay serving: one-off
+// rebuilds, and the indexer that keeps semantic search current.
 func (s *Server) startBackgroundJobs() {
 	ctx, cancel := context.WithCancel(context.Background())
 	s.backgroundCancel = cancel
+	s.backgroundJobs.Go(func() {
+		s.apiService.MemoEmbedding.Run(ctx)
+	})
 	runner := memopayload.NewRunner(s.Store, s.apiService.MarkdownService)
 	s.backgroundJobs.Go(func() {
 		if err := runner.Backfill(ctx); err != nil && ctx.Err() == nil {

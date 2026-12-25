@@ -15,7 +15,9 @@ import (
 	"github.com/pkg/errors"
 	"golang.org/x/sync/semaphore"
 
+	"github.com/usememos/memos/core/memoembedding"
 	"github.com/usememos/memos/core/notification"
+	"github.com/usememos/memos/core/usagelimit"
 	"github.com/usememos/memos/internal/httphandler"
 	"github.com/usememos/memos/internal/linkmeta"
 	"github.com/usememos/memos/internal/profile"
@@ -73,6 +75,9 @@ type APIService struct {
 	MarkdownService         markdown.Service
 	SSEHub                  *SSEHub
 	NotificationEmailSender notification.EmailSender
+	// MemoEmbedding indexes memos for semantic search and ranks them. The
+	// server runs it in the background.
+	MemoEmbedding *memoembedding.Runner
 
 	// RateLimiter bounds request rates; nil disables every limit.
 	RateLimiter ratelimit.Limiter
@@ -92,6 +97,7 @@ type APIService struct {
 
 	linkMetadataFetcher linkMetadataFetcher
 	attachmentUploads   attachmentUploads
+	attachmentReplaces  attachmentReplaceLocks
 	memoImports         memoImports
 }
 
@@ -108,6 +114,7 @@ func NewAPIService(secret string, profile *profile.Profile, store *store.Store) 
 		MarkdownService:          markdownService,
 		SSEHub:                   NewSSEHub(),
 		NotificationEmailSender:  nil,
+		MemoEmbedding:            memoembedding.NewRunner(store),
 		RateLimiter:              newProfileRateLimiter(profile),
 		thumbnailSemaphore:       semaphore.NewWeighted(3), // Limit to 3 concurrent thumbnail generations
 		imageProcessingSemaphore: semaphore.NewWeighted(2),
@@ -293,18 +300,25 @@ func newProfileRateLimiter(profile *profile.Profile) ratelimit.Limiter {
 }
 
 // gatewayIncomingHeaderMatcher forwards the challenge token to metadata on top
-// of the gateway's default set.
+// of the gateway's legacy set, which also maps Grpc-Metadata-* headers such as
+// the Grpc-Metadata-Cookie that REST clients use to send the refresh cookie.
 func gatewayIncomingHeaderMatcher(key string) (string, bool) {
 	if http.CanonicalHeaderKey(key) == challengeTokenHeader {
 		return challengeTokenMetadataKey, true
 	}
-	return runtime.DefaultHeaderMatcher(key)
+	return runtime.LegacyHeaderMatcher(key)
 }
 
-// gatewayErrorHandler adds the rate-limit header fields to a refusal before
-// the default handler writes the status body.
+// gatewayErrorHandler maps oversized memo content to HTTP 413 and adds
+// retry headers for rate-limited requests.
 func gatewayErrorHandler(ctx context.Context, mux *runtime.ServeMux, marshaler runtime.Marshaler, w http.ResponseWriter, r *http.Request, err error) {
 	if st, ok := status.FromError(err); ok {
+		if info := limitErrorInfo(st, reasonQuotaExceeded); info.GetMetadata()["metric"] == string(usagelimit.MetricMemoContentBytes) {
+			// Keep the RPC code and quota details for clients that already read them.
+			body := st.Proto()
+			body.Message = "memo content exceeds the limit of " + info.GetMetadata()["limit"] + " bytes"
+			err = &runtime.HTTPStatusError{HTTPStatus: http.StatusRequestEntityTooLarge, Err: status.FromProto(body).Err()}
+		}
 		for key, values := range rateLimitHTTPHeaders(st) {
 			for _, value := range values {
 				w.Header().Add(key, value)

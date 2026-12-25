@@ -7,14 +7,13 @@ on:
     branches: [main]
     paths:
       - "web/**"
+      - "server/frontend/**"
+      - ".github/actions/setup-web/**"
+      - ".github/workflows/frontend-tests.yml"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-
-env:
-  NODE_VERSION: "24"
-  PNPM_VERSION: "11.0.1"
 
 jobs:
   lint:
@@ -24,21 +23,8 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v6
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4.2.0
-        with:
-          version: ${{ env.PNPM_VERSION }}
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
-
-      - name: Install dependencies
-        working-directory: web
-        run: pnpm install --frozen-lockfile
+      - name: Setup web
+        uses: ./.github/actions/setup-web
 
       - name: Run lint
         working-directory: web
@@ -55,22 +41,40 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v6
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4.2.0
-        with:
-          version: ${{ env.PNPM_VERSION }}
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
-
-      - name: Install dependencies
-        working-directory: web
-        run: pnpm install --frozen-lockfile
+      - name: Setup web
+        uses: ./.github/actions/setup-web
 
       - name: Build frontend
         working-directory: web
         run: pnpm build
+
+  offline:
+    name: Offline
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup Go
+        uses: ./.github/actions/setup-go
+
+      - name: Setup web
+        uses: ./.github/actions/setup-web
+
+      # The suite starts the server with `go run`; compiling it first keeps that start short.
+      - name: Build server
+        run: go build -o /dev/null ./cmd/memos
+
+      - name: Install test browser
+        working-directory: web
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run drawing and editor style browser tests
+        working-directory: web
+        run: |
+          pnpm test:drawings
+          pnpm exec playwright test --config tests/browser/editor-style.config.ts
+
+      - name: Run offline browser tests
+        working-directory: web
+        run: pnpm test:offline

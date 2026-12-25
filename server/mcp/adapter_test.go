@@ -169,8 +169,6 @@ func TestBuildAPIRequestAcceptsResourceNamesForPathParameters(t *testing.T) {
 		{name: "bare memo id", path: "/api/memos/{memo}", value: "abc123", wantPath: "/api/memos/abc123"},
 		{name: "canonical name on nested route", path: "/api/memos/{memo}/comments", value: "memos/abc123", wantPath: "/api/memos/abc123/comments"},
 		{name: "canonical attachment name", path: "/api/attachments/{attachment}", value: "attachments/att42", wantPath: "/api/attachments/att42"},
-		{name: "foreign prefix left untouched", path: "/api/memos/{memo}", value: "attachments/att42", wantPath: "/api/memos/attachments%2Fatt42"},
-		{name: "multi-segment value left untouched", path: "/api/memos/{memo}", value: "memos/abc/extra", wantPath: "/api/memos/memos%2Fabc%2Fextra"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -183,6 +181,49 @@ func TestBuildAPIRequestAcceptsResourceNamesForPathParameters(t *testing.T) {
 			req, err := buildAPIRequest(context.Background(), operation, map[string]any{parameterName: test.value}, "")
 			require.NoError(t, err)
 			require.Equal(t, test.wantPath, req.URL.EscapedPath())
+		})
+	}
+}
+
+// The gateway decodes an escaped "/" before it matches a route, and reads ":"
+// in the last segment as a custom verb. A path argument is therefore one
+// segment, or the tool would call a route other than its own.
+func TestBuildAPIRequestRejectsPathParametersBeyondOneSegment(t *testing.T) {
+	tests := []struct {
+		name      string
+		path      string
+		arguments map[string]any
+		parameter string
+	}{
+		{name: "foreign prefix", path: "/api/memos/{memo}", arguments: map[string]any{"memo": "attachments/att42"}, parameter: "memo"},
+		{name: "extra segment after the name", path: "/api/memos/{memo}", arguments: map[string]any{"memo": "memos/abc/shares"}, parameter: "memo"},
+		{name: "extra segment after the id", path: "/api/memos/{memo}", arguments: map[string]any{"memo": "abc/shares"}, parameter: "memo"},
+		{name: "trailing slash", path: "/api/memos/{memo}", arguments: map[string]any{"memo": "abc/"}, parameter: "memo"},
+		{name: "custom verb", path: "/api/users/{user}", arguments: map[string]any{"user": "alice:getStats"}, parameter: "user"},
+		{name: "current directory", path: "/api/memos/{memo}", arguments: map[string]any{"memo": "."}, parameter: "memo"},
+		{name: "parent directory", path: "/api/memos/{memo}", arguments: map[string]any{"memo": "memos/.."}, parameter: "memo"},
+		{
+			name:      "mismatched parent",
+			path:      "/api/memos/{memo}/reactions/{reaction}",
+			arguments: map[string]any{"memo": "memos/abc123", "reaction": "memos/other/reactions/reaction456"},
+			parameter: "reaction",
+		},
+		{
+			name:      "extra nested segment",
+			path:      "/api/memos/{memo}/reactions/{reaction}",
+			arguments: map[string]any{"memo": "memos/abc123", "reaction": "memos/abc123/reactions/reaction456/extra"},
+			parameter: "reaction",
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			parameters := make([]openAPIParameter, 0, len(test.arguments))
+			for name := range test.arguments {
+				parameters = append(parameters, openAPIParameter{Name: name, In: "path", Required: true, Schema: jsonSchema{"type": "string"}})
+			}
+			operation := &openAPIOperation{Method: "GET", Path: test.path, Parameters: parameters}
+			_, err := buildAPIRequest(context.Background(), operation, test.arguments, "")
+			require.ErrorContains(t, err, `invalid path parameter "`+test.parameter+`"`)
 		})
 	}
 }
@@ -234,26 +275,6 @@ func TestBuildAPIRequestAcceptsHierarchicalResourceNamesForPathParameters(t *tes
 				"webhook": "users/user123/webhooks/webhook456",
 			},
 			wantPath: "/api/users/user123/webhooks/webhook456:getSigningSecret",
-		},
-		{
-			name:       "mismatched parent is left untouched",
-			path:       "/api/memos/{memo}/reactions/{reaction}",
-			parameters: []string{"memo", "reaction"},
-			arguments: map[string]any{
-				"memo":     "memos/abc123",
-				"reaction": "memos/other/reactions/reaction456",
-			},
-			wantPath: "/api/memos/abc123/reactions/memos%2Fother%2Freactions%2Freaction456",
-		},
-		{
-			name:       "extra nested segment is left untouched",
-			path:       "/api/memos/{memo}/reactions/{reaction}",
-			parameters: []string{"memo", "reaction"},
-			arguments: map[string]any{
-				"memo":     "memos/abc123",
-				"reaction": "memos/abc123/reactions/reaction456/extra",
-			},
-			wantPath: "/api/memos/abc123/reactions/memos%2Fabc123%2Freactions%2Freaction456%2Fextra",
 		},
 	}
 

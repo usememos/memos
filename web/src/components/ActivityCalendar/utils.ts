@@ -28,7 +28,7 @@ export const getTooltipText = (count: number, date: string, t: TranslateFunction
   const key = timeBasis === "update_time" ? "memo.count-memos-updated-in-date" : "memo.count-memos-in-date";
   return t(key, {
     count,
-    memos: count === 1 ? t("common.memo") : t("common.memos"),
+    memos: (count === 1 ? t("common.memo") : t("common.memos")).toLowerCase(),
     date,
-  }).toLowerCase();
+  });
 };

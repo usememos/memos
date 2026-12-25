@@ -56,7 +56,7 @@ func parsePresentationTimestampUs(text string) int64 {
 
 func findEmbeddedMP4Start(blob []byte) int {
 	searchFrom := len(blob)
-	for searchFrom > 8 {
+	for searchFrom >= 8 {
 		index := bytes.LastIndex(blob[:searchFrom], []byte("ftyp"))
 		if index < 4 {
 			return -1
@@ -67,7 +67,7 @@ func findEmbeddedMP4Start(blob []byte) int {
 			return start
 		}
 
-		searchFrom = index - 1
+		searchFrom = index
 	}
 
 	return -1

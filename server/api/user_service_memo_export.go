@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"io"
+	"log/slog"
 	"maps"
 	"slices"
 	"time"
@@ -33,8 +34,12 @@ type memoExportData struct {
 
 // WriteMemoExport writes a Memos export file holding every memo the user
 // created, including comments and archived memos, and the attachments linked
-// to them. Nothing another user created is included.
-func (s *APIService) WriteMemoExport(ctx context.Context, user *store.User, w io.Writer) error {
+// to them. Nothing another user created is included. exportTime is recorded
+// in the manifest; callers name the download after the same instant. Every
+// memo row the archive needs is loaded before the first byte is written, so a
+// failure loading them surfaces before the response is committed. Attachment
+// content is read while writing; a failure there truncates the archive.
+func (s *APIService) WriteMemoExport(ctx context.Context, user *store.User, w io.Writer, exportTime time.Time) error {
 	if user == nil {
 		return errors.New("user is required")
 	}
@@ -43,7 +48,7 @@ func (s *APIService) WriteMemoExport(ctx context.Context, user *store.User, w io
 		return err
 	}
 
-	exportTime := time.Now().UTC().Truncate(time.Second)
+	exportTime = exportTime.UTC().Truncate(time.Second)
 	writer := memoexport.NewWriter(w, exportTime)
 	if err := writer.WriteManifest(&memoexport.Manifest{
 		Generator:  memoexport.Generator{Name: "memos", Version: s.Profile.Version},
@@ -116,16 +121,11 @@ func (s *APIService) loadMemoExportData(ctx context.Context, user *store.User) (
 			}
 		}
 
-		relations, err := s.Store.ListMemoRelations(ctx, &store.FindMemoRelation{MemoIDList: chunk, Type: &relationType})
+		relations, err := s.Store.ListMemoRelations(ctx, &store.FindMemoRelation{SourceMemoIDList: chunk, Type: &relationType})
 		if err != nil {
 			return nil, errors.Wrap(err, "failed to list memo relations")
 		}
 		for _, relation := range relations {
-			// MemoIDList matches either endpoint; only outgoing relations from
-			// the user's own memos belong to their records.
-			if _, own := export.memoUIDs[relation.MemoID]; !own {
-				continue
-			}
 			export.relatedIDsByID[relation.MemoID] = append(export.relatedIDsByID[relation.MemoID], relation.RelatedMemoID)
 			if _, own := export.memoUIDs[relation.RelatedMemoID]; !own {
 				foreignMemoIDs[relation.RelatedMemoID] = struct{}{}
@@ -137,6 +137,11 @@ func (s *APIService) loadMemoExportData(ctx context.Context, user *store.User) (
 			return nil, errors.Wrap(err, "failed to list reactions")
 		}
 		for _, reaction := range reactions {
+			// Older API clients could store an empty type, which the archive format rejects.
+			if reaction.ReactionType == "" {
+				slog.Warn("omitting empty reaction from export", slog.Int("reaction_id", int(reaction.ID)))
+				continue
+			}
 			export.reactionsByID[reaction.MemoID] = append(export.reactionsByID[reaction.MemoID], reaction)
 			if reaction.CreatorID != user.ID {
 				reactorIDs[reaction.CreatorID] = struct{}{}
@@ -177,10 +182,14 @@ func (s *APIService) buildMemoExportRecord(ctx context.Context, writer *memoexpo
 		Tags:       memo.Payload.GetTags(),
 	}
 	if location := memo.Payload.GetLocation(); location != nil {
-		record.Location = &memoexport.Location{
-			Placeholder: location.Placeholder,
-			Latitude:    location.Latitude,
-			Longitude:   location.Longitude,
+		if err := validateLocationCoordinates(location.Latitude, location.Longitude); err != nil {
+			slog.Warn("omitting invalid memo location from export", slog.String("memo_uid", memo.UID))
+		} else {
+			record.Location = &memoexport.Location{
+				Placeholder: location.Placeholder,
+				Latitude:    location.Latitude,
+				Longitude:   location.Longitude,
+			}
 		}
 	}
 	if memo.SpaceID != nil {
@@ -213,7 +222,7 @@ func (s *APIService) buildMemoExportRecord(ctx context.Context, writer *memoexpo
 		entry := memoexport.Attachment{
 			UID:        attachment.UID,
 			Filename:   attachment.Filename,
-			Type:       attachment.Type,
+			Type:       memoexport.AttachmentMediaType(attachment.Type),
 			Size:       attachment.Size,
 			CreateTime: memoexport.FormatTime(attachment.CreatedTs),
 		}

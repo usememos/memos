@@ -1,6 +1,7 @@
 package mcp
 
 import (
+	"maps"
 	"os"
 	"strings"
 
@@ -249,7 +250,7 @@ func resolveComponentSchema(spec *openAPISpec, name string, defs map[string]any,
 		return nil, err
 	}
 	if _, ok := defs[name]; ok {
-		defs[name] = resolved
+		defs[name] = maps.Clone(resolved)
 	}
 	return resolved, nil
 }

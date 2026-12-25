@@ -1,13 +1,19 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import MemoHeader from "@/components/MemoView/components/MemoHeader";
+import { SpaceProvider } from "@/contexts/SpaceContext";
+import i18n from "@/i18n";
+import { Visibility } from "@/types/proto/api/memo_service_pb";
 
 const state = vi.hoisted(() => ({
   creator: undefined as { username: string; displayName: string; avatarUrl: string } | undefined,
   currentUser: undefined as { name: string } | undefined,
   isEditing: false,
+  blur: { hidden: false } as { hidden: boolean; toggle?: () => void },
+  visibility: undefined as Visibility | undefined,
+  spaces: [] as { name: string; title: string }[],
 }));
 
 vi.mock("@/components/RelativeTime", () => ({
@@ -26,7 +32,7 @@ vi.mock("@/components/MemoActionMenu", () => ({
 vi.mock("@/components/MemoReactionListView", () => ({
   // The header supplies the picker's trigger; the mock renders it with the picker's label.
   ReactionSelector: ({ trigger }: { trigger: React.ReactElement<{ "aria-label"?: string }> }) =>
-    React.cloneElement(trigger, { "aria-label": "add-reaction" }, "Add reaction"),
+    React.cloneElement(trigger, { "aria-label": "add-reaction" }),
 }));
 
 vi.mock("@/components/UserAvatar", () => ({
@@ -37,30 +43,27 @@ vi.mock("@/components/MemoView/components/MemoSpaceBadge", () => ({
   default: ({ spaceName }: { spaceName?: string }) => <span data-testid="memo-space">{spaceName}</span>,
 }));
 
-vi.mock("@/components/ui/tooltip", () => ({
-  Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  TooltipProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  TooltipTrigger: ({ children, render }: { children?: React.ReactNode; render?: React.ReactNode }) => <>{render || children}</>,
-  TooltipContent: () => null,
-}));
-
 vi.mock("@/contexts/NewMemoContext", () => ({
   useNewMemo: () => ({ newMemoName: undefined }),
 }));
 
-vi.mock("@/i18n", () => ({
-  default: { language: "en" },
+vi.mock("@/hooks/useCurrentUser", () => ({ default: () => state.currentUser }));
+vi.mock("@/hooks/useSpaceQueries", () => ({
+  useSpaces: () => ({ data: state.spaces }),
+  useSpace: () => ({}),
 }));
 
 vi.mock("@/components/MemoView/MemoViewContext", () => ({
   useMemoViewContext: () => ({
-    memo: { name: "memos/123", visibility: 1, pinned: false, space: "spaces/product" },
+    memo: { name: "memos/123", visibility: state.visibility, pinned: false, space: "spaces/product" },
     creator: state.creator,
     currentUser: state.currentUser,
     parentPage: "/explore?filter=tagSearch%3Awork",
     isArchived: false,
     readonly: false,
+    pending: undefined,
     isEditing: state.isEditing,
+    blur: state.blur,
     openEditor: vi.fn(),
   }),
   useMemoViewDerived: () => ({
@@ -72,9 +75,7 @@ vi.mock("@/components/MemoView/MemoViewContext", () => ({
   }),
 }));
 
-vi.mock("@/utils/i18n", () => ({
-  useTranslate: () => (key: string) => key,
-}));
+beforeAll(() => i18n.changeLanguage("en"));
 
 const LocationProbe = () => {
   const location = useLocation();
@@ -90,30 +91,80 @@ describe("MemoHeader navigation", () => {
     state.creator = undefined;
     state.currentUser = undefined;
     state.isEditing = false;
+    state.visibility = Visibility.PRIVATE;
+    state.spaces = [];
+    state.blur = { hidden: false };
   });
 
-  it.each([false, true])("keeps only the creator while the card edits in place (showCreator=%s)", (showCreator) => {
+  it("keeps focus on the same toggle when the action changes", () => {
+    state.blur = {
+      hidden: true,
+      toggle: () => {
+        state.blur.hidden = !state.blur.hidden;
+      },
+    };
+    const header = () => (
+      <MemoryRouter>
+        <MemoHeader />
+      </MemoryRouter>
+    );
+    const { rerender } = render(header());
+    const button = screen.getByRole("button", { name: "Show content" });
+    button.focus();
+    fireEvent.click(button);
+    rerender(header());
+    expect(screen.getByRole("button", { name: "Blur content" })).toBe(button);
+    expect(button).toHaveFocus();
+    fireEvent.click(button);
+    rerender(header());
+    expect(button).toHaveAccessibleName("Show content");
+  });
+
+  it("shows the Space audience description only once the title is available", async () => {
+    state.visibility = Visibility.SPACE;
+    const header = () => (
+      <MemoryRouter>
+        <SpaceProvider>
+          <MemoHeader showVisibility />
+        </SpaceProvider>
+      </MemoryRouter>
+    );
+    const { rerender } = render(header());
+    fireEvent.click(screen.getByRole("button", { name: "Members" }));
+    const popup = await screen.findByRole("dialog", { name: "Members" });
+    expect(popup).not.toHaveAccessibleDescription();
+
+    state.spaces = [{ name: "spaces/product", title: "Product" }];
+    rerender(header());
+    expect(popup).toHaveAccessibleDescription("Everyone in Product");
+  });
+
+  it("keeps the public audience description without a Space provider", async () => {
+    state.visibility = Visibility.PUBLIC;
+    render(
+      <MemoryRouter>
+        <MemoHeader showVisibility />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Public" }));
+    expect(await screen.findByRole("dialog", { name: "Public" })).toHaveAccessibleDescription("Anyone, even signed out");
+  });
+
+  it("steps aside while the card edits in place", () => {
     state.currentUser = { name: "users/alice" };
     state.creator = { username: "alice", displayName: "Alice", avatarUrl: "" };
     state.isEditing = true;
 
     const { container } = render(
       <MemoryRouter>
-        <MemoHeader showCreator={showCreator} showVisibility showSpace />
+        <MemoHeader showCreator showVisibility showSpace />
       </MemoryRouter>,
     );
 
-    // The session below shows the editable time, visibility and Space; reacting and the menu wait.
-    expect(screen.queryByRole("link", { name: "time" })).not.toBeInTheDocument();
-    expect(screen.queryByTestId("memo-space")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "add-reaction" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "memo-actions" })).not.toBeInTheDocument();
-    if (showCreator) {
-      expect(screen.getByRole("link", { name: /Alice/ })).toBeInTheDocument();
-      expect(container).not.toHaveTextContent("·");
-    } else {
-      expect(container).toBeEmptyDOMElement();
-    }
+    // The session's timestamp row is the header now: it leads with the creator and shows
+    // the editable time, visibility and Space; reacting and the menu wait.
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("uses one compact interaction surface for memo header actions", () => {
@@ -133,7 +184,7 @@ describe("MemoHeader navigation", () => {
     // The header shows the picker only while the card is engaged or the picker is open, and its
     // trigger is the same 24px quiet square as the other header actions.
     expect(reaction.parentElement).toHaveClass("sm:group-focus-within:flex", "sm:has-[[data-popup-open]]:flex");
-    expect(reaction).toHaveClass("size-6", "rounded-md", "text-muted-foreground/70");
+    expect(reaction).toHaveClass("mu-button", "mu-button-ghost", "mu-button-icon", "mu-s-sm");
     expect(reaction.className).not.toMatch(/border-none|rounded-full|ring-/);
   });
 

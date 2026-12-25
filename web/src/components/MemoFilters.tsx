@@ -1,3 +1,4 @@
+import { Badge, Button, Tooltip } from "@usememos/ui";
 import dayjs from "dayjs";
 import { isEqual } from "lodash-es";
 import {
@@ -18,7 +19,6 @@ import {
 import type { ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import MemoViewIcon from "@/components/MemoViewIcon";
-import { Button } from "@/components/ui/button";
 import { useAppSidebar } from "@/contexts/AppSidebarContext";
 import { type FilterFactor, getMemoFilterKey, type MemoFilter, useMemoFilterContext } from "@/contexts/MemoFilterContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
@@ -34,6 +34,10 @@ interface FilterConfig {
   getLabel: (value: string, t: ReturnType<typeof useTranslate>) => string;
   /** The chip shows a typed expression: monospace, wider, and clicking it reopens Quick Find to edit. */
   editableQuery?: boolean;
+  /** Clicking the chip reopens Quick Find with its words, in the chip's normal type. */
+  reopensQuickFind?: boolean;
+  /** The chip marks results found through the instance's AI provider. */
+  ai?: boolean;
 }
 
 const FILTER_CONFIGS: Record<FilterFactor, FilterConfig> = {
@@ -53,6 +57,12 @@ const FILTER_CONFIGS: Record<FilterFactor, FilterConfig> = {
     icon: SearchIcon,
     getLabel: (value) => value,
     editableQuery: true,
+  },
+  aboutSearch: {
+    icon: SearchIcon,
+    getLabel: (value, t) => t("search.about-chip", { query: value }),
+    reopensQuickFind: true,
+    ai: true,
   },
   displayTime: {
     icon: CalendarIcon,
@@ -98,21 +108,33 @@ interface FilterChipProps {
   onRemove: () => void;
   /** When set, the label is a button that edits the filter; the label is also shown in full as a tooltip. */
   onEdit?: { label: string; onClick: () => void };
+  /** Sets the label in monospace, for a typed expression. */
+  mono?: boolean;
+  /** Marks a filter whose results come from the instance's AI provider. */
+  ai?: boolean;
 }
 
 /** One chip for anything narrowing the list, so a view, a tag and a day are announced the same way. */
-const FilterChip = ({ icon: Icon, customIcon, label, onRemove, onEdit }: FilterChipProps) => {
+const FilterChip = ({ icon: Icon, customIcon, label, onRemove, onEdit, mono, ai }: FilterChipProps) => {
+  const t = useTranslate();
   const body = (
     <>
-      {customIcon ?? (Icon && <Icon className="w-3.5 h-3.5 text-muted-foreground shrink-0" />)}
-      <span className={cn("text-foreground/80 truncate", onEdit ? "font-mono text-xs max-w-64" : "font-medium max-w-32")}>{label}</span>
+      {customIcon ?? (Icon && <Icon className="mu-icon-sm text-mu-text-secondary shrink-0" />)}
+      <span className={cn("text-mu-text/80 truncate", mono ? "font-mono mu-caption max-w-64" : "font-medium max-w-48")}>{label}</span>
+      {ai && (
+        <span className="flex shrink-0">
+          <Badge tone="outline" size="xs">
+            {t("search.ai-label")}
+          </Badge>
+        </span>
+      )}
     </>
   );
   return (
     <div
       className={cn(
         "group inline-flex min-w-0 max-w-full items-center gap-1.5 h-7 px-2.5",
-        "bg-accent/50 hover:bg-accent border border-border/50 rounded-full text-sm transition-all duration-200 hover:shadow-sm",
+        "bg-mu-hover/50 hover:bg-mu-hover border border-mu-line/50 rounded-full mu-body transition-all duration-200",
       )}
     >
       {onEdit ? (
@@ -129,9 +151,12 @@ const FilterChip = ({ icon: Icon, customIcon, label, onRemove, onEdit }: FilterC
         body
       )}
       <span className="ml-0.5 -mr-1">
-        <Button variant="ghost" size="icon-sm" onClick={onRemove} aria-label="Remove filter">
-          <XIcon className="w-3 h-3" />
-        </Button>
+        <Tooltip.Root>
+          <Tooltip.Trigger
+            render={<Button variant="ghost" size="xs" onClick={onRemove} aria-label={t("memo.filters.remove")} icon={<XIcon />} />}
+          />
+          <Tooltip.Popup>{t("memo.filters.remove")}</Tooltip.Popup>
+        </Tooltip.Root>
       </span>
     </div>
   );
@@ -164,7 +189,7 @@ const MemoFilters = ({ className }: { className?: string }) => {
     const view = memoViews.find((item) => getMemoViewId(item.name) === memoView);
     return view?.title
       ? {
-          customIcon: <MemoViewIcon icon={view.icon} className="size-3.5 text-sm text-muted-foreground" />,
+          customIcon: <MemoViewIcon icon={view.icon} className="mu-icon-sm text-sm text-mu-text-secondary" />,
           label: view.title,
         }
       : null;
@@ -184,10 +209,12 @@ const MemoFilters = ({ className }: { className?: string }) => {
           label={getFilterDisplayText(filter)}
           onRemove={() => handleRemoveFilter(filter)}
           onEdit={
-            FILTER_CONFIGS[filter.factor]?.editableQuery
+            FILTER_CONFIGS[filter.factor]?.editableQuery || FILTER_CONFIGS[filter.factor]?.reopensQuickFind
               ? { label: t("search.edit-query"), onClick: () => setQuickFindOpen(true) }
               : undefined
           }
+          mono={FILTER_CONFIGS[filter.factor]?.editableQuery}
+          ai={FILTER_CONFIGS[filter.factor]?.ai}
         />
       ))}
     </div>

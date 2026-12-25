@@ -1,17 +1,19 @@
 import { create } from "@bufbuild/protobuf";
 import { FieldMaskSchema } from "@bufbuild/protobuf/wkt";
-import { useEffect, useState } from "react";
-import { toast } from "react-hot-toast";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Code } from "@connectrpc/connect";
+import { Button, Dialog, Field, Input, Select } from "@usememos/ui";
+import { useEffect, useRef, useState } from "react";
 import { userServiceClient } from "@/connect";
+import { useInstance } from "@/contexts/InstanceContext";
+import { isFieldManaged, useManagedResource } from "@/hooks/useConfigurationQueries";
+import { useFieldErrors } from "@/hooks/useFieldErrors";
 import useLoading from "@/hooks/useLoading";
-import { handleError } from "@/lib/error";
+import { handleError, hasConnectCode } from "@/lib/error";
+import { showErrorToast, toast } from "@/lib/toast";
 import { User, User_Role, UserSchema } from "@/types/proto/api/user_service_pb";
 import { useTranslate } from "@/utils/i18n";
+import { isValidUsername, MAX_USERNAME_LENGTH } from "@/utils/username";
+import ManagedByConfigurationChip from "./Settings/ManagedByConfigurationChip";
 
 interface Props {
   open: boolean;
@@ -22,19 +24,38 @@ interface Props {
 
 function CreateUserDialog({ open, onOpenChange, user: initialUser, onSuccess }: Props) {
   const t = useTranslate();
+  const passwordAuthAllowed = !useInstance().generalSetting.disallowPasswordAuth;
+  const fieldErrors = useFieldErrors<"username" | "password">();
   const [user, setUser] = useState(
-    create(UserSchema, initialUser ? { name: initialUser.name, username: initialUser.username, role: initialUser.role } : {}),
+    create(
+      UserSchema,
+      initialUser ? { name: initialUser.name, username: initialUser.username, role: initialUser.role } : { role: User_Role.USER },
+    ),
   );
+  // The username in the field now, so a refusal that arrives after an edit is not shown for the new one.
+  const usernameRef = useRef(user.username);
   const requestState = useLoading(false);
   const isCreating = !initialUser;
+  // The password is write-only, so configuration never locks it.
+  const managed = useManagedResource(initialUser?.name ?? "");
+  const roleOptions = [
+    { value: User_Role.USER, label: t("setting.member.user") },
+    { value: User_Role.ADMIN, label: t("setting.member.admin") },
+  ];
 
+  // The dialog stays mounted while closed, so each opening starts again from the saved user;
+  // otherwise a cancelled edit, such as a typed password, is sent with the next change.
   useEffect(() => {
+    if (!open) return;
+    fieldErrors.clear("username");
+    fieldErrors.clear("password");
+    usernameRef.current = initialUser?.username ?? "";
     if (initialUser) {
       setUser(create(UserSchema, { name: initialUser.name, username: initialUser.username, role: initialUser.role }));
     } else {
-      setUser(create(UserSchema, {}));
+      setUser(create(UserSchema, { role: User_Role.USER }));
     }
-  }, [initialUser]);
+  }, [open, initialUser]);
 
   const setPartialUser = (state: Partial<User>) => {
     setUser({
@@ -45,35 +66,48 @@ function CreateUserDialog({ open, onOpenChange, user: initialUser, onSuccess }: 
 
   const handleConfirm = async () => {
     if (isCreating && (!user.username || !user.password)) {
-      toast.error("Username and password cannot be empty");
+      fieldErrors.set(!user.username ? "username" : "password", t("setting.member.username-password-required"));
+      return;
+    }
+    // A username saved before the format rule stays valid until it is changed.
+    if (user.username !== initialUser?.username && !isValidUsername(user.username)) {
+      fieldErrors.set("username", t("auth.username-invalid", { max: MAX_USERNAME_LENGTH }));
       return;
     }
 
     try {
       requestState.setLoading();
+      fieldErrors.clear("username");
       if (isCreating) {
         await userServiceClient.createUser({ user });
-        toast.success("Create user successfully");
+        toast.add({ title: t("setting.member.create-success"), type: "success" });
       } else {
+        const password = passwordAuthAllowed ? user.password : "";
         const updateMask = [];
-        if (user.username !== initialUser?.username) {
+        if (user.username !== initialUser.username) {
           updateMask.push("username");
         }
-        if (user.password) {
+        if (password) {
           updateMask.push("password");
         }
-        if (user.role !== initialUser?.role) {
+        if (user.role !== initialUser.role) {
           updateMask.push("role");
         }
-        const userToUpdate = create(UserSchema, { ...user, name: initialUser?.name ?? user.name });
+        const userToUpdate = create(UserSchema, { ...user, password });
         await userServiceClient.updateUser({ user: userToUpdate, updateMask: create(FieldMaskSchema, { paths: updateMask }) });
-        toast.success("Update user successfully");
+        toast.add({ title: t("setting.member.update-success"), type: "success" });
       }
       requestState.setFinish();
       onSuccess?.();
       onOpenChange(false);
     } catch (error: unknown) {
-      handleError(error, toast.error, {
+      // This dialog sends no email, so the username is the only value that can already be in use.
+      if (hasConnectCode(error, Code.AlreadyExists)) {
+        requestState.setError();
+        if (usernameRef.current === user.username) fieldErrors.set("username", t("auth.username-taken"));
+        return;
+      }
+      handleError(error, showErrorToast, {
         context: isCreating ? "Create user" : "Update user",
         onError: () => requestState.setError(),
       });
@@ -81,69 +115,87 @@ function CreateUserDialog({ open, onOpenChange, user: initialUser, onSuccess }: 
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>{`${isCreating ? t("common.create") : t("common.edit")} ${t("common.user")}`}</DialogTitle>
-        </DialogHeader>
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Popup closeLabel={t("common.close")}>
+        <Dialog.Title>{isCreating ? t("setting.member.create-user") : t("setting.member.edit-user")}</Dialog.Title>
+        {managed ? (
+          <div className="flex">
+            <ManagedByConfigurationChip resource={managed} />
+          </div>
+        ) : null}
         <div className="flex flex-col gap-4">
-          <div className="grid gap-2">
-            <Label htmlFor="username">{t("common.username")}</Label>
+          <Field.Root invalid={!!fieldErrors.errors.username}>
+            <Field.Label>{t("common.username")}</Field.Label>
             <Input
               id="username"
               type="text"
               placeholder={t("common.username")}
+              disabled={isFieldManaged(managed, "username")}
               value={user.username}
-              onChange={(e) =>
+              onChange={(e) => {
+                usernameRef.current = e.target.value;
+                fieldErrors.clear("username");
                 setPartialUser({
                   username: e.target.value,
-                })
-              }
+                });
+              }}
             />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="password">{t("common.password")}</Label>
-            <Input
-              id="password"
-              type="password"
-              placeholder={t("common.password")}
-              autoComplete="off"
-              value={user.password}
-              onChange={(e) =>
-                setPartialUser({
-                  password: e.target.value,
-                })
-              }
-            />
-          </div>
-          <div className="grid gap-2">
-            <Label>{t("common.role")}</Label>
-            <RadioGroup
-              value={String(user.role)}
-              onValueChange={(value) => setPartialUser({ role: Number(value) as User_Role })}
-              className="flex flex-row gap-4"
+            {fieldErrors.errors.username && (
+              <Field.Error match role="alert">
+                {fieldErrors.errors.username}
+              </Field.Error>
+            )}
+          </Field.Root>
+          {passwordAuthAllowed && (
+            <Field.Root invalid={!!fieldErrors.errors.password}>
+              <Field.Label>{t("common.password")}</Field.Label>
+              <Input
+                id="password"
+                type="password"
+                placeholder={t("common.password")}
+                autoComplete="off"
+                value={user.password}
+                onChange={(e) => (
+                  fieldErrors.clear("password"),
+                  setPartialUser({
+                    password: e.target.value,
+                  })
+                )}
+              />
+              {fieldErrors.errors.password && <Field.Error match>{fieldErrors.errors.password}</Field.Error>}
+            </Field.Root>
+          )}
+          <Field.Root>
+            <Field.Label>{t("common.role")}</Field.Label>
+            <Select.Root
+              items={roleOptions}
+              disabled={isFieldManaged(managed, "role")}
+              value={user.role}
+              onValueChange={(role) => role !== null && setPartialUser({ role })}
             >
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value={String(User_Role.USER)} id="user" />
-                <Label htmlFor="user">{t("setting.member.user")}</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value={String(User_Role.ADMIN)} id="admin" />
-                <Label htmlFor="admin">{t("setting.member.admin")}</Label>
-              </div>
-            </RadioGroup>
-          </div>
+              <Select.Trigger>
+                <Select.Value />
+              </Select.Trigger>
+              <Select.Popup>
+                {roleOptions.map((option) => (
+                  <Select.Item key={option.value} value={option.value}>
+                    {option.label}
+                  </Select.Item>
+                ))}
+              </Select.Popup>
+            </Select.Root>
+          </Field.Root>
         </div>
-        <DialogFooter>
+        <Dialog.Footer>
           <Button variant="ghost" disabled={requestState.isLoading} onClick={() => onOpenChange(false)}>
             {t("common.cancel")}
           </Button>
-          <Button disabled={requestState.isLoading} onClick={handleConfirm}>
+          <Button variant="primary" disabled={requestState.isLoading} onClick={handleConfirm}>
             {t("common.confirm")}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </Dialog.Footer>
+      </Dialog.Popup>
+    </Dialog.Root>
   );
 }
 

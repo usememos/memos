@@ -3,9 +3,9 @@ package api
 import (
 	"context"
 	stderrors "errors"
-	"fmt"
 	"log/slog"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -16,7 +16,9 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
 
+	coreuser "github.com/usememos/memos/core/user"
 	"github.com/usememos/memos/internal/clientip"
+	"github.com/usememos/memos/internal/identifier"
 	"github.com/usememos/memos/internal/ratelimit"
 	apipb "github.com/usememos/memos/proto/gen/api"
 	"github.com/usememos/memos/store"
@@ -32,13 +34,6 @@ const (
 	// base64-encoded (4/3 expansion) plus the "data:<type>;base64," prefix.
 	maxAvatarDataURIBytes = maxAvatarImageBytes/3*4 + 256
 )
-
-func validatePassword(password string) error {
-	if password == "" {
-		return errors.New("password must not be empty")
-	}
-	return nil
-}
 
 func validateUserTagsSetting(setting *apipb.UserSetting_TagsSetting) error {
 	if setting == nil {
@@ -215,15 +210,24 @@ func (s *APIService) CreateUser(ctx context.Context, request *apipb.CreateUserRe
 	if request.UserId != "" && request.UserId != request.User.Username {
 		return nil, status.Errorf(codes.InvalidArgument, "user_id must match user.username")
 	}
-	if err := validateWritableUsername(request.User.Username); err != nil {
+	if err := coreuser.ValidateUsername(request.User.Username); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
-	if err := validatePassword(request.User.Password); err != nil {
+	if err := coreuser.ValidatePassword(request.User.Password); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
 	email, err := store.NormalizeEmail(request.User.Email)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+
+	// CreateUser always provisions a password, including for the first admin.
+	instanceGeneralSetting, err := s.Store.GetInstanceGeneralSetting(ctx)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to get instance general setting: %v", err)
+	}
+	if instanceGeneralSetting.DisallowPasswordAuth {
+		return nil, status.Error(codes.PermissionDenied, "password account creation is disabled")
 	}
 
 	roleToAssign := store.RoleUser
@@ -262,23 +266,13 @@ func (s *APIService) CreateUser(ctx context.Context, request *apipb.CreateUserRe
 			}
 		}
 
-		// Only allow user registration if it is enabled in the settings, or if the user is a superuser
-		if roleToAssign != store.RoleAdmin {
-			instanceGeneralSetting, err := s.Store.GetInstanceGeneralSetting(ctx)
-			if err != nil {
-				return nil, status.Errorf(codes.Internal, "failed to get instance general setting, error: %v", err)
-			}
-			if instanceGeneralSetting.DisallowUserRegistration {
-				return nil, status.Errorf(codes.PermissionDenied, "user registration is not allowed")
-			}
-			if instanceGeneralSetting.DisallowPasswordAuth {
-				return nil, status.Errorf(codes.PermissionDenied, "password signup is not allowed")
-			}
+		if roleToAssign != store.RoleAdmin && instanceGeneralSetting.DisallowUserRegistration {
+			return nil, status.Error(codes.PermissionDenied, "user registration is not allowed")
 		}
 	}
 
 	// Self-service registration is bounded per address, may require a challenge,
-	// and may be vetoed by the deployment's signup policy. Admin creation and
+	// and may be vetoed by the instance's signup policy. Admin creation and
 	// first-user setup are not.
 	if currentUser == nil || currentUser.Role != store.RoleAdmin {
 		clientIP := clientip.FromContext(ctx)
@@ -373,6 +367,10 @@ func (s *APIService) UpdateUser(ctx context.Context, request *apipb.UpdateUserRe
 		return nil, status.Errorf(codes.PermissionDenied, "permission denied")
 	}
 
+	if err := s.checkManagedUserChange(ctx, user, request); err != nil {
+		return nil, err
+	}
+
 	currentTsSec := time.Now().Unix()
 	update := &store.UpdateUser{
 		ID:        user.ID,
@@ -389,7 +387,7 @@ func (s *APIService) UpdateUser(ctx context.Context, request *apipb.UpdateUserRe
 			if instanceGeneralSetting.DisallowChangeUsername {
 				return nil, status.Errorf(codes.PermissionDenied, "permission denied: disallow change username")
 			}
-			if err := validateWritableUsername(request.User.Username); err != nil {
+			if err := coreuser.ValidateUsername(request.User.Username); err != nil {
 				return nil, status.Errorf(codes.InvalidArgument, "%v", err)
 			}
 			update.Username = &request.User.Username
@@ -437,7 +435,10 @@ func (s *APIService) UpdateUser(ctx context.Context, request *apipb.UpdateUserRe
 			role := convertUserRoleToStore(request.User.Role)
 			update.Role = &role
 		case "password":
-			if err := validatePassword(request.User.Password); err != nil {
+			if instanceGeneralSetting.DisallowPasswordAuth {
+				return nil, status.Error(codes.PermissionDenied, "password changes are disabled")
+			}
+			if err := coreuser.ValidatePassword(request.User.Password); err != nil {
 				return nil, status.Errorf(codes.InvalidArgument, "%v", err)
 			}
 			passwordHash, err := bcrypt.GenerateFromPassword([]byte(request.User.Password), bcrypt.DefaultCost)
@@ -504,6 +505,12 @@ func (s *APIService) DeleteUser(ctx context.Context, request *apipb.DeleteUserRe
 		return nil, status.Errorf(codes.PermissionDenied, "permission denied")
 	}
 	isSelfDelete := currentUser.ID == userID
+	if err := s.checkManagedExistence(ctx, BuildUserName(user.Username)); err != nil {
+		return nil, err
+	}
+	if err := s.checkManagedReference(ctx, BuildUserName(user.Username)); err != nil {
+		return nil, err
+	}
 
 	deleteResult, err := s.Store.DeleteUser(ctx, &store.DeleteUser{
 		ID: user.ID,
@@ -533,6 +540,41 @@ const emailTakenMessage = "email is already in use"
 
 const lastInstanceAdminMessage = "the instance must retain an active administrator"
 
+// checkManagedUserChange refuses an update that changes the fields of a user
+// the configuration manages: username, role, and the profile fields its file
+// declares. The password is write-only and never refused. A rename is also
+// refused while a managed resource names the user.
+func (s *APIService) checkManagedUserChange(ctx context.Context, user *store.User, request *apipb.UpdateUserRequest) error {
+	changed := []string{}
+	for _, path := range request.UpdateMask.Paths {
+		switch path {
+		case "username":
+			if request.User.Username != user.Username {
+				changed = append(changed, "username")
+			}
+		case "display_name":
+			if request.User.DisplayName != user.Nickname {
+				changed = append(changed, "displayName")
+			}
+		case "email":
+			if email, err := store.NormalizeEmail(request.User.Email); err != nil || email != user.Email {
+				changed = append(changed, "email")
+			}
+		case "role":
+			if convertUserRoleToStore(request.User.Role) != user.Role {
+				changed = append(changed, "role")
+			}
+		default:
+		}
+	}
+	if slices.Contains(changed, "username") {
+		if err := s.checkManagedReference(ctx, BuildUserName(user.Username)); err != nil {
+			return err
+		}
+	}
+	return s.checkManagedChange(ctx, BuildUserName(user.Username), changed)
+}
+
 // convertUserWriteError maps the store's uniqueness sentinels onto
 // AlreadyExists and everything else onto Internal with the given context.
 func convertUserWriteError(err error, context string) error {
@@ -546,9 +588,11 @@ func convertUserWriteError(err error, context string) error {
 	}
 }
 
+// getDefaultUserGeneralSetting leaves locale and theme empty: the user has not chosen
+// them yet, so the client keeps the ones already in use on the device.
 func getDefaultUserGeneralSetting() *apipb.UserSetting_GeneralSetting {
 	return &apipb.UserSetting_GeneralSetting{
-		Locale:         "en",
+		Locale:         "",
 		MemoVisibility: "PRIVATE",
 		Theme:          "",
 	}
@@ -604,9 +648,15 @@ func (s *APIService) resolveUserAndLinkedIdentityProviderFromName(ctx context.Co
 	return user, parts[3], nil
 }
 
+// linkedIdentityName is the resource name of user's link to the identity
+// provider with uid provider: users/{user}/linkedIdentities/{idp}.
+func linkedIdentityName(user *store.User, provider string) string {
+	return coreuser.LinkedIdentityName(user.Username, provider)
+}
+
 func convertLinkedIdentityFromStore(user *store.User, identity *store.UserIdentity) *apipb.LinkedIdentity {
 	return &apipb.LinkedIdentity{
-		Name:             fmt.Sprintf("%s/linkedIdentities/%s", BuildUserName(user.Username), identity.Provider),
+		Name:             linkedIdentityName(user, identity.Provider),
 		IdentityProvider: IdentityProviderNamePrefix + identity.Provider,
 		ExternalUid:      identity.ExternUID,
 	}
@@ -623,10 +673,44 @@ func (s *APIService) resolveUserAndNotificationIDFromName(ctx context.Context, n
 		return nil, 0, err
 	}
 
-	id, err := strconv.Atoi(parts[3])
-	if err != nil {
+	id, err := strconv.ParseInt(parts[3], 10, 32)
+	if err != nil || id <= 0 {
 		return nil, 0, errors.Errorf("invalid notification id: %s", parts[3])
 	}
 
 	return user, int32(id), nil
+}
+
+// ReorderSpaces sets the authenticated user's personal Space order.
+func (s *APIService) ReorderSpaces(ctx context.Context, request *apipb.ReorderSpacesRequest) (*apipb.ReorderSpacesResponse, error) {
+	currentUser, err := s.requireCurrentSpaceUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	username, err := parseUsernameFromName(request.Parent)
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "invalid user parent: %v", err)
+	}
+	if username != currentUser.Username {
+		return nil, status.Error(codes.PermissionDenied, "users may only reorder their own spaces")
+	}
+	if len(request.Names) == 0 {
+		return nil, status.Error(codes.InvalidArgument, "names must not be empty")
+	}
+	uids := make([]string, len(request.Names))
+	for i, name := range request.Names {
+		uid, err := ExtractSpaceUIDFromName(name)
+		if err != nil || !identifier.UIDMatcher.MatchString(uid) {
+			return nil, status.Errorf(codes.InvalidArgument, "invalid space name: %s", name)
+		}
+		uids[i] = uid
+	}
+	err = s.Store.ReorderSpaces(ctx, &store.ReorderSpaces{UserID: currentUser.ID, SpaceUIDs: uids})
+	if errors.Is(err, store.ErrSpaceOrderMismatch) {
+		return nil, status.Error(codes.FailedPrecondition, "names must list each of your active spaces exactly once")
+	}
+	if err != nil {
+		return nil, mapSpaceMutationError(err, "failed to reorder spaces")
+	}
+	return &apipb.ReorderSpacesResponse{}, nil
 }

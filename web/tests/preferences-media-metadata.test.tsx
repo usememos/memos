@@ -5,13 +5,14 @@ import { DEVICE_PREFERENCES_KEY, updateDevicePreferences } from "@/hooks/useDevi
 const mocks = vi.hoisted(() => ({
   mutate: vi.fn(),
   refetchSettings: vi.fn(),
+  locale: "en",
 }));
 
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({
     currentUser: { name: "users/alice" },
     userGeneralSetting: {
-      locale: "en",
+      locale: mocks.locale,
       memoVisibility: "PRIVATE",
       theme: "system",
       saveMediaMetadata: false,
@@ -40,6 +41,7 @@ import PreferencesSection from "@/components/Settings/PreferencesSection";
 describe("PreferencesSection", () => {
   beforeEach(() => {
     mocks.mutate.mockReset();
+    mocks.locale = "en";
     localStorage.clear();
   });
 
@@ -55,13 +57,35 @@ describe("PreferencesSection", () => {
     });
   });
 
+  it("shows the device language when the account has none", () => {
+    mocks.locale = "";
+    localStorage.setItem("memos-locale", "de");
+
+    render(<PreferencesSection />);
+
+    expect(screen.getByRole("combobox", { name: "common.language" })).toHaveValue("Deutsch");
+  });
+
   it("toggles device preferences in this browser without touching the account setting", () => {
     render(<PreferencesSection />);
 
     fireEvent.click(screen.getByRole("switch", { name: "memo.link-preview" }));
     fireEvent.click(screen.getByRole("switch", { name: "setting.preference.double-click-edit" }));
+    fireEvent.click(screen.getByRole("switch", { name: "setting.preference.edit-in-focus-mode" }));
+    fireEvent.click(screen.getByRole("switch", { name: "memo.compact-mode" }));
+    fireEvent.click(screen.getByRole("switch", { name: "memo.full-width" }));
+    fireEvent.click(screen.getByRole("switch", { name: "memo.include-comments" }));
 
-    expect(JSON.parse(localStorage.getItem(DEVICE_PREFERENCES_KEY) ?? "null")).toEqual({ linkPreview: false, doubleClickEdit: true });
+    expect(JSON.parse(localStorage.getItem(DEVICE_PREFERENCES_KEY) ?? "null")).toEqual({
+      linkPreview: false,
+      doubleClickEdit: true,
+      editInFocusMode: true,
+      compactMode: true,
+      fullWidth: true,
+      includeComments: true,
+      // Not toggled here: it stays on, its default.
+      keepOnDevice: true,
+    });
     expect(mocks.mutate).not.toHaveBeenCalled();
 
     act(() => updateDevicePreferences({ linkPreview: true }));

@@ -58,7 +58,7 @@ export const SignInRequestSchema: GenMessage<SignInRequest> = /*@__PURE__*/
 
 /**
  * PasswordCredentials are a username and password.
- * Regular users cannot use them when the instance disallows password sign-in.
+ * Disabling password sign-in applies to all users, including admins.
  *
  * @generated from message memos.api.SignInRequest.PasswordCredentials
  */
@@ -109,6 +109,7 @@ export type SignInRequest_SsoCredentials = Message<"memos.api.SignInRequest.SsoC
 
   /**
    * Required. The redirect URI used in the authorization request.
+   * When the instance URL is configured, it must be that URL's `/auth/callback`.
    *
    * @generated from field: string redirect_uri = 3;
    */

@@ -1,10 +1,7 @@
 package store
 
 import (
-	"cmp"
 	"context"
-	"slices"
-	"strings"
 
 	"github.com/pkg/errors"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -27,7 +24,9 @@ type DeleteInstanceSetting struct {
 	Name string
 }
 
-func (s *Store) UpsertInstanceSetting(ctx context.Context, upsert *storepb.InstanceSetting) (*storepb.InstanceSetting, error) {
+// encodeInstanceSetting turns a setting into its stored row, normalizing a
+// storage setting and validating usage limits as every write must.
+func encodeInstanceSetting(upsert *storepb.InstanceSetting) (*InstanceSetting, error) {
 	instanceSettingRaw := &InstanceSetting{
 		Name: upsert.Key.String(),
 	}
@@ -40,8 +39,6 @@ func (s *Store) UpsertInstanceSetting(ctx context.Context, upsert *storepb.Insta
 	} else if upsert.Key == storepb.InstanceSettingKey_STORAGE {
 		NormalizeInstanceStorageSetting(upsert.GetStorageSetting())
 		valueBytes, err = protojson.Marshal(upsert.GetStorageSetting())
-	} else if upsert.Key == storepb.InstanceSettingKey_MEMO_RELATED {
-		valueBytes, err = protojson.Marshal(upsert.GetMemoRelatedSetting())
 	} else if upsert.Key == storepb.InstanceSettingKey_TAGS {
 		valueBytes, err = protojson.Marshal(upsert.GetTagsSetting())
 	} else if upsert.Key == storepb.InstanceSettingKey_NOTIFICATION {
@@ -61,8 +58,15 @@ func (s *Store) UpsertInstanceSetting(ctx context.Context, upsert *storepb.Insta
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to marshal instance setting value")
 	}
-	valueString := string(valueBytes)
-	instanceSettingRaw.Value = valueString
+	instanceSettingRaw.Value = string(valueBytes)
+	return instanceSettingRaw, nil
+}
+
+func (s *Store) UpsertInstanceSetting(ctx context.Context, upsert *storepb.InstanceSetting) (*storepb.InstanceSetting, error) {
+	instanceSettingRaw, err := encodeInstanceSetting(upsert)
+	if err != nil {
+		return nil, err
+	}
 	instanceSettingRaw, err = s.driver.UpsertInstanceSetting(ctx, instanceSettingRaw)
 	if err != nil {
 		return nil, errors.Wrap(err, "Failed to upsert instance setting")
@@ -75,7 +79,7 @@ func (s *Store) UpsertInstanceSetting(ctx context.Context, upsert *storepb.Insta
 	if upsert.Key == storepb.InstanceSettingKey_STORAGE {
 		s.resetStorageDriverCache()
 	}
-	return instanceSetting, nil
+	return proto.CloneOf(instanceSetting), nil
 }
 
 // DeleteInstanceSetting deletes a database-backed instance setting and clears
@@ -93,38 +97,6 @@ func (s *Store) DeleteInstanceSetting(ctx context.Context, delete *DeleteInstanc
 }
 
 func (s *Store) ListInstanceSettings(ctx context.Context, find *FindInstanceSetting) ([]*storepb.InstanceSetting, error) {
-	stored, err := s.listStoredInstanceSettings(ctx, find)
-	if err != nil {
-		return nil, err
-	}
-	if find.Name != "" {
-		key, ok := storepb.InstanceSettingKey_value[find.Name]
-		if ok {
-			if configured := s.getDeploymentInstanceSetting(storepb.InstanceSettingKey(key)); configured != nil {
-				return []*storepb.InstanceSetting{configured}, nil
-			}
-		}
-		return stored, nil
-	}
-
-	byKey := make(map[storepb.InstanceSettingKey]*storepb.InstanceSetting, len(stored))
-	for _, setting := range stored {
-		byKey[setting.Key] = setting
-	}
-	s.deploymentConfigMu.RLock()
-	for key, setting := range s.deploymentConfig.instanceSettings {
-		byKey[key] = cloneInstanceSetting(setting)
-	}
-	s.deploymentConfigMu.RUnlock()
-	settings := make([]*storepb.InstanceSetting, 0, len(byKey))
-	for _, setting := range byKey {
-		settings = append(settings, setting)
-	}
-	slices.SortFunc(settings, func(a, b *storepb.InstanceSetting) int { return cmp.Compare(a.Key, b.Key) })
-	return settings, nil
-}
-
-func (s *Store) listStoredInstanceSettings(ctx context.Context, find *FindInstanceSetting) ([]*storepb.InstanceSetting, error) {
 	list, err := s.driver.ListInstanceSettings(ctx, find)
 	if err != nil {
 		return nil, err
@@ -145,8 +117,10 @@ func (s *Store) listStoredInstanceSettings(ctx context.Context, find *FindInstan
 	return instanceSettings, nil
 }
 
-func (s *Store) getRawInstanceSetting(ctx context.Context, name string) (*storepb.InstanceSetting, error) {
-	list, err := s.listStoredInstanceSettings(ctx, &FindInstanceSetting{Name: name})
+// GetUncachedInstanceSetting reads one setting from the database, bypassing
+// the instance setting cache.
+func (s *Store) GetUncachedInstanceSetting(ctx context.Context, find *FindInstanceSetting) (*storepb.InstanceSetting, error) {
+	list, err := s.ListInstanceSettings(ctx, find)
 	if err != nil {
 		return nil, err
 	}
@@ -154,26 +128,16 @@ func (s *Store) getRawInstanceSetting(ctx context.Context, name string) (*storep
 		return nil, nil
 	}
 	if len(list) > 1 {
-		return nil, errors.Errorf("found multiple stored instance settings with key %s", name)
+		return nil, errors.Errorf("found multiple instance settings with key %s", find.Name)
 	}
 	return list[0], nil
 }
 
-// GetStoredInstanceSetting returns a database-backed setting without deployment shadowing.
-func (s *Store) GetStoredInstanceSetting(ctx context.Context, find *FindInstanceSetting) (*storepb.InstanceSetting, error) {
-	return s.getRawInstanceSetting(ctx, find.Name)
-}
-
 func (s *Store) GetInstanceSetting(ctx context.Context, find *FindInstanceSetting) (*storepb.InstanceSetting, error) {
-	if key, ok := storepb.InstanceSettingKey_value[find.Name]; ok {
-		if setting := s.getDeploymentInstanceSetting(storepb.InstanceSettingKey(key)); setting != nil {
-			return setting, nil
-		}
-	}
 	if cache, ok := s.instanceSettingCache.Get(ctx, find.Name); ok {
 		instanceSetting, ok := cache.(*storepb.InstanceSetting)
 		if ok {
-			return instanceSetting, nil
+			return proto.CloneOf(instanceSetting), nil
 		}
 	}
 
@@ -191,10 +155,10 @@ func (s *Store) GetInstanceSetting(ctx context.Context, find *FindInstanceSettin
 }
 
 func (s *Store) cacheInstanceSetting(ctx context.Context, setting *storepb.InstanceSetting) {
-	if setting == nil || s.IsInstanceSettingDeploymentConfigured(setting.Key) {
+	if setting == nil {
 		return
 	}
-	s.instanceSettingCache.Set(ctx, setting.Key.String(), setting)
+	s.instanceSettingCache.Set(ctx, setting.Key.String(), proto.CloneOf(setting))
 }
 
 func (s *Store) GetInstanceBasicSetting(ctx context.Context) (*storepb.InstanceBasicSetting, error) {
@@ -205,47 +169,40 @@ func (s *Store) GetInstanceBasicSetting(ctx context.Context) (*storepb.InstanceB
 		return nil, errors.Wrap(err, "failed to get instance basic setting")
 	}
 
+	stored := instanceSetting.GetBasicSetting()
 	instanceBasicSetting := &storepb.InstanceBasicSetting{}
-	if instanceSetting != nil {
-		instanceBasicSetting = instanceSetting.GetBasicSetting()
+	if stored != nil {
+		instanceBasicSetting = stored
 	}
-	s.cacheInstanceSetting(ctx, &storepb.InstanceSetting{
-		Key:   storepb.InstanceSettingKey_BASIC,
-		Value: &storepb.InstanceSetting_BasicSetting{BasicSetting: instanceBasicSetting},
-	})
+	if instanceSetting == nil || stored == nil {
+		s.cacheInstanceSetting(ctx, &storepb.InstanceSetting{
+			Key:   storepb.InstanceSettingKey_BASIC,
+			Value: &storepb.InstanceSetting_BasicSetting{BasicSetting: instanceBasicSetting},
+		})
+	}
 	return instanceBasicSetting, nil
 }
 
+// GetInstanceGeneralSetting reads the current policy so sign-in and the login
+// form both reflect changes from other replicas or config apply.
 func (s *Store) GetInstanceGeneralSetting(ctx context.Context) (*storepb.InstanceGeneralSetting, error) {
-	instanceSetting, err := s.GetInstanceSetting(ctx, &FindInstanceSetting{
-		Name: storepb.InstanceSettingKey_GENERAL.String(),
-	})
+	instanceSetting, err := s.GetUncachedInstanceSetting(ctx, &FindInstanceSetting{Name: storepb.InstanceSettingKey_GENERAL.String()})
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to get instance general setting")
 	}
-
-	instanceGeneralSetting := &storepb.InstanceGeneralSetting{}
-	if instanceSetting != nil {
-		instanceGeneralSetting = instanceSetting.GetGeneralSetting()
+	if general := instanceSetting.GetGeneralSetting(); general != nil {
+		return general, nil
 	}
-	s.cacheInstanceSetting(ctx, &storepb.InstanceSetting{
-		Key:   storepb.InstanceSettingKey_GENERAL,
-		Value: &storepb.InstanceSetting_GeneralSetting{GeneralSetting: instanceGeneralSetting},
-	})
-	return instanceGeneralSetting, nil
+	return &storepb.InstanceGeneralSetting{}, nil
 }
 
 // GetInstanceAccessSetting gets the instance access policy, defaulting to private.
 func (s *Store) GetInstanceAccessSetting(ctx context.Context) (*storepb.InstanceAccessSetting, error) {
-	instanceSetting := s.getDeploymentInstanceSetting(storepb.InstanceSettingKey_ACCESS)
-	if instanceSetting == nil {
-		var err error
-		// Access policy changes must take effect across replicas without waiting for
-		// the general instance-setting cache to expire.
-		instanceSetting, err = s.getRawInstanceSetting(ctx, storepb.InstanceSettingKey_ACCESS.String())
-		if err != nil {
-			return nil, errors.Wrap(err, "failed to get instance access setting")
-		}
+	// Access policy changes must take effect across replicas without waiting for
+	// the general instance-setting cache to expire.
+	instanceSetting, err := s.GetUncachedInstanceSetting(ctx, &FindInstanceSetting{Name: storepb.InstanceSettingKey_ACCESS.String()})
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to get instance access setting")
 	}
 
 	instanceAccessSetting := &storepb.InstanceAccessSetting{}
@@ -267,31 +224,6 @@ func (s *Store) AllowsAnonymousAccess(ctx context.Context) (bool, error) {
 	return setting.AccessMode == storepb.InstanceAccessMode_INSTANCE_ACCESS_MODE_PUBLIC, nil
 }
 
-// DefaultReactions is the default reactions for memo related setting.
-var DefaultReactions = []string{"👍", "👎", "❤️", "🎉", "😄", "😕", "😢", "😡"}
-
-func (s *Store) GetInstanceMemoRelatedSetting(ctx context.Context) (*storepb.InstanceMemoRelatedSetting, error) {
-	instanceSetting, err := s.GetInstanceSetting(ctx, &FindInstanceSetting{
-		Name: storepb.InstanceSettingKey_MEMO_RELATED.String(),
-	})
-	if err != nil {
-		return nil, errors.Wrap(err, "failed to get instance general setting")
-	}
-
-	instanceMemoRelatedSetting := &storepb.InstanceMemoRelatedSetting{}
-	if instanceSetting != nil {
-		instanceMemoRelatedSetting = instanceSetting.GetMemoRelatedSetting()
-	}
-	if len(instanceMemoRelatedSetting.Reactions) == 0 {
-		instanceMemoRelatedSetting.Reactions = append(instanceMemoRelatedSetting.Reactions, DefaultReactions...)
-	}
-	s.cacheInstanceSetting(ctx, &storepb.InstanceSetting{
-		Key:   storepb.InstanceSettingKey_MEMO_RELATED,
-		Value: &storepb.InstanceSetting_MemoRelatedSetting{MemoRelatedSetting: instanceMemoRelatedSetting},
-	})
-	return instanceMemoRelatedSetting, nil
-}
-
 func (s *Store) GetInstanceTagsSetting(ctx context.Context) (*storepb.InstanceTagsSetting, error) {
 	instanceSetting, err := s.GetInstanceSetting(ctx, &FindInstanceSetting{
 		Name: storepb.InstanceSettingKey_TAGS.String(),
@@ -300,36 +232,22 @@ func (s *Store) GetInstanceTagsSetting(ctx context.Context) (*storepb.InstanceTa
 		return nil, errors.Wrap(err, "failed to get instance tags setting")
 	}
 
+	stored := instanceSetting.GetTagsSetting()
 	instanceTagsSetting := &storepb.InstanceTagsSetting{}
-	if instanceSetting != nil {
-		instanceTagsSetting = instanceSetting.GetTagsSetting()
+	if stored != nil {
+		instanceTagsSetting = stored
 	}
+	needCache := instanceSetting == nil || stored == nil
 	if instanceTagsSetting.Tags == nil {
 		instanceTagsSetting.Tags = map[string]*storepb.InstanceTagMetadata{}
 	}
-	s.cacheInstanceSetting(ctx, &storepb.InstanceSetting{
-		Key:   storepb.InstanceSettingKey_TAGS,
-		Value: &storepb.InstanceSetting_TagsSetting{TagsSetting: instanceTagsSetting},
-	})
+	if needCache {
+		s.cacheInstanceSetting(ctx, &storepb.InstanceSetting{
+			Key:   storepb.InstanceSettingKey_TAGS,
+			Value: &storepb.InstanceSetting_TagsSetting{TagsSetting: instanceTagsSetting},
+		})
+	}
 	return instanceTagsSetting, nil
-}
-
-// ValidateInstanceNotificationSetting checks the rules a notification setting
-// must meet before it is stored, whether it comes from the API or from
-// deployment configuration: enabled email needs a host, a positive port, and
-// a from address, and TLS and SSL are mutually exclusive.
-func ValidateInstanceNotificationSetting(setting *storepb.InstanceNotificationSetting) error {
-	email := setting.GetEmail()
-	if email == nil || !email.Enabled {
-		return nil
-	}
-	if strings.TrimSpace(email.SmtpHost) == "" || email.SmtpPort <= 0 || strings.TrimSpace(email.FromEmail) == "" {
-		return errors.New("enabled notification email requires smtpHost, a positive smtpPort, and fromEmail")
-	}
-	if email.UseTls && email.UseSsl {
-		return errors.New("notification email cannot enable both useTls and useSsl")
-	}
-	return nil
 }
 
 func (s *Store) GetInstanceNotificationSetting(ctx context.Context) (*storepb.InstanceNotificationSetting, error) {
@@ -340,17 +258,21 @@ func (s *Store) GetInstanceNotificationSetting(ctx context.Context) (*storepb.In
 		return nil, errors.Wrap(err, "failed to get instance notification setting")
 	}
 
+	stored := instanceSetting.GetNotificationSetting()
 	instanceNotificationSetting := &storepb.InstanceNotificationSetting{}
-	if instanceSetting != nil {
-		instanceNotificationSetting = instanceSetting.GetNotificationSetting()
+	if stored != nil {
+		instanceNotificationSetting = stored
 	}
+	needCache := instanceSetting == nil || stored == nil
 	if instanceNotificationSetting.Email == nil {
 		instanceNotificationSetting.Email = &storepb.InstanceNotificationSetting_EmailSetting{}
 	}
-	s.cacheInstanceSetting(ctx, &storepb.InstanceSetting{
-		Key:   storepb.InstanceSettingKey_NOTIFICATION,
-		Value: &storepb.InstanceSetting_NotificationSetting{NotificationSetting: instanceNotificationSetting},
-	})
+	if needCache {
+		s.cacheInstanceSetting(ctx, &storepb.InstanceSetting{
+			Key:   storepb.InstanceSettingKey_NOTIFICATION,
+			Value: &storepb.InstanceSetting_NotificationSetting{NotificationSetting: instanceNotificationSetting},
+		})
+	}
 	return instanceNotificationSetting, nil
 }
 
@@ -363,14 +285,17 @@ func (s *Store) GetInstanceAISetting(ctx context.Context) (*storepb.InstanceAISe
 		return nil, errors.Wrap(err, "failed to get instance AI setting")
 	}
 
+	stored := instanceSetting.GetAiSetting()
 	instanceAISetting := &storepb.InstanceAISetting{}
-	if instanceSetting != nil {
-		instanceAISetting = instanceSetting.GetAiSetting()
+	if stored != nil {
+		instanceAISetting = stored
 	}
-	s.cacheInstanceSetting(ctx, &storepb.InstanceSetting{
-		Key:   storepb.InstanceSettingKey_AI,
-		Value: &storepb.InstanceSetting_AiSetting{AiSetting: instanceAISetting},
-	})
+	if instanceSetting == nil || stored == nil {
+		s.cacheInstanceSetting(ctx, &storepb.InstanceSetting{
+			Key:   storepb.InstanceSettingKey_AI,
+			Value: &storepb.InstanceSetting_AiSetting{AiSetting: instanceAISetting},
+		})
+	}
 	return instanceAISetting, nil
 }
 
@@ -435,12 +360,6 @@ func convertInstanceSettingFromRaw(instanceSettingRaw *InstanceSetting) (*storep
 			return nil, err
 		}
 		instanceSetting.Value = &storepb.InstanceSetting_StorageSetting{StorageSetting: storageSetting}
-	case storepb.InstanceSettingKey_MEMO_RELATED.String():
-		memoRelatedSetting := &storepb.InstanceMemoRelatedSetting{}
-		if err := protojsonUnmarshaler.Unmarshal([]byte(instanceSettingRaw.Value), memoRelatedSetting); err != nil {
-			return nil, err
-		}
-		instanceSetting.Value = &storepb.InstanceSetting_MemoRelatedSetting{MemoRelatedSetting: memoRelatedSetting}
 	case storepb.InstanceSettingKey_TAGS.String():
 		tagsSetting := &storepb.InstanceTagsSetting{}
 		if err := protojsonUnmarshaler.Unmarshal([]byte(instanceSettingRaw.Value), tagsSetting); err != nil {
@@ -457,6 +376,17 @@ func convertInstanceSettingFromRaw(instanceSettingRaw *InstanceSetting) (*storep
 		aiSetting := &storepb.InstanceAISetting{}
 		if err := protojsonUnmarshaler.Unmarshal([]byte(instanceSettingRaw.Value), aiSetting); err != nil {
 			return nil, err
+		}
+		// A capability is a provider and a model together. A setting stored before both were
+		// required may hold only one, or neither as its way of saying "off": read those as off.
+		if c := aiSetting.Transcription; c != nil && (c.ProviderId == "" || c.Model == "") {
+			aiSetting.Transcription = nil
+		}
+		if c := aiSetting.TextGeneration; c != nil && (c.ProviderId == "" || c.Model == "") {
+			aiSetting.TextGeneration = nil
+		}
+		if c := aiSetting.Embedding; c != nil && (c.ProviderId == "" || c.Model == "") {
+			aiSetting.Embedding = nil
 		}
 		instanceSetting.Value = &storepb.InstanceSetting_AiSetting{AiSetting: aiSetting}
 	case storepb.InstanceSettingKey_ACCESS.String():

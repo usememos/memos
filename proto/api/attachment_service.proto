@@ -45,7 +45,7 @@ service AttachmentService {
     option (google.api.method_signature) = "attachment,update_mask";
   }
 
-  // DeleteAttachment deletes an attachment uploaded by the caller.
+  // DeleteAttachment deletes an attachment. The caller must be the uploader or an admin.
   rpc DeleteAttachment(DeleteAttachmentRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {delete: "/api/{name=attachments/*}"};
     option (google.api.method_signature) = "name";
@@ -141,7 +141,8 @@ message ListAttachmentsRequest {
   // `creator` is the linked memo's creator, or the uploader for an unlinked attachment. It supports equality with a
   // User resource name.
   // `space` is the linked memo's Space resource name, or null when the attachment is unlinked or its memo has no
-  // space. It supports only a non-negated `==` comparison with a Space resource name or null.
+  // space. It supports `==`, `!=`, and `in`. `space != "spaces/team"` keeps attachments that have no space, and each
+  // Space named must be one the caller is a member of.
   string filter = 3 [(google.api.field_behavior) = OPTIONAL];
 
   // Optional. The order to sort results by, such as "create_time desc" or "filename asc". The service does not apply
@@ -243,7 +244,7 @@ message UploadAttachmentResponse {
   Attachment attachment = 4;
 }
 
-// UploadAttachmentSpec describes the attachment that a new upload creates.
+// UploadAttachmentSpec describes the attachment that a new upload creates, or whose content it replaces.
 message UploadAttachmentSpec {
   // Required. Metadata for the attachment to create. content must be empty; file bytes are sent in data.
   Attachment attachment = 1 [(google.api.field_behavior) = REQUIRED];
@@ -254,6 +255,16 @@ message UploadAttachmentSpec {
 
   // Optional. Total size of the file in bytes before media processing. Zero represents an empty file.
   int64 total_size = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. The name of an existing attachment whose content the finished upload replaces, instead of creating one.
+  // The attachment keeps its name, memo and creation time; its filename, type, size and media metadata come from this
+  // upload, and its cached thumbnail is dropped. attachment_id and attachment.memo must be empty. Only the uploader of
+  // the attachment or an admin may replace it. An external link or part of a motion photo cannot be replaced.
+  // Format: attachments/{attachment}
+  string replace_attachment = 4 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.resource_reference) = {type: "memos.api/Attachment"}
+  ];
 }
 
 // MotionMedia links the parts of a motion photo.

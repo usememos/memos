@@ -195,7 +195,7 @@ export type UpdateIdentityProviderRequest = Message<"memos.api.UpdateIdentityPro
   identityProvider?: IdentityProvider | undefined;
 
   /**
-   * Required. The fields to update. Supported paths: title, identifier_filter, config; other paths are ignored.
+   * Required. The fields to update. Supported paths: title, identifier_filter, config; any other path is rejected.
    * An empty OAuth2 client secret in config keeps the stored secret.
    *
    * @generated from field: google.protobuf.FieldMask update_mask = 2;
@@ -421,7 +421,7 @@ export const IdentityProviderService: GenService<{
   /**
    * DeleteIdentityProvider deletes an identity provider.
    * Requires the admin role. Providers configured by the deployment cannot be deleted. Fails with
-   * FAILED_PRECONDITION when password sign-in is disabled for regular users and no other effective provider remains.
+   * FAILED_PRECONDITION when password sign-in is disabled and no other effective provider remains.
    *
    * @generated from rpc memos.api.IdentityProviderService.DeleteIdentityProvider
    */

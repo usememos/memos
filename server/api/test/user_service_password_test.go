@@ -48,6 +48,70 @@ func changePassword(ctx context.Context, ts *TestService, user *store.User, pass
 	return err
 }
 
+func setGeneralSetting(t *testing.T, ts *TestService, general *storepb.InstanceGeneralSetting) {
+	t.Helper()
+	_, err := ts.Store.UpsertInstanceGeneralSettingSafely(t.Context(), &storepb.InstanceSetting{
+		Key:   storepb.InstanceSettingKey_GENERAL,
+		Value: &storepb.InstanceSetting_GeneralSetting{GeneralSetting: general},
+	})
+	require.NoError(t, err)
+}
+
+func TestDisallowPasswordAuth(t *testing.T) {
+	ctx := t.Context()
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+
+	admin, err := ts.CreateHostUser(ctx, "admin")
+	require.NoError(t, err)
+	adminCtx := ts.CreateUserContext(ctx, admin.ID)
+	require.NoError(t, changePassword(adminCtx, ts, admin, "admin-password"))
+	user := createPasswordUser(ctx, t, ts, "alice", "alice-password")
+	createTestingOAuthIdentityProvider(ctx, t, ts, "https://example.com", "company")
+	setGeneralSetting(t, ts, &storepb.InstanceGeneralSetting{DisallowPasswordAuth: true})
+
+	t.Run("rejects sign-in regardless of role or credentials", func(t *testing.T) {
+		for _, username := range []string{"admin", "alice", "unknown"} {
+			for _, password := range []string{username + "-password", "wrong"} {
+				require.Equal(t, codes.PermissionDenied, status.Code(passwordSignIn(ctx, ts, username, password)))
+			}
+		}
+		require.Empty(t, sessionIDs(ctx, t, ts, admin.ID))
+	})
+
+	t.Run("rejects password changes and resets without revoking sessions", func(t *testing.T) {
+		userCtx := ts.CreateUserContext(ctx, user.ID)
+		addSession(ctx, t, ts, user.ID, "existing")
+		require.Equal(t, codes.PermissionDenied, status.Code(changePassword(userCtx, ts, user, "changed")))
+		require.Equal(t, codes.PermissionDenied, status.Code(changePassword(adminCtx, ts, user, "reset")))
+		require.Equal(t, codes.PermissionDenied, status.Code(changePassword(adminCtx, ts, admin, "changed")))
+		require.Equal(t, []string{"existing"}, sessionIDs(ctx, t, ts, user.ID))
+	})
+
+	t.Run("rejects mixed updates atomically but allows profile edits", func(t *testing.T) {
+		update := &apipb.UpdateUserRequest{
+			User:       &apipb.User{Name: "users/alice", DisplayName: "Alice", Password: "reset"},
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"display_name", "password"}},
+		}
+		_, err := ts.Service.UpdateUser(adminCtx, update)
+		require.Equal(t, codes.PermissionDenied, status.Code(err))
+		stored, err := ts.Store.GetUser(ctx, &store.FindUser{ID: &user.ID})
+		require.NoError(t, err)
+		require.Equal(t, user.Nickname, stored.Nickname)
+
+		update.UpdateMask.Paths = []string{"display_name"}
+		updated, err := ts.Service.UpdateUser(adminCtx, update)
+		require.NoError(t, err)
+		require.Equal(t, "Alice", updated.DisplayName)
+	})
+
+	t.Run("original passwords work after re-enabling sign-in", func(t *testing.T) {
+		setGeneralSetting(t, ts, &storepb.InstanceGeneralSetting{DisallowUserRegistration: true})
+		require.NoError(t, passwordSignIn(ctx, ts, "admin", "admin-password"))
+		require.NoError(t, passwordSignIn(ctx, ts, "alice", "alice-password"))
+	})
+}
+
 // Old access tokens must be rejected by both transports before they can change
 // the password again, even while their JWT signature and expiry remain valid.
 func TestPasswordChangeRejectsOldAccessToken(t *testing.T) {

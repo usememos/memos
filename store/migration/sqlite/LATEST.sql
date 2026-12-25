@@ -46,6 +46,7 @@ CREATE TABLE space_member (
   user_id INTEGER NOT NULL,
   status TEXT NOT NULL,
   role TEXT NOT NULL CHECK (role IN ('ADMIN', 'USER')),
+  sort_order INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (space_id, user_id)
 );
 
@@ -98,6 +99,7 @@ CREATE TABLE attachment (
 );
 
 CREATE INDEX idx_attachment_creator_id ON attachment(creator_id);
+CREATE INDEX idx_attachment_memo_id_type ON attachment(memo_id, type);
 
 -- idp
 CREATE TABLE idp (
@@ -155,3 +157,12 @@ CREATE TABLE user_identity (
 );
 
 CREATE INDEX idx_user_identity_user_id ON user_identity(user_id);
+
+-- memo_embedding
+CREATE TABLE memo_embedding (
+  memo_id         INTEGER NOT NULL PRIMARY KEY,
+  model           TEXT    NOT NULL,
+  content_hash    TEXT    NOT NULL,
+  embedding       BLOB    NOT NULL,
+  memo_updated_ts BIGINT  NOT NULL
+);

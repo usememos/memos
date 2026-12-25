@@ -77,7 +77,7 @@ func TestGenerateSnippet(t *testing.T) {
 			name:      "truncate long text",
 			content:   "This is a very long piece of text that should be truncated at a word boundary.",
 			maxLength: 30,
-			expected:  "This is a very long piece of ...",
+			expected:  "This is a very long piece of…",
 		},
 		{
 			name:      "heading and paragraph",
@@ -98,6 +98,48 @@ func TestGenerateSnippet(t *testing.T) {
 			expected:  "Item 1 Item 2 Item 3",
 		},
 		{
+			name:      "nested tight list items",
+			content:   "- a\n  - b",
+			maxLength: 100,
+			expected:  "a b",
+		},
+		{
+			name:      "nested ordered list items",
+			content:   "1. one\n   1. two",
+			maxLength: 100,
+			expected:  "one two",
+		},
+		{
+			name:      "nested task list items",
+			content:   "- [ ] buy milk\n  - [ ] oat",
+			maxLength: 100,
+			expected:  "buy milk oat",
+		},
+		{
+			name:      "quote inside a tight list item",
+			content:   "- a\n  > b",
+			maxLength: 100,
+			expected:  "a b",
+		},
+		{
+			name:      "hard line break with trailing spaces",
+			content:   "first line  \nsecond line",
+			maxLength: 100,
+			expected:  "first line second line",
+		},
+		{
+			name:      "hard line break with backslash",
+			content:   "first line\\\nsecond line",
+			maxLength: 100,
+			expected:  "first line second line",
+		},
+		{
+			name:      "truncate multi-byte text across paragraphs",
+			content:   strings.Repeat("日", 50) + "\n\n" + strings.Repeat("本", 20),
+			maxLength: 64,
+			expected:  strings.Repeat("日", 50) + "…",
+		},
+		{
 			name:      "inline code preserved",
 			content:   "`console.log('hello')`",
 			maxLength: 100,
@@ -114,6 +156,42 @@ func TestGenerateSnippet(t *testing.T) {
 			content:   "![alt text](https://example.com/img.png)",
 			maxLength: 100,
 			expected:  "alt text",
+		},
+		{
+			name:      "image without alt text does not consume the snippet limit",
+			content:   "Before\n\n![](image.png)\n\nAfter",
+			maxLength: 12,
+			expected:  "Before After",
+		},
+		{
+			name:      "soft break after an empty image shares the block separator",
+			content:   "Before\n\n![](a.png)\nAfter",
+			maxLength: 12,
+			expected:  "Before After",
+		},
+		{
+			name:      "hard break after an empty image shares the block separator",
+			content:   "Before\n\n![](a.png)  \nAfter",
+			maxLength: 12,
+			expected:  "Before After",
+		},
+		{
+			name:      "line break before the first visible text uses no space",
+			content:   "![](a.png)\nAfter",
+			maxLength: 5,
+			expected:  "After",
+		},
+		{
+			name:      "break after visible alt text preserves internal spaces",
+			content:   "Before\n\n![one  two](a.png)\nAfter",
+			maxLength: 100,
+			expected:  "Before one  two After",
+		},
+		{
+			name:      "trailing empty block does not cause truncation",
+			content:   "Before\n\n![](image.png)",
+			maxLength: 6,
+			expected:  "Before",
 		},
 		{
 			name:      "strikethrough text",
@@ -170,6 +248,12 @@ func TestGenerateSnippet(t *testing.T) {
 			expected:  "a b 1 2",
 		},
 		{
+			name:      "empty table cells leave room for the following paragraph",
+			content:   "| a | b |\n|---|---|\n| 1 |   |\n|   | 2 |\n\nNext",
+			maxLength: 12,
+			expected:  "a b 1 2 Next",
+		},
+		{
 			name:      "plain URL autolink",
 			content:   "https://usememos.com",
 			maxLength: 100,
@@ -180,6 +264,102 @@ func TestGenerateSnippet(t *testing.T) {
 			content:   "Check out https://usememos.com for more info.",
 			maxLength: 100,
 			expected:  "Check out https://usememos.com for more info.",
+		},
+		{
+			name:      "www autolink keeps its text as written",
+			content:   "Docs at www.usememos.com today",
+			maxLength: 100,
+			expected:  "Docs at www.usememos.com today",
+		},
+		{
+			name:      "backslash escapes",
+			content:   "Tom \\& Jerry \\*not emphasis\\*",
+			maxLength: 100,
+			expected:  "Tom & Jerry *not emphasis*",
+		},
+		{
+			name:      "entity and numeric references",
+			content:   "Fish &amp; chips &copy; 2026 &#35;1 &#x41;",
+			maxLength: 100,
+			expected:  "Fish & chips © 2026 #1 A",
+		},
+		{
+			name:      "escaped ampersand keeps the entity literal",
+			content:   "Write \\&amp; for an ampersand",
+			maxLength: 100,
+			expected:  "Write &amp; for an ampersand",
+		},
+		{
+			name:      "escaped backslash before an entity",
+			content:   "a \\\\&amp; b",
+			maxLength: 100,
+			expected:  "a \\& b",
+		},
+		{
+			name:      "unknown entity is kept",
+			content:   "Fish &nosuch; chips",
+			maxLength: 100,
+			expected:  "Fish &nosuch; chips",
+		},
+		{
+			name:      "escaped hash is not a tag",
+			content:   "Issue \\#42 is fixed",
+			maxLength: 100,
+			expected:  "Issue #42 is fixed",
+		},
+		{
+			name:      "backslash before a letter is kept",
+			content:   "Saved in C:\\Users\\me",
+			maxLength: 100,
+			expected:  "Saved in C:\\Users\\me",
+		},
+		{
+			name:      "line ending inside a code span",
+			content:   "Run `a\nb` now",
+			maxLength: 100,
+			expected:  "Run a b now",
+		},
+		{
+			name:      "code span over three lines",
+			content:   "Run `a\nb\nc` now",
+			maxLength: 100,
+			expected:  "Run a b c now",
+		},
+		{
+			name:      "CRLF line ending inside a code span",
+			content:   "Run `a\r\nb` now",
+			maxLength: 100,
+			expected:  "Run a b now",
+		},
+		{
+			name:      "code span on its own lines",
+			content:   "Run `\ncode\n` now",
+			maxLength: 100,
+			expected:  "Run code now",
+		},
+		{
+			name:      "code span on its own lines with CRLF line endings",
+			content:   "Run `\r\ncode\r\n` now",
+			maxLength: 100,
+			expected:  "Run code now",
+		},
+		{
+			name:      "CRLF line ending at the end of a code span",
+			content:   "Run ` a\r\n` now",
+			maxLength: 100,
+			expected:  "Run a now",
+		},
+		{
+			name:      "code span keeps spaces beyond one at each end",
+			content:   "Run `  a  ` now",
+			maxLength: 100,
+			expected:  "Run  a  now",
+		},
+		{
+			name:      "code span keeps backslashes and entities",
+			content:   "Run `a\\*b &amp; c` now",
+			maxLength: 100,
+			expected:  "Run a\\*b &amp; c now",
 		},
 	}
 
@@ -217,6 +397,124 @@ func TestGenerateSnippet(t *testing.T) {
 			snippet, err := svcWithTags.GenerateSnippet([]byte(tt.content), tt.maxLength)
 			require.NoError(t, err)
 			assert.Equal(t, tt.expected, snippet)
+		})
+	}
+
+	svcWithTagsAndMentions := NewService(WithTagExtension(), WithMentionExtension())
+	mentionTests := []struct {
+		name      string
+		content   string
+		maxLength int
+		expected  string
+	}{
+		{
+			name:      "mention only",
+			content:   "@alice",
+			maxLength: 100,
+			expected:  "@alice",
+		},
+		{
+			name:      "text with mentions and tags",
+			content:   "Ask @Alice-2 and @bob about #release",
+			maxLength: 100,
+			expected:  "Ask @Alice-2 and @bob about #release",
+		},
+		{
+			name:      "formatted mention before soft line break",
+			content:   "Ping **@alice**\nfor review",
+			maxLength: 100,
+			expected:  "Ping @alice for review",
+		},
+		{
+			name:      "mention alongside email and URL",
+			content:   "Email support@example.com or ask @alice at https://usememos.com",
+			maxLength: 100,
+			expected:  "Email support@example.com or ask @alice at https://usememos.com",
+		},
+	}
+	for _, tt := range mentionTests {
+		t.Run(tt.name, func(t *testing.T) {
+			snippet, err := svcWithTagsAndMentions.GenerateSnippet([]byte(tt.content), tt.maxLength)
+			require.NoError(t, err)
+			assert.Equal(t, tt.expected, snippet)
+		})
+	}
+}
+
+func TestGenerateSnippetSeparatesBlockMath(t *testing.T) {
+	svc := NewService(WithTagExtension(), WithMentionExtension())
+	tests := []struct {
+		name     string
+		content  string
+		expected string
+	}{
+		{name: "inline math", content: "Intro $x^2$ after", expected: "Intro $x^2$ after"},
+		{name: "between paragraphs", content: "Intro\n\n$$\nx^2\n$$\n\nafter", expected: "Intro $$ x^2 $$ after"},
+		{name: "at the end", content: "Intro\n\n$$\nx^2\n$$", expected: "Intro $$ x^2 $$"},
+		{name: "CRLF line endings", content: "Intro\r\n\r\n$$\r\nx^2\r\n$$\r\n\r\nafter", expected: "Intro $$ x^2 $$ after"},
+		{name: "lone CR", content: "$$\na\rb\n$$", expected: "$$ a b $$"},
+		{name: "mixed line endings", content: "Intro\n\n$$\r\nα\rβ\r\nγ\n$$\n\nafter", expected: "Intro $$ α β γ $$ after"},
+		{name: "in a list item", content: "- $$\n  x^2\n  $$\n- item", expected: "$$ x^2 $$ item"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			snippet, err := svc.GenerateSnippet([]byte(tt.content), 100)
+			require.NoError(t, err)
+			assert.Equal(t, tt.expected, snippet)
+		})
+	}
+}
+
+func TestGenerateSnippetSeparatesAtBRTags(t *testing.T) {
+	svc := NewService()
+	tests := []struct {
+		name     string
+		content  string
+		expected string
+	}{
+		{name: "br", content: "one<br>two", expected: "one two"},
+		{name: "self-closing br", content: "one<BR />two", expected: "one two"},
+		{name: "br before a space", content: "one<br> two", expected: "one two"},
+		{name: "br after a space", content: "one <br>two", expected: "one two"},
+		{name: "br before a tab", content: "one<br>\ttwo", expected: "one\ttwo"},
+		{name: "br after a tab", content: "one\t<br>two", expected: "one\ttwo"},
+		{name: "spaced code span after a block", content: "Before\n\n`  a  ` end", expected: "Before  a  end"},
+		{name: "br in a table cell", content: "| a |\n| --- |\n| one<br/>two |", expected: "a one two"},
+		{name: "other inline tag", content: "H<sub>2</sub>O", expected: "H2O"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			snippet, err := svc.GenerateSnippet([]byte(tt.content), 100)
+			require.NoError(t, err)
+			assert.Equal(t, tt.expected, snippet)
+		})
+	}
+}
+
+func TestExtractTitleSeparatesAtBRTags(t *testing.T) {
+	svc := NewService()
+	tests := []struct {
+		name    string
+		content string
+		title   string
+	}{
+		{name: "br", content: "# one<br>two", title: "one two"},
+		{name: "self-closing br", content: "# one<BR />two", title: "one two"},
+		{name: "br before a space", content: "# one<br> two", title: "one two"},
+		{name: "br after a space", content: "# one <br>two", title: "one two"},
+		{name: "consecutive brs", content: "# one<br><br>two", title: "one two"},
+		{name: "br before other nodes", content: "# one<br>**two**<br>`three`", title: "one two three"},
+		{name: "br after a tab", content: "# one\t<br>two", title: "one two"},
+		{name: "br before nested text with a space", content: "# one<br><b> two</b>", title: "one two"},
+		{name: "leading and trailing br", content: "# <br>one<br>", title: "one"},
+		{name: "consecutive trailing brs", content: "# one<br><br>", title: "one"},
+		{name: "other inline tag", content: "# H<sub>2</sub>O", title: "H2O"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			data, err := svc.ExtractAll([]byte(tt.content))
+			require.NoError(t, err)
+			assert.Equal(t, tt.title, data.Property.Title)
 		})
 	}
 }
@@ -379,7 +677,7 @@ func TestExtractInlineImage(t *testing.T) {
 }
 
 func TestExtractAllTitle(t *testing.T) {
-	svc := NewService(WithTagExtension())
+	svc := NewService(WithTagExtension(), WithMentionExtension())
 
 	tests := []struct {
 		name    string
@@ -401,13 +699,77 @@ func TestExtractAllTitle(t *testing.T) {
 			content: "Intro\n\n# Late Heading",
 			title:   "",
 		},
+		{
+			name:    "h1 with highlighted text",
+			content: "# 这是==「**重点**」==的示例",
+			title:   "这是「重点」的示例",
+		},
+		{
+			name:    "h1 with mention",
+			content: "# 1:1 with @Alice-2\n\nNotes.",
+			title:   "1:1 with @Alice-2",
+		},
+		{
+			name:    "h1 with tag",
+			content: "# Release #v2 notes\n\nBody.",
+			title:   "Release #v2 notes",
+		},
+		{
+			name:    "h1 with formatted mention and tag",
+			content: "# Review **@alice** on #work/q4",
+			title:   "Review @alice on #work/q4",
+		},
+		{
+			name:    "h1 with autolinks",
+			content: "# Docs https://usememos.com www.usememos.com <https://example.com> <ops@example.com>",
+			title:   "Docs https://usememos.com www.usememos.com https://example.com ops@example.com",
+		},
+		{
+			name:    "h1 with inline math and email",
+			content: "# Formula $a+b$ by alice@example.com",
+			title:   "Formula $a+b$ by alice@example.com",
+		},
+		{
+			name:    "multiline setext h1",
+			content: "First line\nSecond line\n===========",
+			title:   "First line Second line",
+		},
+		{
+			name:    "h1 with backslash escape",
+			content: "# 1\\. Intro\n\nBody.",
+			title:   "1. Intro",
+		},
+		{
+			name:    "h1 with entity reference",
+			content: "# Fish &amp; chips\n\nBody.",
+			title:   "Fish & chips",
+		},
+		{
+			name:    "setext h1 with a code span over two lines",
+			content: "Use `a\nb` here\n===\n\nBody.",
+			title:   "Use a b here",
+		},
+		{
+			name:    "setext h1 with CRLF line endings in a code span",
+			content: "Use ` a\r\nb\r\n` here\r\n===\r\n\r\nBody.",
+			title:   "Use a b here",
+		},
+		{
+			name:    "h1 with code span",
+			content: "# Use `a\\*b`\n\nBody.",
+			title:   "Use a\\*b",
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			data, err := svc.ExtractAll([]byte(tt.content))
 			require.NoError(t, err)
-			assert.Equal(t, tt.title, data.Property.Title, "Title")
+			assert.Equal(t, tt.title, data.Property.Title, "ExtractAll Title")
+
+			props, err := svc.ExtractProperties([]byte(tt.content))
+			require.NoError(t, err)
+			assert.Equal(t, tt.title, props.Title, "ExtractProperties Title")
 		})
 	}
 }
@@ -940,6 +1302,37 @@ func TestEscapedGFMEmailPreservesSource(t *testing.T) {
 	assert.True(t, data.Property.HasLink)
 }
 
+func TestHighlightInMemos(t *testing.T) {
+	svc := NewService(WithTagExtension(), WithMentionExtension())
+	content := "==**重点** #work @alice== and ==https://example.com/#hidden=="
+	data, err := svc.ExtractAll([]byte(content))
+	require.NoError(t, err)
+	assert.Equal(t, []string{"work"}, data.Tags)
+	assert.Equal(t, []string{"alice"}, data.Mentions)
+	assert.True(t, data.Property.HasLink)
+
+	renamed, err := svc.RenameTag([]byte(content), "work", "done")
+	require.NoError(t, err)
+	assert.Equal(t, "==**重点** #done @alice== and ==https://example.com/#hidden==", renamed)
+
+	for _, tt := range []struct{ input, snippet string }{
+		{content, "重点 #work @alice and https://example.com/#hidden"},
+		{"==first== and ==second==", "first and second"},
+		{"==one\ntwo==", "one two"},
+		{"`==code==` and $==math==$", "==code== and $==math==$"},
+		{`\==literal==`, "==literal=="},
+		{"==unclosed", "==unclosed"},
+		{"==see https://example.com/?k=v==.", "see https://example.com/?k=v."},
+	} {
+		rendered, err := svc.RenderMarkdown([]byte(tt.input))
+		require.NoError(t, err)
+		assert.Equal(t, tt.input, rendered)
+		snippet, err := svc.GenerateSnippet([]byte(rendered), 100)
+		require.NoError(t, err)
+		assert.Equal(t, tt.snippet, snippet, tt.input)
+	}
+}
+
 func TestMathRenderingPreservesLiteralSource(t *testing.T) {
 	svc := NewService(WithTagExtension())
 	for _, content := range []string{
@@ -1059,25 +1452,37 @@ func TestTruncateAtWord(t *testing.T) {
 			name:      "truncate at word",
 			input:     "this is a long sentence",
 			maxLength: 10,
-			expected:  "this is a ...",
+			expected:  "this is a…",
 		},
 		{
 			name:      "truncate very long word",
 			input:     "supercalifragilisticexpialidocious",
 			maxLength: 10,
-			expected:  "supercalif ...",
+			expected:  "supercalif…",
 		},
 		{
 			name:      "CJK characters without spaces",
 			input:     "这是一个很长的中文句子没有空格的情况下也要正确处理",
 			maxLength: 15,
-			expected:  "这是一个很长的中文句子没有空格 ...",
+			expected:  "这是一个很长的中文句子没有空格…",
 		},
 		{
 			name:      "mixed CJK and Latin",
 			input:     "这是中文mixed with English文字",
 			maxLength: 10,
-			expected:  "这是中文mixed ...",
+			expected:  "这是中文mixed…",
+		},
+		{
+			name:      "CJK text after an early space",
+			input:     "#日记 这是一个很长的中文句子没有空格的情况下也要正确处理",
+			maxLength: 15,
+			expected:  "#日记 这是一个很长的中文句子…",
+		},
+		{
+			name:      "long URL after an early space",
+			input:     "See https://example.com/a/very/long/path",
+			maxLength: 20,
+			expected:  "See https://example.…",
 		},
 	}
 
@@ -1115,6 +1520,33 @@ More content here with ` + "`inline code`" + ` and other elements.
 		_, err := svc.GenerateSnippet(content, 200)
 		if err != nil {
 			b.Fatal(err)
+		}
+	}
+}
+
+// BenchmarkGenerateSnippetLongParagraph parses one long line with the
+// extensions the server enables. Its cost should grow linearly with the line.
+func BenchmarkGenerateSnippetLongParagraph(b *testing.B) {
+	svc := NewService(WithTagExtension(), WithMentionExtension())
+	content := []byte("#journal " + strings.Repeat("Some text that a person might write in a daily note, with a few more words about the day. ", 50))
+
+	for b.Loop() {
+		_, err := svc.GenerateSnippet(content, 64)
+		if err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func BenchmarkGenerateSnippetLongBlockMath(b *testing.B) {
+	svc := NewService(WithTagExtension(), WithMentionExtension())
+	content := []byte("Intro\n\n$$\n" + strings.Repeat("α\n", 4096) + "$$")
+	want := truncateAtWord("Intro $$ "+strings.Repeat("α ", 4096)+"$$", 64)
+	b.ReportAllocs()
+	for b.Loop() {
+		got, err := svc.GenerateSnippet(content, 64)
+		if err != nil || got != want {
+			b.Fatalf("unexpected snippet %q (error: %v)", got, err)
 		}
 	}
 }

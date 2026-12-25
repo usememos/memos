@@ -27,7 +27,7 @@ func (*inlineMathParser) Trigger() []byte {
 func (*inlineMathParser) Parse(_ gast.Node, reader text.Reader, _ parser.Context) gast.Node {
 	line, _ := reader.PeekLine()
 	openingLength := dollarRunLength(line)
-	if openingLength == 0 || hasUnescapedPrecedingDollar(reader) ||
+	if openingLength == 0 || hasUnescapedPrecedingDelimiter(reader, '$') ||
 		(openingLength == 1 && !isValidSingleDollarOpening(line[openingLength:])) {
 		return nil
 	}
@@ -91,15 +91,14 @@ func isValidSingleDollarClosing(line []byte, position int) bool {
 	return line[position] < '0' || line[position] > '9'
 }
 
-// hasUnescapedPrecedingDollar prevents retrying within one dollar run while
-// allowing a new run after an escaped dollar.
-func hasUnescapedPrecedingDollar(reader text.Reader) bool {
-	if reader.PrecendingCharacter() != '$' {
+// Do not retry inside a delimiter run. An escaped character starts no run.
+func hasUnescapedPrecedingDelimiter(reader text.Reader, delimiter byte) bool {
+	if reader.PrecendingCharacter() != rune(delimiter) {
 		return false
 	}
 	_, position := reader.Position()
 	previous := position.Start - 1
-	if previous < 0 || reader.Source()[previous] != '$' {
+	if previous < 0 || reader.Source()[previous] != delimiter {
 		return true
 	}
 

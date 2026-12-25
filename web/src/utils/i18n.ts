@@ -1,4 +1,5 @@
-import { FallbackLngObjList } from "i18next";
+import { FallbackLngObjList, TOptions } from "i18next";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import i18n, { locales, TLocale } from "@/i18n";
 import enTranslation from "@/locales/en.json";
@@ -47,6 +48,15 @@ const setStoredLocale = (locale: Locale): void => {
   }
 };
 
+// The script a locale is normally written in, such as "Hant" for "zh-MO".
+const getLikelyScript = (locale: string): string | undefined => {
+  try {
+    return new Intl.Locale(locale).maximize().script;
+  } catch {
+    return undefined;
+  }
+};
+
 export const findNearestMatchedLanguage = (language: string): Locale => {
   if (locales.includes(language as TLocale)) {
     return language as Locale;
@@ -59,17 +69,20 @@ export const findNearestMatchedLanguage = (language: string): Locale => {
     }
   }
 
-  const shortCode = language.substring(0, 2);
-  if (locales.includes(shortCode as TLocale)) {
-    return shortCode as Locale;
+  // The language itself is everything before the first hyphen, and can be three letters long.
+  // Cutting it to two would match Filipino ("fil") to Finnish ("fi").
+  const primaryLanguage = language.split("-")[0];
+  if (locales.includes(primaryLanguage as TLocale)) {
+    return primaryLanguage as Locale;
   }
 
-  // Try to match "xx-YY" to existing translation for "xx-ZZ" as a last resort
+  // Try to match "xx-YY" to existing translation for "xx-ZZ" as a last resort, in the same script if
+  // there is one: "zh-MO" is written in Traditional Chinese.
   // If some match is undesired, it can be overridden in src/i18n.ts `fallbacks` option
-  for (const existing of locales) {
-    if (shortCode == existing.substring(0, 2)) {
-      return existing as Locale;
-    }
+  const sameLanguage = locales.filter((existing) => existing.split("-")[0] === primaryLanguage);
+  if (sameLanguage.length > 0) {
+    const script = getLikelyScript(language);
+    return (sameLanguage.find((existing) => getLikelyScript(existing) === script) ?? sameLanguage[0]) as Locale;
   }
 
   // should be "en", so the selector is not empty if there isn't a translation for current user's language
@@ -80,16 +93,23 @@ type NestedKeyOf<T, K = keyof T> = K extends keyof T & (string | number)
   ? `${K}` | (T[K] extends object ? `${K}.${NestedKeyOf<T[K]>}` : never)
   : never;
 
+// A plural message is stored as `key_one`, `key_other`, … and looked up by its base `key`
+// with a `count`, so i18next picks each language's own plural form.
+type PluralBase<K> = K extends `${infer Base}_other` ? Base : never;
+
 // Represents the keys of nested translation objects.
-export type Translations = NestedKeyOf<typeof enTranslation>;
+export type Translations = NestedKeyOf<typeof enTranslation> | PluralBase<NestedKeyOf<typeof enTranslation>>;
 
 // Represents a typed translation function.
 type TypedT = (key: Translations, params?: Record<string, unknown>) => string;
 
 export const useTranslate = (): TypedT => {
-  const { t } = useTranslation<Translations>();
-  return t;
+  const { t } = useTranslation();
+  return useCallback<TypedT>((key, params) => t(key, params as TOptions), [t]);
 };
+
+/** The same typed lookup for code outside React components, such as error helpers. */
+export const translate: TypedT = (key, params) => i18n.t(key, params as TOptions);
 
 export const isValidLocale = (locale: string | undefined | null): boolean => {
   if (!locale) return false;

@@ -1,7 +1,8 @@
 import { BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Code, ConnectError } from "@connectrpc/connect";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { errorService } from "@/components/MemoEditor/edit/services/errorService";
+import i18n from "@/i18n";
 import { ERROR_REASON_QUOTA_EXCEEDED, getErrorMessage, getRetryAfterSeconds } from "@/lib/error";
 
 function quotaError(metadata: Record<string, string>): ConnectError {
@@ -19,10 +20,13 @@ function quotaError(metadata: Record<string, string>): ConnectError {
   return error;
 }
 
+// The messages come from the English catalog, which loads on demand.
+beforeAll(() => i18n.changeLanguage("en"));
+
 describe("usage limit refusals", () => {
   it("names the memo limit", () => {
     const error = quotaError({ metric: "MEMO_COUNT", limit: "1000", usage: "1000", usage_limit: "usageLimits/default-memos" });
-    expect(getErrorMessage(error)).toBe("You have reached your limit of 1000 memos. Delete memos to create new ones.");
+    expect(getErrorMessage(error)).toBe("You've reached your memo limit (1000). Delete a memo to create another.");
   });
 
   it("names the storage limit and the current usage", () => {

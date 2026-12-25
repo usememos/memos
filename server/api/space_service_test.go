@@ -499,3 +499,60 @@ func TestSpaceInvitationNotificationLifecycle(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, listSpaceInvitationNotifications(ctx, t, service, invitee), "deleting the Space hides its notifications")
 }
+
+func TestReorderSpaces(t *testing.T) {
+	ctx := context.Background()
+	service := newIntegrationService(t)
+	owner := createSpaceTestUser(ctx, t, service, "owner", store.RoleAdmin)
+	member := createSpaceTestUser(ctx, t, service, "member", store.RoleUser)
+	ownerCtx, memberCtx := userCtx(ctx, owner.ID), userCtx(ctx, member.ID)
+	for _, uid := range []string{"old", "new", "pending"} {
+		space, err := service.CreateSpace(ownerCtx, &apipb.CreateSpaceRequest{SpaceId: uid, Space: &apipb.Space{Title: uid}})
+		require.NoError(t, err)
+		if uid == "pending" {
+			inviteSpaceTestUser(ctx, t, service, owner, member, space, apipb.SpaceMember_ADMIN)
+		} else {
+			inviteAndAcceptSpaceTestUser(ctx, t, service, owner, member, space, apipb.SpaceMember_USER)
+		}
+	}
+	client := service.SSEHub.Subscribe()
+	defer service.SSEHub.Unsubscribe(client)
+
+	req := &apipb.ReorderSpacesRequest{Parent: BuildUserName(member.Username), Names: []string{"spaces/old", "spaces/new"}}
+	_, err := service.ReorderSpaces(ctx, req)
+	require.Equal(t, codes.Unauthenticated, status.Code(err))
+	_, err = service.ReorderSpaces(ownerCtx, req)
+	require.Equal(t, codes.PermissionDenied, status.Code(err))
+	_, err = service.ReorderSpaces(memberCtx, req)
+	require.NoError(t, err)
+	require.Empty(t, client.events, "personal order must not broadcast a Space change")
+
+	for _, tc := range []struct {
+		names []string
+		code  codes.Code
+	}{
+		{nil, codes.InvalidArgument},
+		{[]string{"spaces/new", "users/old"}, codes.InvalidArgument},
+		{[]string{"spaces/new", "spaces/bad uid"}, codes.InvalidArgument},
+		{[]string{"spaces/new"}, codes.FailedPrecondition},
+		{[]string{"spaces/new", "spaces/new"}, codes.FailedPrecondition},
+		{[]string{"spaces/new", "spaces/pending"}, codes.FailedPrecondition},
+		{[]string{"spaces/new", "spaces/unknown"}, codes.FailedPrecondition},
+	} {
+		_, err := service.ReorderSpaces(memberCtx, &apipb.ReorderSpacesRequest{Parent: req.Parent, Names: tc.names})
+		require.Equal(t, tc.code, status.Code(err), tc.names)
+	}
+
+	page, err := service.ListSpaces(memberCtx, &apipb.ListSpacesRequest{PageSize: 1})
+	require.NoError(t, err)
+	require.Len(t, page.Spaces, 1)
+	require.Equal(t, "spaces/old", page.Spaces[0].Name)
+	require.Equal(t, apipb.SpaceMember_USER, page.Spaces[0].CurrentUserRole)
+	require.Equal(t, int32(2), page.Spaces[0].MemberCount)
+	require.NotEmpty(t, page.NextPageToken)
+	page, err = service.ListSpaces(memberCtx, &apipb.ListSpacesRequest{PageToken: page.NextPageToken})
+	require.NoError(t, err)
+	require.Len(t, page.Spaces, 1)
+	require.Equal(t, "spaces/new", page.Spaces[0].Name)
+	require.Empty(t, page.NextPageToken)
+}

@@ -1,18 +1,10 @@
+import { Button, Menu, Spinner, Tooltip } from "@usememos/ui";
 import { uniqBy } from "lodash-es";
-import { CodeXmlIcon, ImageIcon, LinkIcon, LoaderIcon, MapPinIcon, Maximize2Icon, MicIcon, PaperclipIcon, PlusIcon } from "lucide-react";
+import { CodeXmlIcon, ImageIcon, LinkIcon, MapPinIcon, Maximize2Icon, MicIcon, PaletteIcon, PaperclipIcon, PlusIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LinkMemoDialog, LocationDialog } from "@/components/MemoMetadata";
 import type { MapPoint } from "@/components/map/types";
 import { useReverseGeocoding } from "@/components/map/useReverseGeocoding";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { useDebouncedEffect } from "@/hooks";
 import type { MemoRelation } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
@@ -25,10 +17,11 @@ const InsertMenu = (props: InsertMenuProps) => {
   const t = useTranslate();
   const { actions, dispatch, getState } = useEditorContext();
   const relations = useEditorSelector((s) => s.metadata.relations);
-  const { location: initialLocation, onLocationChange, viewToggles, sourceMode, isUploading: isUploadingProp } = props;
+  const { location: initialLocation, onLocationChange, sourceMode, isUploading: isUploadingProp } = props;
 
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [locationDialogOpen, setLocationDialogOpen] = useState(false);
+  const returningFromMenu = useRef(false);
   const inlineImageInputRef = useRef<HTMLInputElement>(null);
 
   const { fileInputRef, selectingFlag, handleFileInputChange, handleUploadClick } = useFileUpload((newFiles: LocalFile[]) => {
@@ -134,6 +127,9 @@ const InsertMenu = (props: InsertMenuProps) => {
   const insertItems = [
     { key: "attachment", label: t("editor.insert-menu.add-attachment"), icon: PaperclipIcon, onClick: handleAttachmentUploadClick },
     { key: "inline-image", label: t("editor.insert-menu.insert-image"), icon: ImageIcon, onClick: handleInlineImageUploadClick },
+    ...(props.onDrawingClick
+      ? [{ key: "drawing", label: t("editor.insert-menu.drawing"), icon: PaletteIcon, onClick: props.onDrawingClick }]
+      : []),
     { key: "audio", label: t("editor.audio-recorder.trigger"), icon: MicIcon, onClick: props.onAudioRecorderClick },
     { key: "link", label: t("editor.insert-menu.link-memo"), icon: LinkIcon, onClick: handleOpenLinkDialog },
     { key: "location", label: t("editor.insert-menu.add-location"), icon: MapPinIcon, onClick: handleLocationClick },
@@ -141,40 +137,54 @@ const InsertMenu = (props: InsertMenuProps) => {
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Button variant="outline" size="icon-compact" disabled={insertionDisabled} aria-label={t("common.add")} />}
+      <Menu.Root
+        modal={false}
+        onOpenChange={(open, details) => {
+          returningFromMenu.current = !open && details.reason === "escape-key";
+        }}
+      >
+        <Tooltip.Root
+          onOpenChange={(open, details) => {
+            // Escape restores focus to Add. Don't immediately open a tooltip
+            // that would consume the next Escape meant for the dialog.
+            if (open && returningFromMenu.current && details.reason === "trigger-focus") details.cancel();
+            if (open) returningFromMenu.current = false;
+          }}
         >
-          {isUploading ? (
-            <LoaderIcon className="size-4 animate-spin" strokeWidth={1.8} />
-          ) : (
-            <PlusIcon className="size-4" strokeWidth={1.8} />
-          )}
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" size="sm">
+          <Tooltip.Trigger
+            render={
+              <Menu.Trigger
+                render={
+                  <Button
+                    variant="neutral"
+                    size="md"
+                    disabled={insertionDisabled}
+                    aria-label={t("common.add")}
+                    icon={isUploading ? <Spinner label={t("editor.blocks.loading")} /> : <PlusIcon />}
+                  />
+                }
+              />
+            }
+          />
+          <Tooltip.Popup>{t("common.add")}</Tooltip.Popup>
+        </Tooltip.Root>
+        <Menu.Popup align="start">
           {insertItems.map((item) => (
-            <DropdownMenuItem key={item.key} onClick={item.onClick} disabled={props.isSaving}>
-              <item.icon />
+            <Menu.Item key={item.key} onClick={item.onClick} disabled={props.isSaving} icon={<item.icon />}>
               {item.label}
-            </DropdownMenuItem>
+            </Menu.Item>
           ))}
-          {/* How the composer presents itself. Focus mode is absent when a host owns the
-              editor's presentation; Markdown mode (the editor's source mode) only changes how
-              the text is edited, so every composer has it. Checked while on, with a corner
-              label in the composer. The code glyph says this mode shows the markup. */}
-          <DropdownMenuSeparator />
-          {viewToggles && (
-            <DropdownMenuItem onClick={viewToggles.onToggleFocusMode}>
-              <Maximize2Icon />
+          <Menu.Separator />
+          {props.onExpand && (
+            <Menu.Item onClick={props.onExpand} icon={<Maximize2Icon />}>
               {t("editor.focus-mode")}
-            </DropdownMenuItem>
+            </Menu.Item>
           )}
-          <DropdownMenuCheckboxItem checked={sourceMode.isSourceMode} onCheckedChange={sourceMode.onToggle} closeOnClick indicator="end">
-            <CodeXmlIcon />
+          <Menu.CheckboxItem checked={sourceMode.isSourceMode} onCheckedChange={sourceMode.onToggle} closeOnClick icon={<CodeXmlIcon />}>
             {t("editor.markdown-mode")}
-          </DropdownMenuCheckboxItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          </Menu.CheckboxItem>
+        </Menu.Popup>
+      </Menu.Root>
 
       {/* Hidden file input */}
       <input

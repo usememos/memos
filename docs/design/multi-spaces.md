@@ -1,6 +1,6 @@
 # Multi-Spaces Design
 
-Status: Implemented
+Status: Implemented in v0.31.0
 
 Date: 2026-08-23
 
@@ -223,3 +223,110 @@ Files for `PRIVATE`, `PROTECTED`, and `SPACE` memos use `private, no-store`; pub
 ## Deferred design
 
 Email and external-user invitations, invitation expiration, inviter attribution, invitation history, open enrollment, account erasure beyond the membership guard, notification retention policy and per-user notification preferences, collaborative editing by Space members, audit history, soft deletion, restoration, retryable external-object cleanup, delivery-time cancellation of queued email/webhooks, broader concurrent-mutation hardening, and asynchronous deletion of very large Spaces remain deferred. Later work must preserve invitee consent, independent memo authorization, non-propagating relations, and explicit Space aggregate deletion unless this design is revisited.
+
+## Amendments
+
+### 2026-11-21 (26.11.2) — a comment is a memo with a parent
+
+The comment's link to its context memo stays one immutable `COMMENT` row in `memo_relation`, and a comment remains an independent memo
+with its own author, audience, placement, and lifecycle. Three things in the body above no longer describe the product:
+
+- **Deletion cascades.** Deleting a memo deletes its comment subtree. The body's "It does not traverse relations or delete other memos"
+  was superseded before this amendment; replies were otherwise promoted into feeds as standalone memos.
+- **Feeds can include comments.** The body says "Global feeds return readable memos that do not have a `COMMENT` relation." `ListMemos` now
+  returns comments, and a feed excludes them with the filter `parent == null`, the same way it selects placement with `space == null`. The
+  web client sends that term unless the viewer turns on "Include comments". Statistics follow the same filter.
+- **The API no longer exposes the relation.** `MemoRelation.Type.COMMENT`, `ListMemoComments`, and `CreateMemoComment` are removed. A comment
+  is created by `CreateMemo` with `memo.parent`, read through `Memo.parent`, counted by `Memo.comment_count`, and listed by `ListMemos` with
+  `parent == "memos/{memo}"`. That listing applies each comment's own audience, so the body's "A comment or conversation query requires
+  its context memo to be readable" no longer holds: a readable comment is listed even when its parent is not readable, exactly as a direct
+  read of it already allowed.
+
+The change was made so that text search and tag filters can reach comments (usememos/memos#6354) without a comment-specific list flag.
+
+### 2026-11-23 (Unreleased) — a Space has one timeline, and what is written there starts shared
+
+The API and the read policy are unchanged. Two defaults in the web client made a shared Space look empty to its members
+(usememos/memos#6431), and both are now the other way round:
+
+- **A Space has one timeline.** The body's "The active Space scopes collaborative resource browsing and creation, including Home,
+  Explore" gave a Space a personal Home, limited to the viewer's own memos, and a separate Explore for everyone's. A Space now has a single
+  timeline at `/spaces/{space}` with every member's readable memos; `/spaces/{space}/explore` is removed, and the timeline is never
+  narrowed to one creator. Home and Explore remain the two timelines outside a Space, and leaving a Space returns to Home. Like
+  Explore, the Space's timeline is chronological: pinned memos lead only a single creator's timeline.
+- **A new memo starts with the audience of where it is written.** A memo composed in a Space, or placed in one from the composer
+  before its audience was changed, starts with the `SPACE` audience instead of the author's default, which could not name a Space. A
+  comment starts with its parent's audience; one that takes the `SPACE` audience is placed in its parent's Space, which the API already
+  allowed. These are starting values only: the author can still choose any audience, placement and audience stay independent as the
+  core model says, and editing or moving an existing memo does not change its audience.
+
+### 2026-11-24 (Unreleased) — the sidebar title lists places, and the account sits in the footer
+
+With one timeline per Space, the title's menu lost Home and Explore inside a Space and looked like a different menu there. The menu
+and the account are now two things in two places:
+
+- **The title names where you are and lists the places.** Home (your own memos), Explore (everyone's readable memos), then every Space
+  the user belongs to, as rows of one list with the current place filled. The separate Home/Explore control, the collapsed Space picker
+  and its "All spaces" entry are gone: Home and Explore are the entries outside every Space, and choosing one leaves the Space while
+  keeping the current collection view. On another person's memos the title is that person and no place is marked. The list has no
+  scroll area of its own; many Spaces make it taller.
+- **The account is the sidebar's last row.** One row with the user's avatar and name opens the account menu (Inbox, Archived, Settings,
+  theme and language, About, Sign out). The row shows an Inbox mark with the unread count only while something is unread, so an
+  invitation to a Space is visible without opening a menu. Guests get a sign-in row whose menu holds the preferences and About.
+
+### 2026-12-12 (Unreleased) — Space admins can manage shared memos
+
+An active Space admin has the same memo operations as the author on normal memos in that Space with a
+`SPACE`, `PROTECTED`, or `PUBLIC` audience. This includes other admins' and former members' memos. Comments
+follow their own placement and audience. Deleting a memo also deletes its comment subtree.
+
+Writes check the admin's role, the original Space, and the current audience and state inside the transaction.
+Moves require access to the destination. Archiving, making a memo private, or moving it out of the Space ends
+the original Space's authority. An archive or private transition returns only the memo name to the Space admin.
+
+Space admins can add their own uploads and remove their own or the author's attachments from the memo. File ownership is unchanged.
+Existing share rules apply. A `SPACE` memo cannot have a share link. Moving a memo or making it private does
+not revoke existing links.
+
+An instance administrator keeps full memo management rights, even when also a Space admin. Neither role takes
+authorship by editing another user's memo. For all callers, `UpdateMemo` preserves `update_time` unless the
+update mask includes it. When the mask includes `update_time`, the server uses the supplied timestamp or
+the current time if the caller omits the value.
+
+New mentions identify the editor. Update and deletion webhooks use the author's current read permissions, including for
+references, and are skipped if the author can no longer read the memo. The editor's response is authorized
+and built after those effects are dispatched.
+
+### 2026-12-12 (Unreleased) — Personal Space order
+
+Settings shows each joined Space's name, role and member count. When a title matches another Space or a pending
+invitation, the row also shows its full UID. Every Space's details include the UID and description.
+
+With two or more Spaces, Reorder replaces navigation with up and down buttons. Moves stay local until Save submits
+the order once. Cancel or Escape discards the draft. New memberships appear at the end of the draft and departed
+Spaces drop out. The switcher and editor use the saved order. Leaving a Space discards its position and other
+members keep their own preferences.
+
+`UserService.ReorderSpaces` accepts all of the caller's active Space names exactly once. It validates the set and
+writes changed ranks in one transaction. A stale membership set requires a refresh. Concurrent valid reorders use
+the last committed order. A personal reorder sends no global `space.changed` event.
+
+`SpaceService.ListSpaces` sorts by `space_member.sort_order` descending before pagination, breaking ties by descending
+Space ID. Zero keeps the previous default order until the first reorder and places newly joined Spaces after ranked
+ones. Internal lookups keep their original order so a personal preference cannot change memo import destinations.
+
+### 2026-12-17 (Unreleased) — Editing another author's audience
+
+When editing another author's memo, the private option reads **Only the author**. If a Space admin loses
+access after saving, the detail page returns to the originating view or Home for a direct visit. Opening
+an inaccessible memo by URL still leads to the not-found page.
+
+### 2026-12-22 (Unreleased) — `space` filters like any other field
+
+`space` now accepts `==`, `!=`, and `in`, each of which can be negated, wherever memo and attachment filters are, saved views included.
+Before, the API accepted only a plain `==`. That rejected even `space != null`, which the body describes, so a view saved with it could
+not load. `space != "spaces/{space}"` keeps Unassigned memos. It had been rejected because SQL would have dropped them, but the filter
+engine now treats a memo without a Space as different from every Space.
+
+The caller must be a member of every Space a filter names, including one it excludes. A comparison with `null` names none. The read policy
+still decides what is returned.

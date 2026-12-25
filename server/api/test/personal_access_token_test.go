@@ -2,11 +2,14 @@ package test
 
 import (
 	"context"
+	"math"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	apipb "github.com/usememos/memos/proto/gen/api"
 )
@@ -47,5 +50,43 @@ func TestCreatePersonalAccessTokenExpiration(t *testing.T) {
 		require.NotNil(t, response.PersonalAccessToken.ExpireTime)
 		require.True(t, response.PersonalAccessToken.ExpireTime.AsTime().After(before))
 		require.True(t, response.PersonalAccessToken.ExpireTime.AsTime().Before(time.Now().Add(31*24*time.Hour)))
+	})
+
+	t.Run("negative days is rejected", func(t *testing.T) {
+		beforeList, err := ts.Service.ListPersonalAccessTokens(userCtx, &apipb.ListPersonalAccessTokensRequest{Parent: parent})
+		require.NoError(t, err)
+
+		for _, days := range []int32{-1, -30, math.MinInt32} {
+			_, err := ts.Service.CreatePersonalAccessToken(userCtx, &apipb.CreatePersonalAccessTokenRequest{
+				Parent:        parent,
+				Description:   "negative expiration",
+				ExpiresInDays: days,
+			})
+			require.Error(t, err)
+			require.Equal(t, codes.InvalidArgument, status.Code(err))
+		}
+
+		afterList, err := ts.Service.ListPersonalAccessTokens(userCtx, &apipb.ListPersonalAccessTokensRequest{Parent: parent})
+		require.NoError(t, err)
+		require.Len(t, afterList.PersonalAccessTokens, len(beforeList.PersonalAccessTokens))
+	})
+
+	t.Run("overflowing days is rejected", func(t *testing.T) {
+		beforeList, err := ts.Service.ListPersonalAccessTokens(userCtx, &apipb.ListPersonalAccessTokensRequest{Parent: parent})
+		require.NoError(t, err)
+
+		for _, days := range []int32{10_000_000, math.MaxInt32} {
+			_, err := ts.Service.CreatePersonalAccessToken(userCtx, &apipb.CreatePersonalAccessTokenRequest{
+				Parent:        parent,
+				Description:   "overflow expiration",
+				ExpiresInDays: days,
+			})
+			require.Error(t, err)
+			require.Equal(t, codes.InvalidArgument, status.Code(err))
+		}
+
+		afterList, err := ts.Service.ListPersonalAccessTokens(userCtx, &apipb.ListPersonalAccessTokensRequest{Parent: parent})
+		require.NoError(t, err)
+		require.Len(t, afterList.PersonalAccessTokens, len(beforeList.PersonalAccessTokens))
 	})
 }

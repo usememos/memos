@@ -8,7 +8,7 @@ import (
 	"github.com/usememos/memos/store"
 )
 
-func authorizeSQLiteMemoComment(ctx context.Context, tx dbExecutor, contextMemoID, actorUserID int32) error {
+func authorizeSQLiteMemoComment(ctx context.Context, tx dbExecutor, contextMemoID, actorUserID int32, allowArchivedContext bool) error {
 	snapshot, err := loadSQLiteMemoParticipation(ctx, tx, contextMemoID, actorUserID)
 	if err != nil {
 		if stderrors.Is(err, sql.ErrNoRows) {
@@ -16,7 +16,7 @@ func authorizeSQLiteMemoComment(ctx context.Context, tx dbExecutor, contextMemoI
 		}
 		return err
 	}
-	return store.ValidateMemoCommentAuthorization(snapshot)
+	return store.ValidateMemoCommentAuthorization(snapshot, allowArchivedContext)
 }
 
 // loadSQLiteMemoParticipation resolves the current actor, Space, membership,

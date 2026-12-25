@@ -1,3 +1,5 @@
+import { Menu as MenuPrimitive } from "@base-ui/react/menu";
+import { Button, Menu, menuClasses, Tooltip } from "@usememos/ui";
 import {
   ArchiveIcon,
   ArchiveRestoreIcon,
@@ -5,45 +7,53 @@ import {
   BookmarkMinusIcon,
   BookmarkPlusIcon,
   CheckCheckIcon,
+  CircleCheckIcon,
+  CloudOffIcon,
   CopyIcon,
   Edit3Icon,
+  EllipsisIcon,
   FileTextIcon,
   LinkIcon,
   ListRestartIcon,
-  MoreVerticalIcon,
   TrashIcon,
 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLinkItem,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { useReachability } from "@/hooks/useReachability";
 import { State } from "@/types/proto/api/common_pb";
 import { useTranslate } from "@/utils/i18n";
 import { createMemoNavigationState } from "../MemoView/navigation";
 import { useMemoActionHandlers } from "./hooks";
 import type { MemoActionMenuProps } from "./types";
+import { useMemoContextMenu } from "./useMemoContextMenu";
 
 /**
- * The memo's action menu, grouped by what each action does to the card:
- * write on it (Edit, the task action), place it (Pin, Archive), reach it beyond
- * the feed (Open its page, Copy its link or content), then Delete last.
+ * Group editing and task actions first, then Pin and Archive. Select, Open and
+ * Copy leave the memo unchanged. Delete stays last in its own group.
  * A memo's Space is changed in the editor, not here. An archived memo offers
- * only Restore and Delete, and a viewer only Open and Copy.
+ * Select, Restore and Delete, and a viewer only Open and Copy.
  */
+/** The open link is a real link, so its row takes the package's menu row classes. */
+const MENU_ROW_CLASSES = menuClasses();
+
 const MemoActionMenu = (props: MemoActionMenuProps) => {
   const { memo, parentPage, readonly } = props;
   const t = useTranslate();
+  // Changing a saved memo needs the server. While the app is offline those actions stay in
+  // place, disabled, and a note at the foot of the menu says why; hiding them would look like
+  // a bug. The note is at the foot because it is about the menu, not about its first item.
+  const unreachable = useReachability() === "unreachable";
+  const pausedNote = unreachable ? (
+    <>
+      <Menu.Separator />
+      <p className="flex max-w-56 items-start gap-1.5 px-2 py-1.5 mu-caption text-mu-text-secondary">
+        <CloudOffIcon aria-hidden="true" className="mu-icon-xs mt-0.5 shrink-0" />
+        <span>{t("offline.paused-actions")}</span>
+      </p>
+    </>
+  ) : null;
+  const { open, onOpenChange, anchor } = useMemoContextMenu(props.cardRef);
 
   // Dialog state
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -75,41 +85,42 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
 
   // A comment opens in the context of its parent memo, never on its own.
   const openItem = !isComment && !isInMemoDetailPage && (
-    <DropdownMenuLinkItem
+    <MenuPrimitive.LinkItem
       closeOnClick
+      className={MENU_ROW_CLASSES.item}
       render={
         <Link to={`/${memo.name}`} state={parentPage !== undefined ? createMemoNavigationState(parentPage) : undefined} viewTransition />
       }
     >
-      <ArrowUpRightIcon />
-      {t("common.open")}
-    </DropdownMenuLinkItem>
+      <ArrowUpRightIcon className="mu-icon" />
+      <span className={MENU_ROW_CLASSES.label}>{t("common.open")}</span>
+    </MenuPrimitive.LinkItem>
   );
 
   const copySubmenu = (
-    <DropdownMenuSub>
-      <DropdownMenuSubTrigger>
-        <CopyIcon />
-        {t("common.copy")}
-      </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent>
-        <DropdownMenuItem onClick={handleCopyLink}>
-          <LinkIcon />
+    <Menu.SubmenuRoot>
+      <Menu.SubmenuTrigger icon={<CopyIcon />}>{t("common.copy")}</Menu.SubmenuTrigger>
+      <Menu.Popup>
+        <Menu.Item onClick={handleCopyLink} icon={<LinkIcon />}>
           {t("memo.copy-link")}
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={handleCopyContent}>
-          <FileTextIcon />
+        </Menu.Item>
+        <Menu.Item onClick={handleCopyContent} icon={<FileTextIcon />}>
           {t("memo.copy-content")}
-        </DropdownMenuItem>
-      </DropdownMenuSubContent>
-    </DropdownMenuSub>
+        </Menu.Item>
+      </Menu.Popup>
+    </Menu.SubmenuRoot>
+  );
+
+  const selectItem = props.onSelect && !isComment && (
+    <Menu.Item onClick={props.onSelect} icon={<CircleCheckIcon />} disabled={unreachable}>
+      {t("memo.batch.select")}
+    </Menu.Item>
   );
 
   const deleteItem = (
-    <DropdownMenuItem variant="destructive" onClick={handleDeleteMemoClick}>
-      <TrashIcon />
+    <Menu.Item onClick={handleDeleteMemoClick} icon={<TrashIcon />} danger disabled={unreachable}>
       {t("common.delete")}
-    </DropdownMenuItem>
+    </Menu.Item>
   );
 
   const renderItems = () => {
@@ -125,69 +136,74 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
     if (isArchived) {
       return (
         <>
-          <DropdownMenuItem onClick={handleToggleMemoStatusClick}>
-            <ArchiveRestoreIcon />
+          {selectItem}
+          <Menu.Item onClick={handleToggleMemoStatusClick} icon={<ArchiveRestoreIcon />} disabled={unreachable}>
             {t("common.restore")}
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
+          </Menu.Item>
+          <Menu.Separator />
           {deleteItem}
+          {pausedNote}
         </>
       );
     }
 
     return (
       <>
-        <DropdownMenuItem onClick={handleEditMemoClick}>
-          <Edit3Icon />
+        <Menu.Item onClick={handleEditMemoClick} icon={<Edit3Icon />} disabled={unreachable}>
           {t("common.edit")}
-        </DropdownMenuItem>
+        </Menu.Item>
         {/* One task action at a time: finish the open tasks, or reset a finished list. */}
         {hasTaskList &&
           (hasOpenTasks ? (
-            <DropdownMenuItem onClick={handleCheckAllTaskListItemsClick}>
-              <CheckCheckIcon />
+            <Menu.Item onClick={handleCheckAllTaskListItemsClick} icon={<CheckCheckIcon />} disabled={unreachable}>
               {t("memo.task-actions.check-all")}
-            </DropdownMenuItem>
+            </Menu.Item>
           ) : (
-            <DropdownMenuItem onClick={handleUncheckAllTaskListItemsClick}>
-              <ListRestartIcon />
+            <Menu.Item onClick={handleUncheckAllTaskListItemsClick} icon={<ListRestartIcon />} disabled={unreachable}>
               {t("memo.task-actions.uncheck-all")}
-            </DropdownMenuItem>
+            </Menu.Item>
           ))}
 
         {/* A comment has no place of its own to pin or archive; it lives under its parent. */}
         {!isComment && (
           <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleTogglePinMemoBtnClick}>
-              {memo.pinned ? <BookmarkMinusIcon /> : <BookmarkPlusIcon />}
+            <Menu.Separator />
+            <Menu.Item
+              onClick={handleTogglePinMemoBtnClick}
+              icon={memo.pinned ? <BookmarkMinusIcon /> : <BookmarkPlusIcon />}
+              disabled={unreachable}
+            >
               {memo.pinned ? t("common.unpin") : t("common.pin")}
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={handleToggleMemoStatusClick}>
-              <ArchiveIcon />
+            </Menu.Item>
+            <Menu.Item onClick={handleToggleMemoStatusClick} icon={<ArchiveIcon />} disabled={unreachable}>
               {t("common.archive")}
-            </DropdownMenuItem>
+            </Menu.Item>
           </>
         )}
 
-        <DropdownMenuSeparator />
+        <Menu.Separator />
+        {selectItem}
         {openItem}
         {copySubmenu}
 
-        <DropdownMenuSeparator />
+        <Menu.Separator />
         {deleteItem}
+        {pausedNote}
       </>
     );
   };
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="quiet" size="icon-sm" aria-label={t("common.more")} />}>
-        <MoreVerticalIcon className="size-4" strokeWidth={1.8} />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={2} size="sm">
+    <Menu.Root modal={false} open={open} onOpenChange={onOpenChange}>
+      <Tooltip.Root>
+        <Tooltip.Trigger
+          render={<Menu.Trigger render={<Button variant="ghost" size="sm" aria-label={t("common.more")} icon={<EllipsisIcon />} />} />}
+        />
+        <Tooltip.Popup>{t("common.more")}</Tooltip.Popup>
+      </Tooltip.Root>
+      <Menu.Popup anchor={anchor} align={anchor ? "start" : "end"} finalFocus={anchor ? false : undefined} aria-label={t("common.more")}>
         {renderItems()}
-      </DropdownMenuContent>
+      </Menu.Popup>
 
       {/* Delete confirmation dialog */}
       <ConfirmDialog
@@ -198,9 +214,9 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
         description={t("memo.delete-confirm-description")}
         cancelLabel={t("common.cancel")}
         onConfirm={confirmDeleteMemo}
-        confirmVariant="destructive"
+        confirmVariant="danger"
       />
-    </DropdownMenu>
+    </Menu.Root>
   );
 };
 

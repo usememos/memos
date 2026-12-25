@@ -1,0 +1,89 @@
+import { create } from "@bufbuild/protobuf";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { MemoEditor, preloadMemoEditing } from "@/components/MemoEditor";
+import { cacheService } from "@/components/MemoEditor/edit/services";
+import { memoKeys } from "@/hooks/useMemoQueries";
+import { AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
+import { MemoSchema, Visibility } from "@/types/proto/api/memo_service_pb";
+
+vi.mock("@/utils/i18n", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/utils/i18n")>()),
+  useTranslate: () => (key: string) => key,
+}));
+vi.mock("@/hooks/useUserQueries", () => ({
+  useTagCounts: () => ({ data: {} }),
+  useUsersByUsernames: () => ({ data: undefined }),
+  useUpdateUserEditorSetting: () => ({ mutate: vi.fn() }),
+}));
+vi.mock("@/hooks/useCurrentUser", () => ({ default: () => ({ name: "users/1" }) }));
+vi.mock("@/contexts/AuthContext", () => ({
+  useAuth: () => ({ userGeneralSetting: { memoVisibility: "PRIVATE" }, userEditorSetting: undefined, setUserEditorSetting: vi.fn() }),
+}));
+vi.mock("@/lib/toast", () => ({ toast: { add: vi.fn(), close: vi.fn() }, showErrorToast: vi.fn() }));
+vi.mock("@/contexts/InstanceContext", () => ({
+  useInstance: () => ({ profile: {}, generalSetting: { weekStartDayOffset: 1 } }),
+}));
+vi.mock("@/contexts/NewMemoContext", () => ({ useNewMemo: () => ({ markNewMemo: vi.fn() }) }));
+vi.mock("@/hooks/useSpaceQueries", () => ({ useSpaces: () => ({ data: [] }) }));
+vi.mock("@/contexts/SpaceContext", () => ({
+  useSpaceByName: () => undefined,
+  useSpaceContext: () => ({ spaceByName: new Map([["spaces/work", { title: "Photo club" }]]), duplicateSpaceTitles: new Set() }),
+}));
+const clients = vi.hoisted(() => ({ getMemo: vi.fn(), updateMemo: vi.fn() }));
+vi.mock("@/connect", () => ({ attachmentServiceClient: {}, memoServiceClient: clients, userServiceClient: {} }));
+vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+vi.stubGlobal(
+  "ResizeObserver",
+  class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  },
+);
+
+beforeAll(async () => {
+  // The editing session loads lazily; loaded once, it renders without suspending.
+  await preloadMemoEditing();
+  Element.prototype.scrollIntoView = vi.fn();
+  Element.prototype.hasPointerCapture = vi.fn(() => false);
+  Element.prototype.setPointerCapture = vi.fn();
+  Element.prototype.releasePointerCapture = vi.fn();
+});
+
+afterEach(() => cacheService.clearAll());
+
+describe("MemoEditor edit saved elsewhere meanwhile", () => {
+  it("saves nothing the other tab changed while this editor was open", async () => {
+    const client = new QueryClient();
+    const opened = create(MemoSchema, {
+      name: "memos/plan",
+      creator: "users/1",
+      content: "Weekend trip plan",
+      visibility: Visibility.PRIVATE,
+    });
+    client.setQueryData(memoKeys.detail(opened.name), opened);
+    render(
+      <QueryClientProvider client={client}>
+        <MemoEditor mode="edit" name={opened.name} onCancel={vi.fn()} />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole("button", { name: "common.update" });
+
+    // Another tab attaches a file and widens the audience; this page's queries follow.
+    const savedElsewhere = create(MemoSchema, {
+      ...opened,
+      visibility: Visibility.PROTECTED,
+      attachments: [create(AttachmentSchema, { name: "attachments/packing-list" })],
+    });
+    act(() => client.setQueryData(memoKeys.detail(opened.name), savedElsewhere));
+    clients.getMemo.mockResolvedValue(savedElsewhere);
+
+    fireEvent.click(screen.getByRole("button", { name: "common.update" }));
+
+    await waitFor(() => expect(clients.getMemo).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "common.update" })).not.toBeDisabled());
+    expect(clients.updateMemo).not.toHaveBeenCalled();
+  });
+});

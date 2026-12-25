@@ -5,11 +5,14 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"hash/crc32"
 	"image"
 	"image/color"
+	"image/jpeg"
 	"image/png"
+	"mime"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -37,12 +40,10 @@ import (
 	teststore "github.com/usememos/memos/store/test"
 )
 
-func TestServeAttachmentFile_S3(t *testing.T) {
-	ctx := context.Background()
-	fake := fakes3.New(t, "file-server-attachments")
-	svc, fs, stores, cleanup := newShareAttachmentTestServices(ctx, t)
-	defer cleanup()
-
+// configureFakeS3Storage makes the fake S3 bucket "file-server-attachments"
+// the instance's default attachment storage.
+func configureFakeS3Storage(ctx context.Context, t *testing.T, stores *store.Store, fake *fakes3.Server) {
+	t.Helper()
 	configuredStorage := &storepb.Storage{
 		Id:     "s3-files",
 		Name:   "File server S3",
@@ -58,6 +59,29 @@ func TestServeAttachmentFile_S3(t *testing.T) {
 		}},
 	})
 	require.NoError(t, err)
+}
+
+// configureLocalStorage makes the data directory the instance's default
+// attachment storage.
+func configureLocalStorage(ctx context.Context, t *testing.T, stores *store.Store) {
+	t.Helper()
+	_, err := stores.UpsertInstanceSetting(ctx, &storepb.InstanceSetting{
+		Key: storepb.InstanceSettingKey_STORAGE,
+		Value: &storepb.InstanceSetting_StorageSetting{StorageSetting: &storepb.InstanceStorageSetting{
+			Storages:         []*storepb.Storage{{Id: "local", Name: "Local", Type: storepb.StorageType_STORAGE_TYPE_LOCAL}},
+			DefaultStorageId: "local",
+		}},
+	})
+	require.NoError(t, err)
+}
+
+func TestServeAttachmentFile_S3(t *testing.T) {
+	ctx := context.Background()
+	fake := fakes3.New(t, "file-server-attachments")
+	svc, fs, stores, cleanup := newShareAttachmentTestServices(ctx, t)
+	defer cleanup()
+
+	configureFakeS3Storage(ctx, t, stores, fake)
 
 	creator, err := stores.CreateUser(ctx, &store.User{
 		Username: "s3-file-owner",
@@ -99,6 +123,148 @@ func TestServeAttachmentFile_S3(t *testing.T) {
 	require.Equal(t, http.StatusOK, multiRangeRecorder.Code)
 	require.Equal(t, content, multiRangeRecorder.Body.Bytes())
 	require.Empty(t, multiRangeRecorder.Header().Get("Content-Range"))
+}
+
+// A failed media fetch must answer with the JSON error it actually is, not the
+// attachment's media type: browsers route a Content-Type like application/pdf
+// to their document viewer, which then reports a misleading "Failed to load
+// PDF document" for the JSON body (usememos/memos#6515).
+func TestServeAttachmentFile_StorageFailureIsAJSONError(t *testing.T) {
+	ctx := context.Background()
+	fake := fakes3.New(t, "file-server-attachments")
+	svc, fs, stores, cleanup := newShareAttachmentTestServices(ctx, t)
+	defer cleanup()
+
+	configureFakeS3Storage(ctx, t, stores, fake)
+
+	creator, err := stores.CreateUser(ctx, &store.User{
+		Username: "s3-failure-owner",
+		Role:     store.RoleUser,
+		Email:    "s3-failure-owner@example.com",
+	})
+	require.NoError(t, err)
+	creatorCtx := context.WithValue(ctx, auth.UserIDContextKey, creator.ID)
+
+	var attachments []*apipb.Attachment
+	for _, spec := range []struct{ filename, contentType string }{
+		{"document.pdf", "application/pdf"},
+		{"archive.zip", "application/zip"},
+	} {
+		attachment, err := svc.CreateAttachment(creatorCtx, &apipb.CreateAttachmentRequest{Attachment: &apipb.Attachment{
+			Filename: spec.filename,
+			Type:     spec.contentType,
+			Content:  []byte("s3 bytes"),
+		}})
+		require.NoError(t, err)
+		attachments = append(attachments, attachment)
+	}
+	_, err = svc.CreateMemo(creatorCtx, &apipb.CreateMemoRequest{Memo: &apipb.Memo{
+		Content:     "public S3 attachments",
+		Visibility:  apipb.Visibility_PUBLIC,
+		Attachments: []*apipb.Attachment{{Name: attachments[0].Name}, {Name: attachments[1].Name}},
+	}})
+	require.NoError(t, err)
+
+	e := http.NewServeMux()
+	fs.RegisterRoutes(e, http.HandlerFunc(httphandler.NotFound))
+
+	// Healthy PDFs keep their media type and are served inline so a new tab
+	// renders them in the browser's document viewer.
+	recorder := httptest.NewRecorder()
+	e.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, fmt.Sprintf("/file/%s/%s", attachments[0].Name, attachments[0].Filename), nil))
+	require.Equal(t, http.StatusOK, recorder.Code)
+	require.Equal(t, "application/pdf", recorder.Header().Get("Content-Type"))
+	require.Empty(t, recorder.Header().Get("Content-Disposition"))
+
+	// Drop the backing objects so the S3 reads fail after the handler has
+	// already prepared the attachments' media headers.
+	for _, attachment := range attachments {
+		uid := strings.TrimPrefix(attachment.Name, "attachments/")
+		stored, err := svc.Store.GetAttachment(ctx, &store.FindAttachment{UID: &uid})
+		require.NoError(t, err)
+		require.NoError(t, fake.DeleteObject("file-server-attachments", stored.Payload.GetS3Object().Key))
+	}
+
+	for _, attachment := range attachments {
+		recorder := httptest.NewRecorder()
+		e.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, fmt.Sprintf("/file/%s/%s", attachment.Name, attachment.Filename), nil))
+		require.Equal(t, http.StatusInternalServerError, recorder.Code)
+		require.Equal(t, "application/json", recorder.Header().Get("Content-Type"))
+		require.Empty(t, recorder.Header().Get("Content-Disposition"))
+		require.Contains(t, recorder.Body.String(), "failed to stream from S3")
+	}
+}
+
+// External attachments store no blob; the file route answers with a redirect
+// to the recorded external URL, for thumbnail requests as well as full reads,
+// instead of an empty 200 body (usememos/memos#6573).
+func TestServeAttachmentFile_ExternalAttachmentRedirectsToReference(t *testing.T) {
+	ctx := context.Background()
+	svc, fs, stores, cleanup := newShareAttachmentTestServices(ctx, t)
+	defer cleanup()
+
+	creator, err := svc.Store.CreateUser(ctx, &store.User{
+		Username: "external-owner",
+		Role:     store.RoleUser,
+		Email:    "external-owner@example.com",
+	})
+	require.NoError(t, err)
+	creatorCtx := context.WithValue(ctx, auth.UserIDContextKey, creator.ID)
+
+	memo, err := svc.CreateMemo(creatorCtx, &apipb.CreateMemoRequest{Memo: &apipb.Memo{
+		Content:    "external attachment",
+		Visibility: apipb.Visibility_PUBLIC,
+	}})
+	require.NoError(t, err)
+	memoUID := strings.TrimPrefix(memo.Name, "memos/")
+	storedMemo, err := stores.GetMemo(ctx, &store.FindMemo{UID: &memoUID})
+	require.NoError(t, err)
+	require.NotNil(t, storedMemo)
+
+	// Memo import is the path that records EXTERNAL rows: the reference is
+	// the external URL and the row carries no blob.
+	attachment, err := stores.CreateAttachment(ctx, &store.Attachment{
+		UID:         random.UUID(),
+		CreatorID:   creator.ID,
+		MemoID:      &storedMemo.ID,
+		Filename:    "linked.png",
+		Type:        "image/png",
+		Size:        1234,
+		StorageType: storepb.AttachmentStorageType_EXTERNAL,
+		Reference:   "https://cdn.example.com/linked.png",
+	})
+	require.NoError(t, err)
+
+	e := http.NewServeMux()
+	fs.RegisterRoutes(e, http.HandlerFunc(httphandler.NotFound))
+
+	url := fmt.Sprintf("/file/attachments/%s/%s", attachment.UID, attachment.Filename)
+	for _, suffix := range []string{"", "?thumbnail=true"} {
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, url+suffix, nil))
+		require.Equal(t, http.StatusFound, rec.Code, "request %q", suffix)
+		require.Equal(t, attachment.Reference, rec.Header().Get("Location"))
+	}
+
+	// A stored reference that is not a servable http(s) URL cannot be
+	// redirected to; the request fails instead of serving another scheme,
+	// a hostless URL, or an empty body.
+	for _, reference := range []string{"javascript:alert(1)", "https://:443/file"} {
+		badAttachment, err := stores.CreateAttachment(ctx, &store.Attachment{
+			UID:         random.UUID(),
+			CreatorID:   creator.ID,
+			MemoID:      &storedMemo.ID,
+			Filename:    "not-a-url.png",
+			Type:        "image/png",
+			StorageType: storepb.AttachmentStorageType_EXTERNAL,
+			Reference:   reference,
+		})
+		require.NoError(t, err)
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, fmt.Sprintf("/file/attachments/%s/%s", badAttachment.UID, badAttachment.Filename), nil))
+		require.Equal(t, http.StatusInternalServerError, rec.Code, "reference %q", reference)
+		require.Empty(t, rec.Header().Get("Location"), "reference %q", reference)
+	}
 }
 
 func TestServeAttachmentFile_ShareTokenAllowsDirectMemoAttachment(t *testing.T) {
@@ -259,9 +425,9 @@ func TestServeAttachmentFile_CommentUsesOwnVisibility(t *testing.T) {
 		Content:  []byte("comment image"),
 	}})
 	require.NoError(t, err)
-	comment, err := svc.CreateMemoComment(commenterCtx, &apipb.CreateMemoCommentRequest{
-		Parent: parent.Name,
-		Comment: &apipb.Memo{
+	comment, err := svc.CreateMemo(commenterCtx, &apipb.CreateMemoRequest{
+		Memo: &apipb.Memo{
+			Parent:      new(parent.Name),
 			Content:     "comment",
 			Visibility:  apipb.Visibility_PUBLIC,
 			Attachments: []*apipb.Attachment{{Name: attachment.Name}},
@@ -381,9 +547,9 @@ func TestServeAttachmentFile_ShareTokenRejectsCommentAttachment(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	_, err = svc.CreateMemoComment(commenterCtx, &apipb.CreateMemoCommentRequest{
-		Parent: parentMemo.Name,
-		Comment: &apipb.Memo{
+	_, err = svc.CreateMemo(commenterCtx, &apipb.CreateMemoRequest{
+		Memo: &apipb.Memo{
+			Parent:     new(parentMemo.Name),
 			Content:    "comment with attachment",
 			Visibility: apipb.Visibility_PROTECTED,
 			Attachments: []*apipb.Attachment{
@@ -624,7 +790,9 @@ func newShareAttachmentTestServices(ctx context.Context, t *testing.T) (*api.API
 		InstanceURL: "http://localhost:8080",
 		Driver:      "sqlite",
 		DSN:         ":memory:",
-		Data:        t.TempDir(),
+		// The store resolves relative attachment references against its own
+		// data directory, so the services share it, as in production.
+		Data: testStore.GetDataDir(),
 	}
 	secret := "test-secret"
 	markdownService := markdown.NewService(markdown.WithTagExtension())
@@ -655,10 +823,10 @@ func setInstanceAccessMode(ctx context.Context, t *testing.T, stores *store.Stor
 
 // makePNGDataURI returns a minimal valid PNG encoded as a data URI, suitable for a
 // user avatar.
-func makePNGDataURI(t *testing.T) string {
+func makePNGDataURI(t *testing.T, pixel color.RGBA) string {
 	t.Helper()
 	img := image.NewRGBA(image.Rect(0, 0, 1, 1))
-	img.Set(0, 0, color.RGBA{R: 1, G: 2, B: 3, A: 255})
+	img.Set(0, 0, pixel)
 	var buf bytes.Buffer
 	require.NoError(t, png.Encode(&buf, img))
 	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
@@ -724,6 +892,13 @@ func TestServeAttachmentFile_PrivateInstanceDeniesAnonymous(t *testing.T) {
 	// Private instance: the same anonymous request is denied.
 	setInstanceAccessMode(ctx, t, stores, storepb.InstanceAccessMode_INSTANCE_ACCESS_MODE_PRIVATE)
 	require.Equal(t, http.StatusUnauthorized, anonymousGet())
+
+	// A stale browser session is treated as anonymous, not as a server error.
+	req = httptest.NewRequest(http.MethodGet, url, nil)
+	req.AddCookie(newExpiredRefreshTokenCookie(ctx, t, stores, creator.ID, svc.Secret))
+	rec = httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+	require.Equal(t, http.StatusUnauthorized, rec.Code)
 }
 
 // TestServeUserAvatar_PrivateInstanceRequiresAuth verifies that avatars are exposed
@@ -738,7 +913,7 @@ func TestServeUserAvatar_PrivateInstanceRequiresAuth(t *testing.T) {
 		Username:  "avatar-owner",
 		Role:      store.RoleUser,
 		Email:     "avatar-owner@example.com",
-		AvatarURL: makePNGDataURI(t),
+		AvatarURL: makePNGDataURI(t, color.RGBA{R: 1, G: 2, B: 3, A: 255}),
 	})
 	require.NoError(t, err)
 
@@ -769,6 +944,13 @@ func TestServeUserAvatar_PrivateInstanceRequiresAuth(t *testing.T) {
 	// Private instance: anonymous avatar access is denied.
 	setInstanceAccessMode(ctx, t, stores, storepb.InstanceAccessMode_INSTANCE_ACCESS_MODE_PRIVATE)
 	require.Equal(t, http.StatusUnauthorized, anonymousGet().Code)
+
+	// A stale browser session is treated as anonymous, not as a server error.
+	req = httptest.NewRequest(http.MethodGet, "/file/users/avatar-owner/avatar", nil)
+	req.AddCookie(newExpiredRefreshTokenCookie(ctx, t, stores, owner.ID, svc.Secret))
+	rec = httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+	require.Equal(t, http.StatusUnauthorized, rec.Code)
 
 	// An authenticated private-instance response must not be stored by shared
 	// or browser caches.
@@ -941,6 +1123,92 @@ func oversizedPNGHeader(width, height uint32) []byte {
 	return buf.Bytes()
 }
 
+// lateSOFJPEG returns a valid 4x4 JPEG whose SOF0 dimensions declare
+// 65535x65535 pixels, pushed past thumbnailMetadataProbeSize by large APP15
+// segments before the SOF marker.
+func lateSOFJPEG(t *testing.T) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	require.NoError(t, jpeg.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 4, 4)), nil))
+	data := buf.Bytes()
+
+	sof := bytes.Index(data, []byte{0xFF, 0xC0})
+	require.NotEqual(t, -1, sof, "encoded JPEG must contain a baseline SOF0 marker")
+	binary.BigEndian.PutUint16(data[sof+5:sof+7], 0xFFFF) // Height.
+	binary.BigEndian.PutUint16(data[sof+7:sof+9], 0xFFFF) // Width.
+
+	var out bytes.Buffer
+	out.Write(data[:2]) // SOI.
+	for range 17 {
+		// APP15 segment: length includes the two length bytes, so 65533 payload bytes.
+		out.Write([]byte{0xFF, 0xEF})
+		require.NoError(t, binary.Write(&out, binary.BigEndian, uint16(0xFFFF)))
+		out.Write(bytes.Repeat([]byte{0}, 65533))
+	}
+	out.Write(data[2:])
+	require.Greater(t, out.Len(), thumbnailMetadataProbeSize)
+	return out.Bytes()
+}
+
+func pngChunk(kind string, data []byte) []byte {
+	chunk := make([]byte, 0, 12+len(data))
+	chunk = binary.BigEndian.AppendUint32(chunk, uint32(len(data)))
+	chunk = append(chunk, kind...)
+	chunk = append(chunk, data...)
+	chunk = binary.BigEndian.AppendUint32(chunk, crc32.ChecksumIEEE(append([]byte(kind), data...)))
+	return chunk
+}
+
+// preIHDRPNG returns a PNG whose IHDR declares 100000x100000 pixels after an
+// ancillary chunk larger than thumbnailMetadataProbeSize.
+func preIHDRPNG(t *testing.T) []byte {
+	t.Helper()
+	ihdr := make([]byte, 13)
+	binary.BigEndian.PutUint32(ihdr[0:4], 100_000)
+	binary.BigEndian.PutUint32(ihdr[4:8], 100_000)
+	ihdr[8] = 8
+	ihdr[9] = 2
+
+	var out bytes.Buffer
+	out.Write([]byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'})
+	out.Write(pngChunk("tEXt", make([]byte, thumbnailMetadataProbeSize+1)))
+	out.Write(pngChunk("IHDR", ihdr))
+	out.Write(pngChunk("IEND", nil))
+	return out.Bytes()
+}
+
+func requireThumbnailBoundsRefused(ctx context.Context, t *testing.T, fs *FileServerService, svc *api.APIService, storedID string) {
+	t.Helper()
+	uid := strings.TrimPrefix(storedID, "attachments/")
+	stored, err := svc.Store.GetAttachment(ctx, &store.FindAttachment{UID: &uid})
+	require.NoError(t, err)
+	err = fs.checkThumbnailSourceBounds(ctx, stored)
+	require.Error(t, err)
+	require.True(t, errors.Is(err, errThumbnailUnsupported), "oversized late-header image must be refused, got %v", err)
+}
+
+// A JPEG whose SOF marker sits past the metadata probe must still be refused
+// before the full decoder allocates its declared dimensions.
+func TestCheckThumbnailSourceBounds_RejectsLateSOFJPEG(t *testing.T) {
+	ctx := context.Background()
+	svc, fs, cleanup := newSharedProfileTestServices(ctx, t)
+	defer cleanup()
+
+	attachment := createPublicImageMemo(ctx, t, svc, "late-sof-owner", "bomb.jpg", "image/jpeg", lateSOFJPEG(t))
+	requireThumbnailBoundsRefused(ctx, t, fs, svc, attachment.Name)
+}
+
+// A PNG whose IHDR sits past the metadata probe must still be refused before
+// the full decoder allocates its declared dimensions.
+func TestCheckThumbnailSourceBounds_RejectsPreIHDRPNG(t *testing.T) {
+	ctx := context.Background()
+	svc, fs, cleanup := newSharedProfileTestServices(ctx, t)
+	defer cleanup()
+
+	attachment := createPublicImageMemo(ctx, t, svc, "pre-ihdr-owner", "bomb.png", "image/png", preIHDRPNG(t))
+	requireThumbnailBoundsRefused(ctx, t, fs, svc, attachment.Name)
+}
+
 func createPublicImageMemo(ctx context.Context, t *testing.T, svc *api.APIService, username, filename, mimeType string, content []byte) *apipb.Attachment {
 	t.Helper()
 	creator, err := svc.Store.CreateUser(ctx, &store.User{Username: username, Role: store.RoleUser, Email: username + "@example.com"})
@@ -978,8 +1246,8 @@ func TestServeAttachmentFile_ThumbnailRefusesOversizedImage(t *testing.T) {
 		require.Equal(t, bomb, rec.Body.Bytes(), "original is served instead of a thumbnail")
 	}
 	uid := strings.TrimPrefix(attachment.Name, "attachments/")
-	require.NoFileExists(t, filepath.Join(fs.Profile.Data, thumbnailCacheFolder, uid+".v2.jpeg"))
-	require.FileExists(t, filepath.Join(fs.Profile.Data, thumbnailCacheFolder, uid+".v2.jpeg"+thumbnailFailedMarkerSuffix))
+	require.NoFileExists(t, filepath.Join(fs.Profile.Data, thumbnailCacheFolder, uid+".v3"))
+	require.FileExists(t, filepath.Join(fs.Profile.Data, thumbnailCacheFolder, uid+".v3"+thumbnailFailedMarkerSuffix))
 }
 
 // newSharedProfileTestServices builds the API service, file server, and
@@ -1012,6 +1280,88 @@ func newSharedProfileTestServices(ctx context.Context, t *testing.T) (*api.APISe
 	return apiService, NewFileServerService(testProfile, testStore, secret), func() { testStore.Close() }
 }
 
+// A transparent image keeps its transparency in the thumbnail, both when it is
+// generated and when it comes from the cache; an opaque one stays a JPEG.
+func TestServeAttachmentFile_ThumbnailKeepsTransparency(t *testing.T) {
+	ctx := context.Background()
+	svc, fs, cleanup := newSharedProfileTestServices(ctx, t)
+	defer cleanup()
+	e := http.NewServeMux()
+	fs.RegisterRoutes(e, http.HandlerFunc(httphandler.NotFound))
+
+	for _, tt := range []struct {
+		name       string
+		background color.NRGBA
+		wantType   string
+	}{
+		{name: "transparent", background: color.NRGBA{}, wantType: "image/png"},
+		{name: "opaque", background: color.NRGBA{R: 255, G: 255, B: 255, A: 255}, wantType: "image/jpeg"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			img := image.NewNRGBA(image.Rect(0, 0, 8, 8))
+			for i := range 64 {
+				img.SetNRGBA(i%8, i/8, tt.background)
+			}
+			var encoded bytes.Buffer
+			require.NoError(t, png.Encode(&encoded, img))
+			attachment := createPublicImageMemo(ctx, t, svc, tt.name+"-owner", "logo.png", "image/png", encoded.Bytes())
+
+			for _, source := range []string{"generated", "cached"} {
+				rec := httptest.NewRecorder()
+				e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, fmt.Sprintf("/file/%s/logo.png?thumbnail=true", attachment.Name), nil))
+				require.Equal(t, http.StatusOK, rec.Code, source)
+				require.Equal(t, tt.wantType, rec.Header().Get("Content-Type"), source)
+				thumbnail, _, err := image.Decode(rec.Body)
+				require.NoError(t, err, source)
+				require.Equal(t, tt.background, color.NRGBAModel.Convert(thumbnail.At(0, 0)), source)
+			}
+		})
+	}
+}
+
+// A photo with a color profile gets a thumbnail that keeps the profile, both when
+// it is generated and when it comes from the cache.
+func TestServeAttachmentFile_ThumbnailKeepsColorProfile(t *testing.T) {
+	ctx := context.Background()
+	svc, fs, cleanup := newSharedProfileTestServices(ctx, t)
+	defer cleanup()
+	e := http.NewServeMux()
+	fs.RegisterRoutes(e, http.HandlerFunc(httphandler.NotFound))
+
+	var encoded bytes.Buffer
+	require.NoError(t, jpeg.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 1200, 900)), nil))
+	// An RGB profile with its size, the color space at offset 16 and a name that
+	// would otherwise make the file server fall back to the original.
+	profile := "\x00\x00\x00\x8a" + strings.Repeat("\x00", 12) + "RGB " + strings.Repeat("\x00", 108) + "Display P3"
+	icc := "\xff\xe2\x00\x9aICC_PROFILE\x00\x01\x01" + profile
+	source := encoded.String()[:2] + icc + encoded.String()[2:]
+	attachment := createPublicImageMemo(ctx, t, svc, "photo-owner", "photo.jpg", "image/jpeg", []byte(source))
+
+	for _, served := range []string{"generated", "cached"} {
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, fmt.Sprintf("/file/%s/photo.jpg?thumbnail=true", attachment.Name), nil))
+		require.Equal(t, http.StatusOK, rec.Code, served)
+		require.Equal(t, 1, strings.Count(rec.Body.String(), icc), served)
+		config, err := jpeg.DecodeConfig(rec.Body)
+		require.NoError(t, err, served)
+		require.Equal(t, thumbnailMaxSize, config.Width, served)
+	}
+}
+
+// A motion photo is stored with all of its metadata, which can push the color
+// profile past the probe.
+func TestProbeThumbnailSource_FindsLateColorProfile(t *testing.T) {
+	icc := "\xff\xe2\x00\x90ICC_PROFILE\x00\x01\x01\x00\x00\x00\x80" + strings.Repeat("\x00", 12) + "RGB " + strings.Repeat("\x00", 108)
+	metadata := strings.Repeat("\xff\xe1\xff\xff"+strings.Repeat("\x00", 0xffff-2), 17)
+	require.Greater(t, len(metadata), thumbnailMetadataProbeSize)
+	blob := []byte("\xff\xd8" + metadata + icc + "\xff\xda\x00\x02")
+
+	colorProfile, useOriginal, err := (&FileServerService{}).probeThumbnailSource(context.Background(), &store.Attachment{Type: "image/jpeg", Blob: blob})
+	require.NoError(t, err)
+	require.False(t, useOriginal)
+	require.Equal(t, icc, string(colorProfile))
+}
+
 // Deleting an attachment removes the cached thumbnail written for it.
 func TestDeleteAttachmentRemovesCachedThumbnail(t *testing.T) {
 	ctx := context.Background()
@@ -1019,7 +1369,7 @@ func TestDeleteAttachmentRemovesCachedThumbnail(t *testing.T) {
 	defer cleanup()
 
 	var pngBuf bytes.Buffer
-	require.NoError(t, png.Encode(&pngBuf, image.NewRGBA(image.Rect(0, 0, 8, 8))))
+	require.NoError(t, png.Encode(&pngBuf, image.NewGray(image.Rect(0, 0, 8, 8))))
 	attachment := createPublicImageMemo(ctx, t, svc, "thumb-owner", "small.png", "image/png", pngBuf.Bytes())
 	owner, err := svc.Store.GetUser(ctx, &store.FindUser{Username: func() *string { s := "thumb-owner"; return &s }()})
 	require.NoError(t, err)
@@ -1031,7 +1381,7 @@ func TestDeleteAttachmentRemovesCachedThumbnail(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Equal(t, "image/jpeg", rec.Header().Get("Content-Type"))
 	uid := strings.TrimPrefix(attachment.Name, "attachments/")
-	thumbnailPath := filepath.Join(fs.Profile.Data, thumbnailCacheFolder, uid+".v2.jpeg")
+	thumbnailPath := filepath.Join(fs.Profile.Data, thumbnailCacheFolder, uid+".v3")
 	require.FileExists(t, thumbnailPath)
 
 	ownerCtx := context.WithValue(ctx, auth.UserIDContextKey, owner.ID)
@@ -1046,17 +1396,10 @@ func TestThumbnailFailureMarkerOnlyForUnsupportedImages(t *testing.T) {
 	ctx := context.Background()
 	svc, fs, cleanup := newSharedProfileTestServices(ctx, t)
 	defer cleanup()
-	_, err := svc.Store.UpsertInstanceSetting(ctx, &storepb.InstanceSetting{
-		Key: storepb.InstanceSettingKey_STORAGE,
-		Value: &storepb.InstanceSetting_StorageSetting{StorageSetting: &storepb.InstanceStorageSetting{
-			Storages:         []*storepb.Storage{{Id: "local", Name: "Local", Type: storepb.StorageType_STORAGE_TYPE_LOCAL}},
-			DefaultStorageId: "local",
-		}},
-	})
-	require.NoError(t, err)
+	configureLocalStorage(ctx, t, svc.Store)
 
 	var pngBuf bytes.Buffer
-	require.NoError(t, png.Encode(&pngBuf, image.NewRGBA(image.Rect(0, 0, 8, 8))))
+	require.NoError(t, png.Encode(&pngBuf, image.NewGray(image.Rect(0, 0, 8, 8))))
 	attachment := createPublicImageMemo(ctx, t, svc, "transient-owner", "gone.png", "image/png", pngBuf.Bytes())
 	uid := strings.TrimPrefix(attachment.Name, "attachments/")
 	stored, err := svc.Store.GetAttachment(ctx, &store.FindAttachment{UID: &uid})
@@ -1069,7 +1412,7 @@ func TestThumbnailFailureMarkerOnlyForUnsupportedImages(t *testing.T) {
 	fs.RegisterRoutes(e, http.HandlerFunc(httphandler.NotFound))
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, fmt.Sprintf("/file/%s/gone.png?thumbnail=true", attachment.Name), nil))
-	marker := filepath.Join(fs.Profile.Data, thumbnailCacheFolder, uid+".v2.jpeg"+thumbnailFailedMarkerSuffix)
+	marker := filepath.Join(fs.Profile.Data, thumbnailCacheFolder, uid+".v3"+thumbnailFailedMarkerSuffix)
 	require.NoFileExists(t, marker, "a read failure is not a verdict on the image")
 
 	// Once the bytes are back, the thumbnail is generated normally.
@@ -1078,4 +1421,114 @@ func TestThumbnailFailureMarkerOnlyForUnsupportedImages(t *testing.T) {
 	e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, fmt.Sprintf("/file/%s/gone.png?thumbnail=true", attachment.Name), nil))
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Equal(t, "image/jpeg", rec.Header().Get("Content-Type"))
+}
+
+// A local attachment whose file is gone from disk answers with the JSON error
+// envelope like every other storage failure, not net/http's plain-text page.
+func TestServeAttachmentFile_MissingLocalFileIsAJSONError(t *testing.T) {
+	ctx := context.Background()
+	svc, fs, cleanup := newSharedProfileTestServices(ctx, t)
+	defer cleanup()
+	configureLocalStorage(ctx, t, svc.Store)
+
+	attachment := createPublicImageMemo(ctx, t, svc, "local-owner", "report.pdf", "application/pdf", []byte("%PDF-1.4 local bytes"))
+	uid := strings.TrimPrefix(attachment.Name, "attachments/")
+	stored, err := svc.Store.GetAttachment(ctx, &store.FindAttachment{UID: &uid})
+	require.NoError(t, err)
+	require.Equal(t, storepb.AttachmentStorageType_LOCAL, stored.StorageType)
+
+	e := http.NewServeMux()
+	fs.RegisterRoutes(e, http.HandlerFunc(httphandler.NotFound))
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, fmt.Sprintf("/file/%s/report.pdf", attachment.Name), nil))
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Equal(t, "application/pdf", rec.Header().Get("Content-Type"))
+
+	require.NoError(t, os.Remove(fs.resolveLocalPath(stored.Reference)))
+	rec = httptest.NewRecorder()
+	e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, fmt.Sprintf("/file/%s/report.pdf", attachment.Name), nil))
+	require.Equal(t, http.StatusNotFound, rec.Code)
+	require.Equal(t, "application/json", rec.Header().Get("Content-Type"))
+	require.JSONEq(t, `{"message":"attachment file not found"}`, rec.Body.String())
+}
+
+func TestServeAttachmentFile_DownloadFilename(t *testing.T) {
+	ctx := context.Background()
+	svc, fs, cleanup := newSharedProfileTestServices(ctx, t)
+	defer cleanup()
+
+	e := http.NewServeMux()
+	fs.RegisterRoutes(e, http.HandlerFunc(httphandler.NotFound))
+
+	for i, filename := range []string{
+		"notes.txt",
+		"meeting notes.txt",
+		`say "hi".txt`,
+		"报告.txt",
+		"Recording at 9.41.00\u202fAM.txt", // macOS puts U+202F before AM and PM.
+		"family 👨\u200d👩\u200d👧.txt",
+	} {
+		t.Run(filename, func(t *testing.T) {
+			attachment := createPublicImageMemo(ctx, t, svc, fmt.Sprintf("download-owner-%d", i), filename, "text/plain", []byte("hello"))
+			rec := httptest.NewRecorder()
+			e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, fmt.Sprintf("/file/%s", attachment.Name), nil))
+			require.Equal(t, http.StatusOK, rec.Code)
+			disposition, params, err := mime.ParseMediaType(rec.Header().Get("Content-Disposition"))
+			require.NoError(t, err)
+			require.Equal(t, "attachment", disposition)
+			require.Equal(t, filename, params["filename"])
+		})
+	}
+}
+
+func TestServeAttachmentFile_LocalIndexHTML(t *testing.T) {
+	ctx := context.Background()
+	svc, fs, cleanup := newSharedProfileTestServices(ctx, t)
+	defer cleanup()
+	configureLocalStorage(ctx, t, svc.Store)
+
+	htmlBody := []byte("<!doctype html><html><body>hello</body></html>")
+	htmlAttachment := createPublicImageMemo(ctx, t, svc, "local-index-owner", "index.html", "text/html", htmlBody)
+	audioBody := []byte("ID3-local-audio-bytes")
+	audioAttachment := createPublicImageMemo(ctx, t, svc, "local-audio-owner", "index.html", "audio/mpeg", audioBody)
+
+	e := http.NewServeMux()
+	fs.RegisterRoutes(e, http.HandlerFunc(httphandler.NotFound))
+
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, fmt.Sprintf("/file/%s/index.html", htmlAttachment.Name), nil))
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Empty(t, rec.Header().Get("Location"))
+	require.Equal(t, htmlBody, rec.Body.Bytes())
+	require.Equal(t, "application/octet-stream", rec.Header().Get("Content-Type"))
+	require.Equal(t, "attachment; filename=index.html", rec.Header().Get("Content-Disposition"))
+	require.Equal(t, "nosniff", rec.Header().Get("X-Content-Type-Options"))
+
+	rangeReq := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/file/%s/index.html", htmlAttachment.Name), nil)
+	rangeReq.Header.Set("Range", "bytes=0-14")
+	rangeRec := httptest.NewRecorder()
+	e.ServeHTTP(rangeRec, rangeReq)
+	require.Equal(t, http.StatusPartialContent, rangeRec.Code)
+	require.Equal(t, htmlBody[:15], rangeRec.Body.Bytes())
+	require.Equal(t, fmt.Sprintf("bytes 0-14/%d", len(htmlBody)), rangeRec.Header().Get("Content-Range"))
+
+	audioRec := httptest.NewRecorder()
+	e.ServeHTTP(audioRec, httptest.NewRequest(http.MethodGet, fmt.Sprintf("/file/%s/index.html", audioAttachment.Name), nil))
+	require.Equal(t, http.StatusOK, audioRec.Code)
+	require.Empty(t, audioRec.Header().Get("Location"))
+	require.Equal(t, audioBody, audioRec.Body.Bytes())
+	require.Equal(t, "audio/mpeg", audioRec.Header().Get("Content-Type"))
+
+	uid := strings.TrimPrefix(htmlAttachment.Name, "attachments/")
+	stored, err := svc.Store.GetAttachment(ctx, &store.FindAttachment{UID: &uid})
+	require.NoError(t, err)
+	localPath := fs.resolveLocalPath(stored.Reference)
+	require.NoError(t, os.Remove(localPath))
+	require.NoError(t, os.Mkdir(localPath, 0o755))
+
+	dirRec := httptest.NewRecorder()
+	e.ServeHTTP(dirRec, httptest.NewRequest(http.MethodGet, fmt.Sprintf("/file/%s/index.html", htmlAttachment.Name), nil))
+	require.Equal(t, http.StatusNotFound, dirRec.Code)
+	require.Equal(t, "application/json", dirRec.Header().Get("Content-Type"))
+	require.JSONEq(t, `{"message":"attachment file not found"}`, dirRec.Body.String())
 }

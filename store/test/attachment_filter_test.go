@@ -280,6 +280,35 @@ func TestAttachmentFilterMemoIdNotEquals(t *testing.T) {
 	require.Equal(t, &memo2.ID, attachments[0].MemoID)
 }
 
+func TestAttachmentFilterMemoIdNegationKeepsUnlinked(t *testing.T) {
+	t.Parallel()
+	tc := NewAttachmentFilterTestContextWithUser(t)
+	defer tc.Close()
+
+	memo1 := tc.CreateMemo("memo-1", "Memo 1")
+	memo2 := tc.CreateMemo("memo-2", "Memo 2")
+
+	tc.CreateAttachment(NewAttachmentBuilder(tc.CreatorID).Filename("memo1.png").MimeType("image/png").MemoID(&memo1.ID))
+	tc.CreateAttachment(NewAttachmentBuilder(tc.CreatorID).Filename("memo2.png").MimeType("image/png").MemoID(&memo2.ID))
+	tc.CreateAttachment(NewAttachmentBuilder(tc.CreatorID).Filename("unlinked.png").MimeType("image/png"))
+
+	filenames := func(filter string) []string {
+		var out []string
+		for _, attachment := range tc.ListWithFilter(filter) {
+			out = append(out, attachment.Filename)
+		}
+		return out
+	}
+
+	// An unlinked attachment has no memo, so it is not the given memo's.
+	id := formatInt32(memo1.ID)
+	require.ElementsMatch(t, []string{"memo2.png", "unlinked.png"}, filenames(`memo_id != `+id))
+	require.ElementsMatch(t, []string{"memo2.png", "unlinked.png"}, filenames(`!(memo_id == `+id+`)`))
+	require.ElementsMatch(t, []string{"memo2.png", "unlinked.png"}, filenames(`!(memo_id in [`+id+`])`))
+	require.ElementsMatch(t, []string{"memo1.png"}, filenames(`!(memo_id != `+id+`)`))
+	require.ElementsMatch(t, []string{"memo1.png"}, filenames(`memo_id == `+id))
+}
+
 // =============================================================================
 // Logical Operator Tests
 // Operators: && (AND), || (OR), ! (NOT)

@@ -3,14 +3,14 @@ package api
 import (
 	"context"
 	"log/slog"
+	"net/url"
 	"regexp"
 
 	"github.com/pkg/errors"
-	"golang.org/x/crypto/bcrypt"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/usememos/memos/internal/random"
+	coreuser "github.com/usememos/memos/core/user"
 	storepb "github.com/usememos/memos/proto/gen/store"
 	"github.com/usememos/memos/provider/idp"
 	"github.com/usememos/memos/provider/idp/oauth2"
@@ -50,16 +50,12 @@ func (s *APIService) resolveSSOUser(ctx context.Context, currentUser *store.User
 		return nil, status.Errorf(codes.PermissionDenied, "user registration is not allowed")
 	}
 
-	password, err := random.String(20)
+	passwordHash, err := coreuser.RandomPasswordHash()
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "failed to generate random password, error: %v", err)
-	}
-	passwordHash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-	if err != nil {
-		return nil, status.Errorf(codes.Internal, "failed to generate password hash, error: %v", err)
+		return nil, status.Errorf(codes.Internal, "%v", err)
 	}
 	email := s.resolveSSOEmail(ctx, userInfo.Email, provider, externUID)
-	user, err = s.createSSOUser(ctx, userInfo, email, string(passwordHash), provider, externUID)
+	user, err = s.createSSOUser(ctx, userInfo, email, passwordHash, provider, externUID)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "failed to create user, error: %v", err)
 	}
@@ -163,7 +159,7 @@ func (s *APIService) createSSOUser(
 	}
 
 	// Adopt any valid external identifier. Invalid names fall back to an opaque UUID.
-	if err := validateWritableUsername(userInfo.Identifier); err == nil {
+	if err := coreuser.ValidateUsername(userInfo.Identifier); err == nil {
 		user, err := tryUsername(userInfo.Identifier)
 		if err != nil {
 			return nil, err
@@ -205,6 +201,10 @@ func (s *APIService) resolveSSOIdentity(ctx context.Context, idpName, code, redi
 		return nil, nil, status.Errorf(codes.InvalidArgument, "identity provider not found")
 	}
 
+	if err := s.validateSSORedirectURI(redirectURI); err != nil {
+		return nil, nil, err
+	}
+
 	var userInfo *idp.IdentityProviderUserInfo
 	if identityProvider.Type == storepb.IdentityProvider_OAUTH2 {
 		oauth2IdentityProvider, err := oauth2.NewIdentityProvider(identityProvider.Config.GetOauth2Config())
@@ -234,6 +234,33 @@ func (s *APIService) resolveSSOIdentity(ctx context.Context, idpName, code, redi
 	}
 
 	return identityProvider, userInfo, nil
+}
+
+// ssoCallbackPath is the route an identity provider sends the browser back to.
+const ssoCallbackPath = "/auth/callback"
+
+// validateSSORedirectURI rejects a redirect URI that is not this instance's own
+// OAuth callback. The identity provider compares the URI named in the token
+// exchange with the one the code was issued for, so forwarding a caller-chosen
+// value would let the holder of a code issued for another site redeem it here.
+// Without a configured instance URL there is no origin to compare against and
+// the URI is passed through unchanged.
+func (s *APIService) validateSSORedirectURI(redirectURI string) error {
+	if s.Profile == nil || s.Profile.InstanceURL == "" {
+		return nil
+	}
+	instanceURL, err := url.Parse(s.Profile.InstanceURL)
+	if err != nil || !instanceURL.IsAbs() || instanceURL.Host == "" {
+		return status.Errorf(codes.Internal, "invalid configured instance URL")
+	}
+	callback, err := url.Parse(redirectURI)
+	if err != nil ||
+		!sameURLOrigin(callback, instanceURL) ||
+		callback.EscapedPath() != ssoCallbackPath ||
+		callback.User != nil || callback.RawQuery != "" || callback.Fragment != "" {
+		return status.Errorf(codes.InvalidArgument, "redirect_uri must be %s://%s%s", instanceURL.Scheme, instanceURL.Host, ssoCallbackPath)
+	}
+	return nil
 }
 
 func (s *APIService) getLinkedSSOUser(ctx context.Context, provider, externUID string) (*store.User, error) {

@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"mime"
 	"net/url"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -14,11 +16,14 @@ import (
 	"golang.org/x/net/html"
 )
 
+var htmlEntityRegexp = regexp.MustCompile(`&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);`)
+
 const (
-	maxTitleRunes        = 200
-	maxDescriptionRunes  = 300
-	minSemanticTextRunes = 40
-	maxImageURLBytes     = 2048
+	maxTitleRunes          = 200
+	maxDescriptionRunes    = 300
+	minSemanticTextRunes   = 40
+	minSemanticImagePixels = 48
+	maxImageURLBytes       = 2048
 )
 
 type metadataSource struct {
@@ -108,7 +113,10 @@ func mergeMetadata(pageURL *url.URL, sources ...metadataSource) *HTMLMeta {
 		setIfEmpty(&meta.Title, source.title)
 		setIfEmpty(&meta.Description, source.description)
 		if meta.Image == "" {
-			meta.Image = resolveHTTPURL(pageURL, source.image)
+			image := resolveHTTPURL(pageURL, source.image)
+			if len(image) <= maxImageURLBytes {
+				meta.Image = image
+			}
 		}
 	}
 	meta.Title = truncateText(normalizeWhitespace(meta.Title), maxTitleRunes)
@@ -138,7 +146,8 @@ func extractOEmbedMetadata(data []byte, baseURL *url.URL) (metadataSource, error
 		image = resolveHTTPURL(baseURL, payload.URL)
 	}
 	return metadataSource{
-		title:       payload.Title,
+		// WordPress sends its rendered title, with entities such as "&#8217;".
+		title:       htmlEntityRegexp.ReplaceAllStringFunc(payload.Title, decodeHTMLEntity),
 		description: payload.Description,
 		image:       image,
 	}, nil
@@ -287,11 +296,26 @@ func extractSemanticMetadata(document *html.Node) metadataSource {
 				source.description = text
 			}
 		case "img":
-			setImageIfEmpty(&source.image, firstAttribute(node, "src"))
+			if !isIconSized(node) {
+				setImageIfEmpty(&source.image, firstAttribute(node, "src"))
+			}
 		default:
 		}
 	})
 	return source
+}
+
+// isIconSized reports whether an image declares a size too small for a preview,
+// as notice icons, badges, and tracking pixels do. An image without a size in
+// pixels is not assumed to be small.
+func isIconSized(image *html.Node) bool {
+	for _, name := range []string{"width", "height"} {
+		value := strings.TrimSuffix(strings.TrimSpace(firstAttribute(image, name)), "px")
+		if pixels, err := strconv.Atoi(value); err == nil && pixels < minSemanticImagePixels {
+			return true
+		}
+	}
+	return false
 }
 
 func resolveHTTPURL(baseURL *url.URL, candidate string) string {
@@ -361,6 +385,8 @@ func rawNodeText(node *html.Node) string {
 	walkNodes(node, func(candidate *html.Node) {
 		if candidate.Type == html.TextNode {
 			builder.WriteString(candidate.Data)
+		} else if candidate.Type == html.ElementNode && candidate.Data == "br" {
+			builder.WriteByte('\n')
 		}
 	})
 	return builder.String()
@@ -439,4 +465,14 @@ func resolveDocumentBase(pageURL *url.URL, baseHref string) *url.URL {
 		return pageURL
 	}
 	return resolved
+}
+
+// decodeHTMLEntity decodes a complete entity and returns any other text as it is.
+// UnescapeString also reads the "&copy" in "&copywriting;" as an entity. No entity
+// stands for more than two characters, so a longer result has text left over.
+func decodeHTMLEntity(entity string) string {
+	if decoded := html.UnescapeString(entity); utf8.RuneCountInString(decoded) <= 2 {
+		return decoded
+	}
+	return entity
 }

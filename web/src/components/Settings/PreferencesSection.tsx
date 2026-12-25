@@ -1,12 +1,11 @@
 import { create } from "@bufbuild/protobuf";
+import { Select, Switch } from "@usememos/ui";
 import { useMemo } from "react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/contexts/AuthContext";
 import { updateDevicePreferences, useDevicePreferences } from "@/hooks/useDevicePreferences";
 import { useUpdateUserGeneralSetting } from "@/hooks/useUserQueries";
 import { UserSetting_GeneralSetting, UserSetting_GeneralSettingSchema } from "@/types/proto/api/user_service_pb";
-import { loadLocale, useTranslate } from "@/utils/i18n";
+import { getLocaleWithFallback, loadLocale, useTranslate } from "@/utils/i18n";
 import { convertVisibilityFromString, DEFAULT_VISIBILITY_OPTIONS } from "@/utils/memo";
 import { loadTheme } from "@/utils/theme";
 import LocaleSelect from "../LocaleSelect";
@@ -81,7 +80,6 @@ const PreferencesSection = () => {
   const setting: UserSetting_GeneralSetting =
     generalSetting ||
     create(UserSetting_GeneralSettingSchema, {
-      locale: "en",
       memoVisibility: "PRIVATE",
       theme: "system",
       saveMediaMetadata: false,
@@ -92,7 +90,7 @@ const PreferencesSection = () => {
       <SettingGroup title={t("setting.preference.appearance-title")} description={t("setting.preference.appearance-description")}>
         <SettingList>
           <SettingListItem label={t("common.language")} description={t("setting.preference.language-description")}>
-            <LocaleSelect value={setting.locale} onChange={handleLocaleSelectChange} />
+            <LocaleSelect value={getLocaleWithFallback(setting.locale)} onChange={handleLocaleSelectChange} />
           </SettingListItem>
 
           <SettingListItem label={t("setting.preference.theme")} description={t("setting.preference.theme-description")}>
@@ -111,25 +109,25 @@ const PreferencesSection = () => {
             label={t("setting.preference.default-memo-visibility")}
             description={t("setting.preference.default-memo-visibility-description")}
           >
-            <Select
+            <Select.Root
               value={setting.memoVisibility || "PRIVATE"}
               items={visibilityOptions}
-              onValueChange={handleDefaultMemoVisibilityChanged}
+              onValueChange={(value) => value !== null && handleDefaultMemoVisibilityChanged(value)}
             >
-              <SelectTrigger className="min-w-fit">
+              <Select.Trigger className="min-w-fit">
                 <div className="flex items-center gap-2">
                   <VisibilityIcon visibility={convertVisibilityFromString(setting.memoVisibility)} />
-                  <SelectValue />
+                  <Select.Value />
                 </div>
-              </SelectTrigger>
-              <SelectContent>
+              </Select.Trigger>
+              <Select.Popup>
                 {visibilityOptions.map((option) => (
-                  <SelectItem key={option.value} value={option.value} className="whitespace-nowrap">
+                  <Select.Item key={option.value} value={option.value} className="whitespace-nowrap">
                     {option.label}
-                  </SelectItem>
+                  </Select.Item>
                 ))}
-              </SelectContent>
-            </Select>
+              </Select.Popup>
+            </Select.Root>
           </SettingListItem>
         </SettingList>
       </SettingGroup>
@@ -172,6 +170,41 @@ const PreferencesSection = () => {
               aria-label={t("setting.preference.double-click-edit")}
               checked={devicePreferences.doubleClickEdit}
               onCheckedChange={(doubleClickEdit) => updateDevicePreferences({ doubleClickEdit })}
+            />
+          </SettingListItem>
+
+          <SettingListItem
+            label={t("setting.preference.edit-in-focus-mode")}
+            description={t("setting.preference.edit-in-focus-mode-description")}
+          >
+            <Switch
+              aria-label={t("setting.preference.edit-in-focus-mode")}
+              checked={devicePreferences.editInFocusMode}
+              onCheckedChange={(editInFocusMode) => updateDevicePreferences({ editInFocusMode })}
+            />
+          </SettingListItem>
+
+          <SettingListItem label={t("memo.compact-mode")} description={t("memo.grid-compact-hint")}>
+            <Switch
+              aria-label={t("memo.compact-mode")}
+              checked={devicePreferences.compactMode}
+              onCheckedChange={(compactMode) => updateDevicePreferences({ compactMode })}
+            />
+          </SettingListItem>
+
+          <SettingListItem label={t("memo.full-width")} description={t("memo.full-width-hint")}>
+            <Switch
+              aria-label={t("memo.full-width")}
+              checked={devicePreferences.fullWidth}
+              onCheckedChange={(fullWidth) => updateDevicePreferences({ fullWidth })}
+            />
+          </SettingListItem>
+
+          <SettingListItem label={t("memo.include-comments")} description={t("memo.include-comments-hint")}>
+            <Switch
+              aria-label={t("memo.include-comments")}
+              checked={devicePreferences.includeComments}
+              onCheckedChange={(includeComments) => updateDevicePreferences({ includeComments })}
             />
           </SettingListItem>
         </SettingList>

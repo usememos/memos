@@ -75,6 +75,15 @@ describe("memo view", () => {
     await waitFor(() => expect(onTaskToggle).toHaveBeenCalledWith("- [x] First\n- [x] Second\n\nNote"));
   });
 
+  it("lets an owner tick a task in a quote, changing only its bracket", async () => {
+    const onTaskToggle = vi.fn();
+    const content = "- [ ] First\n\n> - [ ] Quoted\n>   - [ ] Nested";
+    const { container } = renderMemo(content, { onTaskToggle });
+    const checkboxes = container.querySelectorAll<HTMLInputElement>("input.mbe-checkbox");
+    fireEvent.mouseDown(checkboxes[2]!);
+    await waitFor(() => expect(onTaskToggle).toHaveBeenCalledWith("- [ ] First\n\n> - [ ] Quoted\n>   - [x] Nested"));
+  });
+
   it("keeps tasks locked for readers", () => {
     const { container } = renderMemo("- [ ] First");
     expect(container.querySelector("input.mbe-checkbox")).toBeDisabled();
@@ -86,6 +95,74 @@ describe("tags and mentions", () => {
     renderMemo("Plan #work today");
     fireEvent.click(screen.getByText("#work"));
     expect(state.addFilter).toHaveBeenCalledWith({ factor: "tagSearch", value: "work" });
+  });
+
+  it.each(["Enter", " "])("activates a focusable tag with %j without scrolling or bubbling", (key) => {
+    const onKeyDown = vi.fn();
+    const onTagClick = vi.fn();
+    render(
+      <div onKeyDown={onKeyDown}>
+        <MemoMarkdown value="Plan #work today" onTagClick={onTagClick} />
+      </div>,
+    );
+    const tag = screen.getByRole("button", { name: "#work" });
+    expect(tag).toHaveAttribute("tabindex", "0");
+    expect(tag).toHaveClass("mu-focus");
+    tag.focus();
+    expect(tag).toHaveFocus();
+    expect(fireEvent.keyDown(tag, { key })).toBe(false);
+    expect(onTagClick).toHaveBeenCalledTimes(key === "Enter" ? 1 : 0);
+    fireEvent.keyDown(tag, { key, repeat: true });
+    fireEvent.keyUp(tag, { key });
+    expect(onTagClick).toHaveBeenCalledExactlyOnceWith("work");
+    expect(onKeyDown).not.toHaveBeenCalled();
+  });
+
+  it("cancels Space activation when focus leaves the tag", () => {
+    const onTagClick = vi.fn();
+    render(<MemoMarkdown value="#work #life" onTagClick={onTagClick} />);
+    const work = screen.getByRole("button", { name: "#work" });
+    const life = screen.getByRole("button", { name: "#life" });
+    work.focus();
+    fireEvent.keyDown(work, { key: " " });
+    life.focus();
+    fireEvent.keyUp(life, { key: " " });
+    expect(onTagClick).not.toHaveBeenCalled();
+  });
+
+  it("keeps tags as text without a click handler and while editing", () => {
+    const onTagClick = vi.fn();
+    const { rerender } = render(<MemoMarkdown value="#work" />);
+    expect(screen.queryByRole("button", { name: "#work" })).not.toBeInTheDocument();
+
+    rerender(<MemoMarkdown value="#work" onTagClick={onTagClick} />);
+    expect(screen.getByRole("button", { name: "#work" })).toHaveAttribute("tabindex", "0");
+
+    rerender(<MemoMarkdown value="#work" editable onTagClick={onTagClick} />);
+    const tag = screen.getByText("#work");
+    expect(tag).not.toHaveAttribute("role");
+    expect(tag).not.toHaveAttribute("tabindex");
+    fireEvent.keyDown(tag, { key: "Enter" });
+    fireEvent.keyUp(tag, { key: " " });
+    expect(onTagClick).not.toHaveBeenCalled();
+
+    rerender(<MemoMarkdown value="#work" onTagClick={onTagClick} />);
+    const button = screen.getByRole("button", { name: "#work" });
+    fireEvent.keyDown(button, { key: "Enter" });
+    expect(onTagClick).toHaveBeenCalledExactlyOnceWith("work");
+
+    rerender(<MemoMarkdown value="#work" />);
+    expect(screen.getByText("#work")).not.toHaveAttribute("tabindex");
+  });
+
+  it("uses the latest tag handler for keyboard activation", () => {
+    const first = vi.fn();
+    const latest = vi.fn();
+    const { rerender } = render(<MemoMarkdown value="#work" onTagClick={first} />);
+    rerender(<MemoMarkdown value="#work" onTagClick={latest} />);
+    fireEvent.keyDown(screen.getByRole("button", { name: "#work" }), { key: "Enter" });
+    expect(first).not.toHaveBeenCalled();
+    expect(latest).toHaveBeenCalledExactlyOnceWith("work");
   });
 
   it("opens the collection filtered by the tag from a memo detail page", () => {
@@ -186,6 +263,156 @@ describe("raw HTML", () => {
     expect(container.querySelector("summary em")).toHaveTextContent("more");
     expect(screen.getByText("Supporting text.")).toBeInTheDocument();
   });
+
+  it("renders Markdown between disclosure tags inside the one section", async () => {
+    const { container } = renderMemo("<details>\n<summary>x</summary>\n\n**bold**\n\n</details>");
+    expect(container.querySelectorAll(".mbe-details")).toHaveLength(1);
+    expect(container.querySelector(".mbe-details")).toHaveTextContent("x");
+    expect(container.querySelector("[data-in-section] strong")).toHaveTextContent("bold");
+    expect(container).not.toHaveTextContent("<details>");
+  });
+
+  it("renders Markdown between HTML tags inside the one element", async () => {
+    const { container } = renderMemo('<div align="center">\n\n**bold**\n\n</div>');
+    await waitFor(() => expect(container.querySelector('div[align="center"] strong')).toHaveTextContent("bold"));
+    expect(container.querySelectorAll('div[align="center"]')).toHaveLength(1);
+    expect(container).not.toHaveTextContent("<div");
+  });
+
+  it("keeps trusted embeds, strips handlers and shows unsupported HTML as text", async () => {
+    const { container } = renderMemo(
+      '<iframe src="https://www.youtube.com/embed/abc123"></iframe>\n\n<iframe src="https://evil.example/embed"></iframe>\n\n<div onclick="alert(1)">hi</div>\n\n<script>alert(2)</script>',
+    );
+    await waitFor(() => expect(container.querySelector('iframe[src^="https://www.youtube.com/embed/abc123"]')).not.toBeNull());
+    expect(container.querySelectorAll("iframe")).toHaveLength(1);
+    expect(container.querySelector("[onclick]")).toBeNull();
+    expect(container.querySelector("script")).toBeNull();
+    expect(container).toHaveTextContent("hi");
+    expect(container).toHaveTextContent("<script>alert(2)</script>");
+    expect(container).toHaveTextContent('<iframe src="https://evil.example/embed"></iframe>');
+  });
+
+  it("shows disallowed HTML as literal text without losing content", async () => {
+    const { container } = renderMemo("<script>alert(1)</script> 😀🎉 **加粗** `代码`");
+    await waitFor(() => expect(container).toHaveTextContent("<script>alert(1)</script> 😀🎉 **加粗** `代码`"));
+    expect(container.querySelector("script")).toBeNull();
+    expect(container.querySelector("strong")).toBeNull();
+  });
+
+  it("shows script, style, svg and untrusted iframe as literal text and renders later Markdown", async () => {
+    const content = [
+      "<script>alert(1)</script>",
+      "<style>p{}</style>",
+      "<svg><circle></circle></svg>",
+      '<iframe src="https://evil.example/embed"></iframe>',
+      "**after** and `code`",
+    ].join("\n\n");
+    const { container } = renderMemo(content);
+    await waitFor(() => expect(container).toHaveTextContent("<style>p{}</style>"));
+    expect(container.querySelector("script")).toBeNull();
+    expect(container.querySelector("style")).toBeNull();
+    expect(container.querySelector("svg")).toBeNull();
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(container).toHaveTextContent("<script>alert(1)</script>");
+    expect(container).toHaveTextContent("<style>p{}</style>");
+    expect(container).toHaveTextContent("<svg><circle></circle></svg>");
+    expect(container).toHaveTextContent('<iframe src="https://evil.example/embed"></iframe>');
+    expect(container.querySelector("strong")).toHaveTextContent("after");
+    expect(container.querySelector("code")).toHaveTextContent("code");
+  });
+
+  it("keeps the original script tag and existing escapes when an owner ticks a task", async () => {
+    const onTaskToggle = vi.fn();
+    const content = "<script>alert(1)</script>\n\n`\\<script>`\n\n- [ ] First";
+    const { container } = renderMemo(content, { onTaskToggle });
+    fireEvent.mouseDown(container.querySelector<HTMLInputElement>("input.mbe-checkbox")!);
+    await waitFor(() => expect(onTaskToggle).toHaveBeenCalledWith("<script>alert(1)</script>\n\n`\\<script>`\n\n- [x] First"));
+  });
+
+  it("ticks a task containing a script tag and preserves the original Markdown", async () => {
+    const onTaskToggle = vi.fn();
+    const content = "- [ ] <script>alert(1)</script>";
+    const { container } = renderMemo(content, { onTaskToggle });
+    fireEvent.mouseDown(container.querySelector<HTMLInputElement>("input.mbe-checkbox")!);
+    await waitFor(() => expect(onTaskToggle).toHaveBeenCalledWith("- [x] <script>alert(1)</script>"));
+  });
+
+  it("ticks multiple tasks around a script block and preserves the original Markdown", async () => {
+    const onTaskToggle = vi.fn();
+    const content = "- [ ] A\n\n<script>alert(1)</script>\n\n- [ ] B";
+    const { container } = renderMemo(content, { onTaskToggle });
+    const boxes = container.querySelectorAll<HTMLInputElement>("input.mbe-checkbox");
+    fireEvent.mouseDown(boxes[0]!);
+    fireEvent.mouseDown(boxes[1]!);
+    await waitFor(() => expect(onTaskToggle).toHaveBeenLastCalledWith("- [x] A\n\n<script>alert(1)</script>\n\n- [x] B"));
+  });
+
+  it("keeps a trusted iframe when data-src comes before src", async () => {
+    const { container } = renderMemo('<iframe data-src="https://evil.example" src="https://www.youtube.com/embed/abc123"></iframe>');
+    await waitFor(() => expect(container.querySelector('iframe[src^="https://www.youtube.com/embed/abc123"]')).not.toBeNull());
+    expect(container).not.toHaveTextContent("<iframe");
+  });
+
+  it("shows all unsupported tags in one HTML block as literal text", async () => {
+    const { container } = renderMemo("<script>a</script> <script>**bold**</script>");
+    await waitFor(() => expect(container).toHaveTextContent("<script>a</script> <script>**bold**</script>"));
+    expect(container.querySelector("script")).toBeNull();
+    expect(container.querySelector("strong")).toBeNull();
+  });
+
+  it("preserves an unclosed inline tag without adding a closing tag or swallowing later Markdown", async () => {
+    const content = "I mentioned <script> here.\n\nHere is **important** text.\n\n```html\n<script>alert(1)</script>\n```";
+    const { container } = renderMemo(content);
+    await waitFor(() => expect(container.querySelector("p")?.textContent).toBe("I mentioned <script> here."));
+    expect(container.querySelector("strong")).toHaveTextContent("important");
+    expect(container.querySelector(".mbe-code code")).toHaveTextContent("<script>alert(1)</script>");
+  });
+
+  it.each([
+    "<SCRIPT  src='//cdn.example.org/a.js?x=1&y=2'></SCRIPT>",
+    "<iframe src='//example.org/?a=1&b=2'></iframe>",
+    "<svg><circle r='4'/></svg>",
+    "<style>\n  p { color: red }",
+    "<div><script>1</script><b>text</b></div>",
+  ])("shows the original HTML block verbatim for %s", async (source) => {
+    const { container } = renderMemo(source);
+    await waitFor(() => expect(container.querySelector(".memo-content-root")?.textContent).toBe(source));
+    expect(container.querySelector("script, iframe, svg, style, b")).toBeNull();
+  });
+
+  it("keeps a lone closing tag that the browser discards while parsing", async () => {
+    const { container } = renderMemo("End with </script> here.");
+    await waitFor(() => expect(container.querySelector("p")?.textContent).toBe("End with </script> here."));
+  });
+
+  it("shows inline tags as typed and keeps Markdown between them", async () => {
+    const { container } = renderMemo("Use <SCRIPT>**bold**</SCRIPT> here.");
+    await waitFor(() => expect(container.querySelector("p")?.textContent).toBe("Use <SCRIPT>bold</SCRIPT> here."));
+    expect(container.querySelector("strong")).toHaveTextContent("bold");
+    expect(container.querySelector("script")).toBeNull();
+  });
+
+  it("preserves unsupported inline tags alongside supported HTML in the editable preview", async () => {
+    const editorRef = createRef<Editor>();
+    const content = "Press <kbd>Esc</kbd> to close <STYLE> here.";
+    const { container } = render(<MemoMarkdown value={content} editable editorRef={editorRef} />);
+    await waitFor(() => expect(container.querySelector("p")?.textContent).toBe("Press Esc to close <STYLE> here."));
+    expect(container.querySelector("kbd")).toHaveTextContent("Esc");
+    expect(container.querySelector("style")).toBeNull();
+    expect(editorRef.current?.getMarkdown()).toBe(content);
+  });
+
+  it("shows script bodies literally and preserves script source inside allowed HTML", async () => {
+    const { container } = renderMemo(
+      '<script>**alert(1)** <img src="https://img.example/a.png"></script>\n\n<div>\n<script>alert(2)</script>\n</div>',
+    );
+    await waitFor(() => expect(container).toHaveTextContent("<script>alert(2)</script>"));
+    expect(container.querySelector("div script")).toBeNull();
+    expect(container.querySelector("strong")).toBeNull();
+    expect(container.querySelector('img[src="https://img.example/a.png"]')).toBeNull();
+    expect(container).toHaveTextContent('<script>**alert(1)** <img src="https://img.example/a.png"></script>');
+    expect(container).toHaveTextContent("<script>alert(2)</script>");
+  });
 });
 
 describe("callouts and collapsible sections", () => {
@@ -250,6 +477,12 @@ describe("links", () => {
     expect(scrollIntoView).toHaveBeenCalled();
     expect(open).not.toHaveBeenCalled();
     expect(container.querySelector('a[href="sms:+44"]')).not.toBeNull();
+  });
+
+  it("keeps a link whose scheme hands off to another app", () => {
+    const { container } = renderMemo("[vault](obsidian://open?vault=notes) [channel](slack://channel?team=T123)");
+    expect(container.querySelector('a[href="obsidian://open?vault=notes"]')).not.toBeNull();
+    expect(container.querySelector('a[href="slack://channel?team=T123"]')).not.toBeNull();
   });
 });
 

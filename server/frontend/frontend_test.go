@@ -54,6 +54,18 @@ func TestFrontendService_CacheHeaderRules(t *testing.T) {
 			path:         "/logo.webp",
 			cacheControl: frontendStaticAssetCacheControl,
 		},
+		{
+			// A cached worker script would keep a browser on an old app version after an upgrade.
+			name:         "service worker script is always revalidated",
+			path:         "/sw.js",
+			cacheControl: frontendServiceWorkerCacheControl,
+		},
+		{
+			// An installed app takes its name and icons from the manifest.
+			name:         "web app manifest is always revalidated",
+			path:         "/site.webmanifest",
+			cacheControl: frontendManifestCacheControl,
+		},
 	}
 
 	for _, tt := range tests {
@@ -67,6 +79,13 @@ func TestFrontendService_CacheHeaderRules(t *testing.T) {
 			require.Equal(t, tt.expires, rec.Header().Get("Expires"))
 		})
 	}
+}
+
+func TestFrontendContentType(t *testing.T) {
+	// The standard library has no type for .webmanifest; every other file keeps its own.
+	require.Equal(t, "application/manifest+json", frontendContentType("site.webmanifest"))
+	require.Empty(t, frontendContentType("index.html"))
+	require.Empty(t, frontendContentType("assets/site.webmanifest"))
 }
 
 func TestFrontendService_StaticCacheHeaders(t *testing.T) {
@@ -120,18 +139,30 @@ func TestFrontendService_StaticCacheHeaders(t *testing.T) {
 	}
 }
 
-func TestFrontendService_MissingAssetDoesNotFallbackToIndex(t *testing.T) {
+func TestFrontendService_MissingAssetsAreNotCached(t *testing.T) {
 	ctx := context.Background()
 	testStore := teststore.NewTestingStore(ctx, t)
 
 	e := http.NewServeMux()
 	NewFrontendService(&profile.Profile{}, testStore).Serve(ctx, e, http.HandlerFunc(httphandler.NotFound))
 
-	req := httptest.NewRequest(http.MethodGet, "/assets/missing.js", nil)
-	rec := httptest.NewRecorder()
-	e.ServeHTTP(rec, req)
+	for _, requestPath := range []string{"/assets/missing-deadbeef.js", "/assets/missing-deadbeef.css", "/missing.png"} {
+		for _, method := range []string{http.MethodGet, http.MethodHead} {
+			t.Run(method+" "+requestPath, func(t *testing.T) {
+				req := httptest.NewRequest(method, requestPath, nil)
+				rec := httptest.NewRecorder()
+				SetCacheHeaders(rec, req)
+				e.ServeHTTP(rec, req)
 
-	require.Equal(t, http.StatusNotFound, rec.Code)
+				require.Equal(t, http.StatusNotFound, rec.Code)
+				require.Equal(t, "no-store", rec.Result().Header.Get("Cache-Control"))
+				require.NotContains(t, rec.Header().Get("Content-Type"), "text/html")
+				if method == http.MethodHead {
+					require.Empty(t, rec.Body.String())
+				}
+			})
+		}
+	}
 }
 
 func TestFrontendService_HiddenPathsDoNotFallbackToIndex(t *testing.T) {
@@ -163,6 +194,42 @@ func TestFrontendService_HiddenPathsDoNotFallbackToIndex(t *testing.T) {
 	e.ServeHTTP(rec, req)
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Contains(t, rec.Header().Get("Content-Type"), "text/html")
+}
+
+// TestFrontendService_LegacyProfileUsernamesWithDotsServeApp covers author links
+// to accounts whose username predates the current format and holds a dot.
+func TestFrontendService_LegacyProfileUsernamesWithDotsServeApp(t *testing.T) {
+	ctx := context.Background()
+	testStore := teststore.NewTestingStore(ctx, t)
+
+	e := http.NewServeMux()
+	NewFrontendService(&profile.Profile{}, testStore).Serve(ctx, e, http.HandlerFunc(httphandler.NotFound))
+
+	for _, requestPath := range []string{"/u/alice@example.com", "/u/john.doe", "/u/john.doe/", "/u/backup.zip"} {
+		req := httptest.NewRequest(http.MethodGet, requestPath, nil)
+		rec := httptest.NewRecorder()
+		SetCacheHeaders(rec, req)
+		e.ServeHTTP(rec, req)
+
+		require.Equal(t, http.StatusOK, rec.Code, requestPath)
+		require.Contains(t, rec.Header().Get("Content-Type"), "text/html", requestPath)
+		require.Equal(t, frontendHTMLCacheControl, rec.Header().Get("Cache-Control"), requestPath)
+		require.Equal(t, "no-cache", rec.Header().Get("Pragma"), requestPath)
+		require.Equal(t, "0", rec.Header().Get("Expires"), requestPath)
+	}
+
+	// Only the profile route itself is exempt: a dotted name deeper under /u/
+	// or behind a hidden segment is still a missing file.
+	for _, requestPath := range []string{"/u/foo/bar.js", "/u/.env", "/users/john.doe"} {
+		req := httptest.NewRequest(http.MethodGet, requestPath, nil)
+		rec := httptest.NewRecorder()
+		SetCacheHeaders(rec, req)
+		e.ServeHTTP(rec, req)
+
+		require.Equal(t, http.StatusNotFound, rec.Code, requestPath)
+		require.Equal(t, "no-store", rec.Header().Get("Cache-Control"), requestPath)
+		require.NotContains(t, rec.Header().Get("Content-Type"), "text/html", requestPath)
+	}
 }
 
 // TestFrontendService_DiscoveryRoutesSkipFrontendCacheHeaders pins the cache

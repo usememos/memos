@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import PagedMemoList from "@/components/PagedMemoList";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
 
-const view = vi.hoisted(() => ({ maxColumns: 1 as 0 | 1 | 2 | 3, compactMode: false }));
+const view = vi.hoisted(() => ({ maxColumns: 1 as 0 | 1 | 2 | 3, compactMode: false, fullWidth: false }));
 const feed = vi.hoisted(() => ({
   memos: [] as unknown[],
   hasNextPage: false,
@@ -16,7 +16,12 @@ const feed = vi.hoisted(() => ({
   isFetchNextPageError: false,
 }));
 const sidebar = vi.hoisted(() => ({ setQuickFindOpen: vi.fn() }));
-const filterContext = vi.hoisted(() => ({ filters: [{ factor: "celSearch", value: "pinned" }], removeFilter: vi.fn() }));
+const filterContext = vi.hoisted(() => ({
+  filters: [{ factor: "celSearch", value: "pinned" }],
+  removeFilter: vi.fn(),
+  setFilters: vi.fn(),
+  setMemoView: vi.fn(),
+}));
 const readiness = vi.hoisted(() => ({ userSettings: true }));
 const memoQuery = vi.hoisted(() => ({ request: undefined as Record<string, unknown> | undefined }));
 
@@ -36,11 +41,27 @@ vi.mock("@/hooks/useMemoQueries", () => ({
       isFetching: false,
     };
   },
+  useInfiniteSemanticSearch: () => ({ data: undefined, isLoading: false, error: null, isError: false, refetch: vi.fn() }),
+}));
+
+vi.mock("react-router-dom", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("react-router-dom")>()),
+  useNavigate: () => vi.fn(),
+}));
+
+vi.mock("@/contexts/InstanceContext", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/contexts/InstanceContext")>()),
+  useInstance: () => ({ profile: {} }),
 }));
 
 vi.mock("@/contexts/MemoFilterContext", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/contexts/MemoFilterContext")>()),
-  useMemoFilterContext: () => ({ filters: filterContext.filters, removeFilter: filterContext.removeFilter }),
+  useMemoFilterContext: () => ({
+    filters: filterContext.filters,
+    removeFilter: filterContext.removeFilter,
+    setFilters: filterContext.setFilters,
+    setMemoView: filterContext.setMemoView,
+  }),
 }));
 
 vi.mock("@/contexts/AppSidebarContext", () => ({ useAppSidebar: () => sidebar }));
@@ -52,9 +73,17 @@ vi.mock("@/contexts/AuthContext", () => ({
 vi.mock("@/contexts/ViewContext", () => ({
   useView: () => view,
 }));
+vi.mock("@/hooks/useDevicePreferences", () => ({
+  useDevicePreferences: () => ({ compactMode: view.compactMode, fullWidth: view.fullWidth }),
+}));
+
+// The list reads the language to write the time its offline copy is from. The real module
+// would start loading a locale through the mocked helpers below.
+vi.mock("@/i18n", () => ({ default: { language: "en" } }));
 
 vi.mock("@/utils/i18n", () => ({
   useTranslate: () => (key: string) => (key === "message.no-data" ? "No data found." : key),
+  translate: (key: string) => key,
 }));
 
 vi.mock("@/contexts/MentionResolutionContext", () => ({
@@ -69,11 +98,15 @@ const memo = { name: "memos/1", content: "hello", updateTime: undefined } as unk
 
 const renderList = (
   renderer: (memo: Memo, options: { compact: boolean }) => React.ReactElement = () => <div />,
-  options: { leading?: React.ReactNode } = {},
+  options: { leading?: React.ReactNode; emptyState?: React.ReactNode } = {},
 ) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <PagedMemoList renderer={renderer} renderLeading={options.leading ? () => options.leading : undefined} />
+      <PagedMemoList
+        renderer={renderer}
+        renderLeading={options.leading ? () => options.leading : undefined}
+        emptyState={options.emptyState}
+      />
     </QueryClientProvider>,
   );
 
@@ -81,6 +114,7 @@ describe("<PagedMemoList>", () => {
   beforeEach(() => {
     view.maxColumns = 1;
     view.compactMode = false;
+    view.fullWidth = false;
     feed.memos = [];
     feed.hasNextPage = false;
     feed.isLoading = false;
@@ -93,6 +127,12 @@ describe("<PagedMemoList>", () => {
     filterContext.filters = [{ factor: "celSearch", value: "pinned" }];
     readiness.userSettings = true;
     memoQuery.request = undefined;
+  });
+
+  it.each([false, true])("keeps the single column at reading width unless Full width is on (%s)", (fullWidth) => {
+    view.fullWidth = fullWidth;
+    const { container } = renderList();
+    expect(container.querySelector(".max-w-2xl") === null).toBe(fullWidth);
   });
 
   it.each([1, 0] as const)("shows recoverable validation errors in layout %i instead of an empty state", (columns) => {
@@ -215,11 +255,11 @@ describe("<PagedMemoList>", () => {
       feed.isLoading = true;
       const { container } = renderList();
 
-      expect(container.querySelector(".animate-spin")).not.toBeInTheDocument();
+      expect(container.querySelector(".mu-skeleton")).not.toBeInTheDocument();
       await act(async () => vi.advanceTimersByTimeAsync(249));
-      expect(container.querySelector(".animate-spin")).not.toBeInTheDocument();
+      expect(container.querySelector(".mu-skeleton")).not.toBeInTheDocument();
       await act(async () => vi.advanceTimersByTimeAsync(1));
-      expect(container.querySelector(".animate-spin")).toBeInTheDocument();
+      expect(container.querySelector(".mu-skeleton")).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
@@ -233,18 +273,30 @@ describe("<PagedMemoList>", () => {
     expect(screen.getByTestId("leading-content")).toBeInTheDocument();
   });
 
-  it("uses the search illustration when filters return no memos", () => {
+  it("offers to clear filters when they return no memos, without an illustration", () => {
     renderList();
 
-    expect(screen.getByText("No data found.")).toBeInTheDocument();
-    expect(screen.getByTestId("placeholder-illustration")).toHaveAttribute("data-scene", "search");
+    expect(screen.getByText("memo.no-matching-memos")).toBeInTheDocument();
+    expect(screen.queryByTestId("placeholder-illustration")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "memo.clear-filters" }));
+    expect(filterContext.setFilters).toHaveBeenCalledWith([]);
+    expect(filterContext.setMemoView).toHaveBeenCalledWith(undefined);
   });
 
-  it("uses the blank memo illustration for an unfiltered empty list", () => {
+  it("uses the blank memo illustration for an unfiltered empty list without route content", () => {
     filterContext.filters = [];
     renderList();
 
     expect(screen.getByTestId("placeholder-illustration")).toHaveAttribute("data-scene", "memo");
+  });
+
+  it("renders the route's own first-use content for an unfiltered empty list", () => {
+    filterContext.filters = [];
+    renderList(undefined, { emptyState: <div data-testid="first-use" /> });
+
+    expect(screen.getByTestId("first-use")).toBeInTheDocument();
+    expect(screen.queryByTestId("placeholder-illustration")).not.toBeInTheDocument();
   });
 
   it("combines the selected Space filter with the memo list filter", () => {
@@ -263,8 +315,7 @@ describe("<PagedMemoList>", () => {
     renderList(undefined, { leading: <div data-testid="leading-content" /> });
 
     expect(screen.getByTestId("leading-content")).toBeInTheDocument();
-    expect(screen.getByText("No data found.")).toBeInTheDocument();
-    expect(screen.getByTestId("placeholder-illustration")).toBeInTheDocument();
+    expect(screen.getByText("memo.no-matching-memos")).toBeInTheDocument();
   });
 
   it("places leading content and the empty state in the first grid column", () => {
@@ -273,7 +324,7 @@ describe("<PagedMemoList>", () => {
     try {
       renderList(undefined, { leading: <div data-testid="leading-content" /> });
 
-      const leadingTile = screen.getByText("No data found.").closest(".absolute");
+      const leadingTile = screen.getByText("memo.no-matching-memos").closest(".absolute");
       expect(leadingTile).not.toBeNull();
       expect(leadingTile).toContainElement(screen.getByTestId("leading-content"));
     } finally {

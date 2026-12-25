@@ -7,10 +7,8 @@ export type {
   EditorMetadataProps,
   EditorSourceModeToggle,
   EditorToolbarProps,
-  EditorViewToggles,
   EditSessionProps,
   FocusModeExitButtonProps,
-  FocusModeOverlayProps,
   InsertMenuProps,
 } from "./components";
 export type { EditorController } from "./editorController";

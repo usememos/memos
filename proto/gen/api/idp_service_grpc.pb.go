@@ -48,7 +48,7 @@ type IdentityProviderServiceClient interface {
 	UpdateIdentityProvider(ctx context.Context, in *UpdateIdentityProviderRequest, opts ...grpc.CallOption) (*IdentityProvider, error)
 	// DeleteIdentityProvider deletes an identity provider.
 	// Requires the admin role. Providers configured by the deployment cannot be deleted. Fails with
-	// FAILED_PRECONDITION when password sign-in is disabled for regular users and no other effective provider remains.
+	// FAILED_PRECONDITION when password sign-in is disabled and no other effective provider remains.
 	DeleteIdentityProvider(ctx context.Context, in *DeleteIdentityProviderRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
@@ -131,7 +131,7 @@ type IdentityProviderServiceServer interface {
 	UpdateIdentityProvider(context.Context, *UpdateIdentityProviderRequest) (*IdentityProvider, error)
 	// DeleteIdentityProvider deletes an identity provider.
 	// Requires the admin role. Providers configured by the deployment cannot be deleted. Fails with
-	// FAILED_PRECONDITION when password sign-in is disabled for regular users and no other effective provider remains.
+	// FAILED_PRECONDITION when password sign-in is disabled and no other effective provider remains.
 	DeleteIdentityProvider(context.Context, *DeleteIdentityProviderRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedIdentityProviderServiceServer()
 }

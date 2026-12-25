@@ -32,6 +32,11 @@ export const editorActions = {
     payload: files,
   }),
 
+  setAttachmentOrder: (order: string[]): EditorAction => ({
+    type: "SET_ATTACHMENT_ORDER",
+    payload: order,
+  }),
+
   toggleFocusMode: (): EditorAction => ({
     type: "TOGGLE_FOCUS_MODE",
   }),
@@ -41,19 +46,14 @@ export const editorActions = {
     payload: { key, value },
   }),
 
-  setPendingInlineImageInsertions: (value: number): EditorAction => ({
+  setPendingInlineImageInsertions: (count: number, files: LocalFile[]): EditorAction => ({
     type: "SET_PENDING_INLINE_IMAGE_INSERTIONS",
-    payload: value,
+    payload: { count, files },
   }),
 
   setTimestamps: (timestamps: Partial<EditorState["timestamps"]>): EditorAction => ({
     type: "SET_TIMESTAMPS",
     payload: timestamps,
-  }),
-
-  setJustSaved: (value: boolean): EditorAction => ({
-    type: "SET_JUST_SAVED",
-    payload: value,
   }),
 
   setRecorderBusy: (value: boolean): EditorAction => ({
@@ -65,6 +65,12 @@ export const editorActions = {
     type: "ACCEPT_SUGGESTION",
     payload: id,
   }),
+
+  setDrawingSaveError: (value: EditorState["drawingSaveError"]): EditorAction => ({ type: "SET_DRAWING_SAVE_ERROR", payload: value }),
+
+  setDrawingMemoUpdate: (value: boolean): EditorAction => ({ type: "SET_DRAWING_MEMO_UPDATE", payload: value }),
+
+  setRestoredEditDraft: (value: EditorState["restoredEditDraft"]): EditorAction => ({ type: "SET_RESTORED_EDIT_DRAFT", payload: value }),
 
   reset: (): EditorAction => ({
     type: "RESET",
