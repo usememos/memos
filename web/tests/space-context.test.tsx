@@ -13,10 +13,16 @@ const state = vi.hoisted(() => ({
   ],
   ready: true,
   spacesLoaded: true,
+  refetchSpaces: vi.fn(async () => undefined),
 }));
 vi.mock("@/hooks/useCurrentUser", () => ({ default: () => ({ name: state.user, username: state.user.slice("users/".length) }) }));
 vi.mock("@/hooks/useSpaceQueries", () => ({
-  useSpaces: () => ({ data: state.spacesLoaded ? state.spaces : undefined, isPending: !state.spacesLoaded, isError: false }),
+  useSpaces: () => ({
+    data: state.spacesLoaded ? state.spaces : undefined,
+    isPending: !state.spacesLoaded,
+    isError: false,
+    refetch: state.refetchSpaces,
+  }),
   useSpace: (_user: string, name?: string) => ({
     data: state.ready ? state.spaces.find((s) => s.name === name) : undefined,
     isSuccess: state.ready,
@@ -38,6 +44,9 @@ const Probe = () => {
       <output data-testid="duplicates">{[...context.duplicateSpaceTitles].join(",")}</output>
       <Link to={getSpaceSwitchPath(location, "spaces/b")}>B</Link>
       <Link to={getSpaceSwitchPath(location)}>Memos</Link>
+      <button type="button" onClick={() => void context.refreshHiddenSpaces()}>
+        Refresh
+      </button>
       <Outlet />
     </>
   );
@@ -102,6 +111,15 @@ describe("Spaces hidden from Home", () => {
     setup("/");
     expect(screen.getByTestId("filter")).toHaveTextContent(hidden);
     expect(screen.getByTestId("filter")).not.toHaveTextContent("spaces/left");
+  });
+  it("reloads the Spaces for a retry only while some are hidden", () => {
+    state.refetchSpaces.mockClear();
+    setup("/");
+    fireEvent.click(screen.getByText("Refresh"));
+    expect(state.refetchSpaces).toHaveBeenCalledOnce();
+    act(() => updateDevicePreferences({ spacesHiddenFromHome: [] }));
+    fireEvent.click(screen.getByText("Refresh"));
+    expect(state.refetchSpaces).toHaveBeenCalledOnce();
   });
   it("hides them before the Spaces have loaded", () => {
     state.spacesLoaded = false;

@@ -14,7 +14,7 @@ export const MAP_MEMO_FILTER = "has_location";
 
 export function useMapMemos() {
   const { isUserSettingsInitialized } = useAuth();
-  const { memoFilter } = useSpaceContext();
+  const { memoFilter, refreshHiddenSpaces } = useSpaceContext();
   const { timeBasis } = useView();
   const viewFilter = useMemoFilters({ includeMemoViews: true, includePinned: false });
   const filter = combineCELFilters(memoFilter, viewFilter, MAP_MEMO_FILTER);
@@ -39,6 +39,6 @@ export function useMapMemos() {
     memos,
     loadedCount: allMemos.length,
     complete,
-    retry: () => (query.isFetchNextPageError ? query.fetchNextPage() : query.refetch()),
+    retry: () => Promise.all([refreshHiddenSpaces(), query.isFetchNextPageError ? query.fetchNextPage() : query.refetch()]),
   };
 }

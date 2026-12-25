@@ -21,6 +21,11 @@ interface SpaceContextValue {
   memoFilter?: string;
   /** Spaces the viewer keeps off their own Home; empty everywhere else. `memoFilter` already leaves them out. */
   hiddenSpaceNames: readonly string[];
+  /**
+   * Reloads the joined Spaces when hidden ones are named in `memoFilter`. The server refuses a Space the viewer has
+   * left, so retrying a failed list alone would send the same refused filter again.
+   */
+  refreshHiddenSpaces: () => Promise<void>;
   /** The viewer is looking at their own memos outside any Space: Home, or its calendar, map and attachments. */
   isOwnHome: boolean;
   isLoadingSpaces: boolean;
@@ -84,6 +89,10 @@ export function SpaceProvider({ children }: { children: ReactNode }) {
   const retrySpace = useCallback(() => {
     void spaceQuery.refetch();
   }, [spaceQuery.refetch]);
+  const hasHiddenSpaces = hiddenSpaceNames.length > 0;
+  const refreshHiddenSpaces = useCallback(async () => {
+    if (hasHiddenSpaces) await spacesQuery.refetch();
+  }, [hasHiddenSpaces, spacesQuery.refetch]);
   const value = useMemo<SpaceContextValue>(
     () => ({
       spaces,
@@ -99,6 +108,7 @@ export function SpaceProvider({ children }: { children: ReactNode }) {
         buildHiddenSpacesFilter(hiddenSpaceNames),
       ),
       hiddenSpaceNames,
+      refreshHiddenSpaces,
       isOwnHome,
       isLoadingSpaces: spacesQuery.isPending,
       isSpacesError: spacesQuery.isError,
@@ -116,6 +126,7 @@ export function SpaceProvider({ children }: { children: ReactNode }) {
       creatorUsername,
       collectionScope,
       hiddenSpaceNames,
+      refreshHiddenSpaces,
       isOwnHome,
       spacesQuery.isPending,
       spacesQuery.isError,
@@ -139,6 +150,13 @@ export function useSpaceContext() {
 /** Look up a Space already available to the viewer, without requiring a provider. */
 export function useSpaceByName(spaceName: string | undefined) {
   return useContext(SpaceContext)?.spaceByName.get(spaceName ?? "");
+}
+
+const NO_REFRESH = async () => {};
+
+/** `refreshHiddenSpaces`, or nothing to do without a provider. */
+export function useRefreshHiddenSpaces(): () => Promise<void> {
+  return useContext(SpaceContext)?.refreshHiddenSpaces ?? NO_REFRESH;
 }
 
 /**

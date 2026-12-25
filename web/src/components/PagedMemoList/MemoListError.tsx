@@ -2,6 +2,7 @@ import { Code } from "@connectrpc/connect";
 import { Button } from "@usememos/ui";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useRefreshHiddenSpaces } from "@/contexts/SpaceContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { getErrorMessage, hasConnectCode } from "@/lib/error";
 import { ROUTES } from "@/router/routes";
@@ -45,13 +46,14 @@ const MemoListError = ({ error, onRetry, onEditQuery, onClearQuery, aboutQuery }
   const t = useTranslate();
   const navigate = useNavigate();
   const currentUser = useCurrentUser();
+  const refreshHiddenSpaces = useRefreshHiddenSpaces();
   const [retrying, setRetrying] = useState(false);
   const kind = classify(error);
 
   const handleRetry = async () => {
     setRetrying(true);
     try {
-      await onRetry();
+      await Promise.all([refreshHiddenSpaces(), onRetry()]);
     } finally {
       setRetrying(false);
     }

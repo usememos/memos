@@ -69,7 +69,7 @@ const Attachments = () => {
   const currentUser = useCurrentUser();
   const deleteUnusedAttachmentsDialog = useDialog();
   const { attachmentSection, setAttachmentSection } = useAppSidebar();
-  const { memoFilter, selectedSpaceName, creatorUsername } = useSpaceContext();
+  const { memoFilter, refreshHiddenSpaces, selectedSpaceName, creatorUsername } = useSpaceContext();
   const canShowUnused = !selectedSpaceName && (!creatorUsername || creatorUsername === currentUser?.username);
   const [previewState, setPreviewState] = useState({ open: false, initialIndex: 0 });
   const { mutateAsync: batchDeleteAttachments, isPending: isDeletingUnused } = useBatchDeleteAttachments();
@@ -150,7 +150,10 @@ const Attachments = () => {
     if (attachmentSection === "unused") {
       if (unusedIsError) {
         return (
-          <AttachmentLibraryErrorState error={unusedError instanceof Error ? unusedError : undefined} onRetry={() => refetchUnused()} />
+          <AttachmentLibraryErrorState
+            error={unusedError instanceof Error ? unusedError : undefined}
+            onRetry={() => Promise.all([refreshHiddenSpaces(), refetchUnused()])}
+          />
         );
       }
 
@@ -188,7 +191,12 @@ const Attachments = () => {
     }
 
     if (isError) {
-      return <AttachmentLibraryErrorState error={error instanceof Error ? error : undefined} onRetry={() => refetch()} />;
+      return (
+        <AttachmentLibraryErrorState
+          error={error instanceof Error ? error : undefined}
+          onRetry={() => Promise.all([refreshHiddenSpaces(), refetch()])}
+        />
+      );
     }
 
     if (attachmentSection === "all") {
