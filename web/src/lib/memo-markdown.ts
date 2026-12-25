@@ -14,6 +14,7 @@ import {
 import { highlightLoadedCode, loadHighlighter, onHighlighterRecovery } from "@/lib/code-highlight";
 import { colorToHex } from "@/lib/color";
 import { headingClasses, markdownStyles, mentionStyles, tagStyles } from "@/lib/markdownStyles";
+import { checkReachability, getReachability, onReachable } from "@/lib/offline/reachability";
 import { findTagMetadata } from "@/lib/tag";
 import { isAllowedLinkUrl } from "@/lib/url-policy";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,7 @@ const loadKatex = (): Promise<KatexModule> => {
   katexPromise ??= Promise.all([import("katex"), import("katex/dist/katex.min.css")])
     .then(([module]) => {
       katexModule = module.default;
+      refreshFailedViews("math");
       return katexModule;
     })
     .catch((error) => {
@@ -42,6 +44,7 @@ const loadKatex = (): Promise<KatexModule> => {
         }
       }
       katexPromise = null;
+      noteViewFailure("math");
       throw error;
     });
   return katexPromise;
@@ -54,14 +57,25 @@ const renderMath = (tex: string, element: HTMLElement, { displayMode }: { readon
   return loadKatex().then(render);
 };
 
-/** Editors whose code needs highlighting again once a language finishes loading. */
+/** Editors whose code or on-demand views need refreshing once a renderer recovers. */
 const highlightedEditors = new Set<import("@usememos/editor").Editor>();
+const failedViewSyntaxes = new Set<"html" | "math">();
+const refreshFailedViews = (syntax?: "html" | "math") => {
+  const syntaxes = syntax ? (failedViewSyntaxes.delete(syntax) ? [syntax] : []) : [...failedViewSyntaxes];
+  if (!syntax) failedViewSyntaxes.clear();
+  for (const target of syntaxes) highlightedEditors.forEach((editor) => editor.refreshViews(target));
+};
+const noteViewFailure = (syntax: "html" | "math") => {
+  failedViewSyntaxes.add(syntax);
+  if (getReachability() === "online") void checkReachability();
+};
 /** Languages loading now, so each load redecorates the editors once, however many blocks wait for it. */
 const loadingLanguages = new Map<string, Promise<unknown>>();
 onHighlighterRecovery(() => {
   loadingLanguages.clear();
   highlightedEditors.forEach((editor) => editor.redecorate());
 });
+onReachable(() => refreshFailedViews());
 
 /**
  * Token-based syntax highlighting for code blocks, while editing and when read-only.
@@ -138,10 +152,12 @@ export const memoSanitizeHtml: SanitizeHtml = (tree) => {
   htmlSanitizerPromise ??= import("@/lib/sanitized-html")
     .then((module) => {
       htmlSanitizer = module.sanitizeMemoHtml;
+      refreshFailedViews("html");
       return htmlSanitizer;
     })
     .catch((error) => {
       htmlSanitizerPromise = null;
+      noteViewFailure("html");
       throw error;
     });
   return htmlSanitizerPromise.then((sanitize) => sanitize(tree));

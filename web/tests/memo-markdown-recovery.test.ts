@@ -107,4 +107,41 @@ describe("memo-markdown on-demand loader recovery", () => {
 
     if (typeof dispose === "function") dispose();
   });
+
+  it("refreshes failed HTML and math views in mounted editors when reachability returns", async () => {
+    vi.doMock("@/lib/sanitized-html", () => Promise.reject(new Error("Failed to fetch dynamically imported module")));
+    vi.doMock("katex", () => Promise.reject(new Error("Failed to fetch dynamically imported module")));
+    const { reportReachable, reportUnreachable } = await import("@/lib/offline/reachability");
+    const { memoExtensions, memoSanitizeHtml } = await import("@/lib/memo-markdown");
+
+    const extensions = memoExtensions();
+    const codeExt = extensions.find((extension) => extension.name === "codeHighlight");
+    const mathExt = extensions.find((extension) => extension.name === "math");
+    const refreshViews = vi.fn();
+    const fakeEditor = {
+      root: document.createElement("div"),
+      redecorate: vi.fn(),
+      refreshViews,
+    } as unknown as Editor;
+    const dispose = codeExt!.onCreate!({ editor: fakeEditor } as never);
+
+    reportUnreachable();
+    const template = document.createElement("template");
+    template.innerHTML = "<details><summary>Info</summary>Body</details>";
+    await expect(memoSanitizeHtml(template.content, { editor: fakeEditor, kind: "block" })).rejects.toThrow();
+    await expect(mathExt!.views!.math!("$x^2$", document.createElement("span"), "inline", { editor: fakeEditor })).rejects.toThrow();
+    expect(refreshViews).not.toHaveBeenCalled();
+
+    reportReachable();
+    expect(refreshViews).toHaveBeenCalledWith("html");
+    expect(refreshViews).toHaveBeenCalledWith("math");
+
+    // Once refreshed, later reconnects do not refresh again unless another load fails.
+    refreshViews.mockClear();
+    reportUnreachable();
+    reportReachable();
+    expect(refreshViews).not.toHaveBeenCalled();
+
+    if (typeof dispose === "function") dispose();
+  });
 });
