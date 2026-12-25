@@ -181,6 +181,27 @@ describe("webhook and access token settings", () => {
     expect(screen.queryByText("Backup")).not.toBeInTheDocument();
   });
 
+  it("keeps a deleted webhook out of a list answered just before the deletion", async () => {
+    const reload = Promise.withResolvers();
+    const deletion = Promise.withResolvers();
+    clients.listUserWebhooks.mockResolvedValueOnce({ webhooks: [backup] });
+    clients.listUserWebhooks.mockReturnValue(reload.promise);
+    clients.deleteUserWebhook.mockReturnValue(deletion.promise);
+
+    render(<WebhookSection />);
+    await screen.findByText("Backup");
+    await createWebhook();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "common.delete: Backup" }));
+    await confirmDelete();
+    reload.resolve({ webhooks: [backup, deploy] });
+    deletion.resolve({});
+
+    expect(await screen.findByText("Deploy")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(screen.queryByText("Backup")).not.toBeInTheDocument();
+  });
+
   it("keeps a created webhook when the first list arrives after the reload", async () => {
     const firstList = Promise.withResolvers();
     clients.listUserWebhooks.mockReturnValueOnce(firstList.promise);

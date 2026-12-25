@@ -38,13 +38,14 @@ const WebhookSection = () => {
     const { webhooks } = await userServiceClient.listUserWebhooks({
       parent: currentUser.name,
     });
-    // A list requested before a deletion can arrive after it and still hold the deleted webhook.
-    return webhooks.filter((webhook) => !deletedNames.current.has(webhook.name));
+    return webhooks;
   };
 
   const loadWebhooks = async (isCanceled = () => false) => {
     const request = ++requestedList.current;
-    const webhooks = await fetchWebhooks();
+    const fetched = await fetchWebhooks();
+    // A list requested before a deletion can arrive after it and still hold the deleted webhook.
+    const webhooks = fetched.filter((webhook) => !deletedNames.current.has(webhook.name));
     // Lists can arrive out of order. Only a newer list that did arrive replaces an older one: the latest request may be refused.
     if (!isCanceled() && request > shownList.current) {
       shownList.current = request;
