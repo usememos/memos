@@ -162,12 +162,12 @@ func TestBatchGetLinkMetadataEnforcesCatchAllBudget(t *testing.T) {
 		require.Equal(t, 10, limiter.Allowed(ratelimit.ScopeLinkMetadata, ip, 1).Remaining, "a catch-all refusal must not spend the specific scope")
 	})
 
-	t.Run("specific refusal keeps the catch-all charge", func(t *testing.T) {
+	t.Run("specific refusal refunds the catch-all charge", func(t *testing.T) {
 		service, limiter, fetches := newService(t, 10, 2, 1)
 		_, err := service.BatchGetLinkMetadata(clientip.WithClientIP(context.Background(), ip), &apipb.BatchGetLinkMetadataRequest{Urls: urls(3)})
 		requireRateLimited(t, err, ratelimit.ScopeLinkMetadata)
 		require.Zero(t, *fetches, "no URL may be fetched after the specific refusal")
-		require.Equal(t, 7, limiter.Allowed(ratelimit.ScopeAnonymous, ip, 1).Remaining, "the catch-all cost of the attempt stays charged")
+		require.Equal(t, 9, limiter.Allowed(ratelimit.ScopeAnonymous, ip, 1).Remaining, "only the unit the authorizer counted stays charged")
 		require.Equal(t, 2, limiter.Allowed(ratelimit.ScopeLinkMetadata, ip, 1).Remaining, "a refused specific scope costs nothing")
 	})
 

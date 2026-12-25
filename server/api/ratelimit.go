@@ -234,6 +234,16 @@ func (s *APIService) chargeBatch(ctx context.Context, items int) error {
 	return newRateLimitError(scope, retry)
 }
 
+// refundBatch gives back what chargeBatch took, for a batch that a later
+// check refused before doing any work.
+func (s *APIService) refundBatch(ctx context.Context, items int) {
+	if items <= 1 {
+		return
+	}
+	scope, key := callerBudget(ctx)
+	s.refund(scope, key, items-1)
+}
+
 // requireChallenge verifies the challenge token on the request when a
 // challenge is configured. With no challenge configured it is a no-op.
 func (s *APIService) requireChallenge(ctx context.Context, scope ratelimit.Scope) error {
