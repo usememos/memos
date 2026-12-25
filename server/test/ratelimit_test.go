@@ -6,10 +6,20 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/usememos/memos/internal/clientip"
+	"github.com/usememos/memos/internal/profile"
+	"github.com/usememos/memos/internal/ratelimit"
+	"github.com/usememos/memos/internal/version"
+	"github.com/usememos/memos/server/api"
+	"github.com/usememos/memos/store"
+	"github.com/usememos/memos/store/db"
 )
 
 // TestStartupRateLimitOnBothTransports proves the refusal contract on the
@@ -114,18 +124,44 @@ func TestStartupRateLimitOnBothTransports(t *testing.T) {
 // Connect, with the standard rate-limit error and headers.
 func TestBatchRateLimitOnBothTransports(t *testing.T) {
 	ctx := context.Background()
-	inst := bootInstance(ctx, t, instanceOptions{instanceURL: "http://127.0.0.1", rateLimit: true})
+	instanceProfile := &profile.Profile{
+		Addr:        "127.0.0.1",
+		Port:        unusedPort(t),
+		Data:        t.TempDir(),
+		Driver:      "sqlite",
+		InstanceURL: "http://127.0.0.1",
+		Version:     version.GetCurrentVersion(),
+		Commit:      version.Commit,
+	}
+	require.NoError(t, instanceProfile.Validate())
+	dbDriver, err := db.NewDBDriver(instanceProfile)
+	require.NoError(t, err)
+	st := store.New(dbDriver, instanceProfile)
+	require.NoError(t, st.Migrate(ctx))
+	t.Cleanup(func() { require.NoError(t, st.Close()) })
+	service := api.NewAPIService("test-secret", instanceProfile, st)
+	now := time.Unix(1_700_000_040, 0).UTC()
+	service.RateLimiter = ratelimit.NewMemoryLimiter(ratelimit.DefaultPolicy(), ratelimit.WithClock(func() time.Time { return now }))
+	handler, err := service.NewHandler(ctx)
+	require.NoError(t, err)
+	resolver, err := clientip.ParseTrustedProxies(instanceProfile.TrustedProxies)
+	require.NoError(t, err)
+	srv := httptest.NewServer(clientip.Middleware(resolver)(handler))
+	t.Cleanup(func() {
+		srv.Close()
+		service.CloseUploads()
+	})
 	post := func(path string, names []string, headers map[string]string) (*http.Response, []byte) {
 		t.Helper()
 		encoded, err := json.Marshal(map[string]any{"names": names})
 		require.NoError(t, err)
-		req, err := http.NewRequestWithContext(ctx, http.MethodPost, inst.baseURL+path, bytes.NewReader(encoded))
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, srv.URL+path, bytes.NewReader(encoded))
 		require.NoError(t, err)
 		req.Header.Set("Content-Type", "application/json")
 		for key, value := range headers {
 			req.Header.Set(key, value)
 		}
-		resp, err := inst.client.Do(req)
+		resp, err := srv.Client().Do(req)
 		require.NoError(t, err)
 		body, err := io.ReadAll(resp.Body)
 		require.NoError(t, err)

@@ -8,6 +8,7 @@ import (
 	"math"
 	"net/http"
 	"strconv"
+	"time"
 
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
@@ -50,7 +51,8 @@ const (
 // RESOURCE_EXHAUSTED with an ErrorInfo naming the reason and scope and a RetryInfo
 // carrying the delay, so an AIP-194 client knows this recovers in seconds.
 func newRateLimitError(scope ratelimit.Scope, decision ratelimit.Decision) error {
-	retryAfter := max(int(math.Ceil(decision.RetryAfter.Seconds())), 1)
+	delay := max(decision.RetryAfter, time.Second)
+	retryAfter := int(math.Ceil(delay.Seconds()))
 	st := status.New(codes.ResourceExhausted, rateLimitMessage)
 	detailed, err := st.WithDetails(
 		&errdetails.ErrorInfo{
@@ -64,7 +66,7 @@ func newRateLimitError(scope ratelimit.Scope, decision ratelimit.Decision) error
 				"remaining":           strconv.Itoa(decision.Remaining),
 			},
 		},
-		&errdetails.RetryInfo{RetryDelay: durationpb.New(decision.RetryAfter)},
+		&errdetails.RetryInfo{RetryDelay: durationpb.New(delay)},
 	)
 	if err != nil {
 		return st.Err()

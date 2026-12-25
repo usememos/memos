@@ -58,6 +58,26 @@ func TestNewRateLimitErrorFollowsAIP193(t *testing.T) {
 	require.Equal(t, 42*time.Second, retry.RetryDelay.AsDuration())
 }
 
+func TestNewRateLimitErrorFloorsZeroRetryAfter(t *testing.T) {
+	err := newRateLimitError(ratelimit.ScopeAnonymous, ratelimit.Decision{
+		Rule:       ratelimit.Rule{Limit: 10, Window: time.Minute},
+		Remaining:  3,
+		RetryAfter: 0,
+	})
+	st := status.Convert(err)
+	info := limitErrorInfo(st, reasonRateLimited)
+	require.NotNil(t, info)
+	require.Equal(t, "1", info.Metadata["retry_after_seconds"])
+	var retry *errdetails.RetryInfo
+	for _, detail := range st.Details() {
+		if typed, ok := detail.(*errdetails.RetryInfo); ok {
+			retry = typed
+		}
+	}
+	require.NotNil(t, retry)
+	require.Equal(t, time.Second, retry.RetryDelay.AsDuration())
+}
+
 func TestRateLimitHTTPHeaders(t *testing.T) {
 	header := rateLimitHTTPHeaders(status.Convert(newRateLimitError(ratelimit.ScopeAnonymous, refusedDecision())))
 	require.Equal(t, "42", header.Get("Retry-After"))
