@@ -197,7 +197,7 @@ const MemoFilters = ({ className }: { className?: string }) => {
   }
 
   return (
-    <div className={cn("w-full flex flex-row justify-start items-center flex-wrap gap-2", className)}>
+    <div className={cn("w-full flex flex-row justify-start items-center flex-wrap gap-2 print:hidden", className)}>
       {viewChip && <FilterChip customIcon={viewChip.customIcon} label={viewChip.label} onRemove={() => setMemoView(undefined)} />}
       {filters.map((filter) => (
         <FilterChip

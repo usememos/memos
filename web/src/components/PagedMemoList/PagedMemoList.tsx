@@ -436,7 +436,9 @@ const PagedMemoList = (props: Props) => {
   const children = (
     <MentionResolutionProvider contents={contents} userNames={userNames}>
       <div ref={layoutMeasureRef} className="w-full">
-        <div className={cn("flex flex-col justify-start w-full mx-auto", useGrid || fullWidth ? "max-w-none" : "max-w-2xl")}>
+        <div
+          className={cn("flex flex-col justify-start w-full mx-auto print:max-w-none", useGrid || fullWidth ? "max-w-none" : "max-w-2xl")}
+        >
           {useGrid ? (
             <>
               <ColumnGridUntrappedProvider>
@@ -514,7 +516,7 @@ const BackToTop = () => {
   }
 
   return (
-    <div className="my-4 flex w-full flex-row items-center justify-center opacity-70">
+    <div className="my-4 flex w-full flex-row items-center justify-center opacity-70 print:hidden">
       <Button variant="ghost" iconEnd={<ArrowUpIcon />} onClick={scrollToTop}>
         {t("router.back-to-top")}
       </Button>

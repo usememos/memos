@@ -179,8 +179,8 @@ function SelectionBar({ owner, archived, memos, eligible, onChange, pending, set
 
   return (
     <>
-      <div className="h-20" />
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 flex justify-center px-2 md:start-(--app-sidebar-width)">
+      <div className="h-20 print:hidden" />
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 flex justify-center px-2 md:start-(--app-sidebar-width) print:hidden">
         <div className="pointer-events-auto flex max-w-full items-center gap-1 rounded-mu-xl border border-mu-edge bg-mu-surface p-2 shadow-(--mu-menu-depth) max-[360px]:gap-0 max-[360px]:p-1.5">
           <Menu.Root modal={false}>
             <Menu.Trigger
