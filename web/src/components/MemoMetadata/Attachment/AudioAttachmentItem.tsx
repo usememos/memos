@@ -97,6 +97,8 @@ const AudioAttachmentItem = ({ filename, sourceUrl, mimeType, size }: AudioAttac
       return;
     }
 
+    // The first play binds the source, which resets the element to its default rate.
+    audioRef.current.defaultPlaybackRate = playbackRate;
     audioRef.current.playbackRate = playbackRate;
   }, [playbackRate]);
 
