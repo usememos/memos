@@ -14,6 +14,7 @@ import {
   getCreatorSwitchPath,
   getPlaceSwitchPath,
   getSpaceSwitchPath,
+  normalizeExploreRouteSearch,
   resolveCollectionRoute,
 } from "@/router/routes";
 import { SpaceRoute } from "@/router/SpaceRoute";
@@ -57,6 +58,13 @@ describe("Space route contract", () => {
       "/spaces/b?filter=tagSearch%3Ax",
     );
     expect(getSpaceSwitchPath({ pathname: "/setting", search: "?section=spaces" }, "spaces/b")).toBe("/spaces/b");
+  });
+  it("normalizes Explore route search: global Explore drops creator, Space timelines keep it", () => {
+    expect(normalizeExploreRouteSearch("/explore", "?creator=alice&filter=tagSearch%3Awork")).toBe("?filter=tagSearch%3Awork");
+    expect(normalizeExploreRouteSearch("/spaces/a", "?creator=alice&filter=tagSearch%3Awork")).toBe(
+      "?creator=alice&filter=tagSearch%3Awork",
+    );
+    expect(normalizeExploreRouteSearch("/spaces/a", "")).toBe("");
   });
   it("gives a Space one timeline for every member", () => {
     expect(resolveCollectionRoute("/spaces/a")).toEqual({ spaceName: "spaces/a", pathname: "/explore", isCollection: true });
