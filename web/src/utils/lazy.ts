@@ -1,10 +1,16 @@
 import type { ComponentType } from "react";
 import { lazy } from "react";
 
+// What Chrome, Safari and Firefox say when a chunk is missing.
+const CHUNK_ERROR_MESSAGES = [
+  "Failed to fetch dynamically imported module",
+  "Importing a module script failed",
+  "error loading dynamically imported module",
+];
+
 const reloadOnChunkLoadError = (error: unknown) => {
   const message = error instanceof Error ? error.message : "";
-  const isChunkError =
-    message.includes("Failed to fetch dynamically imported module") || message.includes("Importing a module script failed");
+  const isChunkError = CHUNK_ERROR_MESSAGES.some((text) => message.includes(text));
   const reloadKey = "chunk-reload";
   if (isChunkError && !sessionStorage.getItem(reloadKey)) {
     sessionStorage.setItem(reloadKey, "1");
