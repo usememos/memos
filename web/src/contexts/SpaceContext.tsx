@@ -37,11 +37,11 @@ export function SpaceProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const route = resolveCollectionRoute(location.pathname);
   const selectedSpaceName = route.spaceName;
-  // Explore and a Space's timeline show every readable creator; only the personal Home defaults to the user.
+  // Global Explore and a Space timeline default to every readable creator unless ?creator= is set; personal Home defaults to the user.
   const creatorUsername = route.isCollection
-    ? route.pathname === ROUTES.EXPLORE
+    ? route.pathname === ROUTES.EXPLORE && !selectedSpaceName
       ? undefined
-      : (getCollectionCreator(location.search) ?? (route.pathname === ROUTES.HOME ? user?.username : undefined))
+      : (getCollectionCreator(location.search) ?? (route.pathname === ROUTES.HOME && !selectedSpaceName ? user?.username : undefined))
     : undefined;
   const spacesQuery = useSpaces(userName);
   const spaceQuery = useSpace(userName, selectedSpaceName);
