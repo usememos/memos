@@ -120,15 +120,16 @@ const Attachments = () => {
   }, [attachmentSection, canShowUnused, setAttachmentSection]);
 
   // A page holds files of every type, so the ones loaded so far can have none for the open section
-  // while a later page does. Keep loading until there is one to show or no page is left.
+  // while a later page does. Keep loading until there is one to show or no page is left. Fetching
+  // the next page cancels a refresh, which may bring the file itself, so let that finish first.
   const total = stats.media + stats.documents + stats.audio;
   const sectionCount = attachmentSection === "unused" ? undefined : attachmentSection === "all" ? total : stats[attachmentSection];
   const isLookingForFirst = sectionCount === 0 && hasNextPage && !isError;
   useEffect(() => {
-    if (isLookingForFirst && !isFetchingNextPage) {
+    if (isLookingForFirst && !isFetching) {
       void fetchNextPage();
     }
-  }, [attachments, isLookingForFirst, isFetchingNextPage, fetchNextPage]);
+  }, [attachments, isLookingForFirst, isFetching, fetchNextPage]);
 
   const handlePreview = (itemId: string) => {
     const initialIndex = mediaPreviewItems.findIndex((item) => item.id === itemId);

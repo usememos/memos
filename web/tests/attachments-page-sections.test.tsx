@@ -40,10 +40,11 @@ const servePages = (pages: ReturnType<typeof attachment>[][]) =>
     });
   });
 
-const renderPage = (section: AttachmentSection) => {
+const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+const renderPage = (section: AttachmentSection, client = newClient()) => {
   state.section = section;
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
+  return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
         <Attachments />
@@ -77,6 +78,20 @@ describe("<Attachments> sections", () => {
     expect(await screen.findByText("attachment-library.empty.documents")).toBeInTheDocument();
     expect(state.listAttachments).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("button", { name: "memo.load-more" })).not.toBeInTheDocument();
+  });
+
+  it("lets a refresh finish before it looks further", async () => {
+    const client = newClient();
+    servePages([photos("first"), photos("second")]);
+    const visit = renderPage("media", client);
+    await screen.findByRole("button", { name: "memo.load-more" });
+    visit.unmount();
+
+    servePages([[attachment("report.pdf", "application/pdf"), ...photos("first")], photos("second")]);
+    await client.invalidateQueries();
+    renderPage("documents", client);
+
+    expect(await screen.findByTitle("report.pdf")).toBeInTheDocument();
   });
 
   it("leaves later pages to Load more when the section already has something to show", async () => {
