@@ -519,6 +519,27 @@ func TestExtractTitleSeparatesAtBRTags(t *testing.T) {
 	}
 }
 
+func TestExtractAllReadsFootnotes(t *testing.T) {
+	svc := NewService(WithTagExtension())
+
+	// A one-word definition is not a link reference definition.
+	data, err := svc.ExtractAll([]byte("# Report[^1]\n\nDone.[^note]\n\n[^1]: draft\n[^note]: #later\n\n    Second paragraph."))
+	require.NoError(t, err)
+	assert.Equal(t, "Report", data.Property.Title)
+	assert.False(t, data.Property.HasLink)
+	assert.False(t, data.Property.HasCode)
+	assert.Equal(t, []string{"later"}, data.Tags)
+
+	snippet, err := svc.GenerateSnippet([]byte("Done.[^1]\n\n[^1]: draft"), 100)
+	require.NoError(t, err)
+	assert.Equal(t, "Done. draft", snippet)
+
+	// Definitions nothing refers to, and nested ones, keep their tags.
+	tags, err := svc.ExtractTags([]byte("[^unused]: #kept\n\n    [^nested]: #also"))
+	require.NoError(t, err)
+	assert.Equal(t, []string{"kept", "also"}, tags)
+}
+
 func TestExtractProperties(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -1346,6 +1367,25 @@ func TestMathRenderingPreservesLiteralSource(t *testing.T) {
 		rendered, err := svc.RenderMarkdown([]byte(content))
 		require.NoError(t, err)
 		assert.Equal(t, content, rendered)
+	}
+}
+
+func TestRenderMarkdownPreservesFootnotes(t *testing.T) {
+	svc := NewService(WithTagExtension())
+	for _, content := range []string{
+		"Done.[^1]\n\n[^1]: two words",
+		"One[^a] two[^b] one again[^a]\n\n[^a]: first\n\n[^b]: second #tag",
+		"Done.[^1]\n\n[^1]: first\n\n    second **bold**\n    third\n\nAfter",
+		"Done.[^1]\n\n[^1]: text\n\n    ```go\n    a := 1\n\n    b := 2\n    ```",
+		"Done.[^1]\n\n[^1]: - one\n    - two",
+		"[^unused]: nobody refers to it",
+		"Outer[^o]\n\n[^o]: outer[^i]\n\n[^i]: inner",
+	} {
+		t.Run(content, func(t *testing.T) {
+			rendered, err := svc.RenderMarkdown([]byte(content))
+			require.NoError(t, err)
+			assert.Equal(t, content, rendered)
+		})
 	}
 }
 

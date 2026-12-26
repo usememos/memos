@@ -236,6 +236,21 @@ func (r *MarkdownRenderer) renderNode(node gast.Node, source []byte, depth int) 
 		}
 
 	// Custom Memos nodes
+	case *east.FootnoteLink:
+		r.renderFootnoteLink(n)
+
+	case *east.Footnote:
+		r.renderFootnote(n, source)
+		if node.NextSibling() != nil {
+			r.buf.WriteString("\n\n")
+		}
+
+	case *east.FootnoteList:
+		r.renderChildren(n, source, depth)
+		if node.NextSibling() != nil {
+			r.buf.WriteString("\n\n")
+		}
+
 	case *mast.TagNode:
 		if len(n.Source) > 0 {
 			r.buf.Write(n.Source)
@@ -353,6 +368,52 @@ func (r *MarkdownRenderer) renderBlockquote(node *gast.Blockquote, source []byte
 			r.buf.WriteByte('\n')
 		}
 	}
+}
+
+// renderFootnoteLink renders a footnote reference. The node holds only the index
+// of its definition, so the label comes from there.
+func (r *MarkdownRenderer) renderFootnoteLink(node *east.FootnoteLink) {
+	var root gast.Node = node
+	for root.Parent() != nil {
+		root = root.Parent()
+	}
+	_ = gast.Walk(root, func(n gast.Node, entering bool) (gast.WalkStatus, error) {
+		if footnote, ok := n.(*east.Footnote); ok && entering && footnote.Index == node.Index {
+			r.writeFootnoteLabel(footnote)
+			return gast.WalkStop, nil
+		}
+		return gast.WalkContinue, nil
+	})
+}
+
+// renderFootnote renders a footnote definition, with its continuation lines indented.
+func (r *MarkdownRenderer) renderFootnote(node *east.Footnote, source []byte) {
+	contentBuffer := &bytes.Buffer{}
+	contentRenderer := &MarkdownRenderer{buf: contentBuffer}
+	contentRenderer.renderChildren(node, source, 0) // indented as a document of its own
+
+	r.writeFootnoteLabel(node)
+	r.buf.WriteByte(':')
+	for i, line := range strings.Split(strings.TrimRight(contentBuffer.String(), "\n"), "\n") {
+		if i > 0 {
+			r.buf.WriteByte('\n')
+		}
+		if line == "" {
+			continue
+		}
+		if i == 0 {
+			r.buf.WriteByte(' ')
+		} else {
+			r.buf.WriteString("    ")
+		}
+		r.buf.WriteString(line)
+	}
+}
+
+func (r *MarkdownRenderer) writeFootnoteLabel(node *east.Footnote) {
+	r.buf.WriteString("[^")
+	r.buf.Write(node.Ref)
+	r.buf.WriteByte(']')
 }
 
 // renderListItem renders a list item with proper indentation and markers.
