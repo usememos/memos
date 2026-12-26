@@ -808,7 +808,7 @@
       "database-note-backup": "บนเซิร์ฟเวอร์ขนาดเล็ก คุณสามารถสำรองไฟล์แนบและ Memo ร่วมกันได้",
       "database-note-size": "ฐานข้อมูลสามารถเติบโตได้อย่างรวดเร็วเมื่อมีไฟล์แนบจำนวนมากหรือขนาดใหญ่",
       "endpoint-description": "จุดสิ้นสุดบริการ เช่น AWS S3, Cloudflare R2, MinIO หรือ URL ที่เข้ากันได้อื่นๆ",
-      "filepath-template-description": "ใช้โดยพื้นที่จัดเก็บข้อมูลภายในเครื่องและ S3 รองรับ {timestamp}, {uuid} และ {filename} ค่าเริ่มต้น: assets/{timestamp}_{uuid}_{filename}",
+      "filepath-template-description": "ใช้โดยพื้นที่จัดเก็บข้อมูลภายในเครื่องและ S3 รองรับ {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} และ {second} ค่าเริ่มต้น: assets/{timestamp}_{uuid}_{filename}",
       "insecure-skip-tls-verify": "ข้ามการตรวจสอบ TLS",
       "insecure-skip-tls-verify-description": "ปิดใช้งานการตรวจสอบใบรับรอง TLS สำหรับปลายทาง S3 เปิดใช้งานเฉพาะสำหรับปลายทางที่เชื่อถือได้ซึ่งใช้ใบรับรองที่ลงนามด้วยตนเองเท่านั้น ซึ่งจะลบการป้องกันการโจมตีแบบ man-in-the-middle ออก",
       "local-description": "จัดเก็บไฟล์แนบใหม่บนระบบไฟล์ของเซิร์ฟเวอร์ นี่คือค่าเริ่มต้นสำหรับอินสแตนซ์ใหม่",

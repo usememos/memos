@@ -1212,7 +1212,7 @@
       "endpoint": "端點（Endpoint）",
       "endpoint-description": "服務端點，例如 AWS S3、Cloudflare R2、MinIO 或其他相容的 URL。",
       "filepath-template": "檔案路徑範本",
-      "filepath-template-description": "供本機和 S3 儲存使用。支援 {timestamp}、{uuid} 和 {filename}。預設：assets/{timestamp}_{uuid}_{filename}。",
+      "filepath-template-description": "供本機和 S3 儲存使用。支援 {timestamp}、{uuid}、{filename}、{year}、{month}、{day}、{hour}、{minute} 和 {second}。預設：assets/{timestamp}_{uuid}_{filename}。",
       "insecure-skip-tls-verify": "略過 TLS 驗證",
       "insecure-skip-tls-verify-description": "停用 S3 端點的 TLS 憑證驗證。僅能對使用自我簽署憑證的受信任端點啟用；這會移除對中間人攻擊的防護。",
       "label": "儲存空間",

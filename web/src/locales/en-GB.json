@@ -930,7 +930,7 @@
       "database-note-backup": "On small instances, you can easily back up attachments and memos together.",
       "database-note-size": "The database can grow quickly with many or large attachments.",
       "endpoint-description": "Service endpoint, such as an AWS S3, Cloudflare R2, MinIO, or other compatible URL.",
-      "filepath-template-description": "Used by local and S3 storage. Supports {timestamp}, {uuid}, and {filename}. Default: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Used by local and S3 storage. Supports {filename}, {uuid}, {timestamp}, {year}, {month}, {day}, {hour}, {minute}, and {second}. Default: assets/{timestamp}_{uuid}_{filename}.",
       "local-description": "Store new attachments on the server file system. This is the default for new instances.",
       "local-note-backup": "Persist and back up the attachment directory, especially in Docker or container deployments.",
       "local-note-path": "Relative paths are written under the instance profile data directory.",

@@ -931,7 +931,7 @@
       "endpoint": "端点（Endpoint）",
       "endpoint-description": "服务端点，例如 AWS S3、Cloudflare R2、MinIO 或其它兼容服务链接。",
       "filepath-template": "文件路径模板",
-      "filepath-template-description": "本地文件系统和 S3 都会使用该模板。支持 {timestamp}、{uuid} 和 {filename}。默认值：assets/{timestamp}_{uuid}_{filename}。",
+      "filepath-template-description": "本地文件系统和 S3 都会使用该模板。支持 {timestamp}、{uuid}、{filename}、{year}、{month}、{day}、{hour}、{minute} 和 {second}。默认值：assets/{timestamp}_{uuid}_{filename}。",
       "insecure-skip-tls-verify": "跳过 TLS 验证",
       "insecure-skip-tls-verify-description": "停用 S3 端点的 TLS 证书验证。仅应为使用自签名证书的可信端点启用；启用后将失去对中间人攻击的防护。",
       "local-description": "将新附件保存在服务器文件系统中。新实例默认使用这种方式。",

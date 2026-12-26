@@ -930,7 +930,7 @@
       "database-note-backup": "Kis szervereken együtt mentheti a mellékleteket és a Memo-t.",
       "database-note-size": "Az adatbázis gyorsan bővülhet sok vagy nagy melléklettel.",
       "endpoint-description": "Szolgáltatás-végpont, például AWS S3, Cloudflare R2, MinIO vagy más kompatibilis URL.",
-      "filepath-template-description": "Helyi és S3 tárhely használja. Támogatja az {timestamp}, {uuid} és {filename} rendszert. Alapértelmezés: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Helyi és S3 tárhely használja. Támogatja az {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} és {second} rendszert. Alapértelmezés: assets/{timestamp}_{uuid}_{filename}.",
       "local-description": "Tárolja az új mellékleteket a szerver fájlrendszerében. Ez az alapértelmezett az új példányoknál.",
       "local-note-backup": "Tartsa fenn, és készítsen biztonsági másolatot a mellékletek könyvtáráról, különösen Docker vagy tárolótelepítéseknél.",
       "local-note-path": "A relatív elérési utak a példányprofil adatkönyvtárba vannak írva.",

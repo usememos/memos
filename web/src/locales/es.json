@@ -932,7 +932,7 @@
       "database-note-backup": "En servidores pequeños, puede realizar copias de seguridad de los archivos adjuntos y de Memos juntos.",
       "database-note-size": "La base de datos puede crecer rápidamente con muchos o grandes archivos adjuntos.",
       "endpoint-description": "Punto final de servicio, como AWS S3, Cloudflare R2, MinIO u otro URL compatible.",
-      "filepath-template-description": "Utilizado por almacenamiento local y S3. Admite {timestamp}, {uuid} y {filename}. Valor predeterminado: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Utilizado por almacenamiento local y S3. Admite {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} y {second}. Valor predeterminado: assets/{timestamp}_{uuid}_{filename}.",
       "local-description": "Almacene nuevos archivos adjuntos en el sistema de archivos del servidor. Este es el valor predeterminado para instancias nuevas.",
       "local-note-backup": "Conserve y haga una copia de seguridad del directorio de archivos adjuntos, especialmente en Docker o implementaciones de contenedores.",
       "local-note-path": "Las rutas relativas se escriben en el directorio de datos del perfil de la instancia.",

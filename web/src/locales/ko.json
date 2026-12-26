@@ -808,7 +808,7 @@
       "database-note-backup": "소규모 서버에서는 첨부 파일과 Memo를 함께 백업할 수 있습니다.",
       "database-note-size": "첨부 파일이 많거나 크기가 큰 경우 데이터베이스가 빠르게 증가할 수 있습니다.",
       "endpoint-description": "AWS S3, Cloudflare R2, MinIO 또는 기타 호환 URL과 같은 서비스 엔드포인트입니다.",
-      "filepath-template-description": "로컬 및 S3 스토리지에서 사용됩니다. {timestamp}, {uuid}, {filename}을 지원합니다. 기본값: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "로컬 및 S3 스토리지에서 사용됩니다. {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute}, {second}을 지원합니다. 기본값: assets/{timestamp}_{uuid}_{filename}.",
       "insecure-skip-tls-verify": "TLS 인증서 확인을 건너뜁니다.",
       "insecure-skip-tls-verify-description": "S3 엔드포인트에 대한 TLS 인증서 확인을 비활성화합니다. 자체 서명 인증서를 사용하는 신뢰할 수 있는 엔드포인트에 대해서만 활성화하십시오. 이렇게 하면 중간자 공격에 대한 보호 기능이 제거됩니다.",
       "local-description": "새 첨부 파일을 서버 파일 시스템에 저장합니다. 이는 새 인스턴스의 기본값입니다.",

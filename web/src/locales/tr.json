@@ -1117,7 +1117,7 @@
       "database-note-backup": "Küçük sunucularda ekleri ve Memo’lar'yi birlikte yedekleyebilirsiniz.",
       "database-note-size": "Çok sayıda veya büyük boyutlu ekler veritabanını hızla şişirebilir.",
       "endpoint-description": "AWS S3, Cloudflare R2, MinIO veya uyumlu başka bir servisin bağlantı adresi.",
-      "filepath-template-description": "Yerel ve S3 depolamada kullanılır. {timestamp}, {uuid} ve {filename} değişkenlerini destekler. Varsayılan: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Yerel ve S3 depolamada kullanılır. {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} ve {second} değişkenlerini destekler. Varsayılan: assets/{timestamp}_{uuid}_{filename}.",
       "insecure-skip-tls-verify": "TLS doğrulamasını atla",
       "insecure-skip-tls-verify-description": "S3 adresi için TLS sertifika doğrulamasını devre dışı bırakır. Yalnızca kendinden imzalı sertifika kullanan güvendiğin adresler için aç; aksi hâlde ortadaki adam saldırılarına karşı korumasız kalırsın.",
       "local-description": "Yeni ekleri sunucunun dosya sisteminde sakla. Yeni kurulumlar için varsayılan seçenek budur.",

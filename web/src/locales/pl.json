@@ -934,7 +934,7 @@
       "database-note-backup": "Na małych serwerach możesz tworzyć razem kopie zapasowe załączników i Memo.",
       "database-note-size": "Baza danych może szybko rosnąć dzięki wielu lub dużym załącznikom.",
       "endpoint-description": "Endpoint usługi, taki jak AWS S3, Cloudflare R2, MinIO lub inny zgodny URL.",
-      "filepath-template-description": "Używany przez pamięć lokalną i S3. Obsługuje {timestamp}, {uuid} i {filename}. Domyślnie: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Używany przez pamięć lokalną i S3. Obsługuje {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} i {second}. Domyślnie: assets/{timestamp}_{uuid}_{filename}.",
       "insecure-skip-tls-verify": "Pomiń weryfikację TLS",
       "insecure-skip-tls-verify-description": "Wyłącz weryfikację certyfikatu TLS dla endpointu S3. Włączaj tylko dla zaufanych endpointów, używających samodzielnie podpisanego certyfikatu; usuwa to ochronę przed atakami typu man-in-the-middle.",
       "local-description": "Przechowuj nowe załączniki w systemie plików serwera. Jest to ustawienie domyślne dla nowych instancji.",

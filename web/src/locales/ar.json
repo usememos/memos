@@ -816,7 +816,7 @@
       "database-note-backup": "على الخوادم الصغيرة، يمكنك عمل نسخة احتياطية من المرفقات وMemo معًا.",
       "database-note-size": "يمكن أن تنمو قاعدة البيانات بسرعة مع وجود العديد من المرفقات أو المرفقات الكبيرة.",
       "endpoint-description": "نقطة نهاية الخدمة، مثل AWS S3 أو Cloudflare R2 أو MinIO أو عنوان URL متوافق آخر.",
-      "filepath-template-description": "يُستخدم بواسطة التخزين المحلي وS3. يدعم {timestamp} و{uuid} و{filename}. القيمة الافتراضية: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "يُستخدم بواسطة التخزين المحلي وS3. يدعم {timestamp} و{uuid} و{filename} و{year} و{month} و{day} و{hour} و{minute} و{second}. القيمة الافتراضية: assets/{timestamp}_{uuid}_{filename}.",
       "insecure-skip-tls-verify": "تخطي التحقق من TLS",
       "insecure-skip-tls-verify-description": "تعطيل التحقق من شهادة TLS لنقطة النهاية S3. يُفعّل هذا الخيار فقط لنقاط النهاية الموثوقة التي تستخدم شهادة موقعة ذاتيًا؛ مما يُزيل الحماية ضد هجمات الوسيط.",
       "local-description": "تخزين المرفقات الجديدة على نظام ملفات الخادم. هذا هو الإعداد الافتراضي للنسخ الجديدة.",

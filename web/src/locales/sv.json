@@ -930,7 +930,7 @@
       "database-note-backup": "På små servrar kan du säkerhetskopiera bilagor och Memo tillsammans.",
       "database-note-size": "Databasen kan växa snabbt med många eller stora bilagor.",
       "endpoint-description": "Serviceslutpunkt, till exempel en AWS S3, Cloudflare R2, MinIO eller annan kompatibel URL.",
-      "filepath-template-description": "Används av lokal och S3-lagring. Stöder {timestamp}, {uuid} och {filename}. Standard: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Används av lokal och S3-lagring. Stöder {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} och {second}. Standard: assets/{timestamp}_{uuid}_{filename}.",
       "local-description": "Lagra nya bilagor på serverns filsystem. Detta är standard för nya instanser.",
       "local-note-backup": "Fortsätt och säkerhetskopiera bilagakatalogen, särskilt i Docker- eller containerdistributioner.",
       "local-note-path": "Relativa sökvägar skrivs under instansprofilens datakatalog.",

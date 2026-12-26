@@ -1092,7 +1092,7 @@
       "endpoint": "Punct final",
       "endpoint-description": "Punct final de serviciu, cum ar fi un AWS S3, Cloudflare R2, MinIO sau alt URL compatibil.",
       "filepath-template": "Șablon cale fișier",
-      "filepath-template-description": "Folosit de stocarea locală și S3. Suportă {timestamp}, {uuid} și {filename}. Implicit: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Folosit de stocarea locală și S3. Suportă {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} și {second}. Implicit: assets/{timestamp}_{uuid}_{filename}.",
       "label": "Depozitare",
       "local-description": "Stocați atașamente noi pe sistemul de fișiere server. Aceasta este valoarea implicită pentru instanțe noi.",
       "local-note-backup": "Persistați și faceți o copie de rezervă a directorului de atașamente, în special în implementările Docker sau container.",

@@ -808,7 +808,7 @@
       "database-note-backup": "छोटे सर्वर पर आप अटैचमेंट और Memo का एक साथ बैकअप ले सकते हैं।",
       "database-note-size": "डेटाबेस कई या बड़े अटैचमेंट के साथ तेज़ी से बढ़ सकता है।",
       "endpoint-description": "सर्विस एंडपॉइंट, जैसे कि AWS S3, Cloudflare R2, MinIO, या कोई दूसरा कम्पैटिबल URL।",
-      "filepath-template-description": "लोकल और S3 स्टोरेज में इस्तेमाल होता है। {timestamp}, {uuid}, और {filename} को सपोर्ट करता है। डिफ़ॉल्ट: assets/{timestamp}_{uuid}_{filename}।",
+      "filepath-template-description": "लोकल और S3 स्टोरेज में इस्तेमाल होता है। {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute}, और {second} को सपोर्ट करता है। डिफ़ॉल्ट: assets/{timestamp}_{uuid}_{filename}।",
       "insecure-skip-tls-verify": "TLS वेरिफिकेशन स्किप करें",
       "insecure-skip-tls-verify-description": "S3 एंडपॉइंट के लिए TLS सर्टिफिकेट वेरिफिकेशन डिसेबल करें। सिर्फ़ सेल्फ़-साइन सर्टिफिकेट इस्तेमाल करने वाले ट्रस्टेड एंडपॉइंट के लिए इनेबल करें; इससे मैन-इन-द-मिडिल अटैक से प्रोटेक्शन हट जाता है।",
       "local-description": "नए अटैचमेंट सर्वर फ़ाइल सिस्टम पर स्टोर करें। यह नए इंस्टेंस के लिए डिफ़ॉल्ट है।",

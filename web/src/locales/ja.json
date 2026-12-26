@@ -930,7 +930,7 @@
       "database-note-backup": "小規模サーバーでは、添付ファイルとMemoを一緒にバックアップできます。",
       "database-note-size": "データベースは、添付ファイルが多数または大規模であると急速に増大する可能性があります。",
       "endpoint-description": "サービスエンドポイント (AWS S3、Cloudflare R2、MinIO、またはその他の互換性のある URL など)。",
-      "filepath-template-description": "ローカルおよび S3 ストレージによって使用されます。 {timestamp}、{uuid}、{filename}をサポートします。 デフォルト: assets/{timestamp}_{uuid}_{filename}。",
+      "filepath-template-description": "ローカルおよび S3 ストレージによって使用されます。 {timestamp}、{uuid}、{filename}、{year}、{month}、{day}、{hour}、{minute}、{second}をサポートします。 デフォルト: assets/{timestamp}_{uuid}_{filename}。",
       "local-description": "新しい添付ファイルをサーバー ファイル システムに保存します。 これは新しいインスタンスのデフォルトです。",
       "local-note-backup": "特に Docker またはコンテナー デプロイメントでは、添付ファイル ディレクトリを永続化してバックアップします。",
       "local-note-path": "相対パスは、インスタンス プロファイル データ ディレクトリの下に書き込まれます。",

@@ -1089,7 +1089,7 @@
       "endpoint": "Τελικό σημείο",
       "endpoint-description": "Τελικό σημείο υπηρεσίας, όπως ένα AWS S3, Cloudflare R2, MinIO ή άλλο συμβατό URL.",
       "filepath-template": "Πρότυπο διαδρομής αρχείου",
-      "filepath-template-description": "Χρησιμοποιείται από τοπική αποθήκευση και αποθήκευση S3. Υποστηρίζει {timestamp}, {uuid} και {filename}. Προεπιλογή: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Χρησιμοποιείται από τοπική αποθήκευση και αποθήκευση S3. Υποστηρίζει {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} και {second}. Προεπιλογή: assets/{timestamp}_{uuid}_{filename}.",
       "label": "Αποθήκευση",
       "local-description": "Αποθηκεύστε νέα συνημμένα στο σύστημα αρχείων διακομιστή. Αυτή είναι η προεπιλογή για νέες περιπτώσεις.",
       "local-note-backup": "Διατηρήστε και δημιουργήστε αντίγραφα ασφαλείας του καταλόγου συνημμένων, ειδικά σε Docker ή σε κοντέινερ αναπτύξεις.",

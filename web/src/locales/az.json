@@ -1309,7 +1309,7 @@
       "endpoint": "Endpoint",
       "endpoint-description": "Xidmət endpoint-i, məsələn AWS S3, Cloudflare R2, MinIO və ya digər uyğun URL.",
       "filepath-template": "Fayl yolu şablonu",
-      "filepath-template-description": "Lokal və S3 saxlaması tərəfindən istifadə olunur. {timestamp}, {uuid} və {filename} dəstəklənir. Defolt: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Lokal və S3 saxlaması tərəfindən istifadə olunur. {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} və {second} dəstəklənir. Defolt: assets/{timestamp}_{uuid}_{filename}.",
       "insecure-skip-tls-verify": "TLS yoxlamasını ötür",
       "insecure-skip-tls-verify-description": "S3 endpoint-i üçün TLS sertifikat yoxlamasını deaktiv edin. Yalnız öz-özünə imzalanmış sertifikatdan istifadə edən etibarlı endpoint-lər üçün aktivləşdirin; bu, man-in-the-middle hücumlarına qarşı müdafiəni aradan qaldırır.",
       "label": "Saxlama",

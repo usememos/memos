@@ -1089,7 +1089,7 @@
       "endpoint": "Lõpp-punkt",
       "endpoint-description": "Teenuse lõpp-punkt, näiteks AWS S3, Cloudflare R2, MinIO või muu ühilduv URL.",
       "filepath-template": "Failitee mall",
-      "filepath-template-description": "Kasutatakse kohalikus ja S3 salvestusruumis. Toetab {timestamp}, {uuid} ja {filename}. Vaikimisi: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Kasutatakse kohalikus ja S3 salvestusruumis. Toetab {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} ja {second}. Vaikimisi: assets/{timestamp}_{uuid}_{filename}.",
       "label": "Säilitamine",
       "local-description": "Salvestage uued manused serveri failisüsteemi. See on uute eksemplaride vaikeseade.",
       "local-note-backup": "Jätkake ja varundage manuste kataloog, eriti Docker-i või konteinerite juurutamisel.",

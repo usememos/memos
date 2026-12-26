@@ -932,7 +932,7 @@
       "database-note-backup": "Em servidores pequenos, pode fazer backup de anexos e Memos juntos.",
       "database-note-size": "O banco de dados pode crescer rapidamente com muitos ou grandes anexos.",
       "endpoint-description": "Endpoint de serviço, como AWS S3, Cloudflare R2, MinIO ou outro URL compatível.",
-      "filepath-template-description": "Usado por armazenamento local e S3. Suporta {timestamp}, {uuid} e {filename}. Padrão: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Usado por armazenamento local e S3. Suporta {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} e {second}. Padrão: assets/{timestamp}_{uuid}_{filename}.",
       "local-description": "Armazene novos anexos no sistema de arquivos do servidor. Este é o padrão para novas instâncias.",
       "local-note-backup": "Persista e faça backup do diretório de anexos, especialmente em implantações Docker ou de contêiner.",
       "local-note-path": "Os caminhos relativos são gravados no diretório de dados do perfil da instância.",

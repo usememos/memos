@@ -808,7 +808,7 @@
       "database-note-backup": "छोट्या सर्व्हरवर तुम्ही संलग्नक आणि Memo एकत्र बॅकअप घेऊ शकता।",
       "database-note-size": "अनेक किंवा मोठ्या अटॅचमेंट्समुळे डेटाबेस वेगाने वाढू शकतो.",
       "endpoint-description": "सर्व्हिस एंडपॉइंट, जसे की AWS S3, Cloudflare R2, MinIO, किंवा इतर सुसंगत URL.",
-      "filepath-template-description": "लोकल आणि S3 स्टोरेजद्वारे वापरले जाते. {timestamp}, {uuid}, आणि {filename} ला समर्थन देते. डीफॉल्ट: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "लोकल आणि S3 स्टोरेजद्वारे वापरले जाते. {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute}, आणि {second} ला समर्थन देते. डीफॉल्ट: assets/{timestamp}_{uuid}_{filename}.",
       "insecure-skip-tls-verify": "TLS पडताळणी वगळा",
       "insecure-skip-tls-verify-description": "S3 एंडपॉइंटसाठी TLS प्रमाणपत्र पडताळणी अक्षम करा. केवळ सेल्फ-साईन केलेले प्रमाणपत्र वापरणाऱ्या विश्वसनीय एंडपॉइंट्ससाठी सक्षम करा; यामुळे मॅन-इन-द-मिडल हल्ल्यांविरुद्धचे संरक्षण काढून टाकले जाते.",
       "local-description": "नवीन अटॅचमेंट्स सर्व्हर फाइल सिस्टमवर साठवा. नवीन इन्स्टन्ससाठी हे डीफॉल्ट आहे.",

@@ -932,7 +932,7 @@
       "database-note-backup": "Sur les petits serveurs, vous pouvez sauvegarder les pièces jointes et Memos ensemble.",
       "database-note-size": "La base de données peut croître rapidement avec des pièces jointes nombreuses ou volumineuses.",
       "endpoint-description": "Point de terminaison de service, tel qu'un AWS S3, Cloudflare R2, MinIO ou un autre URL compatible.",
-      "filepath-template-description": "Utilisé par le stockage local et S3. Prend en charge {timestamp}, {uuid} et {filename}. Par défaut: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Utilisé par le stockage local et S3. Prend en charge {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} et {second}. Par défaut: assets/{timestamp}_{uuid}_{filename}.",
       "local-description": "Stockez les nouvelles pièces jointes sur le système de fichiers du serveur. Il s'agit de la valeur par défaut pour les nouvelles instances.",
       "local-note-backup": "Conservez et sauvegardez le répertoire des pièces jointes, en particulier dans les déploiements Docker ou de conteneurs.",
       "local-note-path": "Les chemins relatifs sont écrits dans le répertoire de données du profil d'instance.",

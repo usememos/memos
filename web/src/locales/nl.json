@@ -930,7 +930,7 @@
       "database-note-backup": "Op kleine servers kunt u samen een back-up maken van bijlagen en Memo’s.",
       "database-note-size": "De database kan snel groeien met veel of grote bijlagen.",
       "endpoint-description": "Service-eindpunt, zoals een AWS S3, Cloudflare R2, MinIO of een andere compatibele URL.",
-      "filepath-template-description": "Gebruikt door lokale en S3-opslag. Ondersteunt {timestamp}, {uuid} en {filename}. Standaard: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Gebruikt door lokale en S3-opslag. Ondersteunt {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} en {second}. Standaard: assets/{timestamp}_{uuid}_{filename}.",
       "local-description": "Bewaar nieuwe bijlagen op het serverbestandssysteem. Dit is de standaardwaarde voor nieuwe exemplaren.",
       "local-note-backup": "Blijf doorgaan en maak een back-up van de bijlagemap, vooral in Docker- of containerimplementaties.",
       "local-note-path": "Relatieve paden worden geschreven onder de gegevensmap van het exemplaarprofiel.",

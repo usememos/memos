@@ -1089,7 +1089,7 @@
       "endpoint": "Päätepiste",
       "endpoint-description": "Palvelun päätepiste, kuten AWS S3, Cloudflare R2, MinIO tai muu yhteensopiva URL.",
       "filepath-template": "Tiedostopolun malli",
-      "filepath-template-description": "Käytetään paikallisessa ja S3-tallennustilassa. Tukee {timestamp}, {uuid} ja {filename}. Oletus: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Käytetään paikallisessa ja S3-tallennustilassa. Tukee {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} ja {second}. Oletus: assets/{timestamp}_{uuid}_{filename}.",
       "label": "Varastointi",
       "local-description": "Tallenna uudet liitteet palvelimen tiedostojärjestelmään. Tämä on oletusarvo uusille esiintymille.",
       "local-note-backup": "Pysy ja varmuuskopioi liitehakemisto erityisesti Docker- tai säilökäytössä.",

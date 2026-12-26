@@ -1317,7 +1317,7 @@
       "endpoint": "Адрас (endpoint)",
       "endpoint-description": "Адрас сэрвісу, напрыклад AWS S3, Cloudflare R2, MinIO або іншы сумяшчальны URL.",
       "filepath-template": "Шаблон шляху да файла",
-      "filepath-template-description": "Выкарыстоўваецца лакальным сховішчам і S3. Падтрымлівае {timestamp}, {uuid} і {filename}. Па змаўчанні: assets/{timestamp}_{uuid}_{filename}.",
+      "filepath-template-description": "Выкарыстоўваецца лакальным сховішчам і S3. Падтрымлівае {timestamp}, {uuid}, {filename}, {year}, {month}, {day}, {hour}, {minute} і {second}. Па змаўчанні: assets/{timestamp}_{uuid}_{filename}.",
       "insecure-skip-tls-verify": "Не правяраць TLS",
       "insecure-skip-tls-verify-description": "Не правяраць сертыфікат толькі для давераных адрасоў S3 з самападпісаным сертыфікатам. Гэта прыбірае абарону ад атак «чалавек пасярэдзіне».",
       "label": "Сховішча",
