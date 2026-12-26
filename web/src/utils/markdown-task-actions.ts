@@ -15,9 +15,9 @@ interface ParsedTaskItem {
   checkboxMarker: SourceRange;
 }
 
-// A task item's first line: the quote markers and list markers before it (a list item may
-// start with another list's marker), its own marker, then the box.
-const TASK_LINE_REGEXP = /^((?:[ \t]*>)*(?:[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+)+)\[([ xX])\]/;
+// List and quote markers can alternate before a task, as in "1. > - [ ] task".
+// The AST identifies task items. Match their source prefix to locate the box.
+const TASK_LINE_REGEXP = /^([ \t]*(?:>[ \t]*|(?:[-*+]|\d{1,9}[.)])[ \t]+)+)\[([ xX])\]/;
 
 function parseTaskItems(markdown: string): ParsedTaskItem[] {
   const lines = lineTable(markdown);
