@@ -394,6 +394,14 @@ func (r *MarkdownRenderer) renderFootnote(node *east.Footnote, source []byte) {
 
 	r.writeFootnoteLabel(node)
 	r.buf.WriteByte(':')
+	// Code cannot start on the label's line: the space after the colon would shift it.
+	startsWithCode := false
+	switch node.FirstChild().(type) {
+	case *gast.CodeBlock, *gast.FencedCodeBlock:
+		startsWithCode = true
+		r.buf.WriteByte('\n')
+	default:
+	}
 	for i, line := range strings.Split(strings.TrimRight(contentBuffer.String(), "\n"), "\n") {
 		if i > 0 {
 			r.buf.WriteByte('\n')
@@ -401,7 +409,7 @@ func (r *MarkdownRenderer) renderFootnote(node *east.Footnote, source []byte) {
 		if line == "" {
 			continue
 		}
-		if i == 0 {
+		if i == 0 && !startsWithCode {
 			r.buf.WriteByte(' ')
 		} else {
 			r.buf.WriteString("    ")

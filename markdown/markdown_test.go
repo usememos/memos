@@ -1378,6 +1378,8 @@ func TestRenderMarkdownPreservesFootnotes(t *testing.T) {
 		"Done.[^1]\n\n[^1]: first\n\n    second **bold**\n    third\n\nAfter",
 		"Done.[^1]\n\n[^1]: text\n\n    ```go\n    a := 1\n\n    b := 2\n    ```",
 		"Done.[^1]\n\n[^1]: - one\n    - two",
+		"Done.[^1]\n\n[^1]:\n        x\n          y",
+		"Done.[^1]\n\n[^1]:\n    ```go\n     a := 1\n    ```",
 		"[^unused]: nobody refers to it",
 		"Outer[^o]\n\n[^o]: outer[^i]\n\n[^i]: inner",
 	} {
