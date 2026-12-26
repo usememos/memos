@@ -977,6 +977,22 @@ func TestServeUserAvatar_PrivateInstanceRequiresAuth(t *testing.T) {
 	e.ServeHTTP(splitRec, splitReq)
 	require.Equal(t, http.StatusOK, splitRec.Code)
 	require.Equal(t, privateAttachmentCacheControl, splitRec.Header().Get("Cache-Control"))
+
+	// Go's cookie parser rejects a joined header carrying more than 3,000
+	// cookies, so each header is parsed on its own.
+	otherCookies := make([]string, 3000)
+	for i := range otherCookies {
+		otherCookies[i] = fmt.Sprintf("c%d=%d", i, i)
+	}
+	limitReq := httptest.NewRequest(http.MethodGet, "/file/users/"+owner.Username+"/avatar", nil)
+	limitReq.Header.Add("Cookie", auth.RefreshTokenCookieName+"="+refreshToken)
+	for start := 0; start < len(otherCookies); start += 1000 {
+		limitReq.Header.Add("Cookie", strings.Join(otherCookies[start:start+1000], "; "))
+	}
+	limitRec := httptest.NewRecorder()
+	e.ServeHTTP(limitRec, limitReq)
+	require.Equal(t, http.StatusOK, limitRec.Code)
+	require.Equal(t, privateAttachmentCacheControl, limitRec.Header().Get("Cache-Control"))
 }
 
 // TestServeAttachmentFile_RefreshCookieAuthenticatesOwner verifies that the file
@@ -1049,6 +1065,16 @@ func TestServeAttachmentFile_RefreshCookieAuthenticatesOwner(t *testing.T) {
 	e.ServeHTTP(splitRec, splitReq)
 	require.Equal(t, http.StatusOK, splitRec.Code)
 	require.Equal(t, "secret content", splitRec.Body.String())
+
+	// An empty refresh cookie in an earlier header must not hide a valid one
+	// in a later header, matching the API's first non-empty token rule.
+	emptyFirstReq := httptest.NewRequest(http.MethodGet, url, nil)
+	emptyFirstReq.Header.Add("Cookie", auth.RefreshTokenCookieName+"=; theme=dark")
+	emptyFirstReq.Header.Add("Cookie", auth.RefreshTokenCookieName+"="+refreshToken)
+	emptyFirstRec := httptest.NewRecorder()
+	e.ServeHTTP(emptyFirstRec, emptyFirstReq)
+	require.Equal(t, http.StatusOK, emptyFirstRec.Code)
+	require.Equal(t, "secret content", emptyFirstRec.Body.String())
 }
 
 // TestServeAttachmentFile_UnlinkedAttachmentOwnerOrAdmin verifies an
