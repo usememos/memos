@@ -44,6 +44,13 @@ describe("SSO callback recovery", () => {
     expect(sessionStorage.getItem("oauth_state")).toBeNull();
   });
 
+  it("renders an OAuth error description containing a percent sign", async () => {
+    renderCallback("error=access_denied&error_description=Progress+100%25&state=wrong");
+    await expectRecovery();
+    expect(screen.getByRole("alert")).toHaveTextContent("Progress 100%");
+    expect(mocks.signIn).not.toHaveBeenCalled();
+  });
+
   it("does not trust the return path when cancellation state does not match", async () => {
     await storeOAuthState("identityProviders/company", "signin", "/memos/example");
     renderCallback("error=access_denied&state=wrong");

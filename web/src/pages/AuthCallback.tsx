@@ -48,7 +48,7 @@ const AuthCallback = () => {
       // OAuth provider returned an error
       let errorMessage = `OAuth error: ${error}`;
       if (errorDescription) {
-        errorMessage += `\n${decodeURIComponent(errorDescription)}`;
+        errorMessage += `\n${errorDescription}`;
       }
       if (errorUri) {
         errorMessage += `\nMore info: ${errorUri}`;

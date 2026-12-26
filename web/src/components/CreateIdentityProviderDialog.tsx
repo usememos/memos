@@ -312,12 +312,8 @@ function CreateIdentityProviderDialog({ open, onOpenChange, identityProvider, on
         oauth2Config.authUrl.trim() === "" ||
         oauth2Config.tokenUrl.trim() === "" ||
         oauth2Config.userInfoUrl.trim() === "" ||
-        normalizeScopes(oauth2Scopes).length === 0 ||
         oauth2FieldMapping.identifier.trim() === ""
       ) {
-        return false;
-      }
-      if (isCreating && oauth2Config.clientSecret.trim() === "") {
         return false;
       }
     }
@@ -517,7 +513,6 @@ function CreateIdentityProviderDialog({ open, onOpenChange, identityProvider, on
 
                   <FormField
                     label={t("setting.sso.client-secret")}
-                    required={isCreating}
                     description={isCreating ? undefined : t("setting.sso.client-secret-optional-description")}
                   >
                     <Input
@@ -557,7 +552,7 @@ function CreateIdentityProviderDialog({ open, onOpenChange, identityProvider, on
                     />
                   </FormField>
 
-                  <FormField label={t("setting.sso.scopes")} required description={t("setting.sso.scopes-description")}>
+                  <FormField label={t("setting.sso.scopes")} description={t("setting.sso.scopes-description")}>
                     <Input placeholder={t("setting.sso.scopes")} value={oauth2Scopes} onChange={(e) => setOAuth2Scopes(e.target.value)} />
                   </FormField>
                 </div>

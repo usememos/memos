@@ -44,7 +44,6 @@ func NewIdentityProvider(config *storepb.OAuth2Config) (*IdentityProvider, error
 		value string
 	}{
 		{"clientId", config.ClientId},
-		{"clientSecret", config.ClientSecret},
 		{"tokenUrl", config.TokenUrl},
 		{"userInfoUrl", config.UserInfoUrl},
 		{"fieldMapping.identifier", config.GetFieldMapping().GetIdentifier()},
@@ -63,6 +62,11 @@ func NewIdentityProvider(config *storepb.OAuth2Config) (*IdentityProvider, error
 // ExchangeToken returns the exchanged OAuth2 token using the given authorization code.
 // If codeVerifier is provided, it will be used for PKCE (Proof Key for Code Exchange) validation.
 func (p *IdentityProvider) ExchangeToken(ctx context.Context, redirectURL, code, codeVerifier string) (string, error) {
+	authStyle := oauth2.AuthStyleAutoDetect
+	if p.config.ClientSecret == "" {
+		// A public client authenticates with client_id in the token form and sends no empty secret.
+		authStyle = oauth2.AuthStyleInParams
+	}
 	conf := &oauth2.Config{
 		ClientID:     p.config.ClientId,
 		ClientSecret: p.config.ClientSecret,
@@ -71,7 +75,7 @@ func (p *IdentityProvider) ExchangeToken(ctx context.Context, redirectURL, code,
 		Endpoint: oauth2.Endpoint{
 			AuthURL:   p.config.AuthUrl,
 			TokenURL:  p.config.TokenUrl,
-			AuthStyle: oauth2.AuthStyleAutoDetect,
+			AuthStyle: authStyle,
 		},
 	}
 
