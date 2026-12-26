@@ -768,7 +768,7 @@ func uniquePreserveCase(strs []string) []string {
 	return result
 }
 
-// truncateAtWord truncates a string at the last word boundary before maxLength and marks the cut
+// truncateAtWord cuts at the last word boundary at or before maxLength and marks the cut
 // with an ellipsis. A boundary in the first half of the limit is ignored, because text without
 // spaces, such as Chinese or a long URL, would lose nearly everything after it. maxLength is treated
 // as a rune (character) count to properly handle UTF-8 multi-byte characters; the ellipsis is not
@@ -782,7 +782,7 @@ func truncateAtWord(s string, maxLength int) string {
 
 	// Find last space to avoid cutting in the middle of a word
 	cut := maxLength
-	for i := maxLength - 1; i > 0 && i*2 >= maxLength; i-- {
+	for i := maxLength; i > 0 && i*2 >= maxLength; i-- {
 		if strings.ContainsRune(" \t\n\r", runes[i]) {
 			cut = i
 			break
