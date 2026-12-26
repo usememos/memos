@@ -95,6 +95,15 @@ func TestServeMemoExport_AdminStreamsAnotherUsersArchive(t *testing.T) {
 	ownArchive, err := memoexport.Read(bytes.NewReader(own.Body.Bytes()), int64(own.Body.Len()))
 	require.NoError(t, err)
 	require.Equal(t, "export-admin", ownArchive.Manifest.Scope.User.Username)
+
+	// HTTP/2 clients and proxies may split cookies across several Cookie headers.
+	split := httptest.NewRequest(http.MethodGet, "/file/users/"+f.member.Username+"/export", nil)
+	split.Header.Add("Cookie", "theme=dark")
+	split.Header.Add("Cookie", newRefreshTokenCookie(ctx, t, f.stores, f.admin.ID, f.svc.Secret).String())
+	splitRecorder := httptest.NewRecorder()
+	f.mux.ServeHTTP(splitRecorder, split)
+	require.Equal(t, http.StatusOK, splitRecorder.Code)
+	require.Equal(t, memoexport.MediaType, splitRecorder.Header().Get("Content-Type"))
 }
 
 // A legacy username that is not URL-safe is percent-encoded by the web client.
