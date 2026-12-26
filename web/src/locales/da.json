@@ -576,8 +576,12 @@
     "remove-reaction": "Fjern reaktion",
     "full-width": "Fuld bredde",
     "full-width-hint": "Memos bruger hele vinduets bredde, i lister og på deres egen side.",
+    "hide-space-from-home": "Skjul {{space}} fra Hjem",
     "include-comments": "Medtag kommentarer",
-    "include-comments-hint": "Vis kommentarer sammen med Memos i lister."
+    "include-comments-hint": "Vis kommentarer sammen med Memos i lister.",
+    "show-space-on-home": "Vis {{space}} på Hjem",
+    "space-shown-on-home": "{{space}} vises på Hjem",
+    "space-hidden-from-home": "{{space}} er skjult fra Hjem"
   },
   "message": {
     "archived-successfully": "Arkiveret",
@@ -1304,6 +1308,8 @@
       "delete-success": "{{space}} blev slettet",
       "description": "Se rum, du tilhører, og administrer medlemmer og invitationer.",
       "description-help": "Forklar, hvad dette rum er til.",
+      "hide-from-home": "Skjul fra Hjem",
+      "hide-from-home-description": "Dets Memos vises stadig i selve rummet.",
       "invitation-pending": "Invitation afventer",
       "invitations": "Invitationer",
       "invite-description": "Inviter en eksisterende Memos-bruger. De skal acceptere, før de deltager i rummet.",

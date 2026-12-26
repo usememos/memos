@@ -82,6 +82,8 @@ interface Props {
   showPending?: boolean;
   /** With `showPending`: only unsent memos filed in this Space. */
   pendingSpace?: string;
+  /** With `showPending`: no unsent memos filed in these Spaces. */
+  pendingHiddenSpaces?: readonly string[];
 }
 
 const NO_MEMOS: Memo[] = [];
@@ -248,14 +250,15 @@ const PagedMemoList = (props: Props) => {
   // call, and showing it there would put a memo under a tag it does not have.
   const hasFilters = filters.length > 0 || memoView !== undefined;
   const outboxItems = useOutboxItems();
-  const { showPending, pendingSpace } = props;
+  const { showPending, pendingSpace, pendingHiddenSpaces } = props;
   const pendingMemos = useMemo(() => {
     if (!showPending || hasFilters || outboxItems.length === 0) return NO_MEMOS;
     return outboxItems
       .map((item) => item.memo)
       .filter((memo) => !memo.parent && (!pendingSpace || memo.space === pendingSpace))
+      .filter((memo) => !memo.space || !pendingHiddenSpaces?.includes(memo.space))
       .reverse();
-  }, [outboxItems, showPending, hasFilters, pendingSpace]);
+  }, [outboxItems, showPending, hasFilters, pendingSpace, pendingHiddenSpaces]);
 
   // Flatten pages into a single array of memos, led by the unsent ones. A memo the server
   // has just confirmed can be in both for a moment; the loaded copy wins.

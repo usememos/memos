@@ -576,8 +576,12 @@
     "remove-reaction": "Премахнете реакцията",
     "full-width": "Пълна ширина",
     "full-width-hint": "Memo използват цялата ширина на прозореца, в списъците и на собствената си страница.",
+    "hide-space-from-home": "Скриване на {{space}} от началото",
     "include-comments": "Включване на коментари",
-    "include-comments-hint": "Показване на коментарите заедно с Memo в списъците."
+    "include-comments-hint": "Показване на коментарите заедно с Memo в списъците.",
+    "show-space-on-home": "Показване на {{space}} в началото",
+    "space-shown-on-home": "{{space}} се показва в началото",
+    "space-hidden-from-home": "{{space}} е скрито от началото"
   },
   "message": {
     "archived-successfully": "Архивирано",
@@ -1304,6 +1308,8 @@
       "delete-success": "{{space}} беше изтрито",
       "description": "Вижте пространствата, към които принадлежите, и управлявайте членове и покани.",
       "description-help": "Обяснете за какво е това пространство.",
+      "hide-from-home": "Скриване от началото",
+      "hide-from-home-description": "Неговите Memo остават видими в самото пространство.",
       "invitation-pending": "Чакаща покана",
       "invitations": "Покани",
       "invite-description": "Поканете съществуващ потребител на Memos. Той трябва да приеме, преди да се присъедини към пространството.",

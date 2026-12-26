@@ -538,8 +538,12 @@
     "remove-reaction": "Fjern reaksjonen",
     "full-width": "Full bredde",
     "full-width-hint": "Memo bruker hele vindusbredden, i lister og på sin egen side.",
+    "hide-space-from-home": "Skjul {{space}} fra Hjem",
     "include-comments": "Inkluder kommentarer",
-    "include-comments-hint": "Vis kommentarer sammen med Memo i lister."
+    "include-comments-hint": "Vis kommentarer sammen med Memo i lister.",
+    "show-space-on-home": "Vis {{space}} på Hjem",
+    "space-shown-on-home": "{{space}} vises på Hjem",
+    "space-hidden-from-home": "{{space}} er skjult fra Hjem"
   },
   "message": {
     "archived-successfully": "Arkivert",
@@ -1266,6 +1270,8 @@
       "delete-success": "{{space}} ble slettet",
       "description": "Vis områder du tilhører og administrer medlemmer og invitasjoner.",
       "description-help": "Forklar hva dette området er til for.",
+      "hide-from-home": "Skjul fra Hjem",
+      "hide-from-home-description": "Memo vises fortsatt i selve rommet.",
       "invitation-pending": "Invitasjon venter",
       "invitations": "Invitasjoner",
       "invite-description": "Inviter en eksisterende Memos-bruker. De må godta før de blir med i området.",

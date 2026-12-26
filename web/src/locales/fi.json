@@ -576,8 +576,12 @@
     "remove-reaction": "Poista reaktio",
     "full-width": "Täysi leveys",
     "full-width-hint": "Memot käyttävät ikkunan koko leveyden luetteloissa ja omalla sivullaan.",
+    "hide-space-from-home": "Piilota {{space}} kotinäkymästä",
     "include-comments": "Sisällytä kommentit",
-    "include-comments-hint": "Näytä kommentit Memot rinnalla luetteloissa."
+    "include-comments-hint": "Näytä kommentit Memot rinnalla luetteloissa.",
+    "show-space-on-home": "Näytä {{space}} kotinäkymässä",
+    "space-shown-on-home": "{{space}} näkyy kotinäkymässä",
+    "space-hidden-from-home": "{{space}} on piilotettu kotinäkymästä"
   },
   "message": {
     "archived-successfully": "Arkistoitu",
@@ -1302,6 +1306,8 @@
       "delete-success": "{{space}} poistettiin",
       "description": "Näytä tilat, joihin kuulut, ja hallinnoi jäseniä ja kutsuja.",
       "description-help": "Selitä, mihin tätä tilaa käytetään.",
+      "hide-from-home": "Piilota kotinäkymästä",
+      "hide-from-home-description": "Sen Memot näkyvät edelleen itse tilassa.",
       "invitation-pending": "Kutsu odottaa",
       "invitations": "Kutsut",
       "invite-description": "Kutsu olemassa oleva Memos-käyttäjä. Hänen on hyväksyttävä kutsu ennen tilaan liittymistä.",

@@ -540,8 +540,12 @@
     "remove-reaction": "Удалить реакцию",
     "full-width": "Во всю ширину",
     "full-width-hint": "Memo занимают всю ширину окна, в списках и на собственной странице.",
+    "hide-space-from-home": "Скрыть {{space}} с главной",
     "include-comments": "Включать комментарии",
-    "include-comments-hint": "Показывать комментарии вместе с Memo в списках."
+    "include-comments-hint": "Показывать комментарии вместе с Memo в списках.",
+    "show-space-on-home": "Показывать {{space}} на главной",
+    "space-shown-on-home": "{{space}} отображается на главной",
+    "space-hidden-from-home": "{{space}} скрыто с главной"
   },
   "message": {
     "archived-successfully": "В архиве",
@@ -1272,6 +1276,8 @@
       "delete-success": "{{space}} было удалено",
       "description": "Просмотр пространств, к которым вы принадлежите, и управление участниками и приглашениями.",
       "description-help": "Объяснение назначения этого пространства.",
+      "hide-from-home": "Скрыть с главной",
+      "hide-from-home-description": "Его Memo остаются видны в самом пространстве.",
       "invitation-pending": "Приглашение в ожидании",
       "invitations": "Приглашения",
       "invite-description": "Пригласить существующего пользователя Memos. Он должен принять приглашение, прежде чем присоединиться к пространству.",

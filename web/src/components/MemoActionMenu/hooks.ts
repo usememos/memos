@@ -6,12 +6,14 @@ import { useInstance } from "@/contexts/InstanceContext";
 import { memoKeys, useDeleteMemo, useUpdateMemo } from "@/hooks/useMemoQueries";
 import useNavigateTo from "@/hooks/useNavigateTo";
 import { userKeys } from "@/hooks/useUserQueries";
+import { setSpaceHiddenFromHome } from "@/lib/device-preferences";
 import { handleError } from "@/lib/error";
 import { extractMemoIdFromName } from "@/lib/resource-names";
 import { showErrorToast, toast } from "@/lib/toast";
 import { ROUTES } from "@/router/routes";
 import { State } from "@/types/proto/api/common_pb";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
+import type { Space } from "@/types/proto/api/space_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import { checkAllTasks, uncheckAllTasks } from "@/utils/markdown-task-actions";
 import { isMemoDetailPath } from "../MemoView/navigation";
@@ -109,6 +111,29 @@ export const useMemoActionHandlers = ({ memo, parentPage, onEdit, setDeleteDialo
     memoUpdatedCallback();
   }, [memo.name, memo.state, t, isInMemoDetailPage, navigateTo, memoUpdatedCallback, updateMemo]);
 
+  const handleSpaceHomeAction = useCallback(
+    (space: Space, hide: boolean) => {
+      setSpaceHiddenFromHome(space.name, hide);
+      // One message per Space, so an earlier "hidden" never stays beside a newer "shown".
+      const id = `space-home:${space.name}`;
+      toast.close(id);
+      toast.add({
+        id,
+        title: t(hide ? "memo.space-hidden-from-home" : "memo.space-shown-on-home", { space: space.title }),
+        type: "success",
+        timeout: 8000,
+        actionProps: {
+          children: t("memo.batch.undo"),
+          onClick: () => {
+            setSpaceHiddenFromHome(space.name, !hide);
+            toast.close(id);
+          },
+        },
+      });
+    },
+    [t],
+  );
+
   const handleCopyLink = useCallback(() => {
     let host = profile.instanceUrl;
     if (host === "") {
@@ -160,6 +185,7 @@ export const useMemoActionHandlers = ({ memo, parentPage, onEdit, setDeleteDialo
     handleTogglePinMemoBtnClick,
     handleEditMemoClick,
     handleToggleMemoStatusClick,
+    handleSpaceHomeAction,
     handleCopyLink,
     handleCopyContent,
     handleCheckAllTaskListItemsClick,

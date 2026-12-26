@@ -641,8 +641,12 @@
     "remove-reaction": "Fjern reaksjon",
     "full-width": "Full breidd",
     "full-width-hint": "Memo brukar heile vindaugsbreidda, i lister og på si eiga side.",
+    "hide-space-from-home": "Skjul {{space}} frå Heim",
     "include-comments": "Inkluder kommentarar",
-    "include-comments-hint": "Vis kommentarar saman med Memo i lister."
+    "include-comments-hint": "Vis kommentarar saman med Memo i lister.",
+    "show-space-on-home": "Vis {{space}} på Heim",
+    "space-shown-on-home": "{{space}} blir vist på Heim",
+    "space-hidden-from-home": "{{space}} er skjult frå Heim"
   },
   "message": {
     "archived-successfully": "Arkivert",
@@ -1180,6 +1184,8 @@
       "description": "Sjå romma du høyrer til, og administrer medlemer og invitasjonar.",
       "description-help": "Forklar kva dette rommet er til.",
       "general": "Allment",
+      "hide-from-home": "Skjul frå Heim",
+      "hide-from-home-description": "Memo er framleis synlege i sjølve rommet.",
       "invitation-pending": "Invitasjonen ventar på svar",
       "invitations": "Invitasjonar",
       "invite-description": "Inviter nokon som alt har ein Memos-konto. Brukaren må godta invitasjonen før vedkomande vert med i rommet.",

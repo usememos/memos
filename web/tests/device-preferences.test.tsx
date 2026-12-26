@@ -20,7 +20,15 @@ describe("device preferences", () => {
       fullWidth: false,
       includeComments: false,
       keepOnDevice: true,
+      spacesHiddenFromHome: [],
     });
+  });
+
+  it("ignores a damaged list of hidden Spaces", () => {
+    localStorage.setItem(DEVICE_PREFERENCES_KEY, JSON.stringify({ spacesHiddenFromHome: "spaces/a" }));
+    expect(renderHook(() => useDevicePreferences()).result.current.spacesHiddenFromHome).toEqual([]);
+    localStorage.setItem(DEVICE_PREFERENCES_KEY, JSON.stringify({ spacesHiddenFromHome: ["spaces/a", 1, null] }));
+    expect(renderHook(() => useDevicePreferences()).result.current.spacesHiddenFromHome).toEqual(["spaces/a"]);
   });
 
   it("carries over a compact mode choice saved as a Timeline view option, once", () => {
@@ -36,6 +44,7 @@ describe("device preferences", () => {
       fullWidth: false,
       includeComments: false,
       keepOnDevice: true,
+      spacesHiddenFromHome: [],
     });
 
     // The Timeline options are saved again without it; the copied choice stays.
@@ -79,6 +88,7 @@ describe("device preferences", () => {
       fullWidth: false,
       includeComments: false,
       keepOnDevice: true,
+      spacesHiddenFromHome: [],
     });
   });
 
@@ -94,6 +104,7 @@ describe("device preferences", () => {
       fullWidth: false,
       includeComments: true,
       keepOnDevice: true,
+      spacesHiddenFromHome: [],
     };
     expect(first.result.current).toEqual(expected);
     expect(second.result.current).toEqual(expected);

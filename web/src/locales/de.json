@@ -538,8 +538,12 @@
     "remove-reaction": "Reaktion entfernen",
     "full-width": "Volle Breite",
     "full-width-hint": "Memos nutzen die volle Fensterbreite, in Listen und auf ihrer eigenen Seite.",
+    "hide-space-from-home": "{{space}} auf der Startseite ausblenden",
     "include-comments": "Kommentare einbeziehen",
-    "include-comments-hint": "Kommentare in Listen zusammen mit Memos anzeigen."
+    "include-comments-hint": "Kommentare in Listen zusammen mit Memos anzeigen.",
+    "show-space-on-home": "{{space}} auf der Startseite anzeigen",
+    "space-shown-on-home": "{{space}} wird auf der Startseite angezeigt",
+    "space-hidden-from-home": "{{space}} wird auf der Startseite ausgeblendet"
   },
   "message": {
     "archived-successfully": "Archiviert",
@@ -1266,6 +1270,8 @@
       "delete-success": "{{space}} wurde gelöscht",
       "description": "Bereiche anzeigen, denen Sie angehören, und Mitglieder und Einladungen verwalten.",
       "description-help": "Zweck dieses Bereichs erläutern.",
+      "hide-from-home": "Auf der Startseite ausblenden",
+      "hide-from-home-description": "Die Memos bleiben im Bereich selbst sichtbar.",
       "invitation-pending": "Einladung ausstehend",
       "invitations": "Einladungen",
       "invite-description": "Einen bestehenden Benutzer Memos einladen. Dieser muss die Einladung annehmen, bevor er dem Bereich beitreten kann.",

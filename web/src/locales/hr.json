@@ -539,8 +539,12 @@
     "remove-reaction": "Ukloni reakciju",
     "full-width": "Puna širina",
     "full-width-hint": "Memo koriste punu širinu prozora, na popisima i na vlastitoj stranici.",
+    "hide-space-from-home": "Sakrij {{space}} s glavne stranice",
     "include-comments": "Uključi komentare",
-    "include-comments-hint": "Prikaži komentare uz Memo na popisima."
+    "include-comments-hint": "Prikaži komentare uz Memo na popisima.",
+    "show-space-on-home": "Prikaži {{space}} na glavnoj stranici",
+    "space-shown-on-home": "{{space}} se prikazuje na glavnoj stranici",
+    "space-hidden-from-home": "{{space}} je skriveno s glavne stranice"
   },
   "message": {
     "archived-successfully": "Arhivirano",
@@ -1269,6 +1273,8 @@
       "delete-success": "{{space}} je izbrisan",
       "description": "Pogledajte prostore kojima pripadate i upravljajte članovima i pozivnicama.",
       "description-help": "Objasnite čemu služi ovaj prostor.",
+      "hide-from-home": "Sakrij s glavne stranice",
+      "hide-from-home-description": "Njegovi Memo ostaju vidljivi u samom prostoru.",
       "invitation-pending": "Pozivnica na čekanju",
       "invitations": "Pozivnice",
       "invite-description": "Pozovi postojećeg korisnika Memos. Mora prihvatiti prije pridruživanja prostoru.",

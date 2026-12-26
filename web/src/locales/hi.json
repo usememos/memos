@@ -494,8 +494,12 @@
     "remove-reaction": "रिएक्शन हटाएँ",
     "full-width": "पूरी चौड़ाई",
     "full-width-hint": "Memo सूचियों में और अपने पेज पर विंडो की पूरी चौड़ाई का उपयोग करते हैं।",
+    "hide-space-from-home": "{{space}} को होम से छिपाएँ",
     "include-comments": "टिप्पणियाँ शामिल करें",
-    "include-comments-hint": "सूचियों में Memo के साथ टिप्पणियाँ दिखाएँ।"
+    "include-comments-hint": "सूचियों में Memo के साथ टिप्पणियाँ दिखाएँ।",
+    "show-space-on-home": "{{space}} को होम पर दिखाएँ",
+    "space-shown-on-home": "{{space}} होम पर दिख रहा है",
+    "space-hidden-from-home": "{{space}} को होम से छिपाया गया"
   },
   "message": {
     "archived-successfully": "संग्रहीत",
@@ -1169,6 +1173,8 @@
       "delete-success": "{{space}} डिलीट हो गया था",
       "description": "आप जिन स्पेस से जुड़े हैं उन्हें देखें और मेंबर और इनविटेशन मैनेज करें।",
       "description-help": "बताएं कि यह स्पेस किस लिए है।",
+      "hide-from-home": "होम से छिपाएँ",
+      "hide-from-home-description": "इसके Memo स्पेस में दिखते रहेंगे।",
       "invitation-pending": "इनविटेशन पेंडिंग है",
       "invitations": "इनविटेशन",
       "invite-description": "किसी मौजूदा Memos यूज़र को इनवाइट करें। स्पेस जॉइन करने से पहले उन्हें एक्सेप्ट करना होगा।",

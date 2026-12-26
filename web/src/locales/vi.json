@@ -494,8 +494,12 @@
     "remove-reaction": "Xóa phản ứng",
     "full-width": "Toàn bộ chiều rộng",
     "full-width-hint": "Memo dùng toàn bộ chiều rộng cửa sổ, trong danh sách và trên trang riêng.",
+    "hide-space-from-home": "Ẩn {{space}} khỏi Trang chủ",
     "include-comments": "Bao gồm bình luận",
-    "include-comments-hint": "Hiển thị bình luận cùng với Memo trong danh sách."
+    "include-comments-hint": "Hiển thị bình luận cùng với Memo trong danh sách.",
+    "show-space-on-home": "Hiện {{space}} trên Trang chủ",
+    "space-shown-on-home": "{{space}} được hiện trên Trang chủ",
+    "space-hidden-from-home": "Đã ẩn {{space}} khỏi Trang chủ"
   },
   "message": {
     "archived-successfully": "Đã lưu trữ",
@@ -1169,6 +1173,8 @@
       "delete-success": "{{space}} đã bị xóa",
       "description": "Xem các không gian bạn thuộc về và quản lý thành viên và lời mời.",
       "description-help": "Giải thích mục đích của không gian này.",
+      "hide-from-home": "Ẩn khỏi Trang chủ",
+      "hide-from-home-description": "Các Memo vẫn hiển thị trong chính Không gian đó.",
       "invitation-pending": "Lời mời đang chờ xử lý",
       "invitations": "Lời mời",
       "invite-description": "Mời một người dùng Memos hiện có. Họ phải chấp nhận trước khi tham gia không gian.",

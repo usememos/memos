@@ -577,8 +577,12 @@
     "remove-reaction": "Noņemiet reakciju",
     "full-width": "Pilns platums",
     "full-width-hint": "Memo izmanto visu loga platumu gan sarakstos, gan savā lapā.",
+    "hide-space-from-home": "Paslēpt {{space}} no sākuma",
     "include-comments": "Iekļaut komentārus",
-    "include-comments-hint": "Sarakstos rādīt komentārus kopā ar Memo."
+    "include-comments-hint": "Sarakstos rādīt komentārus kopā ar Memo.",
+    "show-space-on-home": "Rādīt {{space}} sākumā",
+    "space-shown-on-home": "{{space}} tiek rādīta sākumā",
+    "space-hidden-from-home": "{{space}} ir paslēpta no sākuma"
   },
   "message": {
     "archived-successfully": "Arhivēts",
@@ -1307,6 +1311,8 @@
       "delete-success": "{{space}} tika dzēsts",
       "description": "Skatiet telpas, kurām piederat, un pārvaldiet dalībniekus un ielūgumus.",
       "description-help": "Paskaidrojiet, kam šī telpa paredzēta.",
+      "hide-from-home": "Paslēpt no sākuma",
+      "hide-from-home-description": "Tās Memo joprojām ir redzami pašā telpā.",
       "invitation-pending": "Uzaicinājums gaida apstiprinājumu",
       "invitations": "Ielūgumi",
       "invite-description": "Uzaiciniet esošu Memos lietotāju. Viņam ir jāpiekrīt, pirms pievienojas telpai.",

@@ -578,8 +578,12 @@
     "remove-reaction": "Pašalinti reakciją",
     "full-width": "Visas plotis",
     "full-width-hint": "Memo naudoja visą lango plotį sąrašuose ir savo puslapyje.",
+    "hide-space-from-home": "Slėpti {{space}} iš pradžios puslapio",
     "include-comments": "Įtraukti komentarus",
-    "include-comments-hint": "Sąrašuose rodyti komentarus kartu su Memo."
+    "include-comments-hint": "Sąrašuose rodyti komentarus kartu su Memo.",
+    "show-space-on-home": "Rodyti {{space}} pradžios puslapyje",
+    "space-shown-on-home": "{{space}} rodoma pradžios puslapyje",
+    "space-hidden-from-home": "{{space}} paslėpta iš pradžios puslapio"
   },
   "message": {
     "archived-successfully": "Suarchyvuota",
@@ -1308,6 +1312,8 @@
       "delete-success": "{{space}} buvo ištrintas",
       "description": "Peržiūrėkite erdves, kurioms priklausote, ir tvarkykite narius bei kvietimus.",
       "description-help": "Paaiškinkite, kam skirta ši erdvė.",
+      "hide-from-home": "Slėpti iš pradžios puslapio",
+      "hide-from-home-description": "Jos Memo lieka matomi pačioje erdvėje.",
       "invitation-pending": "Laukiama kvietimo",
       "invitations": "Kvietimai",
       "invite-description": "Pakvieskite esamą Memos vartotoją. Prieš prisijungdami prie erdvės, jie turi priimti.",

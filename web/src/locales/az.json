@@ -641,8 +641,12 @@
     "remove-reaction": "Reaksiyanı çıxar",
     "full-width": "Tam en",
     "full-width-hint": "Memo siyahılarda və öz səhifəsində pəncərənin tam enindən istifadə edir.",
+    "hide-space-from-home": "{{space}} sahəsini əsas səhifədən gizlət",
     "include-comments": "Şərhləri daxil et",
-    "include-comments-hint": "Siyahılarda şərhləri Memo birlikdə göstər."
+    "include-comments-hint": "Siyahılarda şərhləri Memo birlikdə göstər.",
+    "show-space-on-home": "{{space}} sahəsini əsas səhifədə göstər",
+    "space-shown-on-home": "{{space}} əsas səhifədə göstərilir",
+    "space-hidden-from-home": "{{space}} əsas səhifədən gizlədildi"
   },
   "message": {
     "archived-successfully": "Uğurla arxivləndi",
@@ -978,6 +982,8 @@
       "description": "Üzv olduğunuz sahələrə baxın, üzvləri və dəvətləri idarə edin.",
       "description-help": "Bu sahənin nə üçün olduğunu izah edin.",
       "general": "Ümumi",
+      "hide-from-home": "Əsas səhifədən gizlət",
+      "hide-from-home-description": "Onun Memo sahənin özündə görünməyə davam edir.",
       "invitation-pending": "Dəvət gözləmədədir",
       "invitations": "Dəvətlər",
       "invite-description": "Mövcud Memos istifadəçisini dəvət edin. Sahəyə qoşulmaq üçün əvvəlcə dəvəti qəbul etməlidir.",

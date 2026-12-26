@@ -539,8 +539,12 @@
     "remove-reaction": "Rimuovi la reazione",
     "full-width": "Larghezza intera",
     "full-width-hint": "I Memo occupano tutta la larghezza della finestra, negli elenchi e nella propria pagina.",
+    "hide-space-from-home": "Nascondi {{space}} dalla Home",
     "include-comments": "Includi commenti",
-    "include-comments-hint": "Mostra i commenti insieme ai Memo negli elenchi."
+    "include-comments-hint": "Mostra i commenti insieme ai Memo negli elenchi.",
+    "show-space-on-home": "Mostra {{space}} nella Home",
+    "space-shown-on-home": "{{space}} è visibile nella Home",
+    "space-hidden-from-home": "{{space}} è nascosto dalla Home"
   },
   "message": {
     "archived-successfully": "Archiviato",
@@ -1269,6 +1273,8 @@
       "delete-success": "{{space}} è stato eliminato",
       "description": "Visualizza gli spazi a cui appartieni e gestisci membri e inviti.",
       "description-help": "Descrivi lo scopo di questo spazio.",
+      "hide-from-home": "Nascondi dalla Home",
+      "hide-from-home-description": "I suoi Memo restano visibili nello spazio stesso.",
       "invitation-pending": "Invito in sospeso",
       "invitations": "Inviti",
       "invite-description": "Invita un utente Memos esistente. L'utente deve accettare prima di poter accedere allo spazio.",

@@ -17,7 +17,9 @@ vi.mock("@/connect", () => ({
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ isUserSettingsInitialized: state.settingsReady, userTagsSetting: { tags: { work: { blurContent: true } } } }),
 }));
-vi.mock("@/contexts/SpaceContext", () => ({ useSpaceContext: () => ({ memoFilter: 'space == "spaces/travel"' }) }));
+vi.mock("@/contexts/SpaceContext", () => ({
+  useSpaceContext: () => ({ memoFilter: 'space == "spaces/travel"', refreshHiddenSpaces: async () => {} }),
+}));
 vi.mock("@/contexts/ViewContext", () => ({ useView: () => ({ timeBasis: "create_time" }) }));
 vi.mock("@/hooks/useCurrentUser", () => ({ default: () => ({ name: "users/qa" }) }));
 vi.mock("@/hooks/useMemoFilters", () => ({ useMemoFilters: () => state.filter }));

@@ -17,3 +17,7 @@ export type CollectionScope = { kind: "all" } | { kind: "space"; name: string };
 
 export const buildCollectionScopeFilter = (scope: CollectionScope): string | undefined =>
   scope.kind === "space" ? `space == ${JSON.stringify(scope.name)}` : undefined;
+
+/** Leaves out the memos placed in the given Spaces. Memos without a Space are kept. */
+export const buildHiddenSpacesFilter = (spaceNames: readonly string[]): string | undefined =>
+  spaceNames.length > 0 ? `!(space in [${spaceNames.map((name) => JSON.stringify(name)).join(", ")}])` : undefined;

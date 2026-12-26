@@ -538,8 +538,12 @@
     "remove-reaction": "Távolítsa el a reakciót",
     "full-width": "Teljes szélesség",
     "full-width-hint": "A Memo az ablak teljes szélességét használják a listákban és a saját oldalukon is.",
+    "hide-space-from-home": "{{space}} elrejtése a főoldalról",
     "include-comments": "Hozzászólások belefoglalása",
-    "include-comments-hint": "A listákban a hozzászólások a Memo együtt jelennek meg."
+    "include-comments-hint": "A listákban a hozzászólások a Memo együtt jelennek meg.",
+    "show-space-on-home": "{{space}} megjelenítése a főoldalon",
+    "space-shown-on-home": "{{space}} megjelenik a főoldalon",
+    "space-hidden-from-home": "{{space}} elrejtve a főoldalról"
   },
   "message": {
     "archived-successfully": "Archivált",
@@ -1264,6 +1268,8 @@
       "delete-success": "A(z) {{space}} elem törölve lett",
       "description": "Tekintse meg azokat a tereket, amelyekhez tartozik, és kezelje a tagokat és a meghívókat.",
       "description-help": "Magyarázza el, hogy mire szolgál ez a tér.",
+      "hide-from-home": "Elrejtés a főoldalról",
+      "hide-from-home-description": "A hozzá tartozó Memo magában a térben továbbra is láthatók.",
       "invitation-pending": "Meghívó függőben",
       "invitations": "Meghívók",
       "invite-description": "Hívjon meg egy meglévő Memos felhasználót. A térhez való csatlakozás előtt el kell fogadnia a meghívást.",

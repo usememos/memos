@@ -538,8 +538,12 @@
     "remove-reaction": "Reactie verwijderen",
     "full-width": "Volledige breedte",
     "full-width-hint": "Memo’s gebruiken de volledige breedte van het venster, in lijsten en op hun eigen pagina.",
+    "hide-space-from-home": "{{space}} verbergen op startpagina",
     "include-comments": "Opmerkingen opnemen",
-    "include-comments-hint": "Toon opmerkingen samen met Memo’s in lijsten."
+    "include-comments-hint": "Toon opmerkingen samen met Memo’s in lijsten.",
+    "show-space-on-home": "{{space}} tonen op startpagina",
+    "space-shown-on-home": "{{space}} wordt getoond op de startpagina",
+    "space-hidden-from-home": "{{space}} is verborgen op de startpagina"
   },
   "message": {
     "archived-successfully": "Gearchiveerd",
@@ -1266,6 +1270,8 @@
       "delete-success": "{{space}} is verwijderd",
       "description": "Bekijk de ruimtes waartoe u behoort en beheer leden en uitnodigingen.",
       "description-help": "Leg uit waarvoor deze ruimte dient.",
+      "hide-from-home": "Verbergen op startpagina",
+      "hide-from-home-description": "De Memo’s blijven zichtbaar in de ruimte zelf.",
       "invitation-pending": "Uitnodiging in behandeling",
       "invitations": "Uitnodigingen",
       "invite-description": "Nodig een bestaande gebruiker Memos uit. Deze moet de uitnodiging accepteren voordat hij/zij lid kan worden van de ruimte.",

@@ -540,8 +540,12 @@
     "remove-reaction": "Видалити реакцію",
     "full-width": "На всю ширину",
     "full-width-hint": "Memo займають усю ширину вікна, у списках і на власній сторінці.",
+    "hide-space-from-home": "Приховати {{space}} з головної",
     "include-comments": "Включати коментарі",
-    "include-comments-hint": "Показувати коментарі разом із Memo у списках."
+    "include-comments-hint": "Показувати коментарі разом із Memo у списках.",
+    "show-space-on-home": "Показувати {{space}} на головній",
+    "space-shown-on-home": "{{space}} показується на головній",
+    "space-hidden-from-home": "{{space}} приховано з головної"
   },
   "message": {
     "archived-successfully": "Архівовано",
@@ -1272,6 +1276,8 @@
       "delete-success": "{{space}} було видалено",
       "description": "Перегляньте простори, до яких ви належите, та керуйте учасниками й запрошеннями.",
       "description-help": "Поясніть, для чого призначений цей простір.",
+      "hide-from-home": "Приховати з головної",
+      "hide-from-home-description": "Його Memo залишаються видимими в самому просторі.",
       "invitation-pending": "Запрошення очікує на розгляд",
       "invitations": "Запрошення",
       "invite-description": "Запросіть існуючого користувача Memos. Він повинен прийняти, перш ніж приєднатися до простору.",

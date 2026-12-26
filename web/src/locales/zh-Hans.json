@@ -531,8 +531,12 @@
     "remove-reaction": "移除表态",
     "full-width": "全宽显示",
     "full-width-hint": "Memo 在列表和详情页中都使用窗口的全部宽度。",
+    "hide-space-from-home": "在主页中隐藏 {{space}}",
     "include-comments": "包含评论",
-    "include-comments-hint": "在列表中同时显示评论和 Memo。"
+    "include-comments-hint": "在列表中同时显示评论和 Memo。",
+    "show-space-on-home": "在主页中显示 {{space}}",
+    "space-shown-on-home": "已在主页中显示 {{space}}",
+    "space-hidden-from-home": "已在主页中隐藏 {{space}}"
   },
   "message": {
     "archived-successfully": "归档成功",
@@ -1259,6 +1263,8 @@
       "delete-success": "{{space}} 已被删除",
       "description": "查看你所属的空间并管理成员和邀请。",
       "description-help": "说明此空间的用途。",
+      "hide-from-home": "在主页中隐藏",
+      "hide-from-home-description": "其中的 Memo 仍会显示在该空间内。",
       "invitation-pending": "邀请待处理",
       "invitations": "邀请",
       "invite-description": "邀请现有 Memos 用户。他们必须接受邀请才能加入空间。",

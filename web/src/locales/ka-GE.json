@@ -538,8 +538,12 @@
     "remove-reaction": "რეაქციის ამოღება",
     "full-width": "სრული სიგანე",
     "full-width-hint": "Memo-ები იყენებს ფანჯრის სრულ სიგანეს სიებში და საკუთარ გვერდზე.",
+    "hide-space-from-home": "{{space}}: მთავარი გვერდიდან დამალვა",
     "include-comments": "კომენტარების ჩართვა",
-    "include-comments-hint": "სიებში კომენტარების ჩვენება Memo-ები ერთად."
+    "include-comments-hint": "სიებში კომენტარების ჩვენება Memo-ები ერთად.",
+    "show-space-on-home": "{{space}}: მთავარ გვერდზე ჩვენება",
+    "space-shown-on-home": "{{space}} ნაჩვენებია მთავარ გვერდზე",
+    "space-hidden-from-home": "{{space}} დამალულია მთავარი გვერდიდან"
   },
   "message": {
     "archived-successfully": "დაარქივებულია",
@@ -1266,6 +1270,8 @@
       "delete-success": "{{space}} წაიშალა",
       "description": "იხილეთ სივრცეები, რომლებსაც ეკუთვნით და მართეთ წევრები და მოსაწვევები.",
       "description-help": "ახსენით, რისთვის არის ეს სივრცე.",
+      "hide-from-home": "მთავარი გვერდიდან დამალვა",
+      "hide-from-home-description": "მისი Memo-ები თავად სივრცეში კვლავ ჩანს.",
       "invitation-pending": "მოწვევა ელოდება",
       "invitations": "მოსაწვევები",
       "invite-description": "მოიწვიეთ არსებული Memos მომხმარებელი. მათ უნდა დაადასტურონ სივრცეში გაწევრიანებამდე.",

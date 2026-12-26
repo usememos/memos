@@ -539,8 +539,12 @@
     "remove-reaction": "Elimina la reacció",
     "full-width": "Amplada completa",
     "full-width-hint": "Els Memos ocupen tota l'amplada de la finestra, a les llistes i a la seva pròpia pàgina.",
+    "hide-space-from-home": "Amaga {{space}} de l'inici",
     "include-comments": "Inclou els comentaris",
-    "include-comments-hint": "Mostra els comentaris juntament amb els Memos a les llistes."
+    "include-comments-hint": "Mostra els comentaris juntament amb els Memos a les llistes.",
+    "show-space-on-home": "Mostra {{space}} a l'inici",
+    "space-shown-on-home": "{{space}} es mostra a l'inici",
+    "space-hidden-from-home": "{{space}} s'ha amagat de l'inici"
   },
   "message": {
     "archived-successfully": "Arxivat",
@@ -1269,6 +1273,8 @@
       "delete-success": "S'ha eliminat {{space}}",
       "description": "Visualitza els espais als quals pertanys i gestiona els membres i les invitacions.",
       "description-help": "Explica per a què serveix aquest espai.",
+      "hide-from-home": "Amaga de l'inici",
+      "hide-from-home-description": "Els seus Memos continuen visibles dins de l'espai.",
       "invitation-pending": "Invitació pendent",
       "invitations": "Invitacions",
       "invite-description": "Convida un usuari existent de Memos. Ha d'acceptar-ho abans d'unir-se a l'espai.",

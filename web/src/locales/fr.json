@@ -539,8 +539,12 @@
     "remove-reaction": "Supprimer la réaction",
     "full-width": "Pleine largeur",
     "full-width-hint": "Les Memos occupent toute la largeur de la fenêtre, dans les listes et sur leur propre page.",
+    "hide-space-from-home": "Masquer {{space}} de l’accueil",
     "include-comments": "Inclure les commentaires",
-    "include-comments-hint": "Afficher les commentaires avec les Memos dans les listes."
+    "include-comments-hint": "Afficher les commentaires avec les Memos dans les listes.",
+    "show-space-on-home": "Afficher {{space}} dans l’accueil",
+    "space-shown-on-home": "{{space}} est affiché dans l’accueil",
+    "space-hidden-from-home": "{{space}} est masqué de l’accueil"
   },
   "message": {
     "archived-successfully": "Archivé",
@@ -1269,6 +1273,8 @@
       "delete-success": "{{space}} a été supprimé",
       "description": "Consulter les espaces auxquels vous appartenez et gérer les membres et les invitations.",
       "description-help": "Expliquer la finalité de cet espace.",
+      "hide-from-home": "Masquer de l’accueil",
+      "hide-from-home-description": "Ses Memos restent visibles dans l’espace lui-même.",
       "invitation-pending": "Invitation en attente",
       "invitations": "Invitations",
       "invite-description": "Inviter un utilisateur Memos existant. Il doit accepter l'invitation pour rejoindre l'espace.",

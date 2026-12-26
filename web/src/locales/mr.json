@@ -494,8 +494,12 @@
     "remove-reaction": "प्रतिक्रिया काढून टाका",
     "full-width": "पूर्ण रुंदी",
     "full-width-hint": "Memo याद्यांमध्ये आणि स्वतःच्या पृष्ठावर विंडोची पूर्ण रुंदी वापरतात।",
+    "hide-space-from-home": "{{space}} होमवरून लपवा",
     "include-comments": "टिप्पण्या समाविष्ट करा",
-    "include-comments-hint": "याद्यांमध्ये Memoसोबत टिप्पण्या दाखवा।"
+    "include-comments-hint": "याद्यांमध्ये Memoसोबत टिप्पण्या दाखवा।",
+    "show-space-on-home": "{{space}} होमवर दाखवा",
+    "space-shown-on-home": "{{space}} होमवर दाखवले आहे",
+    "space-hidden-from-home": "{{space}} होमवरून लपवले"
   },
   "message": {
     "archived-successfully": "संग्रहित",
@@ -1169,6 +1173,8 @@
       "delete-success": "{{space}} हटवले गेले",
       "description": "तुम्ही सदस्य असलेल्या स्पेसेस पहा आणि सदस्य व आमंत्रणे व्यवस्थापित करा.",
       "description-help": "ही स्पेस कशासाठी आहे ते स्पष्ट करा.",
+      "hide-from-home": "होमवरून लपवा",
+      "hide-from-home-description": "त्यातील Memo स्पेसमध्ये दिसत राहतील.",
       "invitation-pending": "आमंत्रण प्रलंबित",
       "invitations": "आमंत्रणे",
       "invite-description": "विद्यमान Memos वापरकर्त्याला आमंत्रित करा. स्पेसमध्ये सामील होण्यापूर्वी त्यांनी स्वीकारणे आवश्यक आहे.",

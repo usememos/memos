@@ -494,8 +494,12 @@
     "remove-reaction": "반응 제거",
     "full-width": "전체 너비",
     "full-width-hint": "목록과 개별 페이지에서 Memo를 창 전체 너비로 표시합니다.",
+    "hide-space-from-home": "홈에서 {{space}} 숨기기",
     "include-comments": "댓글 포함",
-    "include-comments-hint": "목록에 Memo와 함께 댓글을 표시합니다."
+    "include-comments-hint": "목록에 Memo와 함께 댓글을 표시합니다.",
+    "show-space-on-home": "홈에 {{space}} 표시",
+    "space-shown-on-home": "홈에 {{space}} 공간을 표시합니다",
+    "space-hidden-from-home": "홈에서 {{space}} 공간을 숨겼습니다"
   },
   "message": {
     "archived-successfully": "보관됨",
@@ -1169,6 +1173,8 @@
       "delete-success": "{{space}}이 삭제되었습니다",
       "description": "내가 속한 공간을 보고 멤버와 초대를 관리하세요.",
       "description-help": "이 공간의 용도를 설명하세요.",
+      "hide-from-home": "홈에서 숨기기",
+      "hide-from-home-description": "이 공간의 Memo는 공간 안에서 계속 표시됩니다.",
       "invitation-pending": "초대 대기 중",
       "invitations": "초대",
       "invite-description": "기존 Memos 사용자를 초대합니다. 초대받은 사용자는 공간에 참여하기 전에 수락해야 합니다.",

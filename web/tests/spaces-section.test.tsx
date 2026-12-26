@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import SpacesSection from "@/components/Settings/SpacesSection";
+import { getDevicePreferences, updateDevicePreferences } from "@/hooks/useDevicePreferences";
 import type { Space, SpaceInvitation, SpaceMember } from "@/types/proto/api/space_service_pb";
 
 const state = vi.hoisted(() => ({
@@ -423,6 +424,24 @@ describe("SpacesSection", () => {
     expect(screen.queryByRole("button", { name: "setting.spaces.invite-member" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "setting.spaces.remove" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "setting.spaces.pending-invitations" })).not.toBeInTheDocument();
+  });
+
+  it("lets any member hide one Space from Home on this device", () => {
+    localStorage.clear();
+    updateDevicePreferences({ spacesHiddenFromHome: ["spaces/other"] });
+    state.spaces = [userSpace];
+    renderSection("/setting?space=spaces%2Fproduct#spaces");
+
+    const toggle = screen.getByRole("switch", { name: "setting.spaces.hide-from-home" });
+    expect(toggle).not.toBeChecked();
+    fireEvent.click(toggle);
+    expect(toggle).toBeChecked();
+    expect(getDevicePreferences().spacesHiddenFromHome).toEqual(["spaces/other", "spaces/product"]);
+
+    fireEvent.click(toggle);
+    expect(toggle).not.toBeChecked();
+    expect(getDevicePreferences().spacesHiddenFromHome).toEqual(["spaces/other"]);
+    expect(state.updateSpace).not.toHaveBeenCalled();
   });
 
   it("navigates to a newly created Space for management without switching ambient Space", async () => {

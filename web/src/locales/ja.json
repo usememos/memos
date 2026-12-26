@@ -538,8 +538,12 @@
     "remove-reaction": "反応を取り除く",
     "full-width": "全幅表示",
     "full-width-hint": "一覧でも個別ページでも、Memoをウィンドウの幅いっぱいに表示します。",
+    "hide-space-from-home": "{{space}}をホームに表示しない",
     "include-comments": "コメントを含める",
-    "include-comments-hint": "一覧にMemoと一緒にコメントを表示します。"
+    "include-comments-hint": "一覧にMemoと一緒にコメントを表示します。",
+    "show-space-on-home": "{{space}}をホームに表示",
+    "space-shown-on-home": "{{space}}をホームに表示しました",
+    "space-hidden-from-home": "{{space}}をホームで非表示にしました"
   },
   "message": {
     "archived-successfully": "アーカイブ済み",
@@ -1266,6 +1270,8 @@
       "delete-success": "{{space}}が削除されました",
       "description": "所属するスペースを表示し、メンバーと招待を管理します。",
       "description-help": "このスペースの用途を説明します。",
+      "hide-from-home": "ホームに表示しない",
+      "hide-from-home-description": "Memoはスペース内では引き続き表示されます。",
       "invitation-pending": "招待保留中",
       "invitations": "招待",
       "invite-description": "既存のMemosユーザーを招待します。スペースに参加するには、招待を受けたユーザーが招待を承諾する必要があります。",

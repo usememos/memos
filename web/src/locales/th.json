@@ -494,8 +494,12 @@
     "remove-reaction": "ลบการตอบสนอง",
     "full-width": "เต็มความกว้าง",
     "full-width-hint": "Memo ใช้ความกว้างเต็มหน้าต่าง ทั้งในรายการและในหน้าของตัวเอง",
+    "hide-space-from-home": "ซ่อน {{space}} จากหน้าหลัก",
     "include-comments": "รวมความคิดเห็น",
-    "include-comments-hint": "แสดงความคิดเห็นร่วมกับ Memo ในรายการ"
+    "include-comments-hint": "แสดงความคิดเห็นร่วมกับ Memo ในรายการ",
+    "show-space-on-home": "แสดง {{space}} ในหน้าหลัก",
+    "space-shown-on-home": "แสดง {{space}} ในหน้าหลักแล้ว",
+    "space-hidden-from-home": "ซ่อน {{space}} จากหน้าหลักแล้ว"
   },
   "message": {
     "archived-successfully": "เก็บถาวรแล้ว",
@@ -1169,6 +1173,8 @@
       "delete-success": "{{space}} ถูกลบแล้ว",
       "description": "ดูพื้นที่ที่คุณเป็นสมาชิกและจัดการสมาชิกและคำเชิญ",
       "description-help": "อธิบายว่าพื้นที่นี้มีไว้สำหรับอะไร",
+      "hide-from-home": "ซ่อนจากหน้าหลัก",
+      "hide-from-home-description": "Memo ยังคงแสดงในพื้นที่นั้นเอง",
       "invitation-pending": "กำลังรอการเชิญ",
       "invitations": "การเชิญ",
       "invite-description": "เชิญผู้ใช้ Memos ที่มีอยู่แล้ว พวกเขาต้องยอมรับก่อนจึงจะเข้าร่วมพื้นที่ได้",

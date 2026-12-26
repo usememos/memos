@@ -538,8 +538,12 @@
     "remove-reaction": "Ta bort reaktionen",
     "full-width": "Full bredd",
     "full-width-hint": "Memo använder hela fönstrets bredd, i listor och på sin egen sida.",
+    "hide-space-from-home": "Dölj {{space}} från Hem",
     "include-comments": "Inkludera kommentarer",
-    "include-comments-hint": "Visa kommentarer tillsammans med Memo i listor."
+    "include-comments-hint": "Visa kommentarer tillsammans med Memo i listor.",
+    "show-space-on-home": "Visa {{space}} på Hem",
+    "space-shown-on-home": "{{space}} visas på Hem",
+    "space-hidden-from-home": "{{space}} är dolt från Hem"
   },
   "message": {
     "archived-successfully": "Arkiverad",
@@ -1266,6 +1270,8 @@
       "delete-success": "{{space}} har tagits bort",
       "description": "Visa utrymmen du tillhör och hantera medlemmar och inbjudningar.",
       "description-help": "Förklara vad detta utrymme är till för.",
+      "hide-from-home": "Dölj från Hem",
+      "hide-from-home-description": "Dess Memo visas fortfarande i själva utrymmet.",
       "invitation-pending": "Inbjudan väntar",
       "invitations": "Inbjudningar",
       "invite-description": "Bjud in en befintlig Memos-användare. De måste acceptera innan de går med i utrymmet.",

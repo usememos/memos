@@ -577,8 +577,12 @@
     "remove-reaction": "Îndepărtați reacția",
     "full-width": "Lățime completă",
     "full-width-hint": "Memo-uri folosesc toată lățimea ferestrei, în liste și pe propria pagină.",
+    "hide-space-from-home": "Ascunde {{space}} din Acasă",
     "include-comments": "Include comentariile",
-    "include-comments-hint": "Afișează comentariile împreună cu Memo-uri în liste."
+    "include-comments-hint": "Afișează comentariile împreună cu Memo-uri în liste.",
+    "show-space-on-home": "Afișează {{space}} în Acasă",
+    "space-shown-on-home": "{{space}} este afișat în Acasă",
+    "space-hidden-from-home": "{{space}} este ascuns din Acasă"
   },
   "message": {
     "archived-successfully": "Arhivat",
@@ -1307,6 +1311,8 @@
       "delete-success": "{{space}} a fost șters",
       "description": "Vizualizați spațiile din care faceți parte și gestionați membrii și invitațiile.",
       "description-help": "Explicați la ce este folosit acest spațiu.",
+      "hide-from-home": "Ascunde din Acasă",
+      "hide-from-home-description": "Memo-urile sale rămân vizibile în spațiul propriu-zis.",
       "invitation-pending": "Invitație în așteptare",
       "invitations": "Invitații",
       "invite-description": "Invitați un utilizator Memos existent. Acesta trebuie să accepte înainte de a se alătura spațiului.",

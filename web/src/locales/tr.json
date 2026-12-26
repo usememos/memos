@@ -570,8 +570,12 @@
     "remove-reaction": "Reaksiyonu kaldır",
     "full-width": "Tam genişlik",
     "full-width-hint": "Memo’lar, listelerde ve kendi sayfalarında pencerenin tam genişliğini kullanır.",
+    "hide-space-from-home": "{{space}} alanını Ana Sayfa’da gizle",
     "include-comments": "Yorumları dahil et",
-    "include-comments-hint": "Listelerde yorumları Memo’lar birlikte göster."
+    "include-comments-hint": "Listelerde yorumları Memo’lar birlikte göster.",
+    "show-space-on-home": "{{space}} alanını Ana Sayfa’da göster",
+    "space-shown-on-home": "{{space}} Ana Sayfa’da gösteriliyor",
+    "space-hidden-from-home": "{{space}} Ana Sayfa’da gizlendi"
   },
   "message": {
     "archived-successfully": "Arşivlendi",
@@ -816,6 +820,8 @@
       "description": "Üyesi olduğun alanları görüntüle, üyeleri ve davetleri yönet.",
       "description-help": "Bu alanın ne amaçla kullanıldığını kısaca anlat.",
       "general": "Genel",
+      "hide-from-home": "Ana Sayfa’da gizle",
+      "hide-from-home-description": "Memo’lar alanın kendisinde görünmeye devam eder.",
       "invitation-pending": "Davet bekleniyor",
       "invitations": "Davetler",
       "invite-description": "Mevcut bir Memos kullanıcısını davet et. Alana katılabilmesi için daveti kabul etmesi gerekir.",

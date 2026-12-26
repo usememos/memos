@@ -617,8 +617,12 @@
     "remove-reaction": "移除表情回應",
     "full-width": "全寬顯示",
     "full-width-hint": "Memo 在列表和詳情頁中都使用視窗的全部寬度。",
+    "hide-space-from-home": "在首頁中隱藏 {{space}}",
     "include-comments": "包含留言",
-    "include-comments-hint": "在列表中同時顯示留言與 Memo。"
+    "include-comments-hint": "在列表中同時顯示留言與 Memo。",
+    "show-space-on-home": "在首頁中顯示 {{space}}",
+    "space-shown-on-home": "已在首頁中顯示 {{space}}",
+    "space-hidden-from-home": "已在首頁中隱藏 {{space}}"
   },
   "message": {
     "archived-successfully": "封存成功",
@@ -1141,6 +1145,8 @@
       "description": "查看你所屬的空間，並管理成員與邀請。",
       "description-help": "說明此空間的用途。",
       "general": "一般",
+      "hide-from-home": "在首頁中隱藏",
+      "hide-from-home-description": "其中的 Memo 仍會顯示在該空間內。",
       "invitation-pending": "邀請待處理",
       "invitations": "邀請",
       "invite-description": "邀請現有的 Memos 使用者。對方必須接受邀請後才能加入空間。",

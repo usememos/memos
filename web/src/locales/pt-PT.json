@@ -539,8 +539,12 @@
     "remove-reaction": "Remover reação",
     "full-width": "Largura total",
     "full-width-hint": "Os Memos ocupam toda a largura da janela, nas listas e na sua própria página.",
+    "hide-space-from-home": "Ocultar {{space}} do Início",
     "include-comments": "Incluir comentários",
-    "include-comments-hint": "Mostrar comentários juntamente com os Memos nas listas."
+    "include-comments-hint": "Mostrar comentários juntamente com os Memos nas listas.",
+    "show-space-on-home": "Mostrar {{space}} no Início",
+    "space-shown-on-home": "{{space}} aparece no Início",
+    "space-hidden-from-home": "{{space}} foi ocultado do Início"
   },
   "message": {
     "archived-successfully": "Arquivado",
@@ -1269,6 +1273,8 @@
       "delete-success": "{{space}} foi eliminado",
       "description": "Veja os espaços a que pertence e gerencie os membros e os convites.",
       "description-help": "Explique para que serve este espaço.",
+      "hide-from-home": "Ocultar do Início",
+      "hide-from-home-description": "Os Memos continuam visíveis no próprio espaço.",
       "invitation-pending": "Convite pendente",
       "invitations": "Convites",
       "invite-description": "Convide um utilizador existente de Memos. Ele deve aceitar antes de entrar no espaço.",

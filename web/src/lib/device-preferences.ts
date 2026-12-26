@@ -22,6 +22,8 @@ export interface DevicePreferences {
    * they show when the server cannot be reached. Turning it off deletes that copy.
    */
   keepOnDevice: boolean;
+  /** Resource names of the Spaces whose memos stay off the viewer's own Home. */
+  spacesHiddenFromHome: readonly string[];
 }
 
 export const DEVICE_PREFERENCES_KEY = "memos-device-preferences";
@@ -34,9 +36,13 @@ export const DEFAULT_DEVICE_PREFERENCES: DevicePreferences = {
   fullWidth: false,
   includeComments: false,
   keepOnDevice: true,
+  spacesHiddenFromHome: [],
 };
 
 const readBoolean = (value: unknown, fallback: boolean) => (typeof value === "boolean" ? value : fallback);
+
+const readStrings = (value: unknown, fallback: readonly string[]) =>
+  Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : fallback;
 
 const parse = (raw: string | null): DevicePreferences => {
   if (raw === null) return DEFAULT_DEVICE_PREFERENCES;
@@ -50,6 +56,7 @@ const parse = (raw: string | null): DevicePreferences => {
       fullWidth: readBoolean(data.fullWidth, DEFAULT_DEVICE_PREFERENCES.fullWidth),
       includeComments: readBoolean(data.includeComments, DEFAULT_DEVICE_PREFERENCES.includeComments),
       keepOnDevice: readBoolean(data.keepOnDevice, DEFAULT_DEVICE_PREFERENCES.keepOnDevice),
+      spacesHiddenFromHome: readStrings(data.spacesHiddenFromHome, DEFAULT_DEVICE_PREFERENCES.spacesHiddenFromHome),
     };
   } catch (error) {
     console.warn("Failed to load device preferences from localStorage:", error);
@@ -134,4 +141,10 @@ export function updateDevicePreferences(patch: Partial<DevicePreferences>): void
     snapshot = next;
   }
   notify();
+}
+
+/** Keeps a Space's memos off the viewer's own Home, or puts them back. */
+export function setSpaceHiddenFromHome(spaceName: string, hidden: boolean): void {
+  const others = getDevicePreferences().spacesHiddenFromHome.filter((name) => name !== spaceName);
+  updateDevicePreferences({ spacesHiddenFromHome: hidden ? [...others, spaceName] : others });
 }

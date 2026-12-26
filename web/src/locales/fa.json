@@ -494,8 +494,12 @@
     "remove-reaction": "حذف واکنش",
     "full-width": "تمام عرض",
     "full-width-hint": "Memo‌ها از تمام عرض پنجره استفاده می‌کنند، در فهرست‌ها و در صفحهٔ خودشان.",
+    "hide-space-from-home": "پنهان کردن {{space}} از خانه",
     "include-comments": "شامل نظرات",
-    "include-comments-hint": "نمایش نظرات در کنار Memo‌ها در فهرست‌ها."
+    "include-comments-hint": "نمایش نظرات در کنار Memo‌ها در فهرست‌ها.",
+    "show-space-on-home": "نمایش {{space}} در خانه",
+    "space-shown-on-home": "{{space}} در خانه نمایش داده می‌شود",
+    "space-hidden-from-home": "{{space}} از خانه پنهان شد"
   },
   "message": {
     "archived-successfully": "بایگانی شد",
@@ -1169,6 +1173,8 @@
       "delete-success": "{{space}} حذف شد",
       "description": "فضاهایی را که به آنها تعلق دارید مشاهده کنید و اعضا و دعوت‌نامه‌ها را مدیریت کنید.",
       "description-help": "توضیح دهید که این فضا برای چیست.",
+      "hide-from-home": "پنهان کردن از خانه",
+      "hide-from-home-description": "Memo‌های آن در خود فضا نمایش داده می‌شوند.",
       "invitation-pending": "دعوت در انتظار",
       "invitations": "دعوت‌ها",
       "invite-description": "یک کاربر موجود Memos را دعوت کنید. آنها باید قبل از پیوستن به فضا، آن را بپذیرند.",

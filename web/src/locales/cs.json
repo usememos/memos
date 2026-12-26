@@ -540,8 +540,12 @@
     "remove-reaction": "Odstraňte reakci",
     "full-width": "Plná šířka",
     "full-width-hint": "Memo využívají celou šířku okna, v seznamech i na vlastní stránce.",
+    "hide-space-from-home": "Skrýt {{space}} z domovské stránky",
     "include-comments": "Zahrnout komentáře",
-    "include-comments-hint": "Zobrazit komentáře v seznamech spolu s Memo."
+    "include-comments-hint": "Zobrazit komentáře v seznamech spolu s Memo.",
+    "show-space-on-home": "Zobrazit {{space}} na domovské stránce",
+    "space-shown-on-home": "{{space}} se zobrazuje na domovské stránce",
+    "space-hidden-from-home": "{{space}} je skryto z domovské stránky"
   },
   "message": {
     "archived-successfully": "Archivováno",
@@ -1272,6 +1276,8 @@
       "delete-success": "Prostor {{space}} byl smazán",
       "description": "Zobrazte si prostory, do kterých patříte, a spravujte členy a pozvánky.",
       "description-help": "Vysvětlete, k čemu tento prostor slouží.",
+      "hide-from-home": "Skrýt z domovské stránky",
+      "hide-from-home-description": "Jeho Memo zůstanou viditelná v samotném prostoru.",
       "invitation-pending": "Pozvánka čeká na vyřízení",
       "invitations": "Pozvánky",
       "invite-description": "Pozvěte stávajícího uživatele Memos. Před připojením k prostoru musí pozvánku přijmout.",

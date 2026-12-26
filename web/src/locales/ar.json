@@ -498,8 +498,12 @@
     "remove-reaction": "إزالة التفاعل",
     "full-width": "العرض الكامل",
     "full-width-hint": "تستخدم Memo كامل عرض النافذة، في القوائم وفي صفحتها الخاصة.",
+    "hide-space-from-home": "إخفاء {{space}} من الصفحة الرئيسية",
     "include-comments": "تضمين التعليقات",
-    "include-comments-hint": "عرض التعليقات مع Memo في القوائم."
+    "include-comments-hint": "عرض التعليقات مع Memo في القوائم.",
+    "show-space-on-home": "إظهار {{space}} في الصفحة الرئيسية",
+    "space-shown-on-home": "يظهر {{space}} في الصفحة الرئيسية",
+    "space-hidden-from-home": "تم إخفاء {{space}} من الصفحة الرئيسية"
   },
   "message": {
     "archived-successfully": "مؤرشف",
@@ -1181,6 +1185,8 @@
       "delete-success": "تم حذف {{space}}",
       "description": "عرض المساحات التي تنتمي إليها وإدارة الأعضاء والدعوات.",
       "description-help": "شرح الغرض من هذه المساحة.",
+      "hide-from-home": "إخفاء من الصفحة الرئيسية",
+      "hide-from-home-description": "تبقى عناصر Memo ظاهرة في المساحة نفسها.",
       "invitation-pending": "دعوة معلقة",
       "invitations": "الدعوات",
       "invite-description": "دعوة مستخدم موجود Memos. يجب عليه قبول الدعوة قبل الانضمام إلى المساحة.",

@@ -576,8 +576,12 @@
     "remove-reaction": "Eemaldage reaktsioon",
     "full-width": "Täislaius",
     "full-width-hint": "Memo kasutavad kogu akna laiust nii loendites kui ka oma lehel.",
+    "hide-space-from-home": "Peida {{space}} kodulehelt",
     "include-comments": "Kaasa kommentaarid",
-    "include-comments-hint": "Näita loendites kommentaare koos Memo."
+    "include-comments-hint": "Näita loendites kommentaare koos Memo.",
+    "show-space-on-home": "Näita {{space}} kodulehel",
+    "space-shown-on-home": "{{space}} on kodulehel nähtav",
+    "space-hidden-from-home": "{{space}} on kodulehelt peidetud"
   },
   "message": {
     "archived-successfully": "Arhiveeritud",
@@ -1304,6 +1308,8 @@
       "delete-success": "{{space}} kustutati",
       "description": "Vaata ruume, kuhu kuulud, ja halda liikmeid ja kutseid.",
       "description-help": "Selgita, milleks see ruum on mõeldud.",
+      "hide-from-home": "Peida kodulehelt",
+      "hide-from-home-description": "Selle Memo jäävad ruumis endas nähtavaks.",
       "invitation-pending": "Kutse ootel",
       "invitations": "Kutsed",
       "invite-description": "Kutsu olemasolev Memos kasutaja. Nad peavad enne ruumiga liitumist kutse vastu võtma.",
