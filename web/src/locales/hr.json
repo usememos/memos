@@ -695,6 +695,8 @@
       "device-title": "Ovaj uređaj",
       "double-click-edit": "Dvostruki klik za uređivanje",
       "double-click-edit-description": "Otvorite vlastite Memo u uređivaču dvostrukim klikom.",
+      "auto-save": "Automatsko spremanje bilješki",
+      "auto-save-description": "Spremite bilješku automatski nakratko zastanete li tijekom pisanja.",
       "edit-in-focus-mode": "Uređivanje u načinu rada za fokus",
       "edit-in-focus-mode-description": "Kad uređujete postojeći Memo, odabirom načina rada za fokus ili klikom na gumb za minimiziranje mijenjate i ovu postavku.",
       "label": "Postavke",

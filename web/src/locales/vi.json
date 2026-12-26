@@ -572,6 +572,8 @@
       "device-title": "Thiết bị này",
       "double-click-edit": "Nhấp đúp để chỉnh sửa",
       "double-click-edit-description": "Mở Memo của bạn trong trình soạn thảo bằng cách nhấp đúp vào chúng.",
+      "auto-save": "Tự động lưu ghi chú",
+      "auto-save-description": "Tự động lưu ghi chú sau một khoảng dừng ngắn khi bạn đang viết.",
       "edit-in-focus-mode": "Chỉnh sửa ở chế độ tập trung",
       "edit-in-focus-mode-description": "Khi chỉnh sửa một Memo hiện có, việc chọn chế độ tập trung hoặc nhấn nút thu nhỏ cũng thay đổi cài đặt này.",
       "label": "Tùy chỉnh",

@@ -1113,6 +1113,8 @@
       "device-title": "Denne eininga",
       "double-click-edit": "Dobbeltklikk for å redigere",
       "double-click-edit-description": "Opne dine eigne Memo i redigeringsverktøyet ved å dobbeltklikke på dei.",
+      "auto-save": "Lagre notat automatisk",
+      "auto-save-description": "Lagre notatet ditt automatisk etter ei kort pause mens du skriv.",
       "edit-in-focus-mode": "Rediger i fokusmodus",
       "edit-in-focus-mode-description": "Når du redigerer ein eksisterande Memo, endrar du òg denne innstillinga om du vel fokusmodus eller klikkar på minimeringsknappen.",
       "label": "Brukarval",

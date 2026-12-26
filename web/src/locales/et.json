@@ -858,6 +858,8 @@
       "device-title": "See seade",
       "double-click-edit": "Topeltklõps muutmiseks",
       "double-click-edit-description": "Ava oma Memo redaktoris topeltklõpsuga.",
+      "auto-save": "Märkmete automaatne salvestamine",
+      "auto-save-description": "Märkme salvestatakse kirjutamise ajal pärast lühikest pausi automaatselt.",
       "edit-in-focus-mode": "Muuda fookusrežiimis",
       "edit-in-focus-mode-description": "Olemasoleva Memo muutmisel muudab seda sätet ka fookusrežiimi valimine või minimeerimisnupu vajutamine.",
       "label": "Eelistused",

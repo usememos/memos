@@ -858,6 +858,8 @@
       "device-title": "Tämä laite",
       "double-click-edit": "Muokkaa kaksoisnapsauttamalla",
       "double-click-edit-description": "Avaa omat Memot editorissa kaksoisnapsauttamalla niitä.",
+      "auto-save": "Muistiinpanojen automaattinen tallennus",
+      "auto-save-description": "Tallenna muistiinpano automaattisesti kirjoituksen aikana lyhyen tauon jälkeen.",
       "edit-in-focus-mode": "Muokkaa tarkennustilassa",
       "edit-in-focus-mode-description": "Kun muokkaat aiemmin luotua Memoa, tarkennustilan valitseminen tai pienennyspainikkeen painaminen muuttaa myös tätä asetusta.",
       "label": "Asetukset",

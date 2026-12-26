@@ -694,6 +694,8 @@
       "device-title": "Este dispositivo",
       "double-click-edit": "Dobre clic para editar",
       "double-click-edit-description": "Abre as túas propias Memos no editor facendo dobre clic nelas.",
+      "auto-save": "Gardar memos automaticamente",
+      "auto-save-description": "Garda o teu memo automaticamente tras unha breve pausa mentres escribes.",
       "edit-in-focus-mode": "Editar en modo Sen distraccións",
       "edit-in-focus-mode-description": "Ao editar un Memo existente, escoller o modo Sen distraccións ou premer o botón de minimizar tamén cambia este axuste.",
       "label": "Preferencias",

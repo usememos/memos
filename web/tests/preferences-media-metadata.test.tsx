@@ -80,6 +80,7 @@ describe("PreferencesSection", () => {
       linkPreview: false,
       doubleClickEdit: true,
       editInFocusMode: true,
+      autoSaveMemo: false,
       compactMode: true,
       fullWidth: true,
       includeComments: true,

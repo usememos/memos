@@ -694,6 +694,8 @@
       "device-title": "Denne enheten",
       "double-click-edit": "Dobbeltklikk for å redigere",
       "double-click-edit-description": "Åpne dine egne Memo i redigeringsverktøyet ved å dobbeltklikke på dem.",
+      "auto-save": "Lagre notater automatisk",
+      "auto-save-description": "Lagre notatet automatisk etter en kort pause mens du skriver.",
       "edit-in-focus-mode": "Rediger i fokusmodus",
       "edit-in-focus-mode-description": "Når du redigerer en eksisterende Memo, endres også denne innstillingen hvis du velger fokusmodus eller klikker på minimeringsknappen.",
       "label": "Innstillinger",

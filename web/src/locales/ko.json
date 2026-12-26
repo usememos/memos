@@ -572,6 +572,8 @@
       "device-title": "이 기기",
       "double-click-edit": "더블 클릭으로 편집",
       "double-click-edit-description": "내 Memo를 더블 클릭하여 편집기에서 엽니다.",
+      "auto-save": "메모 자동 저장",
+      "auto-save-description": "작성 중 잠시 멈추면 메모를 자동으로 저장합니다.",
       "edit-in-focus-mode": "집중 모드로 편집",
       "edit-in-focus-mode-description": "기존 Memo를 편집할 때 집중 모드를 선택하거나 최소화 버튼을 누르면 이 설정도 바뀝니다.",
       "label": "개인 설정",

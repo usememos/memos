@@ -1078,6 +1078,8 @@
       "device-title": "Bu cihaz",
       "double-click-edit": "Redaktə üçün iki dəfə klikləyin",
       "double-click-edit-description": "Öz Memo yazınızı redaktorda açmaq üçün iki dəfə klikləyin.",
+      "auto-save": "Qeydləri avtomatik yadda saxla",
+      "auto-save-description": "Yazarkən qısa fasilədən sonra qeydinizi avtomatik saxlayın.",
       "edit-in-focus-mode": "Fokus rejimində redaktə et",
       "edit-in-focus-mode-description": "Mövcud Memo-nu redaktə edərkən fokus rejimini seçdikdə və ya kiçiltmə düyməsinə basdıqda bu ayar da dəyişir.",
       "label": "Tərcihlər",

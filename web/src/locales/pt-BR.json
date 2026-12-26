@@ -573,6 +573,8 @@
       "device-title": "Este dispositivo",
       "double-click-edit": "Clique duplo para editar",
       "double-click-edit-description": "Abra seus próprios Memos no editor com um clique duplo.",
+      "auto-save": "Salvar memos automaticamente",
+      "auto-save-description": "Salve seu memo automaticamente após uma breve pausa enquanto escreve.",
       "edit-in-focus-mode": "Editar no Modo Foco",
       "edit-in-focus-mode-description": "Ao editar um Memo existente, selecionar o Modo Foco ou clicar no botão de minimizar também altera esta configuração.",
       "label": "Preferências",

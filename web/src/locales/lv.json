@@ -860,6 +860,8 @@
       "device-title": "Šī ierīce",
       "double-click-edit": "Dubultklikšķis, lai rediģētu",
       "double-click-edit-description": "Atveriet savas Memo redaktorā ar dubultklikšķi.",
+      "auto-save": "Piezīmju automātiskā saglabāšana",
+      "auto-save-description": "Saglabājiet piezīmi automātiski pēc īsas pauzes rakstīšanas laikā.",
       "edit-in-focus-mode": "Rediģēt fokusa režīmā",
       "edit-in-focus-mode-description": "Rediģējot esošu Memo, izvēloties fokusa režīmu vai nospiežot minimizēšanas pogu, mainās arī šis iestatījums.",
       "label": "Iestatījumi",
