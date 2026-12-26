@@ -184,4 +184,15 @@
   & .mbe-view-block > .katex-display {
     padding-block: var(--mu-space-1);
   }
+
+  /* An opaque tile carries the theme its background belongs to (lib/sanitized-html.ts), so its
+     text reads on it in every app theme. The editor resolves its colors once, at its root, so
+     the ones raw HTML reads are named again here, as MEMO_EDITOR_THEME maps them. */
+  & .mbe-view-html div[data-theme] {
+    --mbe-text: var(--mu-text);
+    --mbe-muted: var(--mu-text-secondary);
+    --mbe-link: var(--mu-accent);
+    --mbe-border: var(--mu-line);
+    --mbe-code-bg: var(--mu-well);
+  }
 }

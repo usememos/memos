@@ -1,5 +1,5 @@
 import DOMPurify from "dompurify";
-import { ALLOWED_ATTRIBUTES, ALLOWED_TAGS, allowedAttributeValue, isTrustedIframeSrc } from "@/lib/html-sanitize-schema";
+import { ALLOWED_ATTRIBUTES, ALLOWED_TAGS, allowedAttributeValue, isTrustedIframeSrc, parseTileStyle } from "@/lib/html-sanitize-schema";
 import { markdownStyles } from "@/lib/markdownStyles";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +25,9 @@ const normalizeSources = (root: ParentNode): void => {
   }
 };
 
+/** A `div` that kept a style is a tile (`parseTileStyle`): the sanitizer leaves a style on nothing else. */
+const TILE = "div[style]";
+
 /** Memo-view styling and safe defaults for the few elements that need them; false tells the editor to show source. */
 const finishElement = (element: Element): boolean => {
   switch (element.localName) {
@@ -39,8 +42,18 @@ const finishElement = (element: Element): boolean => {
       element.setAttribute("loading", "lazy");
       element.setAttribute("decoding", "async");
       element.setAttribute("referrerpolicy", "no-referrer");
-      element.className = cn(markdownStyles.image, element.className);
+      // A tile's padding is the space around its picture, and the tile has the rounded corners.
+      element.className = cn(element.closest(TILE) ? "max-w-full" : markdownStyles.image, element.className);
       break;
+    case "div": {
+      const tile = parseTileStyle(element.getAttribute("style") ?? "");
+      if (!tile) break;
+      // A tile is as wide as what it holds. Its color is the same in every theme, so the text on an
+      // opaque one takes the tokens of the theme its background belongs to and stays readable.
+      element.className = cn("w-fit max-w-full", tile.tone && "text-mu-text", element.className);
+      if (tile.tone) element.setAttribute("data-theme", tile.tone);
+      break;
+    }
     case "iframe":
       if (!isTrustedIframeSrc(element.getAttribute("src") ?? "")) return false;
       // Share snippets without a size (Bilibili's) would otherwise render at the browser's 300×150.

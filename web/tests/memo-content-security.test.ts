@@ -24,6 +24,64 @@ describe("raw HTML sanitization", () => {
     expect(html).not.toMatch(/position:fixed/);
   });
 
+  it("keeps a tile's background color, padding and corner radius on a div, rewritten from the parsed values", () => {
+    const html = renderHtml(
+      '<div style="background: #FFF; padding: 10px 14px; border-radius: 10px; position: fixed; inset: 0; background-image: url(https://evil.example/t.png)">x</div>',
+    );
+    expect(html).toContain('style="background-color: rgb(255, 255, 255); padding: 10px 14px; border-radius: 10px"');
+    expect(html).not.toMatch(/position|inset|url\(|evil/);
+    expect(renderHtml('<div style="background-color: hsl(40 20% 95%)">x</div>')).toContain("background-color: rgb(245, 243, 240)");
+    expect(renderHtml('<div style="background-color: rgba(0, 0, 0, 0.05)">x</div>')).toContain("background-color: rgba(0, 0, 0, 0.05)");
+    expect(renderHtml('<div style="background-color: silver">x</div>')).toContain("background-color: rgb(192, 192, 192)");
+  });
+
+  it("holds a tile's padding and corner radius to their limits", () => {
+    const html = renderHtml('<div style="padding: 999px 4px 3em 0; border-radius: 80px 60%">x</div>');
+    expect(html).toContain("padding: 32px 4px 2em 0px; border-radius: 24px 50%");
+  });
+
+  it("drops every style value that is not a plain color or length", () => {
+    for (const style of [
+      "background: url(https://evil.example/t.png)",
+      "background-color: var(--mu-surface)",
+      "background-color: expression(alert(1))",
+      "background: #fff url(https://evil.example/t.png)",
+      "background-color: #fff !important",
+      "padding: -4px",
+      "padding: calc(100vw - 1px)",
+      "padding: 1px 2px 3px 4px 5px",
+      "border-radius: 4vw",
+      "color: red",
+      "width: 9999px",
+      "display: none",
+    ]) {
+      expect(renderHtml(`<div style="${style}">x</div>`), style).toBe("<div>x</div>");
+    }
+    // One refused declaration does not take the others with it.
+    expect(renderHtml('<div style="padding: 8px; background: url(https://evil.example/t.png)">x</div>')).toContain('style="padding: 8px"');
+  });
+
+  it("gives the text on an opaque tile the theme its background belongs to, and makes the tile hug its content", () => {
+    const light = renderHtml('<div style="background: #f6f4ef">x</div>');
+    expect(light).toContain('data-theme="light"');
+    expect(light).toMatch(/class="[^"]*\bw-fit\b[^"]*\btext-mu-text\b/);
+    expect(renderHtml('<div style="background: #1c1c1c">x</div>')).toContain('data-theme="dark"');
+    // A see-through tile sits on the memo's own surface, so its text keeps the memo's theme.
+    const tint = renderHtml('<div style="background: rgba(0, 0, 0, 0.05); padding: 8px">x</div>');
+    expect(tint).not.toMatch(/data-theme|text-mu-text/);
+    expect(tint).toMatch(/\bw-fit\b/);
+    // The author cannot set the theme by hand.
+    expect(renderHtml('<div data-theme="dark">x</div>')).toBe("<div>x</div>");
+  });
+
+  it("leaves a picture inside a tile without its own spacing and rounded corners", () => {
+    const inside = renderHtml(
+      '<div style="background: #fff; padding: 10px"><a href="https://example.com"><img src="https://img.example/a.svg"></a></div>',
+    );
+    expect(inside).toMatch(/<img[^>]*class="max-w-full"/);
+    expect(renderHtml('<div><img src="https://img.example/a.svg"></div>')).toMatch(/<img[^>]*class="[^"]*rounded-mu-lg/);
+  });
+
   it("strips event handlers from rendered HTML", () => {
     const html = renderHtml('<div onclick="alert(1)">a<img src="https://img.example/a.png" onerror="alert(3)"></div>');
     expect(html).not.toMatch(/onclick|onerror|alert/);
