@@ -548,6 +548,11 @@ func TestExtractProperties(t *testing.T) {
 			title:    "",
 		},
 		{
+			name:    "with URL right after text",
+			content: "详情见https://example.com/page",
+			hasLink: true,
+		},
+		{
 			name:     "with inline code",
 			content:  "Use `console.log()` to debug",
 			hasLink:  false,
@@ -894,7 +899,7 @@ func TestExtractAllMentionSyntaxAndContexts(t *testing.T) {
 		{name: "left boundaries", content: "hello@alice foo-@bob foo_@carol 中文@dave (@erin)", expected: []string{"carol", "dave", "erin"}},
 		{name: "non-username right boundaries", content: "@alice_smith @bob@carol", expected: []string{"alice", "bob"}},
 		{name: "formatted text", content: "**@Alice** ~~@bob~~ _@carol_", expected: []string{"Alice", "bob", "carol"}},
-		{name: "opaque Markdown", content: "`@code` [@link](/x) ![@image](/x) https://example.com/@url $@math$ @ok", expected: []string{"ok"}},
+		{name: "opaque Markdown", content: "`@code` [@link](/x) ![@image](/x) https://example.com/@url 见https://example.com/@url $@math$ @ok", expected: []string{"ok"}},
 		{name: "escapes and references", content: `\@escaped &#64;entity @ok`, expected: []string{"ok"}},
 		{name: "GFM email precedence", content: "@alice@example.com foo@bar.com@bob @ok", expected: []string{"ok"}},
 		{name: "padded blockquote", content: ">\t@alice", expected: []string{"alice"}},
@@ -1153,9 +1158,7 @@ func TestExtractTagsMemosTagV1(t *testing.T) {
 				"中https://點看.com/#unicode hellohttps://點看.com/#joined " +
 				"[https://點看.com/#unbalanced\n\n[www.點看.com/#unbalanced-www\n\n" +
 				`\[https://點看.com/#escaped` + "\n\n" + `\[www.點看.com/#escaped-www`,
-			expected: []string{
-				"digit", "punctuation", "www", "unicode", "joined", "unbalanced", "unbalanced-www", "escaped", "escaped-www",
-			},
+			expected: []string{"www", "joined", "unbalanced-www", "escaped-www"},
 		},
 		{
 			name: "written GFM URL domain validation",
@@ -1164,8 +1167,8 @@ func TestExtractTagsMemosTagV1(t *testing.T) {
 			expected: []string{"visible", "padded", "parenthesized", "emphasized"},
 		},
 		{name: "initial BOM before written GFM URL", content: "\ufeffhttps://example.com/#hidden #shown", expected: []string{"shown"}},
-		{name: "second initial BOM is ordinary text", content: "\ufeff\ufeffhttps://example.com/#shown", expected: []string{"shown"}},
-		{name: "mid-document BOM does not start written GFM URL", content: "before\n\n\ufeffhttps://example.com/#shown", expected: []string{"shown"}},
+		{name: "second initial BOM before URL", content: "\ufeff\ufeffhttps://example.com/#hidden", expected: []string{}},
+		{name: "mid-document BOM before URL", content: "before\n\n\ufeffhttps://example.com/#hidden", expected: []string{}},
 		{name: "written URL inside unresolved bracket text", content: "[text https://點看.com/#inside [more https://example.com/#ascii", expected: []string{}},
 		{
 			name:     "written URL inside closed unresolved bracket text",
