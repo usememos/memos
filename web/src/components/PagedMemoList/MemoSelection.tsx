@@ -7,6 +7,7 @@ import {
   EllipsisIcon,
   EyeIcon,
   FolderInputIcon,
+  HashIcon,
   SquareCheckBigIcon,
   SquareIcon,
   Trash2Icon,
@@ -21,7 +22,9 @@ import type { OutboxItem } from "@/lib/offline/outbox";
 import { showErrorToast, toast } from "@/lib/toast";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
+import { editTag, listWrittenTags } from "@/utils/tag-edit";
 import MemoBatchEditDialog from "./MemoBatchEditDialog";
+import MemoBatchTagDialog from "./MemoBatchTagDialog";
 import { MemoSelectionContext, SelectedMemoNamesContext } from "./MemoSelectionContext";
 
 type PendingAction = { action: MemoBatchAction["type"]; count: number };
@@ -111,7 +114,7 @@ interface BarProps {
 function SelectionBar({ owner, archived, memos, eligible, onChange, pending, setPending }: BarProps) {
   const client = useQueryClient();
   const t = useTranslate();
-  const [dialog, setDialog] = useState<"delete" | "move" | "visibility">();
+  const [dialog, setDialog] = useState<"delete" | "move" | "visibility" | "tags">();
   const { data: spaces = [], isError, refetch } = useSpaces(owner, { enabled: !archived });
   const selectedNames = () => memos.map(({ name }) => name);
   const count = pending?.count ?? memos.length;
@@ -135,7 +138,8 @@ function SelectionBar({ owner, archived, memos, eligible, onChange, pending, set
     return () => window.removeEventListener("keydown", exit);
   }, [busy, dialog, onChange]);
 
-  const run = async (operation: MemoBatchAction) => {
+  // `undo` gives the batch that reverts the memos an operation changed. Without it, none is offered.
+  const run = async (operation: MemoBatchAction, undo?: (names: string[]) => MemoBatchAction) => {
     if (disabled) return;
     const { type } = operation;
     setPending({ action: type, count });
@@ -148,16 +152,21 @@ function SelectionBar({ owner, archived, memos, eligible, onChange, pending, set
         showErrorToast(failure);
         return;
       }
-      if (type === "delete" || type === "update") {
-        const deleted = succeeded.length === 1 ? "message.deleted-successfully" : "memo.batch.deleted";
-        const title = t(type === "update" ? "message.update-succeed" : deleted);
+      const deleted = succeeded.length === 1 ? "message.deleted-successfully" : "memo.batch.deleted";
+      const titles = {
+        archive: "message.archived-successfully",
+        restore: "message.restored-successfully",
+        delete: deleted,
+        update: "message.update-succeed",
+        content: "message.update-succeed",
+      } as const;
+      const title = t(titles[type]);
+      if (!undo) {
         if (failed.length) showErrorToast(`${title} · ${failure}`);
         else toast.add({ title, type: "success" });
         return;
       }
       // Keep both outcomes visible in one toast. Undo affects only the successful writes.
-      const title = t(type === "archive" ? "message.archived-successfully" : "message.restored-successfully");
-      const undo = type === "archive" ? "restore" : "archive";
       const id = toast.add({
         title: failed.length ? `${title} (${succeeded.length}) · ${failure}` : title,
         type: failed.length ? "warning" : "success",
@@ -166,7 +175,7 @@ function SelectionBar({ owner, archived, memos, eligible, onChange, pending, set
           children: t("memo.batch.undo"),
           onClick: async () => {
             toast.close(id);
-            const result = await applyMemoBatch(client, owner, { type: undo, names: succeeded });
+            const result = await applyMemoBatch(client, owner, undo(succeeded));
             if (result.failed.length) showErrorToast(t("memo.batch.failed", { count: result.failed.length }));
           },
         },
@@ -175,6 +184,21 @@ function SelectionBar({ owner, archived, memos, eligible, onChange, pending, set
       setDialog(undefined);
       setPending(undefined);
     }
+  };
+
+  const editTags = (names: string[], tag: string, replacement: string | null) => {
+    const edits = new Map<string, { before: string; after: string }>();
+    const edit = (name: string, before: string) => {
+      const after = editTag(before, tag, replacement);
+      if (after !== null) edits.set(name, { before, after });
+      return after;
+    };
+    // Undo puts the text back only where nothing else has changed it since.
+    const revert = (name: string, content: string) => {
+      const done = edits.get(name);
+      return done?.after === content ? done.before : null;
+    };
+    return run({ type: "content", names, edit }, (succeeded) => ({ type: "content", names: succeeded, edit: revert }));
   };
 
   return (
@@ -206,7 +230,7 @@ function SelectionBar({ owner, archived, memos, eligible, onChange, pending, set
             loading={pending?.action === action}
             loadingLabel={label}
             icon={<Icon className={archived ? "max-[360px]:hidden" : "max-[400px]:hidden"} />}
-            onClick={() => run({ type: action, names: selectedNames() })}
+            onClick={() => run({ type: action, names: selectedNames() }, (names) => ({ type: archived ? "archive" : "restore", names }))}
           >
             {label}
           </Button>
@@ -227,6 +251,11 @@ function SelectionBar({ owner, archived, memos, eligible, onChange, pending, set
                 <Menu.Item icon={<EyeIcon />} onClick={() => setDialog("visibility")}>
                   {t("memo.batch.visibility")}
                 </Menu.Item>
+                {memos.some((memo) => listWrittenTags(memo.content).length > 0) && (
+                  <Menu.Item icon={<HashIcon />} onClick={() => setDialog("tags")}>
+                    {t("memo.batch.edit-tags")}
+                  </Menu.Item>
+                )}
               </Menu.Popup>
             </Menu.Root>
           )}
@@ -245,6 +274,9 @@ function SelectionBar({ owner, archived, memos, eligible, onChange, pending, set
           onClose={() => setDialog(undefined)}
           onApply={(updates) => run({ type: "update", updates })}
         />
+      )}
+      {dialog === "tags" && (
+        <MemoBatchTagDialog memos={memos} disabled={disabled} busy={busy} onClose={() => setDialog(undefined)} onApply={editTags} />
       )}
       <ConfirmDialog
         open={dialog === "delete"}

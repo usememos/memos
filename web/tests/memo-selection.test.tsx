@@ -14,7 +14,7 @@ import { showErrorToast } from "@/lib/toast";
 import { State } from "@/types/proto/api/common_pb";
 import { MemoSchema, Visibility } from "@/types/proto/api/memo_service_pb";
 
-const api = vi.hoisted(() => ({ updateMemo: vi.fn(), deleteMemo: vi.fn() }));
+const api = vi.hoisted(() => ({ getMemo: vi.fn(), updateMemo: vi.fn(), deleteMemo: vi.fn() }));
 const toast = vi.hoisted(() => ({ add: vi.fn(), close: vi.fn() }));
 vi.mock("@/hooks/useSpaceQueries", () => ({
   useSpaces: () => ({
@@ -23,6 +23,10 @@ vi.mock("@/hooks/useSpaceQueries", () => ({
       { name: "spaces/research", title: "Research" },
     ],
   }),
+}));
+vi.mock("@/hooks/useUserQueries", async (original) => ({
+  ...(await original<typeof import("@/hooks/useUserQueries")>()),
+  useTagCounts: () => ({ data: { work: 2, home: 1 } }),
 }));
 vi.mock("@/connect", () => ({ memoServiceClient: api }));
 vi.mock("@/lib/toast", () => ({ toast, showErrorToast: vi.fn() }));
@@ -129,7 +133,7 @@ const mixed = [
   { ...memo(2), visibility: Visibility.SPACE, space: "spaces/research" },
 ];
 
-async function editSelection(action: "move" | "visibility", loaded = mixed) {
+async function editSelection(action: "move" | "visibility" | "edit-tags", loaded = mixed) {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: shouldRetry, retryDelay: 0 } } });
   render(list(client, "home", loaded));
   click("memos/1");
@@ -263,6 +267,75 @@ it("removes a members-only placement as private and clears the prior destination
     memo: { name: "memos/2", space: "", visibility: Visibility.PRIVATE },
     updateMask: { paths: ["space", "visibility"] },
   });
+});
+
+const tagged = [
+  { ...memo(1), content: "Plan #work/project", tags: ["work", "work/project"] },
+  { ...memo(2), content: "Call #work `#work`", tags: ["work"] },
+];
+
+/** A server that holds `contents`, which other devices may change. */
+function serveContents(contents: Record<string, string>) {
+  api.getMemo.mockImplementation(async ({ name }) => create(MemoSchema, { name, creator: owner, content: contents[name] }));
+  api.updateMemo.mockImplementation(async ({ memo }) => {
+    contents[memo.name] = memo.content;
+    return memo;
+  });
+  return contents;
+}
+
+it("replaces a tag and the ones under it in the latest text, and undoes only what is still as it left it", async () => {
+  const { dialog } = await editSelection("edit-tags", tagged);
+  const server = serveContents({ "memos/1": "Newer plan #work/project", "memos/2": "Call #work `#work`" });
+  expect(dialog.getByRole("button", { name: "memo.batch.replace-tag" })).toBeDisabled();
+  await chooseOption("common.tags", "#work (2)");
+  expect(dialog.getByText("setting.tags.includes-children")).toBeVisible();
+  const input = dialog.getByRole("combobox", { name: "memo.batch.new-tag" });
+  fireEvent.change(input, { target: { value: "not a tag" } });
+  expect(dialog.getByRole("alert")).toHaveTextContent("memo.batch.invalid-tag");
+  expect(dialog.getByRole("button", { name: "memo.batch.replace-tag (2)" })).toBeDisabled();
+  fireEvent.change(input, { target: { value: "#job" } });
+  click("memo.batch.replace-tag (2)");
+  await waitFor(() => expect(toast.add).toHaveBeenCalledOnce());
+  expect(server).toEqual({ "memos/1": "Newer plan #job/project", "memos/2": "Call #job `#work`" });
+  expect(api.updateMemo.mock.calls[0][0].updateMask.paths).toEqual(["content"]);
+
+  server["memos/2"] = "Changed elsewhere #job";
+  await toast.add.mock.calls[0][0].actionProps.onClick();
+  expect(server).toEqual({ "memos/1": "Newer plan #work/project", "memos/2": "Changed elsewhere #job" });
+  expect(showErrorToast).toHaveBeenCalledWith("memo.batch.failed 1");
+});
+
+it("removes a tag only from the memos that have it", async () => {
+  const { dialog } = await editSelection("edit-tags", tagged);
+  const server = serveContents({ "memos/1": "Plan #work/project", "memos/2": "Call #work `#work`" });
+  await chooseOption("common.tags", "#work/project (1)");
+  fireEvent.click(dialog.getByRole("radio", { name: "memo.batch.remove-tag" }));
+  expect(dialog.queryByRole("combobox", { name: "memo.batch.new-tag" })).toBeNull();
+  click("memo.batch.remove-tag (1)");
+  await waitFor(() => expect(toast.add).toHaveBeenCalledOnce());
+  expect(server).toEqual({ "memos/1": "Plan", "memos/2": "Call #work `#work`" });
+  expect(api.getMemo).toHaveBeenCalledOnce();
+});
+
+it("keeps a memo that would be left empty, and leaves it selected", async () => {
+  const { dialog } = await editSelection("edit-tags", tagged);
+  const server = serveContents({ "memos/1": "#work", "memos/2": "Call #work" });
+  await chooseOption("common.tags", "#work (2)");
+  fireEvent.click(dialog.getByRole("radio", { name: "memo.batch.remove-tag" }));
+  click("memo.batch.remove-tag (2)");
+  await waitFor(() => expect(toast.add).toHaveBeenCalledOnce());
+  expect(server).toEqual({ "memos/1": "#work", "memos/2": "Call" });
+  expect(toast.add.mock.calls[0][0].title).toContain("memo.batch.failed 1");
+  expect(screen.getByRole("button", { name: "memos/1" })).toHaveAttribute("aria-pressed", "true");
+});
+
+it.each(["", "[^note#work]"])("does not offer tag editing when no tag can be edited in %j", async (content) => {
+  render(list(new QueryClient(), "home", [{ ...memo(1), content, tags: content ? ["work"] : [] }]));
+  click("memos/1");
+  click("common.more");
+  await screen.findByRole("menuitem", { name: "memo.batch.visibility" });
+  expect(screen.queryByRole("menuitem", { name: "memo.batch.edit-tags" })).toBeNull();
 });
 
 it("keeps the archived bar limited to restore and delete", () => {

@@ -677,7 +677,23 @@ function deleteMemoOptions(queryClient: QueryClient, batch = false) {
 export type MemoAudienceUpdate = Pick<Memo, "name"> & Partial<Pick<Memo, "space" | "visibility">>;
 export type MemoBatchAction =
   | { type: "archive" | "restore" | "delete"; names: string[] }
-  | { type: "update"; updates: MemoAudienceUpdate[] };
+  | { type: "update"; updates: MemoAudienceUpdate[] }
+  // `edit` gets the content the server holds now, and returns null when it cannot change it.
+  | { type: "content"; names: string[]; edit: (name: string, content: string) => string | null };
+
+/** Edits a memo's latest content, not the copy the list loaded, which another device may have changed since. */
+async function editMemoContent(client: QueryClient, name: string, edit: (name: string, content: string) => string | null) {
+  // An update still on its way would be overwritten.
+  if (client.isMutating({ mutationKey: ["memo-update", name] })) throw new Error("memo is being updated");
+  const { content: before, attachments } = await memoServiceClient.getMemo({ name });
+  const content = edit(name, before);
+  if (content === null) throw new Error("memo content cannot be edited");
+  if (content === before) return;
+  // The composer does not save a memo with nothing in it either.
+  if (!content.trim() && attachments.length === 0) throw new Error("memo would be empty");
+  const mutation = client.getMutationCache().build(client, updateMemoOptions(client, name, true));
+  await mutation.execute({ update: { name, content }, updateMask: ["content"] });
+}
 
 /** Keep each memo's update queue and deletion cleanup, but refresh the feed only once. */
 export async function applyMemoBatch(client: QueryClient, owner: string, action: MemoBatchAction) {
@@ -694,6 +710,8 @@ export async function applyMemoBatch(client: QueryClient, owner: string, action:
     try {
       if (action.type === "delete") {
         await cache.build(client, deleteMemoOptions(client, true)).execute(name);
+      } else if (action.type === "content") {
+        await editMemoContent(client, name, action.edit);
       } else {
         const update =
           action.type === "update" ? action.updates[index] : { name, state: action.type === "archive" ? State.ARCHIVED : State.NORMAL };
