@@ -18,19 +18,58 @@ export async function prepareSSOSignIn(identityProvider: IdentityProvider, redir
   if (!config) {
     throw new Error("Identity provider configuration is invalid.");
   }
-  const authUrl = new URL(config.authUrl);
-  if (authUrl.protocol !== "https:" && authUrl.protocol !== "http:") {
+  validateOAuthAuthorizeUrl(config.authUrl);
+  const { state, codeChallenge } = await storeOAuthState(identityProvider.name, "signin", getSafeRedirectPath(redirectTarget));
+  return buildOAuthAuthorizeUrl(config, {
+    state,
+    redirectUri: absolutifyLink(ROUTES.AUTH_CALLBACK),
+    codeChallenge,
+  });
+}
+
+/** Rejects an authorization endpoint the browser cannot navigate to, before OAuth state is stored. */
+export function validateOAuthAuthorizeUrl(authUrl: string): void {
+  parseOAuthAuthorizeUrl(authUrl);
+}
+
+function parseOAuthAuthorizeUrl(authUrl: string): URL {
+  let url: URL;
+  try {
+    url = new URL(authUrl);
+  } catch {
     throw new Error("Identity provider configuration is invalid.");
   }
-  const { state, codeChallenge } = await storeOAuthState(identityProvider.name, "signin", getSafeRedirectPath(redirectTarget));
+  if (url.protocol !== "https:" && url.protocol !== "http:") {
+    throw new Error("Identity provider configuration is invalid.");
+  }
+  return url;
+}
+
+/** Builds the authorization redirect for sign-in and account-linking flows. */
+export function buildOAuthAuthorizeUrl(
+  config: { authUrl: string; clientId: string; scopes?: string[] },
+  options: { state: string; redirectUri: string; codeChallenge?: string },
+): string {
+  const authUrl = parseOAuthAuthorizeUrl(config.authUrl);
   authUrl.searchParams.set("client_id", config.clientId);
-  authUrl.searchParams.set("redirect_uri", absolutifyLink(ROUTES.AUTH_CALLBACK));
-  authUrl.searchParams.set("state", state);
+  authUrl.searchParams.set("redirect_uri", options.redirectUri);
+  authUrl.searchParams.set("state", options.state);
   authUrl.searchParams.set("response_type", "code");
-  authUrl.searchParams.set("scope", config.scopes.join(" "));
-  if (codeChallenge) {
-    authUrl.searchParams.set("code_challenge", codeChallenge);
+  const scope = (config.scopes ?? [])
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .join(" ");
+  if (scope) {
+    authUrl.searchParams.set("scope", scope);
+  } else {
+    authUrl.searchParams.delete("scope");
+  }
+  if (options.codeChallenge) {
+    authUrl.searchParams.set("code_challenge", options.codeChallenge);
     authUrl.searchParams.set("code_challenge_method", "S256");
+  } else {
+    authUrl.searchParams.delete("code_challenge");
+    authUrl.searchParams.delete("code_challenge_method");
   }
   return authUrl.toString();
 }

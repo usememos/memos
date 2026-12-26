@@ -13,6 +13,7 @@ import { IdentityProvider, IdentityProvider_Type } from "@/types/proto/api/idp_s
 import { LinkedIdentity } from "@/types/proto/api/user_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import { storeOAuthState } from "@/utils/oauth";
+import { buildOAuthAuthorizeUrl, validateOAuthAuthorizeUrl } from "@/utils/sso";
 import ManagedByConfigurationChip from "./ManagedByConfigurationChip";
 import SettingGroup from "./SettingGroup";
 import { SettingList } from "./SettingList";
@@ -97,7 +98,6 @@ const LinkedIdentitySection = () => {
     if (!currentUser?.name) {
       return;
     }
-    const redirectUri = absolutifyLink("/auth/callback");
     const oauth2Config = identityProvider.config?.config?.case === "oauth2Config" ? identityProvider.config.config.value : undefined;
     if (!oauth2Config) {
       showErrorToast(t("setting.sso.invalid-config"));
@@ -105,20 +105,14 @@ const LinkedIdentitySection = () => {
     }
 
     try {
+      validateOAuthAuthorizeUrl(oauth2Config.authUrl);
       const returnUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
       const { state, codeChallenge } = await storeOAuthState(identityProvider.name, "link", returnUrl, currentUser.name);
-
-      let authUrl = `${oauth2Config.authUrl}?client_id=${
-        oauth2Config.clientId
-      }&redirect_uri=${encodeURIComponent(redirectUri)}&state=${state}&response_type=code&scope=${encodeURIComponent(
-        oauth2Config.scopes.join(" "),
-      )}`;
-
-      if (codeChallenge) {
-        authUrl += `&code_challenge=${codeChallenge}&code_challenge_method=S256`;
-      }
-
-      window.location.href = authUrl;
+      window.location.href = buildOAuthAuthorizeUrl(oauth2Config, {
+        state,
+        redirectUri: absolutifyLink("/auth/callback"),
+        codeChallenge,
+      });
     } catch (error) {
       handleError(error, showErrorToast, {
         context: "Failed to initiate OAuth flow",

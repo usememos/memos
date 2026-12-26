@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/url"
 	"regexp"
+	"strings"
 
 	"github.com/pkg/errors"
 	"google.golang.org/grpc/codes"
@@ -207,11 +208,15 @@ func (s *APIService) resolveSSOIdentity(ctx context.Context, idpName, code, redi
 
 	var userInfo *idp.IdentityProviderUserInfo
 	if identityProvider.Type == storepb.IdentityProvider_OAUTH2 {
-		oauth2IdentityProvider, err := oauth2.NewIdentityProvider(identityProvider.Config.GetOauth2Config())
+		oauth2Config := identityProvider.Config.GetOauth2Config()
+		if oauth2Config != nil && oauth2Config.ClientSecret == "" && strings.TrimSpace(codeVerifier) == "" {
+			return nil, nil, status.Errorf(codes.InvalidArgument, "code_verifier is required for a public OAuth2 client")
+		}
+		oauth2IdentityProvider, err := oauth2.NewIdentityProvider(oauth2Config)
 		if err != nil {
 			return nil, nil, status.Errorf(codes.Internal, "failed to create oauth2 identity provider, error: %v", err)
 		}
-		// Pass code_verifier for PKCE support (empty string if not provided for backward compatibility)
+		// Pass code_verifier for PKCE; public clients require it while confidential clients keep accepting an empty value.
 		token, err := oauth2IdentityProvider.ExchangeToken(ctx, redirectURI, code, codeVerifier)
 		if err != nil {
 			return nil, nil, status.Errorf(codes.Internal, "failed to exchange token, error: %v", err)
