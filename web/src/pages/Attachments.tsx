@@ -74,6 +74,7 @@ const Attachments = () => {
   const [previewState, setPreviewState] = useState({ open: false, initialIndex: 0 });
   const { mutateAsync: batchDeleteAttachments, isPending: isDeletingUnused } = useBatchDeleteAttachments();
   const {
+    attachments,
     audioItems,
     documentItems,
     error,
@@ -117,6 +118,18 @@ const Attachments = () => {
       setAttachmentSection("all");
     }
   }, [attachmentSection, canShowUnused, setAttachmentSection]);
+
+  // A page holds files of every type, so the ones loaded so far can have none for the open section
+  // while a later page does. Keep loading until there is one to show or no page is left. Fetching
+  // the next page cancels a refresh, which may bring the file itself, so let that finish first.
+  const total = stats.media + stats.documents + stats.audio;
+  const sectionCount = attachmentSection === "unused" ? undefined : attachmentSection === "all" ? total : stats[attachmentSection];
+  const isLookingForFirst = sectionCount === 0 && hasNextPage && !isError;
+  useEffect(() => {
+    if (isLookingForFirst && !isFetching) {
+      void fetchNextPage();
+    }
+  }, [attachments, isLookingForFirst, isFetching, fetchNextPage]);
 
   const handlePreview = (itemId: string) => {
     const initialIndex = mediaPreviewItems.findIndex((item) => item.id === itemId);
@@ -183,7 +196,7 @@ const Attachments = () => {
       );
     }
 
-    if (isLoading) {
+    if (isLoading || isLookingForFirst) {
       return <AttachmentLibrarySkeletonGrid />;
     }
 
@@ -192,7 +205,6 @@ const Attachments = () => {
     }
 
     if (attachmentSection === "all") {
-      const total = stats.media + stats.documents + stats.audio;
       if (total === 0) return <div className="py-16 text-center mu-body text-mu-text-secondary">{t("attachment-library.empty.all")}</div>;
       return (
         <div className="space-y-9">
@@ -242,7 +254,7 @@ const Attachments = () => {
         <div className="min-h-[16rem] pt-1">
           {renderContent()}
 
-          {attachmentSection !== "unused" && hasNextPage && (
+          {attachmentSection !== "unused" && hasNextPage && !isLookingForFirst && (
             <div className="mt-6 flex justify-center">
               <Button
                 variant="neutral"
