@@ -52,8 +52,8 @@ const toRange = (start: Date, end: Date): LocalTimestampRange => ({
 export const getLocalDayTimestampRange = (value: string): LocalTimestampRange | undefined => {
   const start = parseLocalDate(value);
   if (!start) return undefined;
-  const end = new Date(start);
-  end.setDate(end.getDate() + 1);
+  // A midnight DST jump can move start to 01:00. Don't carry that hour into the next day.
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1);
   return toRange(start, end);
 };
 
