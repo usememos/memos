@@ -79,6 +79,27 @@ func TestExtractDocumentMetadataPrecedenceAndFallbacks(t *testing.T) {
 			},
 		},
 		{
+			name: "JSON-LD breadcrumb trail",
+			markup: `<html><head><title>Page title</title><script type="application/ld+json">{
+				"@type":"BreadcrumbList",
+				"itemListElement":[
+					{"@type":"ListItem","position":1,"name":"Home","item":"https://example.com/"},
+					{"@type":"ListItem","position":2,"name":"Posts","item":"https://example.com/posts"}
+				]
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "Page title"},
+		},
+		{
+			name: "JSON-LD item list",
+			markup: `<html><head><title>All products</title><script type="application/ld+json">{
+				"@type":"ItemList",
+				"itemListElement":[
+					{"@type":"ListItem","position":1,"item":{"@type":"Product","name":"First product","description":"First description"}}
+				]
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "All products"},
+		},
+		{
 			name: "standard metadata",
 			markup: `<html><head><title>Standard title</title>
 				<meta NAME="Description" content="Standard description">

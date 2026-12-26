@@ -200,12 +200,23 @@ func walkJSONLD(value any, visit func(map[string]any)) {
 			walkJSONLD(item, visit)
 		}
 	case map[string]any:
+		// The entries of a list, such as the "Home" of a breadcrumb trail,
+		// describe other pages.
+		if isJSONLDList(typed["@type"]) {
+			return
+		}
 		visit(typed)
 		for _, nested := range typed {
 			walkJSONLD(nested, visit)
 		}
 	default:
 	}
+}
+
+func isJSONLDList(value any) bool {
+	return slices.ContainsFunc(jsonLDStrings(value), func(name string) bool {
+		return strings.EqualFold(name, "BreadcrumbList") || strings.EqualFold(name, "ItemList")
+	})
 }
 
 func jsonLDTypeScore(value any) int {
@@ -216,8 +227,6 @@ func jsonLDTypeScore(value any) int {
 			return 20
 		case "creativework", "webpage", "profilepage", "aboutpage", "collectionpage":
 			return 10
-		case "breadcrumblist", "itemlist":
-			return -10
 		}
 	}
 	return 0
