@@ -428,6 +428,57 @@ func TestIdentityProviderUserInfoUsesContext(t *testing.T) {
 	assert.ErrorContains(t, err, "failed to get user information")
 }
 
+func TestIdentityProviderPublicClientExchangeToken(t *testing.T) {
+	const (
+		clientID     = "public-client-id"
+		code         = "public-code"
+		codeVerifier = "public-code-verifier-0123456789abcdefghijklmnopqrstuvwxyz"
+		redirectURL  = "http://localhost:8080/auth/callback"
+		accessToken  = "public-access-token"
+	)
+
+	var tokenRequests int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		tokenRequests++
+		if r.Header.Get("Authorization") != "" {
+			http.Error(w, `{"error":"invalid_client"}`, http.StatusUnauthorized)
+			return
+		}
+		if err := r.ParseForm(); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if r.Form.Get("client_id") != clientID || r.Form.Get("client_secret") != "" ||
+			r.Form.Get("code") != code || r.Form.Get("code_verifier") != codeVerifier ||
+			r.Form.Get("redirect_uri") != redirectURL {
+			http.Error(w, `{"error":"invalid_request"}`, http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"access_token": accessToken,
+			"token_type":   "Bearer",
+			"expires_in":   3600,
+		})
+	}))
+	defer server.Close()
+
+	provider, err := NewIdentityProvider(&storepb.OAuth2Config{
+		ClientId:    clientID,
+		TokenUrl:    server.URL,
+		UserInfoUrl: "https://example.com/oauth2/userinfo",
+		FieldMapping: &storepb.FieldMapping{
+			Identifier: "sub",
+		},
+	})
+	require.NoError(t, err)
+
+	token, err := provider.ExchangeToken(context.Background(), redirectURL, code, codeVerifier)
+	require.NoError(t, err)
+	assert.Equal(t, accessToken, token)
+	assert.Equal(t, 1, tokenRequests, "a public client must authenticate in one form-parameter request")
+}
+
 func TestIdentityProviderUserInfoRejectsNon2xx(t *testing.T) {
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "upstream failure", http.StatusBadGateway)
