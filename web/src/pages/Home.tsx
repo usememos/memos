@@ -12,6 +12,7 @@ import { useSpaceContext } from "@/contexts/SpaceContext";
 import { useMemoFilters, useMemoSorting } from "@/hooks";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { useMemoSuggestions } from "@/hooks/useMemoSuggestions";
+import { cn } from "@/lib/utils";
 import { State } from "@/types/proto/api/common_pb";
 import { Memo } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
@@ -89,7 +90,7 @@ const Home = () => {
                 // Each Space keeps its own timeline draft; the editor restarts when the Space changes.
                 draft={{ scope: "home", space: selectedSpaceName, createTime: defaultCreateTime }}
                 autoFocus={claimHomeAutoFocus}
-                className={useGrid ? undefined : "mb-2"}
+                className={cn("print:hidden", !useGrid && "mb-2")}
                 placeholder={t("editor.any-thoughts")}
                 suggestions={suggestions}
               />

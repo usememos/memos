@@ -20,7 +20,7 @@ interface ClampedSectionProps {
  * The one truncation mechanism for compact cards: measure the content, and when it is
  * tall enough, collapse it to a fixed-height preview with a fade and a Show more/less
  * toggle. The inner div is never clamped, so observing it keeps the measurement live
- * while images and embeds load.
+ * while images and embeds load. Paper has no toggle, so print shows everything.
  */
 const ClampedSection = ({ enabled, children }: ClampedSectionProps) => {
   const t = useTranslate();
@@ -47,20 +47,21 @@ const ClampedSection = ({ enabled, children }: ClampedSectionProps) => {
   return (
     <>
       <div
-        className={cn("relative w-full", collapsed && "overflow-hidden")}
+        className={cn("relative w-full", collapsed && "overflow-hidden print:max-h-none! print:overflow-visible")}
         style={collapsed ? { maxHeight: CLAMP_PREVIEW_HEIGHT_PX } : undefined}
       >
         <div ref={measureRef} data-slot="clamped-content" className="w-full flex flex-col justify-start items-start gap-2">
           {children}
         </div>
         {collapsed && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-linear-to-t from-mu-surface from-0% via-mu-surface/60 via-40% to-transparent to-100%" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-linear-to-t from-mu-surface from-0% via-mu-surface/60 via-40% to-transparent to-100% print:hidden" />
         )}
       </div>
       {clamped && (
         <Button
           variant="ghost"
           size="sm"
+          className="print:hidden"
           aria-expanded={!collapsed}
           iconEnd={collapsed ? <ChevronDownIcon /> : <ChevronUpIcon />}
           onClick={() => setExpanded((prev) => !prev)}

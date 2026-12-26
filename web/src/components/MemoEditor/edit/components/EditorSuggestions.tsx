@@ -26,7 +26,7 @@ export function SuggestionsBar({
   const labelId = useId();
   if (!suggestions.length && !status) return null;
   return (
-    <div role="group" aria-labelledby={labelId} className="flex w-full items-start gap-2 mu-caption">
+    <div role="group" aria-labelledby={labelId} className="flex w-full items-start gap-2 mu-caption print:hidden">
       <span id={labelId} className="inline-flex h-6 shrink-0 items-center gap-1.5 text-mu-text-secondary">
         <ZapIcon className="mu-icon-sm" aria-hidden />
         {t("editor.suggestions")}
