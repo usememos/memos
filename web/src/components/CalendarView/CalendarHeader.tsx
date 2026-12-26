@@ -1,5 +1,5 @@
 import { buttonClasses, Popover, Toggle } from "@usememos/ui";
-import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronsLeftIcon, ChevronsRightIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { FilteredMemoStats } from "@/hooks/useFilteredMemoStats";
@@ -63,9 +63,7 @@ export const CalendarHeader = ({
   const iconControlClassName = buttonClasses({ variant: "ghost", size, iconOnly: true });
 
   return (
-    // The title's text starts on the grid's text axis (the grid's border, the cell's border and
-    // its padding); the month controls sit at the trailing edge so they never move as the title's
-    // width changes. Below sm the cells pad less, so the title steps out to stay on their axis.
+    // The title and controls stay aligned to the calendar grid while the title can shrink.
     <header className="-ms-1 flex h-9 shrink-0 items-center sm:ms-0 sm:ps-0.5">
       <h1 className="min-w-0">
         {/* Modal: closing steps back through history, which a click on a link outside would race. */}
@@ -92,7 +90,6 @@ export const CalendarHeader = ({
             aria-label={`${monthLabel}, ${t("calendar.select-month")}`}
             className={cn(buttonClasses({ variant: "ghost", size: "md" }), "max-w-full mu-heading text-mu-text")}
           >
-            {/* The package's label class: it truncates, and gives the icon side its 2px less padding. */}
             <span className="mu-button-label">{monthLabel}</span>
             <ChevronDownIcon aria-hidden="true" className="mu-icon shrink-0" />
           </Popover.Trigger>
@@ -109,15 +106,19 @@ export const CalendarHeader = ({
           </Popover.Popup>
         </Popover.Root>
       </h1>
-      <div className="ms-auto flex items-center gap-1 md:gap-0.5">
+      <nav className="ms-auto flex shrink-0 items-center gap-1 md:gap-0.5" aria-label={t("common.month-navigation")}>
+        <CalendarLink to={buildCalendarPath(addMonths(month, -12))} aria-label={t("calendar.previous-year")} className={iconControlClassName}>
+          <ChevronsLeftIcon className="mu-icon rtl:rotate-180" />
+        </CalendarLink>
         <CalendarLink to={buildCalendarPath(addMonths(month, -1))} aria-label={t("common.previous-month")} className={iconControlClassName}>
           <ChevronLeftIcon className="mu-icon rtl:rotate-180" />
         </CalendarLink>
         <CalendarLink to={buildCalendarPath(addMonths(month, 1))} aria-label={t("common.next-month")} className={iconControlClassName}>
           <ChevronRightIcon className="mu-icon rtl:rotate-180" />
         </CalendarLink>
-        {/* Today stays pressed while today is the shown day, so it is a Toggle that navigates;
-            the search keeps the filter query. */}
+        <CalendarLink to={buildCalendarPath(addMonths(month, 12))} aria-label={t("calendar.next-year")} className={iconControlClassName}>
+          <ChevronsRightIcon className="mu-icon rtl:rotate-180" />
+        </CalendarLink>
         <Toggle
           size={size}
           pressed={todayOpen}
@@ -128,7 +129,7 @@ export const CalendarHeader = ({
         >
           {t("common.today")}
         </Toggle>
-      </div>
+      </nav>
     </header>
   );
 };
