@@ -1,2 +1,4 @@
 allowBuilds:
   esbuild: true
+patchedDependencies:
+  '@usememos/editor@26.12.3': patches/@usememos__editor@26.12.3.patch
