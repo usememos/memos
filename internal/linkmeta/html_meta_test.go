@@ -108,6 +108,35 @@ func TestExtractDocumentMetadataPrecedenceAndFallbacks(t *testing.T) {
 			expected: HTMLMeta{Title: "All products"},
 		},
 		{
+			name: "JSON-LD page that is also a list",
+			markup: `<html><head><title>Page title</title><script type="application/ld+json">{
+				"@type":["WebPage","https://schema.org/ItemList"],
+				"name":"List page",
+				"description":"List description",
+				"itemListElement":[{"@type":"ListItem","item":{"@type":"Product","name":"First product","description":"First description"}}]
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "List page", Description: "List description"},
+		},
+		{
+			name: "JSON-LD page of an item list",
+			markup: `<html><head><title>Page title</title><script type="application/ld+json">{
+				"@type":"ItemList",
+				"name":"List name",
+				"mainEntityOfPage":{"@type":"https://schema.org/WebPage","name":"List page","description":"List description"},
+				"itemListElement":[{"@type":"ListItem","item":{"@type":"Product","name":"First product","description":"First description"}}]
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "List page", Description: "List description"},
+		},
+		{
+			name: "JSON-LD list type of another vocabulary",
+			markup: `<html><head><title>Page title</title><script type="application/ld+json">{
+				"@type":["Article","https://example.org/ItemList"],
+				"headline":"Article title",
+				"description":"Article description"
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "Article title", Description: "Article description"},
+		},
+		{
 			name: "standard metadata",
 			markup: `<html><head><title>Standard title</title>
 				<meta NAME="Description" content="Standard description">
