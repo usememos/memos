@@ -519,6 +519,27 @@ func TestExtractTitleSeparatesAtBRTags(t *testing.T) {
 	}
 }
 
+func TestExtractAllReadsFootnotes(t *testing.T) {
+	svc := NewService(WithTagExtension())
+
+	// A one-word definition is not a link reference definition.
+	data, err := svc.ExtractAll([]byte("# Report[^1]\n\nDone.[^note]\n\n[^1]: draft\n[^note]: #later\n\n    Second paragraph."))
+	require.NoError(t, err)
+	assert.Equal(t, "Report", data.Property.Title)
+	assert.False(t, data.Property.HasLink)
+	assert.False(t, data.Property.HasCode)
+	assert.Equal(t, []string{"later"}, data.Tags)
+
+	snippet, err := svc.GenerateSnippet([]byte("Done.[^1]\n\n[^1]: draft"), 100)
+	require.NoError(t, err)
+	assert.Equal(t, "Done. draft", snippet)
+
+	// Definitions nothing refers to, and nested ones, keep their tags.
+	tags, err := svc.ExtractTags([]byte("[^unused]: #kept\n\n    [^nested]: #also"))
+	require.NoError(t, err)
+	assert.Equal(t, []string{"kept", "also"}, tags)
+}
+
 func TestExtractProperties(t *testing.T) {
 	tests := []struct {
 		name     string
