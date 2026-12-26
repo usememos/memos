@@ -19,6 +19,7 @@ import { Visibility } from "@/types/proto/api/memo_service_pb";
 import type { User } from "@/types/proto/api/user_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import { getVisibilityOption } from "@/utils/memo";
+import { isCreatorOrInstanceAdmin } from "@/utils/user";
 import MemoActionMenu from "../../MemoActionMenu";
 import { ReactionSelector } from "../../MemoReactionListView";
 import UserAvatar from "../../UserAvatar";
@@ -28,6 +29,7 @@ import { useMemoViewContext, useMemoViewDerived } from "../MemoViewContext";
 import { createMemoNavigationState, isMemoDetailPath } from "../navigation";
 import type { MemoHeaderProps } from "../types";
 import MemoSpaceBadge from "./MemoSpaceBadge";
+import MemoSpaceSelector from "./MemoSpaceSelector";
 
 /** The card's trailing actions are the package's 24px ghost squares (`sm`), whether or not they are package buttons. */
 const MEMO_HEADER_ACTION_CLASSES = buttonClasses({ variant: "ghost", size: "sm", iconOnly: true });
@@ -35,7 +37,8 @@ const MEMO_HEADER_ACTION_CLASSES = buttonClasses({ variant: "ghost", size: "sm",
 const MemoHeader: React.FC<MemoHeaderProps> = ({ cardRef, timeDisplay = "relative", showCreator, showVisibility, showSpace }) => {
   const t = useTranslate();
 
-  const { memo, creator, parentPage, isArchived, pending, isEditing } = useMemoViewContext();
+  const { memo, creator, currentUser, parentPage, isArchived, readonly, pending, isEditing } = useMemoViewContext();
+  const selection = useMemoSelection();
   const location = useLocation();
   const { createTime, updateTime, displayTime: memoDisplayTime, isDisplayingUpdatedTime, relativeTimeFormat } = useMemoViewDerived();
   const { newMemoName } = useNewMemo();
@@ -61,7 +64,13 @@ const MemoHeader: React.FC<MemoHeaderProps> = ({ cardRef, timeDisplay = "relativ
         ? `${t("common.last-updated-at")}: ${updateTime.toLocaleString(i18n.language)}`
         : undefined,
   };
-  const spaceMetadata = showSpace && memo.space ? <MemoSpaceBadge spaceName={memo.space} /> : null;
+  const canChangeSpace = Boolean(
+    !isEditing && !readonly && !pending && !memo.parent && currentUser && isCreatorOrInstanceAdmin(memo, currentUser),
+  );
+  // Every card the viewer can place shows its Space as the control that changes it while
+  // selection mode is off; otherwise it stays the read-only pill where the feed shows it.
+  const showsSpaceSelector = canChangeSpace && !selection?.selecting;
+  const spaceMetadata = showSpace && memo.space && !showsSpaceSelector ? <MemoSpaceBadge spaceName={memo.space} /> : null;
   const showsCreator = Boolean(showCreator && creator);
   const isNew = memo.name === newMemoName;
 
@@ -92,13 +101,21 @@ const MemoHeader: React.FC<MemoHeaderProps> = ({ cardRef, timeDisplay = "relativ
         {pending ? <SyncMark item={pending} /> : isNew && <NewBadge />}
       </div>
 
-      {pending ? <PendingActions item={pending} /> : <SavedActions cardRef={cardRef} showVisibility={showVisibility} />}
+      {pending ? (
+        <PendingActions item={pending} />
+      ) : (
+        <SavedActions cardRef={cardRef} showVisibility={showVisibility} showSpaceSelector={showsSpaceSelector} />
+      )}
     </div>
   );
 };
 
 /** The trailing actions of a memo the server has: react, see its audience, and the action menu. */
-const SavedActions = ({ cardRef, showVisibility }: Pick<MemoHeaderProps, "cardRef" | "showVisibility">) => {
+const SavedActions = ({
+  cardRef,
+  showVisibility,
+  showSpaceSelector,
+}: Pick<MemoHeaderProps, "cardRef" | "showVisibility"> & { showSpaceSelector: boolean }) => {
   const t = useTranslate();
   const { memo, currentUser, isArchived, parentPage, readonly, openEditor, blur } = useMemoViewContext();
   const selection = useMemoSelection();
@@ -144,6 +161,8 @@ const SavedActions = ({ cardRef, showVisibility }: Pick<MemoHeaderProps, "cardRe
           )}
         </Popover.Root>
       )}
+
+      {showSpaceSelector && currentUser && <MemoSpaceSelector memo={memo} user={currentUser} />}
 
       <MemoActionMenu
         cardRef={cardRef}
