@@ -90,6 +90,14 @@ func TestExtractDocumentMetadataPrecedenceAndFallbacks(t *testing.T) {
 			expected: HTMLMeta{Title: "Page title"},
 		},
 		{
+			name: "JSON-LD breadcrumb trail with full type URLs",
+			markup: `<html><head><title>Page title</title><script type="application/ld+json">{
+				"@type":"https://schema.org/BreadcrumbList",
+				"itemListElement":[{"@type":"https://schema.org/ListItem","position":1,"name":"Home","item":"https://example.com/"}]
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "Page title"},
+		},
+		{
 			name: "JSON-LD item list",
 			markup: `<html><head><title>All products</title><script type="application/ld+json">{
 				"@type":"ItemList",

@@ -215,6 +215,8 @@ func walkJSONLD(value any, visit func(map[string]any)) {
 
 func isJSONLDList(value any) bool {
 	return slices.ContainsFunc(jsonLDStrings(value), func(name string) bool {
+		// The type can also be a full URL, such as "https://schema.org/ItemList".
+		name = name[strings.LastIndex(name, "/")+1:]
 		return strings.EqualFold(name, "BreadcrumbList") || strings.EqualFold(name, "ItemList")
 	})
 }
