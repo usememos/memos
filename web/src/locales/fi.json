@@ -450,6 +450,7 @@
     "use-current": "Käytä nykyistä Memo"
   },
   "memo": {
+    "context-confirm": "Lähetetäänkö tämä julkinen URL-osoite Context.dev-palveluun kuvausehdotusta varten? Tämä voi kuluttaa maksullisia krediittejä.",
     "batch": {
       "move": "Siirrä tilaan",
       "move-confirm": "Siirrä",

@@ -515,6 +515,7 @@
     "place-placeholder": "Vel eit punkt først."
   },
   "memo": {
+    "context-confirm": "Vil du sende denne offentlege nettadressa til Context.dev for å få eit framlegg til skildring? Dette kan bruke betalte kredittar.",
     "batch": {
       "move": "Flytt til rom",
       "move-confirm": "Flytt",

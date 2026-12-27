@@ -412,6 +412,7 @@
     "use-current": "Použít aktuální Memo"
   },
   "memo": {
+    "context-confirm": "Odeslat tuto veřejnou adresu URL službě Context.dev a získat návrh popisu? Mohou se tím čerpat placené kredity.",
     "batch": {
       "move": "Přesunout do prostoru",
       "move-confirm": "Přesunout",

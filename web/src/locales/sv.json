@@ -412,6 +412,7 @@
     "use-current": "Använd det aktuella Memo"
   },
   "memo": {
+    "context-confirm": "Vill du skicka den här offentliga webbadressen till Context.dev för att få ett förslag på beskrivning? Det kan förbruka betalda krediter.",
     "batch": {
       "move": "Flytta till utrymme",
       "move-confirm": "Flytta",

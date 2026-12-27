@@ -412,6 +412,7 @@
     "use-current": "Aktuelles Memo verwenden"
   },
   "memo": {
+    "context-confirm": "Diese öffentliche URL an Context.dev senden, um einen Beschreibungsvorschlag zu erhalten? Dabei können kostenpflichtige Credits verbraucht werden.",
     "batch": {
       "move": "In Bereich verschieben",
       "move-confirm": "Verschieben",

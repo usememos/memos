@@ -412,6 +412,7 @@
     "use-current": "Bruk det gjeldende Memo"
   },
   "memo": {
+    "context-confirm": "Vil du sende denne offentlige nettadressen til Context.dev for å få et forslag til beskrivelse? Dette kan bruke betalte kreditter.",
     "batch": {
       "move": "Flytt til rom",
       "move-confirm": "Flytt",

@@ -1,6 +1,8 @@
 import { createServer } from "node:http";
+import { create, toBinary } from "@bufbuild/protobuf";
 import { Code } from "@connectrpc/connect";
 import { expect, test } from "@playwright/test";
+import { LinkMetadataSchema } from "../../src/types/proto/api/memo_service_pb";
 import { apiHeaders, signIn } from "./session";
 
 // Exercise the production client and the same disposable Memos instance as the offline suite.
@@ -124,4 +126,40 @@ test("requires consent before indexing private memos, finds them by meaning and 
   } finally {
     provider.close();
   }
+});
+
+test("offers an editable link excerpt only after consent and leaves the stored memo alone", async ({ page }) => {
+  const headers = await apiHeaders(page);
+  const url = "https://info.cern.ch/hypertext/WWW/History.html";
+  const content = `Private introduction\n\n${url}`;
+  const response = await page.request.post("/api/memos", { headers, data: { content, visibility: "PRIVATE" } });
+  expect(response.ok()).toBe(true);
+  const { name } = await response.json();
+  const excerpt = "A few steps to date in the WWW project history are as follows:";
+  const metadata = create(LinkMetadataSchema, { url, title: "History" });
+  await page.route("**/memos.api.MemoService/GetLinkMetadata**", (route) =>
+    route.fulfill({ contentType: "application/proto", body: Buffer.from(toBinary(LinkMetadataSchema, metadata)) }),
+  );
+  let lookups = 0;
+  await page.route("**/api/link-excerpt", async (route) => {
+    const body = route.request().postDataJSON();
+    expect(body).toEqual({ memo: name, url, confirmed: expect.any(Boolean) });
+    if (body.confirmed) lookups++;
+    await route.fulfill({ json: body.confirmed ? { excerpt } : { available: true } });
+  });
+  await page.goto(`/${name}`);
+  const action = page.getByRole("button", { name: /Context.dev/ });
+  await action.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText(url);
+  await expect(dialog).toContainText("paid credits");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  expect(lookups).toBe(0);
+  await action.click();
+  await dialog.getByRole("button", { name: "Confirm" }).click();
+  await expect(dialog.getByRole("textbox")).toHaveValue(excerpt);
+  await dialog.getByRole("textbox").fill("Edited suggestion");
+  await page.keyboard.press("Escape");
+  expect(lookups).toBe(1);
+  expect((await (await page.request.get(`/api/${name}`, { headers })).json()).content).toBe(content);
 });

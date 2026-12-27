@@ -444,6 +444,7 @@
     "use-current": "Güncel Memo kullan"
   },
   "memo": {
+    "context-confirm": "Açıklama önerisi almak için bu herkese açık URL Context.dev hizmetine gönderilsin mi? Bu işlem ücretli kredi kullanabilir.",
     "batch": {
       "move": "Alana taşı",
       "move-confirm": "Taşı",

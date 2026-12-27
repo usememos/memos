@@ -450,6 +450,7 @@
     "use-current": "Brug det aktuelle Memo"
   },
   "memo": {
+    "context-confirm": "Send denne offentlige URL til Context.dev for at få et forslag til en beskrivelse? Det kan koste betalte kreditter.",
     "batch": {
       "move": "Flyt til rum",
       "move-confirm": "Flyt",

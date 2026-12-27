@@ -412,6 +412,7 @@
     "use-current": "Huidige Memo gebruiken"
   },
   "memo": {
+    "context-confirm": "Deze openbare URL naar Context.dev sturen voor een voorgestelde beschrijving? Dit kan betaalde credits kosten.",
     "batch": {
       "move": "Verplaatsen naar ruimte",
       "move-confirm": "Verplaatsen",

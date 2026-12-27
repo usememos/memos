@@ -412,6 +412,7 @@
     "use-current": "Usar o Memo actual"
   },
   "memo": {
+    "context-confirm": "Queres enviar este URL público a Context.dev para obter unha proposta de descrición? Isto pode consumir créditos de pago.",
     "batch": {
       "move": "Mover a un espazo",
       "move-confirm": "Mover",

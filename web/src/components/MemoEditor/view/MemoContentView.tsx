@@ -24,6 +24,7 @@ export interface MemoContentViewProps {
   attachments?: readonly Attachment[];
   /** Resource name of the memo (e.g. `memos/abc123`). Lets in-memo anchor links open the memo detail page. */
   memoName?: string;
+  allowExcerpt?: boolean;
   /** Collection page that rendered the memo, preserved when an inline link opens its detail page. */
   parentPage?: string;
   /** The card renders collapsed (ClampedSection), so in-memo anchor links navigate instead of scrolling. */
@@ -39,14 +40,14 @@ export interface MemoContentViewProps {
   onDoubleClick?: (e: React.MouseEvent) => void;
 }
 
-const LinkPreview = ({ href }: { href: string }) => {
+const LinkPreview = ({ href, ownerMemo }: { href: string; ownerMemo?: string }) => {
   const { ref, isNearViewport } = useNearViewport<HTMLAnchorElement>();
   const fallback = (
     <a ref={ref} href={href} target="_blank" rel="noopener noreferrer" className={markdownStyles.link}>
       {href}
     </a>
   );
-  return <LinkMetadataCard url={href} fallback={fallback} enabled={isNearViewport} />;
+  return <LinkMetadataCard anchorRef={ref} ownerMemo={ownerMemo} url={href} fallback={fallback} enabled={isNearViewport} />;
 };
 
 /** A mounted card, keyed for React: the element is the editor's, so the key cannot be derived from the block. */
@@ -144,7 +145,13 @@ const MemoContentViewImpl = (props: MemoContentViewProps) => {
           onMentionClick={(username) => navigate(getCreatorHomePath(username))}
           className="memo-content-root"
         />
-        {cards.map((card) => createPortal(<LinkPreview href={card.href} />, card.element, String(card.key)))}
+        {cards.map((card) =>
+          createPortal(
+            <LinkPreview ownerMemo={props.allowExcerpt && !compact ? memoName : undefined} href={card.href} />,
+            card.element,
+            String(card.key),
+          ),
+        )}
       </div>
     </div>
   );

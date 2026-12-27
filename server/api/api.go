@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"os"
 	"strings"
 
 	"google.golang.org/grpc/codes"
@@ -96,6 +97,7 @@ type APIService struct {
 	instanceStatsCache instanceStatsCache
 
 	linkMetadataFetcher linkMetadataFetcher
+	excerpts            excerptProvider
 	attachmentUploads   attachmentUploads
 	attachmentReplaces  attachmentReplaceLocks
 	memoImports         memoImports
@@ -118,6 +120,9 @@ func NewAPIService(secret string, profile *profile.Profile, store *store.Store) 
 		RateLimiter:              newProfileRateLimiter(profile),
 		thumbnailSemaphore:       semaphore.NewWeighted(3), // Limit to 3 concurrent thumbnail generations
 		imageProcessingSemaphore: semaphore.NewWeighted(2),
+	}
+	if !profile.Demo {
+		service.excerpts = linkmeta.NewExcerpts(os.Getenv("MEMOS_CONTEXT_API_KEY"), os.Getenv("MEMOS_CONTEXT_PUBLIC_URLS"))
 	}
 	service.linkMetadataFetcher = linkmeta.NewHTMLMetaFetcher()
 	return service
@@ -199,6 +204,9 @@ func (s *APIService) NewHandler(ctx context.Context) (http.Handler, error) {
 		runtime.WithErrorHandler(gatewayErrorHandler),
 		runtime.WithIncomingHeaderMatcher(gatewayIncomingHeaderMatcher),
 	)
+	if err := gwMux.HandlePath(http.MethodPost, "/api/link-excerpt", s.linkExcerptHandler()); err != nil {
+		return nil, err
+	}
 	if err := apipb.RegisterInstanceServiceHandlerServer(ctx, gwMux, s); err != nil {
 		return nil, err
 	}

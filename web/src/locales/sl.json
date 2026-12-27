@@ -412,6 +412,7 @@
     "use-current": "Uporabi trenutni Memo"
   },
   "memo": {
+    "context-confirm": "Želite ta javni URL poslati storitvi Context.dev za predlog opisa? Pri tem se lahko porabijo plačani krediti.",
     "batch": {
       "move": "Premakni v prostor",
       "move-confirm": "Premakni",

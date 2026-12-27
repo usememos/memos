@@ -142,3 +142,15 @@ MemoEditor/
 - `tests/use-memo-init.test.tsx`, `tests/draft-key.test.ts`, `tests/use-auto-save.test.tsx`, `tests/edit-draft.test.tsx`: drafts and keys.
 - `tests/memo-save-queue.test.ts`: a save that goes to the outbox with its files.
 - `tests/use-memo-save.test.tsx`, `tests/memo-editor-*.test.ts*`: the session and its save path; `tests/memo-editor-stale-edit*.test.ts*` cover a memo saved elsewhere while it is being edited. Tests that mount the session call `await preloadMemoEditing()` first so it renders without suspending.
+
+## Optional link descriptions
+
+On an expanded, saved memo owned by the viewer, a title-only link card can offer a
+Context.dev description. The server operator must set `MEMOS_CONTEXT_API_KEY` and
+list each approved public HTTPS page on its own line in `MEMOS_CONTEXT_PUBLIC_URLS`.
+Keep the key on the server. Both settings are optional. Demo mode disables lookups.
+
+The card checks availability with the Memos server. The user must review the exact
+URL and possible cost before a provider request. The dialog lets the user edit and
+copy the returned text. Closing the dialog discards the draft. The action never
+updates the memo, the shared metadata cache or the offline outbox.

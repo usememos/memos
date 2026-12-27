@@ -12,7 +12,7 @@ nothing from `store`, `core`, `server`, `provider`, `markdown`, `filter`, or
 | `httphandler/` | HTTP response errors, panic recovery, and routing compatibility |
 | `identifier/` | grammar of UIDs and usernames shared by parser, store, and API |
 | `jpegicc/` | color profile carried from a JPEG to its re-encoded copy |
-| `linkmeta/` | HTML metadata, oEmbed, and image fetching for link previews |
+| `linkmeta/` | HTML metadata, oEmbed, preview images and optional public link excerpts |
 | `motionphoto/` | Live Photo and Motion Photo container parsing |
 | `profile/` | process configuration parsed from flags and environment |
 | `random/` | UUIDs and random strings from a secure source |
