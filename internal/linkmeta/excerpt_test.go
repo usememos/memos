@@ -17,7 +17,7 @@ func TestExcerpts(t *testing.T) {
 	const good = `{"url":"` + page + `","markdown":{"requested":true,"success":true,"data":"# History\n\n` + lead + `\n\nMarch 1989"}}`
 	require.False(t, NewExcerpts("", page).Allows(page))
 	for _, bad := range []string{
-		page + "?token=x", page + "#x", "https://u:p@example.com/x",
+		page + "/.", page + "?token=x", page + "#x", "https://u:p@example.com/x",
 		"https://localhost/", "https://127.0.0.1/", "http://example.org/",
 		"https://example.org/%61", "https://example.org:443/",
 	} {
@@ -30,6 +30,7 @@ func TestExcerpts(t *testing.T) {
 	lookupIPAddr = func(context.Context, string) ([]net.IPAddr, error) { return []net.IPAddr{{IP: net.ParseIP(ip)}}, nil }
 	count := 0
 	body := good
+	contentType := "application/json; charset=utf-8"
 	code := 200
 	e.client.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
 		count++
@@ -39,7 +40,7 @@ func TestExcerpts(t *testing.T) {
 		b, err := io.ReadAll(r.Body)
 		require.NoError(t, err)
 		require.JSONEq(t, `{"url":"`+page+`","formats":{"markdown":true}}`, string(b))
-		res := response(r, code, "application/json", body)
+		res := response(r, code, contentType, body)
 		res.Header.Set("Location", "https://bad.example.org/")
 		return res, nil
 	})
@@ -57,6 +58,10 @@ func TestExcerpts(t *testing.T) {
 	require.Error(t, err)
 	require.Equal(t, 2, count)
 	code = 200
+	contentType = "text/html"
+	_, err = e.Suggest(t.Context(), page)
+	require.ErrorIs(t, err, errNoExcerpt)
+	contentType = "application/json"
 	for _, body = range []string{
 		"{", strings.Repeat(" ", excerptLimit) + good,
 		strings.Replace(good, page, page+"x", 1),

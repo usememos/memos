@@ -39,7 +39,7 @@ func NewExcerpts(key, pages string) *Excerpts {
 	e := &Excerpts{key: strings.TrimSpace(key), pages: make(map[string]bool), client: client}
 	for line := range strings.Lines(pages) {
 		page := strings.TrimSpace(line)
-		if len(page) <= 2048 && publicPage.MatchString(page) && !strings.Contains(page, "/..") && !strings.Contains(page, "/./") {
+		if len(page) <= 2048 && publicPage.MatchString(page) && !strings.Contains(page, "/..") && !strings.Contains(page, "/./") && !strings.HasSuffix(page, "/.") {
 			e.pages[page] = true
 		}
 	}
@@ -81,7 +81,8 @@ func (e *Excerpts) Suggest(ctx context.Context, page string) (string, error) {
 		return "", errNoExcerpt
 	}
 	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
+	mediaType, err := getMediatype(res)
+	if res.StatusCode != http.StatusOK || err != nil || mediaType != "application/json" {
 		return "", errNoExcerpt
 	}
 	raw, err := io.ReadAll(io.LimitReader(res.Body, excerptLimit+1))

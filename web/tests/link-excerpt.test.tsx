@@ -52,6 +52,36 @@ describe("Context.dev description", () => {
     ]);
   });
 
+  it("counts Unicode characters the same way as the server", async () => {
+    const { request } = setup(memo);
+    fireEvent.click(await screen.findByRole("button", { name: /Context.dev/ }));
+    const excerpt = "𠮷".repeat(200);
+    request.mockResolvedValueOnce(Response.json({ excerpt }));
+    fireEvent.click(await screen.findByText("common.confirm"));
+    expect(((await screen.findByRole("textbox")) as HTMLTextAreaElement).value).toBe(excerpt);
+  });
+
+  it("aborts an in-flight request on close and never resubmits it on reopen", async () => {
+    const { request } = setup(memo);
+    fireEvent.click(await screen.findByRole("button", { name: /Context.dev/ }));
+    request.mockImplementationOnce(
+      (_path, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () => reject(new DOMException("Cancelled", "AbortError")), { once: true });
+        }),
+    );
+    const confirm = await screen.findByText("common.confirm");
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByText("common.cancel"));
+    expect(request.mock.calls[1][1].signal?.aborted).toBe(true);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: /Context.dev/ }));
+    expect(await screen.findByText("common.confirm")).toBeTruthy();
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
   it("does not request a suggestion on cancel", async () => {
     const { request } = setup(memo);
     fireEvent.click(await screen.findByRole("button", { name: /Context.dev/ }));

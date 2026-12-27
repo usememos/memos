@@ -32,7 +32,7 @@ export function useLinkExcerpt(memo: string, url: string) {
   const lookup = useMutation({
     mutationFn: async (signal: AbortSignal) => {
       const { excerpt } = await request(memo, url, true, signal);
-      if (typeof excerpt !== "string" || !excerpt.trim() || excerpt.length > 300) throw new Error("No excerpt");
+      if (typeof excerpt !== "string" || !excerpt.trim() || Array.from(excerpt).length > 300) throw new Error("No excerpt");
       return excerpt;
     },
     retry: false,
