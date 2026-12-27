@@ -115,7 +115,7 @@ export const collectionNavigationPath = (
 ): string => {
   const route = resolveCollectionRoute(location.pathname);
   const creator =
-    route.pathname === ROUTES.EXPLORE
+    route.pathname === ROUTES.EXPLORE && !route.spaceName
       ? undefined
       : ((route.isCollection ? getCollectionCreator(location.search) : undefined) ??
         (!route.isCollection || route.pathname === ROUTES.HOME ? currentUsername : undefined));

@@ -33,7 +33,7 @@ const Home = () => {
   const canComposeInScope = Boolean(user && (!creatorUsername || creatorUsername === user.username));
   // The welcome guide belongs to the account's own timeline, not to Explore, a space or
   // another member's page.
-  const onOwnHome = Boolean(user && creatorUsername === user.username);
+  const onOwnHome = Boolean(user && !selectedSpaceName && creatorUsername === user.username);
   const welcomeGuide = useWelcomeGuide(onOwnHome);
   const rootRef = useRef<HTMLDivElement>(null);
   // Where the guide's last button puts the caret. The guide only opens on its own while the

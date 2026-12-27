@@ -82,6 +82,10 @@ describe("Space route contract", () => {
     );
     // No creator is carried out of or back into the timeline.
     expect(collectionNavigationPath("/calendar", { pathname: "/spaces/a", search: "" }, "alice")).toBe("/spaces/a/calendar");
+    expect(collectionNavigationPath("/calendar", { pathname: "/spaces/a", search: "?creator=bob" }, "alice")).toBe(
+      "/spaces/a/calendar?creator=bob",
+    );
+    expect(collectionNavigationPath("/", { pathname: "/spaces/a", search: "?creator=bob" }, "alice")).toBe("/spaces/a?creator=bob");
     expect(collectionNavigationPath("/", { pathname: "/spaces/a/calendar", search: "" }, "alice")).toBe("/spaces/a");
   });
   it("combines creator and Space independently across collection views", () => {
