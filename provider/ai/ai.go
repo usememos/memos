@@ -15,6 +15,8 @@ const (
 	ProviderDeepSeek ProviderType = "DEEPSEEK"
 	// ProviderOpenRouter is OpenRouter's hosted API.
 	ProviderOpenRouter ProviderType = "OPENROUTER"
+	// ProviderAIMLAPI is AI/ML API's hosted API.
+	ProviderAIMLAPI ProviderType = "AIMLAPI"
 	// ProviderOllama is an Ollama server, usually next to this one.
 	ProviderOllama ProviderType = "OLLAMA"
 	// ProviderOpenAICompatible is any service that speaks the OpenAI Chat Completions API.

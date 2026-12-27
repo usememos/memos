@@ -170,6 +170,7 @@ const (
 	AIProviderType_ANTHROPIC                    AIProviderType = 3
 	AIProviderType_DEEPSEEK                     AIProviderType = 4
 	AIProviderType_OPENROUTER                   AIProviderType = 5
+	AIProviderType_AIMLAPI                      AIProviderType = 9
 	AIProviderType_OLLAMA                       AIProviderType = 6
 	// Any service that speaks the OpenAI Chat Completions API.
 	AIProviderType_OPENAI_COMPATIBLE AIProviderType = 7
@@ -186,6 +187,7 @@ var (
 		3: "ANTHROPIC",
 		4: "DEEPSEEK",
 		5: "OPENROUTER",
+		9: "AIMLAPI",
 		6: "OLLAMA",
 		7: "OPENAI_COMPATIBLE",
 		8: "ANTHROPIC_COMPATIBLE",
@@ -197,6 +199,7 @@ var (
 		"ANTHROPIC":                    3,
 		"DEEPSEEK":                     4,
 		"OPENROUTER":                   5,
+		"AIMLAPI":                      9,
 		"OLLAMA":                       6,
 		"OPENAI_COMPATIBLE":            7,
 		"ANTHROPIC_COMPATIBLE":         8,
@@ -2207,7 +2210,7 @@ const file_store_instance_setting_proto_rawDesc = "" +
 	"\x18STORAGE_TYPE_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15STORAGE_TYPE_DATABASE\x10\x01\x12\x16\n" +
 	"\x12STORAGE_TYPE_LOCAL\x10\x02\x12\x13\n" +
-	"\x0fSTORAGE_TYPE_S3\x10\x03*\xb4\x01\n" +
+	"\x0fSTORAGE_TYPE_S3\x10\x03*\xc1\x01\n" +
 	"\x0eAIProviderType\x12 \n" +
 	"\x1cAI_PROVIDER_TYPE_UNSPECIFIED\x10\x00\x12\n" +
 	"\n" +
@@ -2217,7 +2220,8 @@ const file_store_instance_setting_proto_rawDesc = "" +
 	"\tANTHROPIC\x10\x03\x12\f\n" +
 	"\bDEEPSEEK\x10\x04\x12\x0e\n" +
 	"\n" +
-	"OPENROUTER\x10\x05\x12\n" +
+	"OPENROUTER\x10\x05\x12\v\n" +
+	"\aAIMLAPI\x10\t\x12\n" +
 	"\n" +
 	"\x06OLLAMA\x10\x06\x12\x15\n" +
 	"\x11OPENAI_COMPATIBLE\x10\a\x12\x18\n" +

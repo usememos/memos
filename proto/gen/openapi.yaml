@@ -3392,6 +3392,7 @@ components:
                         - ANTHROPIC
                         - DEEPSEEK
                         - OPENROUTER
+                        - AIMLAPI
                         - OLLAMA
                         - OPENAI_COMPATIBLE
                         - ANTHROPIC_COMPATIBLE
@@ -4246,6 +4247,7 @@ components:
                         - ANTHROPIC
                         - DEEPSEEK
                         - OPENROUTER
+                        - AIMLAPI
                         - OLLAMA
                         - OPENAI_COMPATIBLE
                         - ANTHROPIC_COMPATIBLE
