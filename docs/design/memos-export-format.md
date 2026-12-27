@@ -369,3 +369,9 @@ one. Import now stores the entry's `filename` unchanged. Upload, replace, and re
 
 The storage location never takes such a name as written: when a filename would not pass the upload rule, the path
 segment built from it uses the same safe name as the archive's `attachments/{uid}/{safe_filename}` path.
+
+### 2026-12-27 (Unreleased): characters Windows forbids in filenames
+
+The safe filename also replaces `*`, `?`, `"`, `<`, `>`, and `|` with `_`. Windows does not allow them in a filename, so
+an attachment named `what?.png` could not be extracted there under its archive path. The record's `filename` keeps the
+original name. Readers still accept these characters in entry names, so older archives import as before.
