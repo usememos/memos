@@ -147,6 +147,7 @@ test("offers an editable link excerpt only after consent and leaves the stored m
     if (body.confirmed) lookups++;
     await route.fulfill({ json: body.confirmed ? { excerpt } : { available: true } });
   });
+  await page.evaluate(() => localStorage.setItem("memos-device-preferences", JSON.stringify({ doubleClickEdit: true })));
   await page.goto(`/${name}`);
   const action = page.getByRole("button", { name: /Context.dev/ });
   await action.click();
@@ -159,6 +160,8 @@ test("offers an editable link excerpt only after consent and leaves the stored m
   await dialog.getByRole("button", { name: "Confirm" }).click();
   await expect(dialog.getByRole("textbox")).toHaveValue(excerpt);
   await dialog.getByRole("textbox").fill("Edited suggestion");
+  await dialog.getByRole("textbox").dblclick();
+  await expect(dialog.getByRole("textbox")).toHaveValue("Edited suggestion");
   await page.keyboard.press("Escape");
   expect(lookups).toBe(1);
   expect((await (await page.request.get(`/api/${name}`, { headers })).json()).content).toBe(content);

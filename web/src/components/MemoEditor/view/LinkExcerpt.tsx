@@ -42,7 +42,7 @@ export function LinkExcerpt({ memo, url }: { memo: string; url: string }) {
       <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
         {t("common.description")} · Context.dev
       </Button>
-      <Dialog.Popup closeLabel={t("common.close")}>
+      <Dialog.Popup closeLabel={t("common.close")} onDoubleClick={(event) => event.stopPropagation()}>
         <Dialog.Title>{t("common.description")} · Context.dev</Dialog.Title>
         {draft === null && <p className="mu-body">{t("memo.context-confirm")}</p>}
         <p dir="ltr" className="mu-caption break-all text-mu-text-secondary">

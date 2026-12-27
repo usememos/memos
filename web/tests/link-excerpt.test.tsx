@@ -19,13 +19,16 @@ function setup(ownerMemo?: string, available = true) {
   });
   vi.stubGlobal("fetch", request);
   const client = new QueryClient();
+  const editMemo = vi.fn();
   const view = (enabled = true) => (
     <QueryClientProvider client={client}>
-      <LinkMetadataCard ownerMemo={ownerMemo} url={metadata.url} enabled={enabled} fallback={null} />
+      <div onDoubleClick={editMemo}>
+        <LinkMetadataCard ownerMemo={ownerMemo} url={metadata.url} enabled={enabled} fallback={null} />
+      </div>
     </QueryClientProvider>
   );
   const { rerender } = render(view());
-  return { request, refresh: (enabled = true) => rerender(view(enabled)) };
+  return { request, editMemo, refresh: (enabled = true) => rerender(view(enabled)) };
 }
 
 afterEach(() => {
@@ -50,6 +53,15 @@ describe("Context.dev description", () => {
       ["/api/link-excerpt", { memo, url, confirmed: false }],
       ["/api/link-excerpt", { memo, url, confirmed: true }],
     ]);
+  });
+
+  it("keeps double-clicks in the excerpt dialog out of the memo editor", async () => {
+    const { editMemo } = setup(memo);
+    fireEvent.click(await screen.findByRole("button", { name: /Context.dev/ }));
+    fireEvent.click(await screen.findByText("common.confirm"));
+    const input = await screen.findByRole("textbox");
+    expect(fireEvent.doubleClick(input)).toBe(true);
+    expect(editMemo).not.toHaveBeenCalled();
   });
 
   it("counts Unicode characters the same way as the server", async () => {
