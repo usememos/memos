@@ -96,7 +96,7 @@ func TestServeMemoExport_AdminStreamsAnotherUsersArchive(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "export-admin", ownArchive.Manifest.Scope.User.Username)
 
-	// HTTP/2 clients and proxies may split cookies across several Cookie headers.
+	// A proxy may forward several Cookie headers.
 	split := httptest.NewRequest(http.MethodGet, "/file/users/"+f.member.Username+"/export", nil)
 	split.Header.Add("Cookie", "theme=dark")
 	split.Header.Add("Cookie", newRefreshTokenCookie(ctx, t, f.stores, f.admin.ID, f.svc.Secret).String())

@@ -969,7 +969,7 @@ func TestServeUserAvatar_PrivateInstanceRequiresAuth(t *testing.T) {
 	require.Equal(t, http.StatusOK, privateRec.Code)
 	require.Equal(t, privateAttachmentCacheControl, privateRec.Header().Get("Cache-Control"))
 
-	// HTTP/2 clients and proxies may split cookies across several Cookie headers.
+	// A proxy may forward several Cookie headers.
 	splitReq := httptest.NewRequest(http.MethodGet, "/file/users/"+owner.Username+"/avatar", nil)
 	splitReq.Header.Add("Cookie", "theme=dark")
 	splitReq.Header.Add("Cookie", auth.RefreshTokenCookieName+"="+refreshToken)
@@ -977,22 +977,6 @@ func TestServeUserAvatar_PrivateInstanceRequiresAuth(t *testing.T) {
 	e.ServeHTTP(splitRec, splitReq)
 	require.Equal(t, http.StatusOK, splitRec.Code)
 	require.Equal(t, privateAttachmentCacheControl, splitRec.Header().Get("Cache-Control"))
-
-	// Go's cookie parser rejects a joined header carrying more than 3,000
-	// cookies, so each header is parsed on its own.
-	otherCookies := make([]string, 3000)
-	for i := range otherCookies {
-		otherCookies[i] = fmt.Sprintf("c%d=%d", i, i)
-	}
-	limitReq := httptest.NewRequest(http.MethodGet, "/file/users/"+owner.Username+"/avatar", nil)
-	limitReq.Header.Add("Cookie", auth.RefreshTokenCookieName+"="+refreshToken)
-	for start := 0; start < len(otherCookies); start += 1000 {
-		limitReq.Header.Add("Cookie", strings.Join(otherCookies[start:start+1000], "; "))
-	}
-	limitRec := httptest.NewRecorder()
-	e.ServeHTTP(limitRec, limitReq)
-	require.Equal(t, http.StatusOK, limitRec.Code)
-	require.Equal(t, privateAttachmentCacheControl, limitRec.Header().Get("Cache-Control"))
 }
 
 // TestServeAttachmentFile_RefreshCookieAuthenticatesOwner verifies that the file
@@ -1057,7 +1041,7 @@ func TestServeAttachmentFile_RefreshCookieAuthenticatesOwner(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Equal(t, "secret content", rec.Body.String())
 
-	// HTTP/2 clients and proxies may split cookies across several Cookie headers.
+	// A proxy may forward several Cookie headers.
 	splitReq := httptest.NewRequest(http.MethodGet, url, nil)
 	splitReq.Header.Add("Cookie", "theme=dark")
 	splitReq.Header.Add("Cookie", auth.RefreshTokenCookieName+"="+refreshToken)

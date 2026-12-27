@@ -822,9 +822,7 @@ func (s *FileServerService) checkAttachmentPermission(ctx context.Context, r *ht
 // answers with its normal unauthenticated response instead of a server error.
 func (s *FileServerService) getCurrentUser(ctx context.Context, r *http.Request) (*store.User, error) {
 	authHeader := r.Header.Get("Authorization")
-	// HTTP/2 clients and reverse proxies may split cookies across several Cookie headers (RFC 7540 section 8.1.2.5).
-	// Parse each header on its own and use the first non-empty refresh token, as the API does: a joined value can
-	// select an empty cookie or exceed Go's cookie-count limit.
+	// A proxy may forward several Cookie headers. Use the first one with a refresh token, as the API does.
 	cookieHeader := ""
 	for _, header := range r.Header.Values("Cookie") {
 		if auth.ExtractRefreshTokenFromCookie(header) != "" {
