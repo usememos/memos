@@ -195,7 +195,7 @@ export const memoService = {
       onFileUploaded?: (localFile: LocalFile, attachment: Attachment) => void;
     },
     operations: MemoSaveOperations,
-  ): Promise<{ memoName: string; hasChanges: boolean; moved?: boolean }> {
+  ): Promise<{ memoName: string; hasChanges: boolean; moved?: boolean; base?: Memo }> {
     // 1. Upload new files first. Edits of saved drawings (`replaces`) upload over
     // their attachment, which is visible at once, so they wait until the memo
     // itself is saved: a refused save then leaves every saved drawing as it was.
@@ -250,9 +250,9 @@ export const memoService = {
       }
 
       let memo = mask.size > 0 ? await operations.updateMemo(patch, Array.from(mask)) : prevMemo;
+      // A session that stays open diffs its next save against what landed.
+      let landed = mask.size > 0 ? savedBase(base, memo, mask, patch) : base;
       if (replacements.length > 0) {
-        // The session stays open after a drawing error, so a retry diffs against what landed.
-        let landed = mask.size > 0 ? savedBase(base, memo, mask, patch) : base;
         try {
           const replaced = await uploadService.uploadFiles(replacements, options.onFileUploaded);
           landed = { ...landed, attachments: mergeUploadedAttachments(landed.attachments, replaced) };
@@ -269,7 +269,7 @@ export const memoService = {
           throw new DrawingSavedError(error, landed);
         }
       }
-      return { memoName: memo.name, hasChanges: true, moved: mask.has("space") };
+      return { memoName: memo.name, hasChanges: true, moved: mask.has("space"), base: landed };
     }
 
     // 3. Create new memo or comment. Its attachments are not visible to anyone

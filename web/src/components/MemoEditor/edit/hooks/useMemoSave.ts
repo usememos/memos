@@ -165,6 +165,12 @@ export function useMemoSave({
         operations,
       );
 
+      // Text typed while the save ran is not in the saved memo: the session stays open with it.
+      if (memoName && getState().content !== state.content) {
+        if (result.base) onBaseMemoChange?.(result.base);
+        return;
+      }
+
       if (!result.hasChanges) {
         showErrorToast(t("editor.no-changes-detected"));
         onCancel?.();

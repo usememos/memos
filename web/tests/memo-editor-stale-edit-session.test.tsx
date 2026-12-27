@@ -12,7 +12,8 @@ vi.mock("@/utils/i18n", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/utils/i18n")>()),
   useTranslate: () => (key: string) => key,
 }));
-vi.mock("@/hooks/useUserQueries", () => ({
+vi.mock("@/hooks/useUserQueries", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/useUserQueries")>()),
   useTagCounts: () => ({ data: {} }),
   useUsersByUsernames: () => ({ data: undefined }),
   useUpdateUserEditorSetting: () => ({ mutate: vi.fn() }),
@@ -85,5 +86,42 @@ describe("MemoEditor edit saved elsewhere meanwhile", () => {
     await waitFor(() => expect(clients.getMemo).toHaveBeenCalled());
     await waitFor(() => expect(screen.getByRole("button", { name: "common.update" })).not.toBeDisabled());
     expect(clients.updateMemo).not.toHaveBeenCalled();
+  });
+
+  it("keeps text typed while a save runs, for the next save", async () => {
+    const client = new QueryClient();
+    const opened = create(MemoSchema, { name: "memos/list", creator: "users/1", content: "Milk", visibility: Visibility.PRIVATE });
+    client.setQueryData(memoKeys.detail(opened.name), opened);
+    clients.getMemo.mockResolvedValue(opened);
+    let finishSave!: () => void;
+    clients.updateMemo.mockImplementation(
+      ({ memo }) => new Promise((resolve) => (finishSave = () => resolve(create(MemoSchema, { ...opened, content: memo.content })))),
+    );
+    const onConfirm = vi.fn();
+    render(
+      <QueryClientProvider client={client}>
+        <MemoEditor mode="edit" name={opened.name} onConfirm={onConfirm} />
+      </QueryClientProvider>,
+    );
+    const save = await screen.findByRole("button", { name: "common.update" });
+    const editor = screen.getByRole("textbox");
+    const type = async (data: string) => {
+      fireEvent(editor, new InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType: "insertText", data }));
+      // The editor reports a change on the next frame.
+      await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+    };
+
+    await type("Bread ");
+    fireEvent.click(save);
+    await waitFor(() => expect(clients.updateMemo).toHaveBeenCalledOnce());
+    await type("Eggs ");
+    await act(async () => finishSave());
+
+    expect(onConfirm).not.toHaveBeenCalled();
+    fireEvent.click(save);
+    await waitFor(() => expect(clients.updateMemo).toHaveBeenCalledTimes(2));
+    expect(clients.updateMemo.mock.lastCall?.[0].memo.content).toContain("Eggs");
+    await act(async () => finishSave());
+    await waitFor(() => expect(onConfirm).toHaveBeenCalledWith(opened.name));
   });
 });
