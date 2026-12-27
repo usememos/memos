@@ -82,6 +82,11 @@ describe("raw HTML sanitization", () => {
     expect(renderHtml('<div><img src="https://img.example/a.svg"></div>')).toMatch(/<img[^>]*class="[^"]*rounded-mu-lg/);
   });
 
+  it("keeps a highlight, without the author's style or class", () => {
+    expect(renderHtml("Buy <mark>milk</mark> today")).toBe("Buy <mark>milk</mark> today");
+    expect(renderHtml('<mark class="x" style="background: red" onclick="alert(1)">milk</mark>')).toBe("<mark>milk</mark>");
+  });
+
   it("strips event handlers from rendered HTML", () => {
     const html = renderHtml('<div onclick="alert(1)">a<img src="https://img.example/a.png" onerror="alert(3)"></div>');
     expect(html).not.toMatch(/onclick|onerror|alert/);
