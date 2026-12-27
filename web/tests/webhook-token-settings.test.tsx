@@ -3,7 +3,6 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import AccessTokenSection from "@/components/Settings/AccessTokenSection";
 import WebhookSection from "@/components/Settings/WebhookSection";
-import { reportReachable, reportUnreachable } from "@/lib/offline/reachability";
 
 const clients = vi.hoisted(() => ({
   listUserWebhooks: vi.fn(),
@@ -37,17 +36,18 @@ describe("webhook and access token settings", () => {
     }
   });
 
-  it("reports a refused webhook list, but not while the app is offline or after its page was left", async () => {
-    clients.listUserWebhooks.mockRejectedValue(new ConnectError("too many requests, try again later", Code.ResourceExhausted));
+  it("reports a refused webhook list, but not one that got no answer or whose page was left", async () => {
+    const refusal = new ConnectError("too many requests, try again later", Code.ResourceExhausted);
+    clients.listUserWebhooks
+      .mockRejectedValueOnce(refusal)
+      .mockRejectedValueOnce(new ConnectError("HTTP 502", Code.Unavailable))
+      .mockRejectedValue(refusal);
 
     render(<WebhookSection />).unmount();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    reportUnreachable();
     render(<WebhookSection />);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(showErrorToast).not.toHaveBeenCalled();
 
-    reportReachable();
     render(<WebhookSection />);
     await waitFor(() => expect(showErrorToast).toHaveBeenCalledWith("too many requests, try again later"));
   });

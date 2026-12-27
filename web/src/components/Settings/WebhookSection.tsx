@@ -5,7 +5,7 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import { userServiceClient } from "@/connect";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { handleError } from "@/lib/error";
-import { getReachability } from "@/lib/offline/reachability";
+import { isTransportFailure } from "@/lib/offline/reachability";
 import { showErrorToast, toast } from "@/lib/toast";
 import { UserWebhook } from "@/types/proto/api/user_service_pb";
 import { useTranslate } from "@/utils/i18n";
@@ -36,7 +36,7 @@ const WebhookSection = () => {
       .then(setWebhooks)
       .catch((error: unknown) => {
         // Nobody asked for this load, and the status row already says the app is offline.
-        if (canceled || getReachability() === "unreachable") return;
+        if (canceled || isTransportFailure(error)) return;
         handleError(error, showErrorToast, { context: "List webhooks" });
       });
     return () => {
