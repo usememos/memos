@@ -71,7 +71,8 @@ func SafeFilename(filename string) string {
 	var builder strings.Builder
 	for _, r := range filename {
 		switch {
-		case r == '/' || r == '\\' || r == ':' || r < 0x20 || r == 0x7f || r == utf8.RuneError:
+		// Windows allows none of these punctuation characters in a filename.
+		case strings.ContainsRune(`/\:*?"<>|`, r) || r < 0x20 || r == 0x7f || r == utf8.RuneError:
 			builder.WriteByte('_')
 		default:
 			builder.WriteRune(r)

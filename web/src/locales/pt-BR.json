@@ -14,6 +14,8 @@
   },
   "auth": {
     "callback-failed-title": "Não foi possível concluir o login",
+    "callback-expired": "Este link de login expirou ou já foi usado. Comece o login novamente.",
+    "callback-incomplete": "Este link de login está incompleto. Comece o login novamente.",
     "create-your-account": "Crie sua conta",
     "hide-password": "Ocultar senha",
     "incorrect-credentials": "Nome de usuário ou senha incorretos.",

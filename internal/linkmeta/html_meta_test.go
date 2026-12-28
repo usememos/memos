@@ -79,6 +79,64 @@ func TestExtractDocumentMetadataPrecedenceAndFallbacks(t *testing.T) {
 			},
 		},
 		{
+			name: "JSON-LD breadcrumb trail",
+			markup: `<html><head><title>Page title</title><script type="application/ld+json">{
+				"@type":"BreadcrumbList",
+				"itemListElement":[
+					{"@type":"ListItem","position":1,"name":"Home","item":"https://example.com/"},
+					{"@type":"ListItem","position":2,"name":"Posts","item":"https://example.com/posts"}
+				]
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "Page title"},
+		},
+		{
+			name: "JSON-LD breadcrumb trail with full type URLs",
+			markup: `<html><head><title>Page title</title><script type="application/ld+json">{
+				"@type":"https://schema.org/BreadcrumbList",
+				"itemListElement":[{"@type":"https://schema.org/ListItem","position":1,"name":"Home","item":"https://example.com/"}]
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "Page title"},
+		},
+		{
+			name: "JSON-LD item list",
+			markup: `<html><head><title>All products</title><script type="application/ld+json">{
+				"@type":"ItemList",
+				"itemListElement":[
+					{"@type":"ListItem","position":1,"item":{"@type":"Product","name":"First product","description":"First description"}}
+				]
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "All products"},
+		},
+		{
+			name: "JSON-LD page that is also a list",
+			markup: `<html><head><title>Page title</title><script type="application/ld+json">{
+				"@type":["WebPage","https://schema.org/ItemList"],
+				"name":"List page",
+				"description":"List description",
+				"itemListElement":[{"@type":"ListItem","item":{"@type":"Product","name":"First product","description":"First description"}}]
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "List page", Description: "List description"},
+		},
+		{
+			name: "JSON-LD page of an item list",
+			markup: `<html><head><title>Page title</title><script type="application/ld+json">{
+				"@type":"ItemList",
+				"name":"List name",
+				"mainEntityOfPage":{"@type":"https://schema.org/WebPage","name":"List page","description":"List description"},
+				"itemListElement":[{"@type":"ListItem","item":{"@type":"Product","name":"First product","description":"First description"}}]
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "List page", Description: "List description"},
+		},
+		{
+			name: "JSON-LD list type of another vocabulary",
+			markup: `<html><head><title>Page title</title><script type="application/ld+json">{
+				"@type":["Article","https://example.org/ItemList"],
+				"headline":"Article title",
+				"description":"Article description"
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "Article title", Description: "Article description"},
+		},
+		{
 			name: "standard metadata",
 			markup: `<html><head><title>Standard title</title>
 				<meta NAME="Description" content="Standard description">

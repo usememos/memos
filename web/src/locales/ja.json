@@ -15,6 +15,8 @@
   "auth": {
     "back-to-sign-in": "サインインに戻る",
     "callback-failed-title": "サインインを完了できませんでした",
+    "callback-expired": "このサインインリンクは有効期限が切れているか、すでに使用されています。もう一度サインインしてください。",
+    "callback-incomplete": "このサインインリンクは不完全です。もう一度サインインしてください。",
     "continue-with": "{{provider}}で続行",
     "redirecting-to-provider": "{{provider}} に移動しています…",
     "signing-in": "ログインしています…",

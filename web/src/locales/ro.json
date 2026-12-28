@@ -14,6 +14,8 @@
   },
   "auth": {
     "callback-failed-title": "Autentificarea nu a putut fi finalizată",
+    "callback-expired": "Acest link de conectare a expirat sau a fost deja folosit. Începeți din nou conectarea.",
+    "callback-incomplete": "Acest link de conectare este incomplet. Începeți din nou conectarea.",
     "create-your-account": "Creați-vă contul",
     "hide-password": "Ascunde parola",
     "incorrect-credentials": "Nume de utilizator sau parolă incorectă.",

@@ -14,6 +14,8 @@
   },
   "auth": {
     "callback-failed-title": "Impossible de terminer la connexion",
+    "callback-expired": "Ce lien de connexion a expiré ou a déjà été utilisé. Recommencez la connexion.",
+    "callback-incomplete": "Ce lien de connexion est incomplet. Recommencez la connexion.",
     "create-your-account": "Créez votre compte",
     "hide-password": "Masquer le mot de passe",
     "incorrect-credentials": "Nom d'utilisateur ou mot de passe incorrect.",

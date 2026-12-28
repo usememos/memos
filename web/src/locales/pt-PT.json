@@ -14,6 +14,8 @@
   },
   "auth": {
     "callback-failed-title": "Não foi possível concluir o início de sessão",
+    "callback-expired": "Esta ligação de início de sessão expirou ou já foi utilizada. Inicie sessão novamente.",
+    "callback-incomplete": "Esta ligação de início de sessão está incompleta. Inicie sessão novamente.",
     "create-your-account": "Crie a sua conta",
     "hide-password": "Ocultar palavra-passe",
     "incorrect-credentials": "Nome de utilizador ou palavra-passe incorretos.",

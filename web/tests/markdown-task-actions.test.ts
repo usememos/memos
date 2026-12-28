@@ -2,6 +2,14 @@ import { describe, expect, it } from "vitest";
 import { checkAllTasks, uncheckAllTasks } from "@/utils/markdown-task-actions";
 
 describe("checkAllTasks", () => {
+  it("checks and unchecks a quoted checklist inside a list item", () => {
+    const unchecked = "1. > - [ ] 确认";
+    const checked = "1. > - [x] 确认";
+
+    expect(checkAllTasks(unchecked)).toBe(checked);
+    expect(uncheckAllTasks(checked)).toBe(unchecked);
+  });
+
   it("checks every unchecked task while preserving source formatting", () => {
     const markdown = ["Intro", "- [ ] first", "* [x] second", "  + [ ] nested", "1. [ ] ordered", "Outro"].join("\n");
 

@@ -14,6 +14,8 @@
   },
   "auth": {
     "callback-failed-title": "Kirjautumista ei voitu viimeistellä",
+    "callback-expired": "Tämä kirjautumislinkki on vanhentunut tai jo käytetty. Aloita kirjautuminen uudelleen.",
+    "callback-incomplete": "Tämä kirjautumislinkki on puutteellinen. Aloita kirjautuminen uudelleen.",
     "create-your-account": "Luo tili",
     "hide-password": "Piilota salasana",
     "incorrect-credentials": "Väärä käyttäjänimi tai salasana.",

@@ -14,6 +14,8 @@
   },
   "auth": {
     "callback-failed-title": "Không thể hoàn tất đăng nhập",
+    "callback-expired": "Liên kết đăng nhập này đã hết hạn hoặc đã được sử dụng. Hãy bắt đầu đăng nhập lại.",
+    "callback-incomplete": "Liên kết đăng nhập này không đầy đủ. Hãy bắt đầu đăng nhập lại.",
     "create-your-account": "Tạo tài khoản của bạn",
     "hide-password": "Ẩn mật khẩu",
     "incorrect-credentials": "Tên người dùng hoặc mật khẩu không đúng.",

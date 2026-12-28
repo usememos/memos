@@ -42,6 +42,14 @@ describe("getMemoLabel", () => {
     expect(label).toBe(`${"a".repeat(59)}\u{1F600}`);
   });
 
+  it("keeps a flag in the title only when both code points fit", () => {
+    const prefix = "a".repeat(57);
+    const entry = memo({ content: "", title: `${prefix} 🇮🇳🇯🇵` });
+
+    expect(getMemoLabel(entry, 59)).toBe(prefix);
+    expect(getMemoLabel(entry, 60)).toBe(`${prefix} 🇮🇳`);
+  });
+
   it("is empty for a memo with no text", () => {
     expect(getMemoLabel(memo({ content: "  " }), 60)).toBe("");
   });

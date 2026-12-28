@@ -14,6 +14,8 @@
   },
   "auth": {
     "callback-failed-title": "Impossibile completare l'accesso",
+    "callback-expired": "Questo link di accesso è scaduto o è già stato usato. Ricomincia l'accesso.",
+    "callback-incomplete": "Questo link di accesso è incompleto. Ricomincia l'accesso.",
     "create-your-account": "Crea il tuo account",
     "hide-password": "Nascondi password",
     "incorrect-credentials": "Nome utente o password non corretti.",

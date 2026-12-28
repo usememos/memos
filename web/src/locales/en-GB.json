@@ -14,6 +14,8 @@
   },
   "auth": {
     "callback-failed-title": "Couldn't finish signing in",
+    "callback-expired": "This sign-in link has expired or was already used. Start signing in again.",
+    "callback-incomplete": "This sign-in link is incomplete. Start signing in again.",
     "create-your-account": "Create your account",
     "hide-password": "Hide password",
     "incorrect-credentials": "Incorrect username or password.",

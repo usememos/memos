@@ -14,6 +14,8 @@
   },
   "auth": {
     "callback-failed-title": "No se pudo completar el inicio de sesión",
+    "callback-expired": "Este enlace de inicio de sesión ha caducado o ya se usó. Vuelve a iniciar sesión.",
+    "callback-incomplete": "Este enlace de inicio de sesión está incompleto. Vuelve a iniciar sesión.",
     "create-your-account": "Crea tu cuenta",
     "hide-password": "Ocultar contraseña",
     "incorrect-credentials": "Nombre de usuario o contraseña incorrectos.",

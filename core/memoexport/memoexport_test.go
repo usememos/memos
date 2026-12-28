@@ -411,6 +411,8 @@ func TestSafeFilename(t *testing.T) {
 		"whiteboard photo.jpg": "whiteboard photo.jpg",
 		"../../etc/passwd":     "_.._etc_passwd",
 		"a:b\\c/d.txt":         "a_b_c_d.txt",
+		"what? 50*2 <b>.png":   "what_ 50_2 _b_.png",
+		"\"a\"|b.txt":          "_a__b.txt",
 		"CON.txt":              "_CON.txt",
 		"CON .txt":             "_CON .txt",
 		"lpt9":                 "_lpt9",

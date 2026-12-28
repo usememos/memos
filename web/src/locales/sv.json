@@ -14,6 +14,8 @@
   },
   "auth": {
     "callback-failed-title": "Inloggningen kunde inte slutföras",
+    "callback-expired": "Den här inloggningslänken har gått ut eller har redan använts. Börja logga in igen.",
+    "callback-incomplete": "Den här inloggningslänken är ofullständig. Börja logga in igen.",
     "create-your-account": "Skapa ditt konto",
     "hide-password": "Dölj lösenord",
     "incorrect-credentials": "Fel användarnamn eller lösenord.",

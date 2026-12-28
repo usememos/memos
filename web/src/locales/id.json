@@ -14,6 +14,8 @@
   },
   "auth": {
     "callback-failed-title": "Tidak dapat menyelesaikan proses masuk",
+    "callback-expired": "Tautan masuk ini sudah kedaluwarsa atau sudah digunakan. Mulai proses masuk lagi.",
+    "callback-incomplete": "Tautan masuk ini tidak lengkap. Mulai proses masuk lagi.",
     "create-your-account": "Buat akun Anda",
     "hide-password": "Sembunyikan kata sandi",
     "incorrect-credentials": "Nama pengguna atau kata sandi salah.",

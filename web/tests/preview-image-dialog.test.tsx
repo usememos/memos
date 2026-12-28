@@ -597,6 +597,30 @@ describe("<PreviewImageDialog>", () => {
     expect(screen.getByText("120%")).toBeInTheDocument();
   });
 
+  it("swipes again after zooming out from a double click", () => {
+    render(
+      <PreviewImageDialog
+        open
+        onOpenChange={vi.fn()}
+        items={[
+          { id: "image-1", kind: "image", sourceUrl: "/image-1.jpg", posterUrl: "/image-1.jpg", filename: "image-1.jpg" },
+          { id: "image-2", kind: "image", sourceUrl: "/image-2.jpg", posterUrl: "/image-2.jpg", filename: "image-2.jpg" },
+        ]}
+      />,
+    );
+
+    fireEvent.doubleClick(screen.getByAltText("Preview image 1 of 2"));
+    const zoomOut = screen.getByRole("button", { name: "Zoom out" });
+    for (let step = 0; step < 5; step++) fireEvent.click(zoomOut);
+    expect(screen.getByText("100%")).toBeInTheDocument();
+
+    const image = screen.getByAltText("Preview image 1 of 2");
+    fireEvent.pointerDown(image, { button: 0, pointerId: 1, clientX: 250, clientY: 300 });
+    fireEvent.pointerMove(image, { pointerId: 1, clientX: 150, clientY: 300 });
+    fireEvent.pointerUp(image, { pointerId: 1, clientX: 150, clientY: 300 });
+    expect(screen.getByAltText("Preview image 2 of 2")).toBeInTheDocument();
+  });
+
   it("does not show zoom controls for video previews", () => {
     render(
       <PreviewImageDialog

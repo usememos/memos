@@ -39,6 +39,8 @@
   "auth": {
     "back-to-sign-in": "返回登录",
     "callback-failed-title": "无法完成登录",
+    "callback-expired": "此登录链接已过期或已被使用。请重新开始登录。",
+    "callback-incomplete": "此登录链接不完整。请重新开始登录。",
     "continue-with": "使用 {{provider}} 继续",
     "redirecting-to-provider": "正在跳转至 {{provider}}…",
     "signing-in": "正在登录…",

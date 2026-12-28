@@ -204,11 +204,17 @@ func replaceUnparsedGFMURLs(document *ast.Document, source []byte) {
 	}
 }
 
+// hasWrittenGFMURLBoundary reports whether a URL may start at offset. As in the
+// web editor, http:// and https:// may follow anything but an ASCII letter, while
+// www. needs the boundary the GFM spec asks for.
 func hasWrittenGFMURLBoundary(source []byte, offset int) bool {
 	if offset == 0 {
 		return true
 	}
 	previous := source[offset-1]
+	if source[offset] == 'h' {
+		return (previous < 'a' || previous > 'z') && (previous < 'A' || previous > 'Z')
+	}
 	return previous == ' ' || previous >= '\t' && previous <= '\r' ||
 		previous == '*' || previous == '_' || previous == '~' || previous == '('
 }

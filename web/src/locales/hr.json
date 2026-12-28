@@ -14,6 +14,8 @@
   },
   "auth": {
     "callback-failed-title": "Prijava nije dovršena",
+    "callback-expired": "Ova poveznica za prijavu je istekla ili je već iskorištena. Ponovno započnite prijavu.",
+    "callback-incomplete": "Ova poveznica za prijavu je nepotpuna. Ponovno započnite prijavu.",
     "create-your-account": "Stvori svoj račun",
     "hide-password": "Sakrij lozinku",
     "incorrect-credentials": "Netočno korisničko ime ili lozinka.",

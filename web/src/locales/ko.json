@@ -14,6 +14,8 @@
   },
   "auth": {
     "callback-failed-title": "로그인을 완료하지 못했습니다",
+    "callback-expired": "이 로그인 링크가 만료되었거나 이미 사용되었습니다. 로그인을 다시 시작하세요.",
+    "callback-incomplete": "이 로그인 링크가 완전하지 않습니다. 로그인을 다시 시작하세요.",
     "create-your-account": "계정 만들기",
     "hide-password": "비밀번호 숨기기",
     "incorrect-credentials": "사용자 이름 또는 비밀번호가 올바르지 않습니다.",

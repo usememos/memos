@@ -200,24 +200,51 @@ func walkJSONLD(value any, visit func(map[string]any)) {
 			walkJSONLD(item, visit)
 		}
 	case map[string]any:
-		visit(typed)
-		for _, nested := range typed {
+		// A list and its entries, such as the "Home" of a breadcrumb trail,
+		// describe other pages. A page that is also a list describes itself.
+		isList := isJSONLDList(typed["@type"])
+		if !isList || jsonLDTypeScore(typed["@type"]) > 0 {
+			visit(typed)
+		}
+		for key, nested := range typed {
+			if isList && key == "itemListElement" {
+				continue
+			}
 			walkJSONLD(nested, visit)
 		}
 	default:
 	}
 }
 
+func isJSONLDList(value any) bool {
+	return slices.ContainsFunc(jsonLDStrings(value), func(name string) bool {
+		switch trimSchemaOrgPrefix(strings.ToLower(name)) {
+		case "breadcrumblist", "itemlist":
+			return true
+		}
+		return false
+	})
+}
+
+// trimSchemaOrgPrefix shortens a full type URL, such as
+// "https://schema.org/itemlist", to the name of the type.
+func trimSchemaOrgPrefix(name string) string {
+	if _, address, ok := strings.Cut(name, "://"); ok {
+		if short, ok := strings.CutPrefix(address, "schema.org/"); ok {
+			return short
+		}
+	}
+	return name
+}
+
 func jsonLDTypeScore(value any) int {
 	types := jsonLDStrings(value)
 	for _, value := range types {
-		switch strings.ToLower(value) {
+		switch trimSchemaOrgPrefix(strings.ToLower(value)) {
 		case "article", "newsarticle", "blogposting", "socialmediaposting", "product", "videoobject", "movie", "book", "event", "recipe":
 			return 20
 		case "creativework", "webpage", "profilepage", "aboutpage", "collectionpage":
 			return 10
-		case "breadcrumblist", "itemlist":
-			return -10
 		}
 	}
 	return 0
