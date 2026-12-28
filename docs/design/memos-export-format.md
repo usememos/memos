@@ -394,3 +394,9 @@ that may be temporary is different: leaving a file out for it would drop content
 
 The person who downloads the archive is not told about the gap at download time. It is visible in the server log and
 when the archive is read.
+
+### 2026-12-28 (Unreleased): Windows device names with superscript digits
+
+Windows [reserves device names](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file#naming-conventions)
+formed from `COM` or `LPT` followed by `¹`, `²`, or `³`, even with a file extension. Writers prefix these names with
+`_` so an attachment such as `com¹.txt` can be extracted as `_com¹.txt`. The record keeps the original `filename`.
