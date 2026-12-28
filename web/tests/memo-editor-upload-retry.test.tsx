@@ -8,7 +8,7 @@ import { DrawingNotSavedError, DrawingSavedError, memoService } from "@/componen
 import type { EditorState } from "@/components/MemoEditor/edit/state";
 import { createInitialState } from "@/components/MemoEditor/edit/state/types";
 import type { LocalFile } from "@/components/MemoEditor/edit/types/attachment";
-import { showErrorToast } from "@/lib/toast";
+import { showErrorToast, toast } from "@/lib/toast";
 import { type Attachment, AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
 import { type Memo, MemoSchema, Visibility } from "@/types/proto/api/memo_service_pb";
 import { clientSaveOperations as ops } from "./helpers/memo-save-operations";
@@ -185,6 +185,24 @@ describe("useMemoSave after a failed save", () => {
 
     expect(showErrorToast).toHaveBeenCalledWith("editor.drawing.saved-without-drawing");
     expect(mocks.state.localFiles).toEqual([edit]);
+  });
+
+  it("reports a move and clears a settled drawing error when text typed meanwhile keeps the editor open", async () => {
+    mocks.state = { ...editorState([]), drawingSaveError: "editor.drawing.saved-without-drawing" };
+    mocks.save.mockImplementationOnce(async () => {
+      mocks.state = { ...mocks.state, content: "hello there" };
+      return { hasChanges: true, memoName: "memos/m", moved: true };
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    const onConfirm = vi.fn();
+    const { result } = renderHook(() => useMemoSave({ memoName: "memos/m", discardDraft: vi.fn(), onConfirm }), { wrapper });
+
+    await act(async () => result.current());
+
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect.soft(toast.add).toHaveBeenCalledWith({ title: "memo.moved", type: "success" });
+    expect.soft(mocks.state.drawingSaveError).toBeUndefined();
   });
 });
 

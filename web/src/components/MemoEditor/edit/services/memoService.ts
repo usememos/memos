@@ -191,7 +191,7 @@ export const memoService = {
        * Without it, the draft is compared with the server's current copy.
        */
       baseMemo?: Memo;
-      /** Runs as each local file finishes uploading, before the memo is saved. */
+      /** Runs as each local file becomes an attachment: when its upload finishes, or when a queued memo takes it. */
       onFileUploaded?: (localFile: LocalFile, attachment: Attachment) => void;
     },
     operations: MemoSaveOperations,
@@ -242,7 +242,9 @@ export const memoService = {
         if (mask.size === 0) return { memoName: prevMemo.name, hasChanges: false };
         if (mask.has("attachments")) patch.attachments = allAttachments;
         const memo = await operations.updateQueuedMemo(patch, Array.from(mask), queuedFiles);
-        return { memoName: memo.name, hasChanges: true };
+        // The new files are the queued memo's now, so a session that stays open does not add them again.
+        additions.forEach((file, index) => options.onFileUploaded?.(file, newAttachments[index]));
+        return { memoName: memo.name, hasChanges: true, base: { ...base, ...patch } };
       }
 
       if (mask.size === 0 && replacements.length === 0) {

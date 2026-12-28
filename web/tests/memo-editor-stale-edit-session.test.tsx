@@ -124,4 +124,52 @@ describe("MemoEditor edit saved elsewhere meanwhile", () => {
     await act(async () => finishSave());
     await waitFor(() => expect(onConfirm).toHaveBeenCalledWith(opened.name));
   });
+
+  it.each([
+    ["while the save runs", true],
+    ["after the save", false],
+  ])("keeps a draft of the old text put back %s", async (_, duringSave) => {
+    const client = new QueryClient();
+    const opened = create(MemoSchema, { name: "memos/list", creator: "users/1", content: "Milk", visibility: Visibility.PRIVATE });
+    client.setQueryData(memoKeys.detail(opened.name), opened);
+    clients.getMemo.mockResolvedValue(opened);
+    let finishSave!: () => void;
+    clients.updateMemo
+      .mockReset()
+      .mockImplementation(
+        ({ memo }) => new Promise((resolve) => (finishSave = () => resolve(create(MemoSchema, { ...opened, content: memo.content })))),
+      );
+    const renderEditor = () =>
+      render(
+        <QueryClientProvider client={client}>
+          <MemoEditor mode="edit" name={opened.name} />
+        </QueryClientProvider>,
+      );
+    const view = renderEditor();
+    const save = await screen.findByRole("button", { name: "common.update" });
+    const editor = screen.getByRole("textbox");
+    const input = async (inputType: string, data?: string) => {
+      fireEvent(editor, new InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType, data }));
+      await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+    };
+
+    await input("insertText", "A");
+    fireEvent.click(save);
+    await waitFor(() => expect(clients.updateMemo).toHaveBeenCalledOnce());
+    if (duringSave) {
+      await input("deleteContentBackward");
+      await act(async () => finishSave());
+    } else {
+      await input("insertText", "B");
+      await act(async () => finishSave());
+      await input("deleteContentBackward");
+      await input("deleteContentBackward");
+    }
+    expect(editor).toHaveTextContent(/^Milk$/);
+    view.unmount();
+
+    // Opened again, the editor restores the draft over the memo as the save left it.
+    renderEditor();
+    expect(await screen.findByRole("textbox")).toHaveTextContent(/^Milk$/);
+  });
 });

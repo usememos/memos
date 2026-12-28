@@ -165,12 +165,6 @@ export function useMemoSave({
         operations,
       );
 
-      // Text typed while the save ran is not in the saved memo: the session stays open with it.
-      if (memoName && getState().content !== state.content) {
-        if (result.base) onBaseMemoChange?.(result.base);
-        return;
-      }
-
       if (!result.hasChanges) {
         showErrorToast(t("editor.no-changes-detected"));
         onCancel?.();
@@ -180,6 +174,13 @@ export function useMemoSave({
       // A moved memo may leave the feed it was edited in; say where it went.
       if (result.moved) {
         toast.add({ title: t("memo.moved"), type: "success" });
+      }
+
+      // Text typed while the save ran is not in the saved memo: the session stays open with it.
+      if (memoName && getState().content !== state.content) {
+        if (result.base) onBaseMemoChange?.(result.base);
+        dispatch(actions.setDrawingSaveError(undefined));
+        return;
       }
 
       dispatch(actions.reset());
