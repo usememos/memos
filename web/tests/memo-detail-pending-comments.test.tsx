@@ -46,15 +46,15 @@ describe("<MemoDetail> comments still in the outbox", () => {
       </QueryClientProvider>,
     );
     await screen.findByText("first comment");
-    const order = ["fourth comment", "third comment", "second comment", "first comment"];
-    expect(shown()).toEqual(order);
+    expect(shown()).toEqual(["fourth comment", "third comment", "second comment", "first comment"]);
 
-    // The server confirms the older one: for a moment it is in both, and it does not move.
+    // The server confirms the older one: for a moment it is in both. The fetched copy shows, in the same place.
     state.listMemos.mockResolvedValue({
-      memos: [comment("third", "third comment"), comment("second", "second comment"), comment("first", "first comment")],
+      memos: [comment("third", "third saved comment"), comment("second", "second comment"), comment("first", "first comment")],
     });
     await act(() => client.invalidateQueries({ queryKey: memoKeys.comments(PARENT) }));
-    expect(shown()).toEqual(order);
+    await screen.findByText("third saved comment");
+    expect(shown()).toEqual(["fourth comment", "third saved comment", "second comment", "first comment"]);
     client.clear();
   });
 });
