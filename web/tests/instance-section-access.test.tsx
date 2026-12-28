@@ -9,7 +9,7 @@ const instance = vi.hoisted(() => ({
   generalSetting: {
     additionalScript: "",
     additionalStyle: "",
-    customProfile: undefined,
+    customProfile: undefined as { title: string } | undefined,
     disallowChangeNickname: false,
     disallowChangeUsername: false,
     disallowPasswordAuth: false,
@@ -52,6 +52,7 @@ describe("<InstanceSection> access setting", () => {
   beforeEach(() => {
     instance.accessSetting.accessMode = InstanceAccessMode.PRIVATE;
     instance.generalSetting.disallowPasswordAuth = false;
+    instance.generalSetting.customProfile = undefined;
     listIdentityProviders.mockResolvedValue({ identityProviders: [] });
     instance.fetchSetting.mockReset().mockResolvedValue(undefined);
     instance.updateSetting.mockReset().mockResolvedValue(undefined);
@@ -108,6 +109,27 @@ describe("<InstanceSection> access setting", () => {
     await waitFor(() => expect(instance.updateSetting).toHaveBeenCalledOnce());
     expect(instance.updateSetting.mock.calls[0][0].value.value.disallowPasswordAuth).toBe(false);
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("keeps unsaved edits when the customize dialog saves the instance name", async () => {
+    const { rerender } = render(<InstanceSection />);
+    fireEvent.change(screen.getByPlaceholderText("setting.system.additional-style-placeholder"), {
+      target: { value: "body { color: teal }" },
+    });
+    fireEvent.click(screen.getByRole("checkbox", { name: "setting.instance.disallow-change-nickname" }));
+
+    instance.generalSetting = { ...instance.generalSetting, customProfile: { title: "Team notes" } };
+    rerender(<InstanceSection />);
+
+    expect(screen.getByText("Team notes")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("setting.system.additional-style-placeholder")).toHaveValue("body { color: teal }");
+    fireEvent.click(screen.getByRole("button", { name: "common.save" }));
+    await waitFor(() => expect(instance.updateSetting).toHaveBeenCalledOnce());
+    expect(instance.updateSetting.mock.calls[0][0].value.value).toMatchObject({
+      additionalStyle: "body { color: teal }",
+      disallowChangeNickname: true,
+      customProfile: { title: "Team notes" },
+    });
   });
 
   it("orders general settings before access policies and custom code", () => {
