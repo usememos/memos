@@ -584,8 +584,8 @@ func (r *renderer) renderTextMatch(cond *TextMatchCondition) (renderResult, erro
 		return renderResult{}, errors.Errorf("unknown field %q", cond.Field)
 	}
 	column := field.columnExpr(r.dialect)
-	// Content is stored NFC-normalized; match the search term the same way
-	// so composed and decomposed spellings find the same memos.
+	// Normalize the search term to NFC; the column side is normalized
+	// when folding, so composed and decomposed spellings match.
 	value := norm.NFC.String(cond.Value)
 	if cond.Mode == TextMatchSuffix {
 		// The editor saves content with a trailing newline, so a suffix match
@@ -802,15 +802,24 @@ func (r *renderer) renderTagComprehension(field Field, pred PredicateExpr, kind 
 func (r *renderer) tagElementPredicateSQL(element string, pred PredicateExpr) (string, error) {
 	switch p := pred.(type) {
 	case *EqualsPredicate:
-		placeholder := r.addArg(norm.NFC.String(p.Value))
-		switch r.dialect {
-		case DialectSQLite:
-			return fmt.Sprintf("(%s COLLATE BINARY) = (%s COLLATE BINARY)", element, placeholder), nil
-		case DialectMySQL:
-			return fmt.Sprintf("CAST(%s AS BINARY) = CAST(%s AS BINARY)", element, placeholder), nil
-		case DialectPostgres:
-			return fmt.Sprintf("(%s COLLATE \"C\") = (%s::text COLLATE \"C\")", element, placeholder), nil
+		// Match both spellings: rebuilt payloads hold NFC tags, but a
+		// payload awaiting (or failed) backfill still holds the legacy
+		// decomposed tag.
+		parts := make([]string, 0, 2)
+		for _, value := range normalizedVariants(p.Value) {
+			placeholder := r.addArg(value)
+			switch r.dialect {
+			case DialectSQLite:
+				parts = append(parts, fmt.Sprintf("(%s COLLATE BINARY) = (%s COLLATE BINARY)", element, placeholder))
+			case DialectMySQL:
+				parts = append(parts, fmt.Sprintf("CAST(%s AS BINARY) = CAST(%s AS BINARY)", element, placeholder))
+			case DialectPostgres:
+				parts = append(parts, fmt.Sprintf("(%s COLLATE \"C\") = (%s::text COLLATE \"C\")", element, placeholder))
+			default:
+				return "", errors.Errorf("unsupported dialect %s", r.dialect)
+			}
 		}
+		return "(" + strings.Join(parts, " OR ") + ")", nil
 	case *StartsWithPredicate:
 		return r.tagElementTextMatch(element, TextMatchPrefix, p.Prefix)
 	case *EndsWithPredicate:
@@ -823,8 +832,28 @@ func (r *renderer) tagElementPredicateSQL(element string, pred PredicateExpr) (s
 	return "", errors.Errorf("unsupported dialect %s", r.dialect)
 }
 
+// normalizedVariants returns the NFC and NFD spellings of value, de-duplicated.
+func normalizedVariants(value string) []string {
+	nfc := norm.NFC.String(value)
+	if nfd := norm.NFD.String(value); nfd != nfc {
+		return []string{nfc, nfd}
+	}
+	return []string{nfc}
+}
+
 func (r *renderer) tagElementTextMatch(element string, mode TextMatchMode, value string) (string, error) {
-	value = norm.NFC.String(value)
+	parts := make([]string, 0, 2)
+	for _, variant := range normalizedVariants(value) {
+		part, err := r.tagElementTextMatchVariant(element, mode, variant)
+		if err != nil {
+			return "", err
+		}
+		parts = append(parts, part)
+	}
+	return "(" + strings.Join(parts, " OR ") + ")", nil
+}
+
+func (r *renderer) tagElementTextMatchVariant(element string, mode TextMatchMode, value string) (string, error) {
 	if value == "" {
 		return "1 = 1", nil
 	}

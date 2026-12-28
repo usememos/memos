@@ -23,21 +23,43 @@ interface FoldedText {
   offsets: number[];
 }
 
-const foldCodePoint = (codePoint: string): string => codePoint.normalize("NFC").toUpperCase().toLowerCase().normalize("NFC");
+const combiningMark = /\p{M}/u;
+const isHangulJamo = (code: number) => (code >= 0x1100 && code <= 0x11ff) || (code >= 0xa960 && code <= 0xa97f) || (code >= 0xd7b0 && code <= 0xd7ff);
+const isHangulTrailingJamo = (code: number) => (code >= 0x11a8 && code <= 0x11ff) || (code >= 0xd7fb && code <= 0xd7ff);
+
+/** A combining sequence folds as one unit so NFC can compose it (e + U+0301 → é). */
+const continuesSequence = (previous: string, codePoint: string): boolean => {
+  if (combiningMark.test(codePoint)) return true;
+  const code = codePoint.codePointAt(0)!;
+  const previousCode = previous.codePointAt(0)!;
+  if (isHangulJamo(code) && isHangulJamo(previousCode)) return true;
+  return isHangulTrailingJamo(code) && previousCode >= 0xac00 && previousCode <= 0xd7a3 && (previousCode - 0xac00) % 28 === 0;
+};
+
+const foldUnit = (unit: string): string => unit.normalize("NFC").toUpperCase().toLowerCase().normalize("NFC");
 
 const foldText = (text: string): FoldedText => {
+  const units: { text: string; start: number }[] = [];
+  let offset = 0;
+  let previous = "";
+  for (const codePoint of text) {
+    const last = units[units.length - 1];
+    if (last && continuesSequence(previous, codePoint)) {
+      last.text += codePoint;
+    } else {
+      units.push({ text: codePoint, start: offset });
+    }
+    previous = codePoint;
+    offset += codePoint.length;
+  }
   let folded = "";
   const offsets: number[] = [];
-  let originalOffset = 0;
-  for (const codePoint of text) {
-    const foldedCodePoint = foldCodePoint(codePoint);
-    for (let i = 0; i < foldedCodePoint.length; i++) {
-      offsets.push(originalOffset);
-    }
-    folded += foldedCodePoint;
-    originalOffset += codePoint.length;
+  for (const unit of units) {
+    const foldedUnit = foldUnit(unit.text);
+    for (let i = 0; i < foldedUnit.length; i++) offsets.push(unit.start);
+    folded += foldedUnit;
   }
-  offsets.push(originalOffset);
+  offsets.push(text.length);
   return { folded, offsets };
 };
 

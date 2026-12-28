@@ -50,6 +50,11 @@ describe("memo blur", () => {
     expect(tagRuleLabel("work/.*")).toBe("work/.*");
     expect(matchesBlurRule("C++/api", tagBlurKey("C++"))).toBe(true);
     expect(matchesBlurRule("a-b", tagBlurKey("a.b"))).toBe(false);
+    // A rule saved decomposed still covers the NFC tag.
+    expect(matchesBlurRule("caf\u00e9", "cafe\u0301")).toBe(true);
+    expect(matchesBlurRule("caf\u00e9/client", "cafe\u0301")).toBe(true);
+    expect(matchesBlurRule("caf\u00e9/client", "cafe\u0301/.*")).toBe(true);
+    expect(matchesBlurRule("caf\u00e9++", tagBlurKey("cafe\u0301++"))).toBe(true);
   });
   it("lets a parent control its thread and clears even nested independent reveals", () => {
     const { client, wrapper } = setup();

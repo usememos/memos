@@ -31,15 +31,20 @@ const getCompiledPattern = (pattern: string): RegExp | null => {
   return re;
 };
 
+const nfc = (value: string): string => value.normalize("NFC");
+
 /** Blur-only entries must not mask a matching color. Prefer exact names before legacy patterns. */
 export function findTagMetadata(tag: string, { tags }: UserSetting_TagsSetting): UserSetting_TagMetadata | undefined {
-  if (Object.hasOwn(tags, tag) && tags[tag].backgroundColor) return tags[tag];
-  const literal = tagColorKey(tag);
-  if (Object.hasOwn(tags, literal) && tags[literal].backgroundColor) return tags[literal];
-  for (const [pattern, metadata] of Object.entries(tags)) {
-    if (metadata.backgroundColor && getCompiledPattern(pattern)?.test(tag)) return metadata;
-  }
-  return undefined;
+  // Tags are NFC; a rule saved decomposed must still match, so compare
+  // normalized keys while keeping the saved entries untouched.
+  const normalizedTag = nfc(tag);
+  const literal = tagColorKey(normalizedTag);
+  const entries = Object.entries(tags).map(([rule, metadata]) => [nfc(rule), metadata] as const);
+  return (
+    entries.find(([rule, metadata]) => metadata.backgroundColor && rule === normalizedTag)?.[1] ??
+    entries.find(([rule, metadata]) => metadata.backgroundColor && rule === literal)?.[1] ??
+    entries.find(([rule, metadata]) => metadata.backgroundColor && getCompiledPattern(rule)?.test(normalizedTag))?.[1]
+  );
 }
 
 const patternSyntax = /[.*+?^${}()|[\]\\]/g;
@@ -50,17 +55,18 @@ const descendantSuffix = "(/.*)?";
 export function blurRules(setting: UserSetting_TagsSetting | undefined): string[] {
   return Object.entries(setting?.tags ?? {})
     .filter(([, meta]) => meta.blurContent)
-    .map(([rule]) => rule);
+    .map(([rule]) => nfc(rule));
 }
 
 /** Both settings use the existing anchored pattern format. Only blur includes child tags. */
 export function tagColorKey(tag: string): string {
-  return tag.replace(patternSyntax, "\\$&");
+  return nfc(tag).replace(patternSyntax, "\\$&");
 }
 
 export function tagBlurKey(tag: string): string {
-  const literal = tagColorKey(tag);
-  return literal === tag ? tag : literal + descendantSuffix;
+  const normalized = nfc(tag);
+  const literal = tagColorKey(normalized);
+  return literal === normalized ? normalized : literal + descendantSuffix;
 }
 
 /** Only decode canonical literal keys. Other saved patterns stay editable as written. */
@@ -68,18 +74,24 @@ export function tagRuleLabel(key: string): string {
   if (!isTagPattern(key)) return `#${key}`;
   const blur = key.endsWith(descendantSuffix);
   const name = (blur ? key.slice(0, -descendantSuffix.length) : key).replace(/\\(.)/g, "$1");
-  return (blur ? tagBlurKey(name) : tagColorKey(name)) === key ? `#${name}` : key;
+  return (blur ? tagBlurKey(name) : tagColorKey(name)) === nfc(key) ? `#${nfc(name)}` : key;
 }
 
 export function matchesBlurRule(tag: string, rule: string): boolean {
-  if (tag === rule) return true;
-  return isTagPattern(rule) ? !!getCompiledPattern(rule)?.test(tag) : tag.startsWith(`${rule}/`);
+  const normalizedTag = nfc(tag);
+  const normalizedRule = nfc(rule);
+  if (normalizedTag === normalizedRule) return true;
+  return isTagPattern(normalizedRule)
+    ? !!getCompiledPattern(normalizedRule)?.test(normalizedTag)
+    : normalizedTag.startsWith(`${normalizedRule}/`);
 }
 
 /** A direct rule can be removed even if another rule also covers this tag. */
 export function tagBlurSource(tag: string, tags: UserSetting_TagsSetting["tags"]) {
   const key = tagBlurKey(tag);
-  if (Object.hasOwn(tags, key) && tags[key].blurContent) return key;
+  // Return the saved key as written, even if it was saved decomposed.
+  const direct = Object.keys(tags).find((rule) => tags[rule].blurContent && nfc(rule) === key);
+  if (direct) return direct;
   return Object.keys(tags).find((rule) => tags[rule].blurContent && matchesBlurRule(tag, rule));
 }
 

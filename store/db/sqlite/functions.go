@@ -37,10 +37,11 @@ func ensureUnicodeLowerRegistered() error {
 			switch v := args[0].(type) {
 			case string:
 				// NFC-normalize so composed and decomposed spellings compare
-				// equal even in memos stored before write normalization.
-				return norm.NFC.String(unicodeFold.String(v)), nil
+				// equal. Normalize before folding too: folding first can move
+				// a combining mark to a different base character.
+				return norm.NFC.String(unicodeFold.String(norm.NFC.String(v))), nil
 			case []byte:
-				return norm.NFC.String(unicodeFold.String(string(v))), nil
+				return norm.NFC.String(unicodeFold.String(norm.NFC.String(string(v)))), nil
 			default:
 				return v, nil
 			}

@@ -18,6 +18,14 @@ describe("findSearchMatches", () => {
     ]);
   });
 
+  it("matches composed and decomposed spellings with original offsets", () => {
+    expect(matches("cafe\u0301", "caf\u00e9")).toEqual([{ start: 0, end: 5 }]);
+    expect(matches("caf\u00e9", "cafe\u0301")).toEqual([{ start: 0, end: 4 }]);
+    expect(matches("x cafe\u0301 memo", "memo")).toEqual([{ start: 8, end: 12 }]);
+    expect(matches("\u1100\u1161", "\uac00")).toEqual([{ start: 0, end: 2 }]);
+    expect(prepareSearchTerms(["caf\u00e9", "cafe\u0301"])).toEqual(["caf\u00e9"]);
+  });
+
   it("returns nothing without text or terms", () => {
     expect(matches("", "memo")).toEqual([]);
     expect(matches("memo")).toEqual([]);

@@ -175,7 +175,11 @@ func (s *Server) startBackgroundJobs() {
 	})
 	runner := memopayload.NewRunner(s.Store, s.apiService.MarkdownService)
 	s.backgroundJobs.Go(func() {
-		if err := runner.Backfill(ctx); err != nil && ctx.Err() == nil {
+		rebuilt, err := runner.Backfill(ctx)
+		if rebuilt {
+			s.apiService.PublishMemoChanged()
+		}
+		if err != nil && ctx.Err() == nil {
 			slog.Error("failed to rebuild memo payloads; retrying on next start", slog.String("error", err.Error()))
 		}
 	})
