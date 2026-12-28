@@ -47,6 +47,7 @@ export const ALLOWED_TAGS = [
   "ins",
   "kbd",
   "li",
+  "mark",
   "ol",
   "p",
   "pre",
