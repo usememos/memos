@@ -375,3 +375,22 @@ segment built from it uses the same safe name as the archive's `attachments/{uid
 The safe filename also replaces `*`, `?`, `"`, `<`, `>`, and `|` with `_`. Windows does not allow them in a filename, so
 an attachment named `what?.png` could not be extracted there under its archive path. The record's `filename` keeps the
 original name. Readers still accept these characters in entry names, so older archives import as before.
+
+### 2026-12-28 (Unreleased): attachments whose content is gone
+
+Export leaves out an attachment when its storage no longer holds the content: the local file, the S3 object, or the
+database row is missing. The memo record is written without that attachment entry, the server logs the attachment, its
+memo and its filename, and the export goes on. Any other failure to read content, such as a refused or timed-out
+request or a file that cannot be read, still ends the download as a truncated ZIP.
+
+`counts.attachments` in the manifest is taken before content is read, so it still counts an attachment that was left
+out. A reader warns when that number differs from the attachment entries the archive holds, as it already does for
+memos, and the import plan and report carry the warning.
+
+Why: the 2026-10-31 amendment ended the download for a missing file as for any storage error. One lost file then
+blocked every export of that user until someone found and deleted the attachment record, and the person exporting saw
+only a failed download. Lost content cannot be exported in any case; refusing the rest protected nothing. A failure
+that may be temporary is different: leaving a file out for it would drop content that still exists.
+
+The person who downloads the archive is not told about the gap at download time. It is visible in the server log and
+when the archive is read.

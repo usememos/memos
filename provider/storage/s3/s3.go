@@ -25,6 +25,9 @@ import (
 // the object, so HTTP handlers can answer 416 instead of 500.
 var ErrRangeNotSatisfiable = errors.New("requested range not satisfiable")
 
+// ErrObjectNotFound reports a read of an object the bucket does not hold.
+var ErrObjectNotFound = errors.New("object not found")
+
 // RangeNotSatisfiableError carries response metadata for an unsatisfied range.
 type RangeNotSatisfiableError struct {
 	ContentRange string
@@ -198,6 +201,9 @@ func (c *Driver) GetObjectStream(ctx context.Context, key string, byteRange stri
 				}
 			}
 			return nil, rangeErr
+		}
+		if errors.As(err, &apiErr) && apiErr.ErrorCode() == "NoSuchKey" {
+			return nil, errors.Wrap(ErrObjectNotFound, err.Error())
 		}
 		return nil, errors.Wrap(err, "failed to get object")
 	}

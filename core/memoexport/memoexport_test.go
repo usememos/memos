@@ -256,11 +256,12 @@ func TestReaderAppliesFallbacksAndIgnoresUnknowns(t *testing.T) {
 	for _, warning := range archive.Warnings {
 		messages = append(messages, warning.Message)
 	}
-	require.Len(t, messages, 4) // state, visibility, relation, manifest count
+	require.Len(t, messages, 5) // state, visibility, relation, manifest memo count, manifest attachment count
 	require.Contains(t, messages[0], "unknown state")
 	require.Contains(t, messages[1], "unknown visibility")
 	require.Contains(t, messages[2], "unknown relation type")
-	require.Contains(t, messages[3], "manifest counts")
+	require.Equal(t, "manifest counts 3 memos but the archive holds 1", messages[3])
+	require.Equal(t, "manifest counts 1 attachments but the archive holds 0", messages[4])
 }
 
 func TestReaderRejectsUnsafeArchives(t *testing.T) {
