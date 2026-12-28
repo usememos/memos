@@ -15,6 +15,7 @@ import (
 
 	"github.com/lithammer/shortuuid/v4"
 	"github.com/pkg/errors"
+	"golang.org/x/text/unicode/norm"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -377,7 +378,7 @@ func (i *memoImporter) buildMemo(record *memoexport.Memo, uid string, content []
 		RowStatus:  store.RowStatus(record.State),
 		CreatedTs:  createdTs,
 		UpdatedTs:  updatedTs,
-		Content:    string(content),
+		Content:    norm.NFC.String(string(content)),
 		Visibility: store.Visibility(record.Visibility),
 		Pinned:     record.Pinned,
 	}

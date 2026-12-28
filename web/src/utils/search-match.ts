@@ -23,7 +23,7 @@ interface FoldedText {
   offsets: number[];
 }
 
-const foldCodePoint = (codePoint: string): string => codePoint.toUpperCase().toLowerCase();
+const foldCodePoint = (codePoint: string): string => codePoint.normalize("NFC").toUpperCase().toLowerCase().normalize("NFC");
 
 const foldText = (text: string): FoldedText => {
   let folded = "";

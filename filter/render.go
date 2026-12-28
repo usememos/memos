@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/pkg/errors"
+	"golang.org/x/text/unicode/norm"
 )
 
 type renderer struct {
@@ -534,7 +535,8 @@ func (r *renderer) renderElementInCondition(cond *ElementInCondition) (renderRes
 }
 
 func (r *renderer) renderJSONListContains(field Field, value string) (renderResult, error) {
-	return r.renderTagComprehension(field, &EqualsPredicate{Value: value}, ComprehensionExists)
+	// Tags are stored NFC-normalized; match the query term the same way.
+	return r.renderTagComprehension(field, &EqualsPredicate{Value: norm.NFC.String(value)}, ComprehensionExists)
 }
 
 func (r *renderer) renderScalarInCondition(field Field, values []ValueExpr) (renderResult, error) {
@@ -582,7 +584,9 @@ func (r *renderer) renderTextMatch(cond *TextMatchCondition) (renderResult, erro
 		return renderResult{}, errors.Errorf("unknown field %q", cond.Field)
 	}
 	column := field.columnExpr(r.dialect)
-	value := cond.Value
+	// Content is stored NFC-normalized; match the search term the same way
+	// so composed and decomposed spellings find the same memos.
+	value := norm.NFC.String(cond.Value)
 	if cond.Mode == TextMatchSuffix {
 		// The editor saves content with a trailing newline, so a suffix match
 		// ignores trailing newlines on both sides.
@@ -601,7 +605,7 @@ func (r *renderer) renderTextMatch(cond *TextMatchCondition) (renderResult, erro
 	// comparison. Only contains widens: prefix/suffix keep raw-content
 	// semantics.
 	if cond.Mode == TextMatchContains && field.MatchesMarkdownEscapedText && hasASCIIPunctuation(cond.Value) {
-		if stripped := strings.ReplaceAll(cond.Value, `\`, ``); stripped != "" {
+		if stripped := strings.ReplaceAll(value, `\`, ``); stripped != "" {
 			column = stripBackslashesExpr(r.dialect, column)
 			pattern = likePattern(cond.Mode, stripped)
 		}
@@ -658,7 +662,9 @@ func (r *renderer) foldedLike(colExpr, pattern string) string {
 		return fmt.Sprintf(`memos_unicode_lower(%s) LIKE memos_unicode_lower(%s) ESCAPE '\'`, colExpr, r.addArg(pattern))
 	case DialectPostgres:
 		// ILIKE is case-insensitive; backslash is the default escape character.
-		return fmt.Sprintf("%s ILIKE %s", colExpr, r.addArg(pattern))
+		// normalize() makes legacy decomposed content match the
+		// NFC-normalized pattern.
+		return fmt.Sprintf("normalize(%s, NFC) ILIKE %s", colExpr, r.addArg(pattern))
 	default:
 		// MySQL disables the default LIKE escape under NO_BACKSLASH_ESCAPES.
 		// X'5C' names the backslash used by escapeLikeLiteral in either mode.
@@ -796,7 +802,7 @@ func (r *renderer) renderTagComprehension(field Field, pred PredicateExpr, kind 
 func (r *renderer) tagElementPredicateSQL(element string, pred PredicateExpr) (string, error) {
 	switch p := pred.(type) {
 	case *EqualsPredicate:
-		placeholder := r.addArg(p.Value)
+		placeholder := r.addArg(norm.NFC.String(p.Value))
 		switch r.dialect {
 		case DialectSQLite:
 			return fmt.Sprintf("(%s COLLATE BINARY) = (%s COLLATE BINARY)", element, placeholder), nil
@@ -818,6 +824,7 @@ func (r *renderer) tagElementPredicateSQL(element string, pred PredicateExpr) (s
 }
 
 func (r *renderer) tagElementTextMatch(element string, mode TextMatchMode, value string) (string, error) {
+	value = norm.NFC.String(value)
 	if value == "" {
 		return "1 = 1", nil
 	}

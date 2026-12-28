@@ -119,3 +119,18 @@ func placeholdersIn(dialect DialectName, sql string) []string {
 	}
 	return expectedPlaceholders(dialect, 0, strings.Count(sql, "?"))
 }
+
+// A decomposed (NFD) search term must render as its composed (NFC) form,
+// matching how memo content and tags are stored.
+func TestRenderNormalizesSearchTermToNFC(t *testing.T) {
+	t.Parallel()
+
+	engine, err := NewEngine(NewSchema())
+	require.NoError(t, err)
+
+	stmt, err := engine.CompileToStatement(context.Background(), "content.contains(\"kava\u0301rna\")", RenderOptions{Dialect: DialectSQLite})
+	require.NoError(t, err)
+	require.Len(t, stmt.Args, 1)
+	require.Contains(t, stmt.Args[0], "kav\u00e1rna")
+	require.NotContains(t, stmt.Args[0], "kava\u0301rna")
+}

@@ -572,7 +572,7 @@ func TestRenderStartsWithPerDialect(t *testing.T) {
 		fragments []string
 	}{
 		{DialectSQLite, []string{"memos_unicode_lower(", "`memo`.`content`", `ESCAPE '\'`}},
-		{DialectPostgres, []string{"memo.content ILIKE $1"}},
+		{DialectPostgres, []string{"normalize(memo.content, NFC) ILIKE $1"}},
 		{DialectMySQL, []string{"`memo`.`content` LIKE ?"}},
 	}
 	for _, tc := range cases {

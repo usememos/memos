@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 
 	"golang.org/x/text/cases"
+	"golang.org/x/text/unicode/norm"
 	msqlite "modernc.org/sqlite"
 )
 
@@ -35,9 +36,11 @@ func ensureUnicodeLowerRegistered() error {
 			}
 			switch v := args[0].(type) {
 			case string:
-				return unicodeFold.String(v), nil
+				// NFC-normalize so composed and decomposed spellings compare
+				// equal even in memos stored before write normalization.
+				return norm.NFC.String(unicodeFold.String(v)), nil
 			case []byte:
-				return unicodeFold.String(string(v)), nil
+				return norm.NFC.String(unicodeFold.String(string(v))), nil
 			default:
 				return v, nil
 			}

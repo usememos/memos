@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 
+	"golang.org/x/text/unicode/norm"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -40,9 +41,11 @@ func (s *APIService) prepareMemoCreate(ctx context.Context, user *store.User, in
 		return nil, err
 	}
 	memo := &store.Memo{
-		UID:        uid,
-		CreatorID:  user.ID,
-		Content:    input.Content,
+		UID:       uid,
+		CreatorID: user.ID,
+		// Store content NFC-normalized so tags and search treat composed
+		// and decomposed spellings of the same text as identical.
+		Content:    norm.NFC.String(input.Content),
 		Visibility: visibility,
 		Pinned:     input.Pinned,
 	}
