@@ -11,6 +11,15 @@ describe("findNearestMatchedLanguage", () => {
   });
 
   it.each([
+    ["pt-pt", "pt-PT"],
+    ["en-GB-u-hc-h23", "en-GB"],
+    ["pt-PT-u-nu-latn", "pt-PT"],
+    ["no-NO-u-hc-h23", "nb"],
+  ])("ignores case and locale extensions when matching %s", (language, locale) => {
+    expect(findNearestMatchedLanguage(language)).toBe(locale);
+  });
+
+  it.each([
     ["zh-TW", "zh-Hant"],
     ["zh-HK", "zh-Hant"],
     ["zh", "zh-Hans"],
