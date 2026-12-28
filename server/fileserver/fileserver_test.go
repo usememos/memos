@@ -968,6 +968,15 @@ func TestServeUserAvatar_PrivateInstanceRequiresAuth(t *testing.T) {
 	e.ServeHTTP(privateRec, privateReq)
 	require.Equal(t, http.StatusOK, privateRec.Code)
 	require.Equal(t, privateAttachmentCacheControl, privateRec.Header().Get("Cache-Control"))
+
+	// A proxy may forward several Cookie headers.
+	splitReq := httptest.NewRequest(http.MethodGet, "/file/users/"+owner.Username+"/avatar", nil)
+	splitReq.Header.Add("Cookie", "theme=dark")
+	splitReq.Header.Add("Cookie", auth.RefreshTokenCookieName+"="+refreshToken)
+	splitRec := httptest.NewRecorder()
+	e.ServeHTTP(splitRec, splitReq)
+	require.Equal(t, http.StatusOK, splitRec.Code)
+	require.Equal(t, privateAttachmentCacheControl, splitRec.Header().Get("Cache-Control"))
 }
 
 // TestServeAttachmentFile_RefreshCookieAuthenticatesOwner verifies that the file
@@ -1031,6 +1040,25 @@ func TestServeAttachmentFile_RefreshCookieAuthenticatesOwner(t *testing.T) {
 	e.ServeHTTP(rec, req)
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Equal(t, "secret content", rec.Body.String())
+
+	// A proxy may forward several Cookie headers.
+	splitReq := httptest.NewRequest(http.MethodGet, url, nil)
+	splitReq.Header.Add("Cookie", "theme=dark")
+	splitReq.Header.Add("Cookie", auth.RefreshTokenCookieName+"="+refreshToken)
+	splitRec := httptest.NewRecorder()
+	e.ServeHTTP(splitRec, splitReq)
+	require.Equal(t, http.StatusOK, splitRec.Code)
+	require.Equal(t, "secret content", splitRec.Body.String())
+
+	// An empty refresh cookie in an earlier header must not hide a valid one
+	// in a later header, matching the API's first non-empty token rule.
+	emptyFirstReq := httptest.NewRequest(http.MethodGet, url, nil)
+	emptyFirstReq.Header.Add("Cookie", auth.RefreshTokenCookieName+"=; theme=dark")
+	emptyFirstReq.Header.Add("Cookie", auth.RefreshTokenCookieName+"="+refreshToken)
+	emptyFirstRec := httptest.NewRecorder()
+	e.ServeHTTP(emptyFirstRec, emptyFirstReq)
+	require.Equal(t, http.StatusOK, emptyFirstRec.Code)
+	require.Equal(t, "secret content", emptyFirstRec.Body.String())
 }
 
 // TestServeAttachmentFile_UnlinkedAttachmentOwnerOrAdmin verifies an

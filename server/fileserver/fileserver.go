@@ -822,7 +822,14 @@ func (s *FileServerService) checkAttachmentPermission(ctx context.Context, r *ht
 // answers with its normal unauthenticated response instead of a server error.
 func (s *FileServerService) getCurrentUser(ctx context.Context, r *http.Request) (*store.User, error) {
 	authHeader := r.Header.Get("Authorization")
-	cookieHeader := r.Header.Get("Cookie")
+	// A proxy may forward several Cookie headers. Use the first one with a refresh token, as the API does.
+	cookieHeader := ""
+	for _, header := range r.Header.Values("Cookie") {
+		if auth.ExtractRefreshTokenFromCookie(header) != "" {
+			cookieHeader = header
+			break
+		}
+	}
 	user, err := s.authenticator.AuthenticateToUser(ctx, authHeader, cookieHeader)
 	if errors.Is(err, auth.ErrInvalidRefreshToken) {
 		return nil, nil
