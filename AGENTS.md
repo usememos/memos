@@ -50,6 +50,7 @@ go fix ./...                      # Apply Go modernization fixes
 go fix -diff ./...                 # Match CI modernization check
 golangci-lint run                  # Go lint, config: .golangci.yaml (includes depguard layering rules)
 golangci-lint run --fix            # Auto-fix lint, including goimports
+./scripts/upgrade_e2e_test.sh all  # Upgrade from the previous release, checked through the API (non-SQLite needs Docker)
 
 # Frontend
 cd web && pnpm install             # Install dependencies
