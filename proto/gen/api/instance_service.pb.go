@@ -827,9 +827,12 @@ func (x *BatchGetInstanceSettingsResponse) GetInstanceSettings() []*InstanceSett
 // Request message for InstanceService.UpdateInstanceSetting.
 type UpdateInstanceSettingRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Required. The instance setting, which replaces the stored setting.
+	// Required. The instance setting. Its name identifies the setting.
 	InstanceSetting *InstanceSetting `protobuf:"bytes,1,opt,name=instance_setting,json=instanceSetting,proto3" json:"instance_setting,omitempty"`
-	// Optional. The list of fields to update. Currently ignored; the whole setting is replaced.
+	// Optional. The fields to update, relative to the setting, such as general_setting.custom_profile.title. Fields the
+	// mask does not name keep their stored values, and a named field the request leaves out is cleared. A list or a map
+	// is replaced whole. The path of the value itself, such as general_setting, replaces the whole setting. Without a
+	// mask the whole setting is replaced, except over REST, where the mask is then the fields in the request body.
 	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

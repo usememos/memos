@@ -111,6 +111,12 @@ instead, and update `core/configuration/testdata/compat/` in the same change. Af
   other than `locale`, `memo_visibility`, `theme` or `save_media_metadata`. Other paths were ignored before.
 - `UserService.UpdateUserWebhook` returns `INVALID_ARGUMENT` when `update_mask` has a path other than `url`, `display_name`
   or `signing_secret`. Other paths were ignored before.
+- `InstanceService.UpdateInstanceSetting` applies `update_mask`, which was ignored before. Paths are relative to the
+  setting, such as `general_setting.disallow_password_auth`; fields the mask does not name keep their stored values, and
+  a path that is not a field of the setting returns `INVALID_ARGUMENT`. A REST `PATCH` without `updateMask` now changes
+  only the fields in its body instead of replacing the whole setting. To clear a field, send it as `null` or name it in
+  `updateMask`; to replace the whole setting, send `updateMask=general_setting` (the value field of the setting).
+  Requests without a mask over gRPC or Connect still replace the whole setting.
 
 ## 26.10.0
 

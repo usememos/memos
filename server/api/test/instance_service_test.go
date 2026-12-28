@@ -665,7 +665,7 @@ func TestUpdateInstanceSetting(t *testing.T) {
 					},
 				},
 			},
-			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"tags"}},
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"tags_setting.tags"}},
 		})
 		require.NoError(t, err)
 		require.NotNil(t, resp.GetTagsSetting())

@@ -191,15 +191,22 @@ func (s *APIService) UpdateInstanceSetting(ctx context.Context, request *apipb.U
 	if request.InstanceSetting == nil {
 		return nil, status.Errorf(codes.InvalidArgument, "instance setting is required")
 	}
-	if _, err := ExtractInstanceSettingKeyFromName(request.InstanceSetting.Name); err != nil {
+	key, err := ExtractInstanceSettingKeyFromName(request.InstanceSetting.Name)
+	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "invalid instance setting name: %v", err)
 	}
-	// TODO: Apply update_mask if specified
-	_ = request.UpdateMask
+	// Without a mask the request replaces the whole setting. With one, the fields it
+	// does not name keep their stored values.
+	setting := request.InstanceSetting
+	if paths := request.GetUpdateMask().GetPaths(); len(paths) > 0 {
+		if setting, err = s.applyInstanceSettingUpdateMask(ctx, key, setting, paths); err != nil {
+			return nil, err
+		}
+	}
 
-	updateSetting := instancesetting.ToStore(request.InstanceSetting)
+	updateSetting := instancesetting.ToStore(setting)
 	if updateSetting.Key == storepb.InstanceSettingKey_USAGE_LIMITS {
-		usageLimits, err := s.convertUsageLimitsSettingToStore(ctx, request.InstanceSetting.GetUsageLimitsSetting())
+		usageLimits, err := s.convertUsageLimitsSettingToStore(ctx, setting.GetUsageLimitsSetting())
 		if err != nil {
 			return nil, err
 		}
@@ -211,7 +218,7 @@ func (s *APIService) UpdateInstanceSetting(ctx context.Context, request *apipb.U
 	var existingSetting *storepb.InstanceSetting
 	switch updateSetting.Key {
 	case storepb.InstanceSettingKey_TAGS:
-		if err := validateInstanceTagsSetting(request.InstanceSetting.GetTagsSetting()); err != nil {
+		if err := validateInstanceTagsSetting(setting.GetTagsSetting()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "invalid instance setting: %v", err)
 		}
 	case storepb.InstanceSettingKey_NOTIFICATION:
