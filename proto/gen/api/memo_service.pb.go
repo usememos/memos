@@ -159,8 +159,7 @@ type Memo struct {
 	// Required. The state of the memo. New memos are always NORMAL; change it
 	// with UpdateMemo.
 	State State `protobuf:"varint,7,opt,name=state,proto3,enum=memos.api.State" json:"state,omitempty"`
-	// Optional. Whether the memo is pinned. Ignored on creation; change it with
-	// UpdateMemo.
+	// Optional. Whether the memo is pinned.
 	Pinned bool `protobuf:"varint,8,opt,name=pinned,proto3" json:"pinned,omitempty"`
 	// Optional. The attachments of the memo. Setting it replaces the full set.
 	Attachments []*Attachment `protobuf:"bytes,9,rep,name=attachments,proto3" json:"attachments,omitempty"`

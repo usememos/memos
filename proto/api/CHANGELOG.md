@@ -117,6 +117,8 @@ instead, and update `core/configuration/testdata/compat/` in the same change. Af
   only the fields in its body instead of replacing the whole setting. To clear a field, send it as `null` or name it in
   `updateMask`; to replace the whole setting, send `updateMask=general_setting` (the value field of the setting).
   Requests without a mask over gRPC or Connect still replace the whole setting.
+- `MemoService.CreateMemo` keeps `Memo.pinned`. It was ignored before, so a memo created with `pinned: true` was not
+  pinned.
 
 ## 26.10.0
 

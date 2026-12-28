@@ -4903,9 +4903,7 @@ components:
                     format: enum
                 pinned:
                     type: boolean
-                    description: |-
-                        Optional. Whether the memo is pinned. Ignored on creation; change it with
-                         UpdateMemo.
+                    description: Optional. Whether the memo is pinned.
                 attachments:
                     type: array
                     items:
