@@ -74,6 +74,12 @@ func TestGenerateSnippet(t *testing.T) {
 			expected:  "This is bold and italic text.",
 		},
 		{
+			name:      "keep a word ending exactly at the snippet limit",
+			content:   "Build status: failed on main",
+			maxLength: 20,
+			expected:  "Build status: failed…",
+		},
+		{
 			name:      "truncate long text",
 			content:   "This is a very long piece of text that should be truncated at a word boundary.",
 			maxLength: 30,
