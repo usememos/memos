@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { getRequestToken, refreshAccessToken } from "@/connect";
 import { useAuth } from "@/contexts/AuthContext";
 import { attachmentKeys } from "@/hooks/useAttachmentQueries";
@@ -16,6 +16,7 @@ const MAX_RETRY_DELAY_MS = 30000;
 const RETRY_BACKOFF_MULTIPLIER = 2;
 const STABLE_CONNECTION_THRESHOLD_MS = 60_000;
 const HIDDEN_DISCONNECT_DELAY_MS = 30_000;
+const LIVE_REFRESH_DEBOUNCE_MS = 400;
 
 const SSE_CONNECTION_LOCK_NAME = "memos-sse-connection";
 const SSE_SYNC_CHANNEL_NAME = "memos-sse-sync";
@@ -84,13 +85,13 @@ export function useLiveMemoRefresh() {
   const hasConnectedOnceRef = useRef(false);
 
   const currentUserName = currentUser?.name;
-  const handleEvent = useCallback((event: SSEChangeEvent) => handleSSEEvent(event, queryClient), [queryClient]);
 
   useEffect(() => {
     let mounted = true;
     let isLeader = false;
     let leadershipAbortController: AbortController | null = null;
     let hiddenDisconnectTimeout: ReturnType<typeof setTimeout> | null = null;
+    const refreshScheduler = createLiveRefreshScheduler(queryClient, LIVE_REFRESH_DEBOUNCE_MS);
     const channel = createSSESyncChannel();
     const channelClientID = createSSEChannelClientID();
 
@@ -109,7 +110,7 @@ export function useLiveMemoRefresh() {
     };
 
     const publishEvent = (event: SSEChangeEvent) => {
-      handleEvent(event);
+      refreshScheduler.schedule(event);
       postSyncMessage({ kind: "event", event });
     };
 
@@ -155,7 +156,7 @@ export function useLiveMemoRefresh() {
           if (hasConnectedOnceRef.current) {
             // Resync active collaborative views after reconnect because the server may have
             // dropped events while the client was disconnected or backpressured.
-            invalidateAllLiveQueries(queryClient);
+            refreshScheduler.flushImmediateAll();
           }
           hasConnectedOnceRef.current = true;
 
@@ -271,7 +272,7 @@ export function useLiveMemoRefresh() {
       switch (message.kind) {
         case "event":
           hasConnectedOnceRef.current = true;
-          handleEvent(message.event);
+          refreshScheduler.schedule(message.event);
           break;
         case "status":
           if (message.targetID && message.targetID !== channelClientID) {
@@ -279,7 +280,7 @@ export function useLiveMemoRefresh() {
           }
           if (message.status === "connected") {
             if (hasConnectedOnceRef.current) {
-              invalidateAllLiveQueries(queryClient);
+              refreshScheduler.flushImmediateAll();
             }
             hasConnectedOnceRef.current = true;
           }
@@ -311,6 +312,7 @@ export function useLiveMemoRefresh() {
       setSSEStatus("disconnected");
       retryDelayRef.current = INITIAL_RETRY_DELAY_MS;
       clearHiddenDisconnectTimeout();
+      refreshScheduler.cancel();
       stopLeadership();
       channel?.removeEventListener("message", handleSyncMessage);
       channel?.close();
@@ -320,7 +322,7 @@ export function useLiveMemoRefresh() {
       window.removeEventListener("pagehide", handlePageHide);
       window.removeEventListener("pageshow", handlePageShow);
     };
-  }, [handleEvent, currentUserName]);
+  }, [queryClient, currentUserName]);
 }
 
 // ---------------------------------------------------------------------------
@@ -461,15 +463,52 @@ async function consumeSSEStream(body: ReadableStream<Uint8Array>, signal: AbortS
   }
 }
 
-function handleSSEEvent(event: SSEChangeEvent, queryClient: ReturnType<typeof useQueryClient>) {
-  switch (event.type) {
-    case MEMO_CHANGED_SSE_EVENT_TYPE:
-      invalidateLiveMemoQueries(queryClient);
-      break;
-    case SPACE_CHANGED_SSE_EVENT_TYPE:
-      invalidateAllLiveQueries(queryClient);
-      break;
-  }
+type LiveRefreshScope = "memo" | "all";
+
+/**
+ * Coalesces bursts of SSE change events with a trailing debounce so rapid API
+ * writes trigger a single invalidation pass instead of refetching active queries
+ * on every write. A `space.changed` event upgrades any pending `memo.changed`
+ * scope to `"all"` so Space/notification invalidations are never dropped.
+ */
+function createLiveRefreshScheduler(queryClient: ReturnType<typeof useQueryClient>, delayMs: number) {
+  let pendingScope: LiveRefreshScope | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  const cancel = () => {
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    pendingScope = null;
+  };
+
+  const schedule = (event: SSEChangeEvent) => {
+    const scope: LiveRefreshScope = event.type === SPACE_CHANGED_SSE_EVENT_TYPE ? "all" : "memo";
+    if (pendingScope !== "all") {
+      pendingScope = scope;
+    }
+    if (timer !== null) {
+      clearTimeout(timer);
+    }
+    timer = setTimeout(() => {
+      const scopeToFlush = pendingScope;
+      timer = null;
+      pendingScope = null;
+      if (scopeToFlush === "all") {
+        invalidateAllLiveQueries(queryClient);
+      } else if (scopeToFlush === "memo") {
+        invalidateLiveMemoQueries(queryClient);
+      }
+    }, delayMs);
+  };
+
+  const flushImmediateAll = () => {
+    cancel();
+    invalidateAllLiveQueries(queryClient);
+  };
+
+  return { schedule, flushImmediateAll, cancel };
 }
 
 function invalidateAllLiveQueries(queryClient: ReturnType<typeof useQueryClient>) {
