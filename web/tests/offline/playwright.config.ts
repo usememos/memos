@@ -55,7 +55,7 @@ export default defineConfig({
     {
       cwd: WEB_ROOT,
       // The built app, with API calls proxied to the server above as a reverse proxy would.
-      command: `pnpm exec vite preview --port ${WEB_PORT} --strictPort`,
+      command: `pnpm exec vite preview --host 127.0.0.1 --port ${WEB_PORT} --strictPort`,
       env: { DEV_PROXY_SERVER: `http://localhost:${API_PORT}`, __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS: PLAIN_HTTP_HOST },
       url: `http://localhost:${WEB_PORT}/sw.js`,
       reuseExistingServer: false,
