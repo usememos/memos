@@ -233,7 +233,10 @@ export const EditSession: React.FC<EditSessionProps> = ({
   // A recording joins the draft only once it is finished, so closing the host before that would lose it.
   const holdsHostOpen = isSaving || audioRecorder.status === "recording" || isTranscribingAudio;
   useEffect(() => {
-    onSavingChange?.(holdsHostOpen);
+    if (!holdsHostOpen) return;
+    onSavingChange?.(true);
+    // Also runs when the editor is cancelled meanwhile, so the host can close again.
+    return () => onSavingChange?.(false);
   }, [holdsHostOpen, onSavingChange]);
 
   // Mirror the recorder's busy state into the store so validationService.canSave

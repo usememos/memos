@@ -112,9 +112,9 @@ describe("a host of the editor during a voice recording", () => {
   });
 
   const startRecording = async (onSavingChange: (saving: boolean) => void) => {
-    render(
+    const { unmount } = render(
       <QueryClientProvider client={new QueryClient()}>
-        <MemoEditor draft={{ scope: "recording" }} onSavingChange={onSavingChange} />
+        <MemoEditor draft={{ scope: "recording" }} onSavingChange={onSavingChange} onCancel={() => unmount()} />
       </QueryClientProvider>,
     );
     fireEvent.click(await screen.findByRole("button", { name: "Add" }));
@@ -130,6 +130,16 @@ describe("a host of the editor during a voice recording", () => {
     fireEvent.click(screen.getByRole("button", { name: "Stop recording" }));
     await waitFor(() => expect(onSavingChange).toHaveBeenLastCalledWith(false));
     expect(screen.getByText(/voice-note|Audio recording/)).toBeInTheDocument();
+  });
+
+  it("may close again when the editor is cancelled during the recording", async () => {
+    const onSavingChange = vi.fn();
+    await startRecording(onSavingChange);
+
+    // The recorder's own Cancel comes first, the editor's last.
+    fireEvent.click(screen.getAllByRole("button", { name: "Cancel" }).at(-1)!);
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(onSavingChange).toHaveBeenLastCalledWith(false);
   });
 
   it("stays open until the recording is transcribed", async () => {
