@@ -8,7 +8,7 @@ import { authServiceClient, userServiceClient } from "@/connect";
 import { useAuth } from "@/contexts/AuthContext";
 import useNavigateTo from "@/hooks/useNavigateTo";
 import { absolutifyLink } from "@/lib/browser";
-import { handleError } from "@/lib/error";
+import { getErrorMessage } from "@/lib/error";
 import { ROUTES } from "@/router/routes";
 import { buildAuthRoute, getSafeRedirectPath } from "@/utils/auth-redirect";
 import { useTranslate } from "@/utils/i18n";
@@ -45,17 +45,10 @@ const AuthCallback = () => {
     if (error) {
       const oauthState = searchParams.get("state");
       const validatedState = oauthState ? validateOAuthState(oauthState) : null;
-      // OAuth provider returned an error
-      let errorMessage = `OAuth error: ${error}`;
-      if (errorDescription) {
-        errorMessage += `\n${decodeURIComponent(errorDescription)}`;
-      }
-      if (errorUri) {
-        errorMessage += `\nMore info: ${errorUri}`;
-      }
-
+      // The provider's own words, which Memos cannot translate, without English labels around them.
+      // The search params are already decoded.
       setState({
-        errorMessage,
+        errorMessage: [errorDescription, error, errorUri].filter(Boolean).join("\n"),
         returnUrl: validatedState?.returnUrl,
       });
       return;
@@ -66,7 +59,7 @@ const AuthCallback = () => {
 
     if (!code || !state) {
       setState({
-        errorMessage: "Failed to authorize. Missing authorization code or state parameter.",
+        errorMessage: t("auth.callback-incomplete"),
       });
       return;
     }
@@ -74,8 +67,9 @@ const AuthCallback = () => {
     // Validate OAuth state (CSRF protection) and retrieve PKCE code_verifier
     const validatedState = validateOAuthState(state);
     if (!validatedState) {
+      // Most often the sign-in took longer than the state lives, or the page was reloaded.
       setState({
-        errorMessage: "Failed to authorize. Invalid or expired state parameter. This may indicate a CSRF attack attempt.",
+        errorMessage: t("auth.callback-expired"),
       });
       return;
     }
@@ -85,11 +79,10 @@ const AuthCallback = () => {
     (async () => {
       try {
         if (flowMode === "link") {
-          if (!currentUser?.name) {
-            throw new Error("Failed to link account. Please sign in to Memos again and retry.");
-          }
-          if (linkingUserName && currentUser.name !== linkingUserName) {
-            throw new Error("The signed-in user changed before the OAuth callback completed. Please retry linking from account settings.");
+          // Signed out, or signed in as someone else, since linking started.
+          if (!currentUser?.name || (linkingUserName && currentUser.name !== linkingUserName)) {
+            setState({ errorMessage: t("error.link-identity-failed"), returnUrl });
+            return;
           }
           await userServiceClient.createLinkedIdentity({
             parent: currentUser.name,
@@ -127,15 +120,12 @@ const AuthCallback = () => {
         // a corrupted state entry can never be used for an open redirect.
         navigateTo(getSafeRedirectPath(returnUrl) ?? ROUTES.HOME);
       } catch (error: unknown) {
-        handleError(error, () => {}, {
-          fallbackMessage: t("error.authenticate-failed"),
-          onError: (err) => {
-            const message = err instanceof Error ? err.message : t("error.authenticate-failed");
-            setState({
-              errorMessage: message,
-              returnUrl,
-            });
-          },
+        console.error(error);
+        // The server's message without its status code, or a translated one where there is one.
+        const fallback = flowMode === "link" ? t("error.link-identity-failed") : t("error.authenticate-failed");
+        setState({
+          errorMessage: getErrorMessage(error, fallback),
+          returnUrl,
         });
       }
     })();

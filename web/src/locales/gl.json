@@ -14,6 +14,8 @@
   },
   "auth": {
     "callback-failed-title": "Non se puido completar o inicio de sesión",
+    "callback-expired": "Esta ligazón de inicio de sesión caducou ou xa se usou. Volve iniciar sesión.",
+    "callback-incomplete": "Esta ligazón de inicio de sesión está incompleta. Volve iniciar sesión.",
     "create-your-account": "Crea a túa conta",
     "hide-password": "Agochar o contrasinal",
     "incorrect-credentials": "Nome de usuario ou contrasinal incorrectos.",

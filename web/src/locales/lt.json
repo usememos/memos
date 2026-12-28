@@ -14,6 +14,8 @@
   },
   "auth": {
     "callback-failed-title": "Nepavyko užbaigti prisijungimo",
+    "callback-expired": "Ši prisijungimo nuoroda nebegalioja arba jau panaudota. Pradėkite prisijungimą iš naujo.",
+    "callback-incomplete": "Ši prisijungimo nuoroda nepilna. Pradėkite prisijungimą iš naujo.",
     "create-your-account": "Susikurkite paskyrą",
     "hide-password": "Slėpti slaptažodį",
     "incorrect-credentials": "Neteisingas naudotojo vardas arba slaptažodis.",

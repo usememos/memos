@@ -14,6 +14,8 @@
   },
   "auth": {
     "callback-failed-title": "Sisselogimist ei õnnestunud lõpetada",
+    "callback-expired": "See sisselogimislink on aegunud või juba kasutatud. Alustage sisselogimist uuesti.",
+    "callback-incomplete": "See sisselogimislink on puudulik. Alustage sisselogimist uuesti.",
     "create-your-account": "Looge oma konto",
     "hide-password": "Peida parool",
     "incorrect-credentials": "Vale kasutajanimi või parool.",

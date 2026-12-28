@@ -39,6 +39,8 @@
   "auth": {
     "back-to-sign-in": "সাইন-ইনে ফিরে যান",
     "callback-failed-title": "সাইন-ইন সম্পন্ন করা যায়নি",
+    "callback-expired": "এই সাইন-ইন লিঙ্কটির মেয়াদ শেষ হয়ে গেছে বা এটি আগেই ব্যবহার করা হয়েছে। আবার সাইন-ইন শুরু করুন।",
+    "callback-incomplete": "এই সাইন-ইন লিঙ্কটি অসম্পূর্ণ। আবার সাইন-ইন শুরু করুন।",
     "continue-with": "{{provider}} দিয়ে চালিয়ে যান",
     "redirecting-to-provider": "{{provider}}-এ নিয়ে যাওয়া হচ্ছে…",
     "signing-in": "সাইন ইন হচ্ছে…",

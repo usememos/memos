@@ -14,6 +14,8 @@
   },
   "auth": {
     "callback-failed-title": "Pieteikšanos neizdevās pabeigt",
+    "callback-expired": "Šīs pieteikšanās saites derīgums ir beidzies, vai tā jau ir izmantota. Sāciet pieteikšanos no jauna.",
+    "callback-incomplete": "Šī pieteikšanās saite ir nepilnīga. Sāciet pieteikšanos no jauna.",
     "create-your-account": "Izveidojiet savu kontu",
     "hide-password": "Slēpt paroli",
     "incorrect-credentials": "Nepareizs lietotājvārds vai parole.",

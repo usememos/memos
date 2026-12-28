@@ -14,6 +14,8 @@
   },
   "auth": {
     "callback-failed-title": "Nie udało się dokończyć logowania",
+    "callback-expired": "Ten link do logowania wygasł lub został już użyty. Rozpocznij logowanie od nowa.",
+    "callback-incomplete": "Ten link do logowania jest niekompletny. Rozpocznij logowanie od nowa.",
     "create-your-account": "Utwórz konto",
     "hide-password": "Ukryj hasło",
     "incorrect-credentials": "Nieprawidłowa nazwa użytkownika lub hasło.",

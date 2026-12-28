@@ -81,6 +81,8 @@
   "auth": {
     "back-to-sign-in": "Attende til innlogging",
     "callback-failed-title": "Kunne ikkje fullføre innlogginga",
+    "callback-expired": "Denne innloggingslenkja har gått ut eller er alt brukt. Start innlogginga på nytt.",
+    "callback-incomplete": "Denne innloggingslenkja er ufullstendig. Start innlogginga på nytt.",
     "continue-with": "Hald fram med {{provider}}",
     "redirecting-to-provider": "Vidaresender til {{provider}}…",
     "signing-in": "Loggar inn…",

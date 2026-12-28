@@ -14,6 +14,8 @@
   },
   "auth": {
     "callback-failed-title": "Prijave ni bilo mogoče dokončati",
+    "callback-expired": "Ta povezava za prijavo je potekla ali je bila že uporabljena. Znova začnite prijavo.",
+    "callback-incomplete": "Ta povezava za prijavo je nepopolna. Znova začnite prijavo.",
     "create-your-account": "Ustvari nov račun",
     "hide-password": "Skrij geslo",
     "incorrect-credentials": "Napačno uporabniško ime ali geslo.",

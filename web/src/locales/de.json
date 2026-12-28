@@ -14,6 +14,8 @@
   },
   "auth": {
     "callback-failed-title": "Anmeldung konnte nicht abgeschlossen werden",
+    "callback-expired": "Dieser Anmeldelink ist abgelaufen oder wurde bereits verwendet. Starten Sie die Anmeldung erneut.",
+    "callback-incomplete": "Dieser Anmeldelink ist unvollständig. Starten Sie die Anmeldung erneut.",
     "create-your-account": "Benutzerkonto anlegen",
     "hide-password": "Passwort verbergen",
     "incorrect-credentials": "Benutzername oder Passwort ist falsch.",

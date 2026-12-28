@@ -39,6 +39,8 @@
   "auth": {
     "back-to-sign-in": "Giriş ekranına dön",
     "callback-failed-title": "Giriş tamamlanamadı",
+    "callback-expired": "Bu giriş bağlantısının süresi dolmuş veya bağlantı zaten kullanılmış. Girişi yeniden başlatın.",
+    "callback-incomplete": "Bu giriş bağlantısı eksik. Girişi yeniden başlatın.",
     "continue-with": "{{provider}} ile devam et",
     "redirecting-to-provider": "{{provider}} sağlayıcısına yönlendiriliyor…",
     "signing-in": "Giriş yapılıyor…",

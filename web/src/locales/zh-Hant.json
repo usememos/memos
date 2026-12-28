@@ -15,6 +15,8 @@
   "auth": {
     "back-to-sign-in": "返回登入",
     "callback-failed-title": "無法完成登入",
+    "callback-expired": "此登入連結已過期或已被使用。請重新開始登入。",
+    "callback-incomplete": "此登入連結不完整。請重新開始登入。",
     "continue-with": "使用 {{provider}} 繼續",
     "redirecting-to-provider": "正在跳轉至 {{provider}}…",
     "signing-in": "正在登入…",

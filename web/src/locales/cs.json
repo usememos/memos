@@ -14,6 +14,8 @@
   },
   "auth": {
     "callback-failed-title": "Přihlášení se nepodařilo dokončit",
+    "callback-expired": "Platnost tohoto odkazu pro přihlášení vypršela nebo už byl použit. Začněte přihlášení znovu.",
+    "callback-incomplete": "Tento odkaz pro přihlášení je neúplný. Začněte přihlášení znovu.",
     "create-your-account": "Založit nový účet",
     "hide-password": "Skrýt heslo",
     "incorrect-credentials": "Nesprávné uživatelské jméno nebo heslo.",

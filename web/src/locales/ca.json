@@ -14,6 +14,8 @@
   },
   "auth": {
     "callback-failed-title": "No s'ha pogut completar l'inici de sessió",
+    "callback-expired": "Aquest enllaç d'inici de sessió ha caducat o ja s'ha utilitzat. Torna a iniciar la sessió.",
+    "callback-incomplete": "Aquest enllaç d'inici de sessió està incomplet. Torna a iniciar la sessió.",
     "create-your-account": "Crea el teu compte",
     "hide-password": "Amaga la contrasenya",
     "incorrect-credentials": "Nom d'usuari o contrasenya incorrectes.",

@@ -14,6 +14,8 @@
   },
   "auth": {
     "callback-failed-title": "Kunne ikke fullføre innloggingen",
+    "callback-expired": "Denne innloggingslenken er utløpt eller allerede brukt. Start innloggingen på nytt.",
+    "callback-incomplete": "Denne innloggingslenken er ufullstendig. Start innloggingen på nytt.",
     "create-your-account": "Opprett konto",
     "hide-password": "Skjul passord",
     "incorrect-credentials": "Feil brukernavn eller passord.",

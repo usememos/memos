@@ -14,6 +14,8 @@
   },
   "auth": {
     "callback-failed-title": "Login kunne ikke fuldføres",
+    "callback-expired": "Dette loginlink er udløbet eller allerede brugt. Start login forfra.",
+    "callback-incomplete": "Dette loginlink er ufuldstændigt. Start login forfra.",
     "create-your-account": "Opret din konto",
     "hide-password": "Skjul adgangskode",
     "incorrect-credentials": "Forkert brugernavn eller adgangskode.",

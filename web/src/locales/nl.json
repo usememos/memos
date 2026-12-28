@@ -14,6 +14,8 @@
   },
   "auth": {
     "callback-failed-title": "Inloggen kon niet worden voltooid",
+    "callback-expired": "Deze aanmeldlink is verlopen of al gebruikt. Begin opnieuw met aanmelden.",
+    "callback-incomplete": "Deze aanmeldlink is onvolledig. Begin opnieuw met aanmelden.",
     "create-your-account": "Maak je account",
     "hide-password": "Wachtwoord verbergen",
     "incorrect-credentials": "Onjuiste gebruikersnaam of onjuist wachtwoord.",
