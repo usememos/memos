@@ -133,6 +133,14 @@ func TestRenderNormalizesSearchTermToNFC(t *testing.T) {
 	require.Len(t, stmt.Args, 1)
 	require.Contains(t, stmt.Args[0], "kav\u00e1rna")
 	require.NotContains(t, stmt.Args[0], "kava\u0301rna")
+
+	// Removing a Markdown escape backslash between a base letter and its
+	// combining mark must not leave a decomposed pattern: the column side
+	// is NFC-normalized after the same removal.
+	stmt, err = engine.CompileToStatement(context.Background(), "content.contains(\"a\\\\\u0301\")", RenderOptions{Dialect: DialectPostgres})
+	require.NoError(t, err)
+	require.Contains(t, stmt.Args[0], "\u00e1")
+	require.NotContains(t, stmt.Args[0], "a\u0301")
 }
 
 // Tag predicates must match both spellings: rebuilt payloads hold NFC tags,

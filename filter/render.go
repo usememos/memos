@@ -605,7 +605,7 @@ func (r *renderer) renderTextMatch(cond *TextMatchCondition) (renderResult, erro
 	// comparison. Only contains widens: prefix/suffix keep raw-content
 	// semantics.
 	if cond.Mode == TextMatchContains && field.MatchesMarkdownEscapedText && hasASCIIPunctuation(cond.Value) {
-		if stripped := strings.ReplaceAll(value, `\`, ``); stripped != "" {
+		if stripped := norm.NFC.String(strings.ReplaceAll(value, `\`, ``)); stripped != "" {
 			column = stripBackslashesExpr(r.dialect, column)
 			pattern = likePattern(cond.Mode, stripped)
 		}

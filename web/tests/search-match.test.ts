@@ -23,6 +23,12 @@ describe("findSearchMatches", () => {
     expect(matches("caf\u00e9", "cafe\u0301")).toEqual([{ start: 0, end: 4 }]);
     expect(matches("x cafe\u0301 memo", "memo")).toEqual([{ start: 8, end: 12 }]);
     expect(matches("\u1100\u1161", "\uac00")).toEqual([{ start: 0, end: 2 }]);
+    // Adjacent syllables are separate units: the second must not widen into the first.
+    expect(matches("\u1100\u1161\u1102\u1161", "\u1102\u1161")).toEqual([{ start: 2, end: 4 }]);
+    expect(matches("\u1100\u1161\u11a8\u1102\u1161", "\uac01")).toEqual([{ start: 0, end: 3 }]);
+    // Non-composing jamo sequences stay separate units with their own offsets.
+    expect(matches("\u1113\u1161", "\u1161")).toEqual([{ start: 1, end: 2 }]);
+    expect(matches("\u1161\u11a8", "\u11a8")).toEqual([{ start: 1, end: 2 }]);
     expect(prepareSearchTerms(["caf\u00e9", "cafe\u0301"])).toEqual(["caf\u00e9"]);
   });
 

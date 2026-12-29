@@ -32,6 +32,18 @@ const getCompiledPattern = (pattern: string): RegExp | null => {
 };
 
 const nfc = (value: string): string => value.normalize("NFC");
+const nfd = (value: string): string => value.normalize("NFD");
+
+/**
+ * Saved regex source must never be normalized: NFC can rewrite character
+ * classes and quantifier operands (`caf[e\u0301]`, `cafe\u0301?`). Instead
+ * test the untouched pattern against both spellings of the tag, so a rule
+ * saved in either form still covers the canonical tag.
+ */
+const patternMatchesTag = (rule: string, tag: string): boolean => {
+  const pattern = getCompiledPattern(rule);
+  return !!pattern && (pattern.test(nfc(tag)) || pattern.test(nfd(tag)));
+};
 
 /** Blur-only entries must not mask a matching color. Prefer exact names before legacy patterns. */
 export function findTagMetadata(tag: string, { tags }: UserSetting_TagsSetting): UserSetting_TagMetadata | undefined {
@@ -39,11 +51,11 @@ export function findTagMetadata(tag: string, { tags }: UserSetting_TagsSetting):
   // normalized keys while keeping the saved entries untouched.
   const normalizedTag = nfc(tag);
   const literal = tagColorKey(normalizedTag);
-  const entries = Object.entries(tags).map(([rule, metadata]) => [nfc(rule), metadata] as const);
+  const entries = Object.entries(tags);
   return (
-    entries.find(([rule, metadata]) => metadata.backgroundColor && rule === normalizedTag)?.[1] ??
-    entries.find(([rule, metadata]) => metadata.backgroundColor && rule === literal)?.[1] ??
-    entries.find(([rule, metadata]) => metadata.backgroundColor && getCompiledPattern(rule)?.test(normalizedTag))?.[1]
+    entries.find(([rule, metadata]) => metadata.backgroundColor && nfc(rule) === normalizedTag)?.[1] ??
+    entries.find(([rule, metadata]) => metadata.backgroundColor && nfc(rule) === literal)?.[1] ??
+    entries.find(([rule, metadata]) => metadata.backgroundColor && patternMatchesTag(rule, tag))?.[1]
   );
 }
 
@@ -53,9 +65,10 @@ const descendantSuffix = "(/.*)?";
 
 /** Color takes the first match. Blur applies if any enabled rule covers the tag. */
 export function blurRules(setting: UserSetting_TagsSetting | undefined): string[] {
+  // Keep saved rules exactly as written; matchesBlurRule handles spelling.
   return Object.entries(setting?.tags ?? {})
     .filter(([, meta]) => meta.blurContent)
-    .map(([rule]) => nfc(rule));
+    .map(([rule]) => rule);
 }
 
 /** Both settings use the existing anchored pattern format. Only blur includes child tags. */
@@ -81,9 +94,7 @@ export function matchesBlurRule(tag: string, rule: string): boolean {
   const normalizedTag = nfc(tag);
   const normalizedRule = nfc(rule);
   if (normalizedTag === normalizedRule) return true;
-  return isTagPattern(normalizedRule)
-    ? !!getCompiledPattern(normalizedRule)?.test(normalizedTag)
-    : normalizedTag.startsWith(`${normalizedRule}/`);
+  return isTagPattern(rule) ? patternMatchesTag(rule, tag) : normalizedTag.startsWith(`${normalizedRule}/`);
 }
 
 /** A direct rule can be removed even if another rule also covers this tag. */
@@ -95,18 +106,30 @@ export function tagBlurSource(tag: string, tags: UserSetting_TagsSetting["tags"]
   return Object.keys(tags).find((rule) => tags[rule].blurContent && matchesBlurRule(tag, rule));
 }
 
+/**
+ * The saved key for a generated rule key: the exact key if present, else a
+ * canonically equivalent saved key (e.g. saved decomposed, generated NFC),
+ * so updates and duplicate checks resolve to the original entry instead of
+ * creating a second one that lookup would shadow.
+ */
+export function findTagRuleKey(tags: UserSetting_TagsSetting["tags"], key: string): string | undefined {
+  if (Object.hasOwn(tags, key)) return key;
+  return Object.keys(tags).find((rule) => nfc(rule) === nfc(key));
+}
+
 export type TagRulePatch = Partial<Pick<UserSetting_TagMetadata, "backgroundColor" | "blurContent">>;
 
 /** The API replaces the whole map. Preserve unrelated rules and remove empty overrides. */
 export function updateTagRule(setting: UserSetting_TagsSetting | undefined, key: string, patch: TagRulePatch) {
   const tags = setting?.tags ?? {};
-  const current = Object.hasOwn(tags, key) ? tags[key] : undefined;
+  const savedKey = findTagRuleKey(tags, key) ?? key;
+  const current = Object.hasOwn(tags, savedKey) ? tags[savedKey] : undefined;
   const updated = create(UserSetting_TagMetadataSchema, {
     backgroundColor: current?.backgroundColor,
     blurContent: current?.blurContent,
     ...patch,
   });
-  const next = { ...tags, [key]: updated };
-  if (!updated.blurContent && !updated.backgroundColor) delete next[key];
+  const next = { ...tags, [savedKey]: updated };
+  if (!updated.blurContent && !updated.backgroundColor) delete next[savedKey];
   return next;
 }

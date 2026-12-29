@@ -1,6 +1,6 @@
 import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
-import { findTagMetadata, mergeTagCounts, tagBlurSource, tagColorKey, tagRuleLabel, updateTagRule } from "@/lib/tag";
+import { findTagMetadata, findTagRuleKey, mergeTagCounts, tagBlurSource, tagColorKey, tagRuleLabel, updateTagRule } from "@/lib/tag";
 import { UserSetting_TagMetadataSchema, UserSetting_TagsSettingSchema, UserStatsSchema } from "@/types/proto/api/user_service_pb";
 
 describe("exact tag keys", () => {
@@ -69,6 +69,27 @@ describe("exact tag keys", () => {
     expect(decoded.tags.normal.blurContent).toBe(false);
     expect(decoded.tags["constructor"].blurContent).toBe(true);
     expect(decoded.tags.__proto__.blurContent).toBe(true);
+  });
+
+  it("preserves saved regex semantics for color rules", () => {
+    const blue = create(UserSetting_TagMetadataSchema, { backgroundColor: { blue: 1 } });
+    for (const rule of ["caf[e\u0301]", "cafe\u0301?"]) {
+      const setting = create(UserSetting_TagsSettingSchema, { tags: { [rule]: blue } });
+      expect(findTagMetadata("cafe", setting)).toBe(blue);
+    }
+    const setting = create(UserSetting_TagsSettingSchema, { tags: { "cafe\u0301?": blue } });
+    expect(findTagMetadata("caf\u00e9", setting)).toBe(blue);
+  });
+
+  it("resolves updates to a canonically equivalent saved key", () => {
+    const setting = create(UserSetting_TagsSettingSchema, {
+      tags: { "cafe\u0301": { backgroundColor: { blue: 1 } } },
+    });
+    expect(findTagRuleKey(setting.tags, tagColorKey("caf\u00e9"))).toBe("cafe\u0301");
+    setting.tags = updateTagRule(setting, tagColorKey("caf\u00e9"), { blurContent: true });
+    expect(Object.keys(setting.tags)).toEqual(["cafe\u0301"]);
+    expect(setting.tags["cafe\u0301"].blurContent).toBe(true);
+    expect(findTagMetadata("caf\u00e9", setting)?.backgroundColor?.blue).toBe(1);
   });
 
   it("does not treat inherited properties as exact metadata", () => {

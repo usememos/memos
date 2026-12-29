@@ -55,6 +55,11 @@ describe("memo blur", () => {
     expect(matchesBlurRule("caf\u00e9/client", "cafe\u0301")).toBe(true);
     expect(matchesBlurRule("caf\u00e9/client", "cafe\u0301/.*")).toBe(true);
     expect(matchesBlurRule("caf\u00e9++", tagBlurKey("cafe\u0301++"))).toBe(true);
+    // Saved regex source is never normalized: character classes and
+    // quantifier operands keep their original meaning.
+    expect(matchesBlurRule("cafe", "caf[e\u0301]")).toBe(true);
+    expect(matchesBlurRule("cafe", "cafe\u0301?")).toBe(true);
+    expect(matchesBlurRule("caf\u00e9", "cafe\u0301?")).toBe(true);
   });
   it("lets a parent control its thread and clears even nested independent reveals", () => {
     const { client, wrapper } = setup();
