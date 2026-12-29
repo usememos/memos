@@ -114,6 +114,23 @@ describe("memo editor timestamps", () => {
     },
   );
 
+  it.each(["common.created-at", "common.last-updated-at"])(
+    "does not save an intermediate %s when the final edit is invalid",
+    async (label) => {
+      const memo = renderEditor();
+      const input = screen.getByRole("textbox", { name: label });
+      act(() => input.focus());
+      fireEvent.change(input, { target: { value: "2024-02-29 12:34:56" } });
+      fireEvent.change(input, { target: { value: "2023-02-29 12:34:56" } });
+      fireEvent.keyDown(input, { key: "Escape" });
+      await waitFor(() => expect(screen.queryByRole("textbox")).not.toBeInTheDocument());
+
+      await memoService.save(editor.getState(), { memoName: memo.name }, ops);
+
+      expect(clients.updateMemo).not.toHaveBeenCalled();
+    },
+  );
+
   it("automatically updates the modification time for content edits", async () => {
     const memo = renderEditor();
     const state = { ...editor.getState(), content: "Changed content" };
