@@ -3,12 +3,14 @@
  * Stores are added here as the feature grows; bump DB_VERSION with each new one.
  */
 const DB_NAME = "memos-offline";
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 /** Unsent memos and comments, keyed by memo ID. */
 export const OUTBOX_STORE = "outbox";
 /** Editor drafts, keyed by account and editing session. */
 export const DRAFTS_STORE = "drafts";
+/** Draft save order shared across tabs, keyed by draft key. */
+export const DRAFT_REVISIONS_STORE = "draft-revisions";
 /** The bytes of draft and unsent files, keyed by attachment ID. */
 export const OUTBOX_FILES_STORE = "outbox-files";
 /** The reading copy: the data of views the user opened, keyed by query hash. */
@@ -33,6 +35,7 @@ function openOfflineDatabase(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(DRAFTS_STORE)) {
         db.createObjectStore(DRAFTS_STORE, { keyPath: "key" }).createIndex("fileIds", "fileIds", { multiEntry: true });
       }
+      if (!db.objectStoreNames.contains(DRAFT_REVISIONS_STORE)) db.createObjectStore(DRAFT_REVISIONS_STORE);
       if (!db.objectStoreNames.contains(VIEWS_STORE)) db.createObjectStore(VIEWS_STORE, { keyPath: "hash" });
       if (!db.objectStoreNames.contains(SNAPSHOT_STORE)) db.createObjectStore(SNAPSHOT_STORE, { keyPath: "kind" });
     };
@@ -71,7 +74,7 @@ export function closeOfflineDatabaseForTests() {
 
 // What waits in drafts or the outbox exists nowhere else, so a write to it is flushed to disk before
 // it counts as saved. The reading copy can always be fetched again and keeps the default.
-const STRICT_STORES = new Set([OUTBOX_STORE, OUTBOX_FILES_STORE, DRAFTS_STORE]);
+const STRICT_STORES = new Set([OUTBOX_STORE, OUTBOX_FILES_STORE, DRAFTS_STORE, DRAFT_REVISIONS_STORE]);
 
 /**
  * Runs `run` in one transaction over the named stores and resolves only once the transaction

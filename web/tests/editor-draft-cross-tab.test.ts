@@ -1,0 +1,149 @@
+import "fake-indexeddb/auto";
+import { IDBFactory } from "fake-indexeddb";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/toast", () => ({ showErrorToast: vi.fn() }));
+
+type CacheService = typeof import("@/components/MemoEditor/edit/services/cacheService")["cacheService"];
+
+const key = "users/alice-new:home";
+
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+async function loadTab(): Promise<CacheService> {
+  vi.resetModules();
+  const { cacheService } = await import("@/components/MemoEditor/edit/services/cacheService");
+  return cacheService;
+}
+
+async function readStoredDraft(draftKey: string) {
+  vi.resetModules();
+  const { readDraft } = await import("@/lib/offline/drafts");
+  return readDraft(draftKey);
+}
+
+async function seedLegacyDraft(draftKey: string, raw: string) {
+  vi.resetModules();
+  const { DRAFTS_STORE, withStore } = await import("@/lib/offline/db");
+  await withStore(DRAFTS_STORE, "readwrite", (store) => store.put({ key: draftKey, raw, fileIds: [] }));
+}
+
+async function slowFile(name: string, content: string) {
+  const started = deferred();
+  const release = deferred();
+  const file = new File([content], name, { type: "text/plain" });
+  Object.defineProperty(file, "arrayBuffer", {
+    configurable: true,
+    value: async () => {
+      started.resolve();
+      await release.promise;
+      return new TextEncoder().encode(content).buffer;
+    },
+  });
+  return { file, local: { file, previewUrl: `blob:${name}` }, started: started.promise, release: release.resolve };
+}
+
+describe("cross-tab draft saves", () => {
+  let tabs: CacheService[] = [];
+
+  beforeEach(() => {
+    vi.stubGlobal("indexedDB", new IDBFactory());
+    localStorage.clear();
+    tabs = [];
+  });
+
+  afterEach(() => {
+    for (const tab of tabs) tab.clearAll();
+    localStorage.clear();
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps the newer draft when an older tab finishes reading its attachment later", async () => {
+    const tabA = await loadTab();
+    const tabB = await loadTab();
+    tabs.push(tabA, tabB);
+    const slow = await slowFile("old.txt", "from tab A");
+
+    tabA.saveNow(key, { content: "older draft", attachments: [], localFiles: [slow.local] });
+    await slow.started;
+    tabB.saveNow(key, { content: "latest writing in tab B", attachments: [] });
+
+    expect((await tabB.restore(key, (file) => `blob:${file.name}`))?.content).toBe("latest writing in tab B");
+    expect(localStorage.getItem(key)).toBeNull();
+
+    slow.release();
+    const restored = await tabA.restore(key, (file) => `blob:${file.name}`);
+    expect(restored?.content).toBe("latest writing in tab B");
+    expect(restored?.localFiles).toEqual([]);
+    expect(localStorage.getItem(key)).toBeNull();
+  });
+
+  it("keeps the files of the newer save when an older tab finishes later", async () => {
+    const tabA = await loadTab();
+    const tabB = await loadTab();
+    tabs.push(tabA, tabB);
+    const slow = await slowFile("a.txt", "from tab A");
+    const fileB = new File(["from tab B"], "b.txt", { type: "text/plain" });
+    const localB = { file: fileB, previewUrl: "blob:b.txt" };
+
+    tabA.saveNow(key, { content: "older draft", attachments: [], localFiles: [slow.local] });
+    await slow.started;
+    tabB.saveNow(key, { content: "tab B with its own file", attachments: [], localFiles: [localB] });
+
+    const restoredB = await tabB.restore(key, (file) => `blob:${file.name}`);
+    expect(restoredB?.content).toBe("tab B with its own file");
+    expect(restoredB?.localFiles?.map((entry) => entry.file.name)).toEqual(["b.txt"]);
+
+    slow.release();
+    const restoredA = await tabA.restore(key, (file) => `blob:${file.name}`);
+    expect(restoredA?.content).toBe("tab B with its own file");
+    expect(restoredA?.localFiles?.map((entry) => entry.file.name)).toEqual(["b.txt"]);
+
+    const stored = await readStoredDraft(key);
+    expect([...stored.files.values()].map((entry) => new TextDecoder().decode(entry.data))).toEqual(["from tab B"]);
+  });
+
+  it("does not resurrect a draft discarded by another tab while an older save is reading files", async () => {
+    const tabA = await loadTab();
+    const tabB = await loadTab();
+    tabs.push(tabA, tabB);
+    const slow = await slowFile("old.txt", "from tab A");
+
+    tabA.saveNow(key, { content: "older draft", attachments: [], localFiles: [slow.local] });
+    await slow.started;
+    tabB.clear(key);
+
+    expect(await tabB.restore(key, (file) => `blob:${file.name}`)).toBeUndefined();
+
+    slow.release();
+    expect(await tabA.restore(key, (file) => `blob:${file.name}`)).toBeUndefined();
+    expect((await readStoredDraft(key)).files.size).toBe(0);
+    expect(localStorage.getItem(key)).toBeNull();
+  });
+
+  it("replaces drafts stored before revision tracking existed", async () => {
+    const tab = await loadTab();
+    tabs.push(tab);
+    await seedLegacyDraft(key, "legacy draft");
+
+    expect((await tab.restore(key, vi.fn()))?.content).toBe("legacy draft");
+
+    tab.saveNow(key, { content: "new draft", attachments: [] });
+    expect((await tab.restore(key, vi.fn()))?.content).toBe("new draft");
+  });
+
+  it("still restores a synchronous checkpoint when IndexedDB is unavailable", async () => {
+    const tab = await loadTab();
+    tabs.push(tab);
+    vi.stubGlobal("indexedDB", undefined);
+
+    tab.saveNow(key, { content: "checkpoint only", attachments: [] });
+    expect((await tab.restore(key, vi.fn()))?.content).toBe("checkpoint only");
+  });
+});

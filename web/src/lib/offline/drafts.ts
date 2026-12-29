@@ -1,4 +1,4 @@
-import { DRAFTS_STORE, OUTBOX_FILES_STORE, OUTBOX_STORE, withStore, withTransaction } from "./db";
+import { DRAFT_REVISIONS_STORE, DRAFTS_STORE, OUTBOX_FILES_STORE, OUTBOX_STORE, withStore, withTransaction } from "./db";
 import { newResourceId } from "./ids";
 import type { OutboxRecord } from "./outbox";
 
@@ -14,6 +14,12 @@ interface StoredDraft {
   key: string;
   raw: string;
   fileIds: string[];
+}
+
+/** `next` orders reservations across tabs; `applied` is the last revision written. */
+interface DraftRevision {
+  next: number;
+  applied: number;
 }
 
 const fileIds = new WeakMap<Blob, string>();
@@ -81,26 +87,51 @@ export function removeUnusedFiles(transaction: IDBTransaction, ids: string[], ol
   };
 }
 
+async function reserveDraftRevision(key: string): Promise<number> {
+  const revision = await withTransaction<number>(DRAFT_REVISIONS_STORE, "readwrite", (transaction, done) => {
+    const revisions = transaction.objectStore(DRAFT_REVISIONS_STORE);
+    const current = revisions.get(key);
+    current.onsuccess = () => {
+      const record = current.result as DraftRevision | undefined;
+      const next = (record?.next ?? 0) + 1;
+      revisions.put({ next, applied: record?.applied ?? 0 } satisfies DraftRevision, key);
+      done(next);
+    };
+  });
+  if (revision === undefined) throw new Error("Could not reserve a draft revision");
+  return revision;
+}
+
 export async function writeDraft(key: string, raw: string | undefined, files = new Map<string, File>()) {
+  // Reserve before reading attachments so a later save in another tab always wins,
+  // even when an earlier save finishes its file reads last.
+  const revision = await reserveDraftRevision(key);
   const added: StoredFileBytes[] = [];
   for (const [id, file] of files) {
     const bytes = await prepareFile(id, file);
     if (bytes) added.push(bytes);
   }
-  await withTransaction(LOCAL_WRITE_STORES, "readwrite", (transaction) => {
-    const drafts = transaction.objectStore(DRAFTS_STORE);
-    const previous = drafts.get(key);
-    previous.onsuccess = () => {
-      const old = previous.result as StoredDraft | undefined;
-      for (const bytes of added) transaction.objectStore(OUTBOX_FILES_STORE).put(bytes);
-      requireFiles(transaction, files.keys());
-      if (raw !== undefined) drafts.put({ key, raw, fileIds: [...files.keys()] } satisfies StoredDraft);
-      else drafts.delete(key);
-      if (old)
-        removeUnusedFiles(
-          transaction,
-          old.fileIds.filter((id) => !files.has(id)),
-        );
+  await withTransaction([...LOCAL_WRITE_STORES, DRAFT_REVISIONS_STORE], "readwrite", (transaction) => {
+    const revisions = transaction.objectStore(DRAFT_REVISIONS_STORE);
+    const current = revisions.get(key);
+    current.onsuccess = () => {
+      const record = current.result as DraftRevision | undefined;
+      if (record && revision <= record.applied) return;
+      revisions.put({ next: Math.max(record?.next ?? 0, revision), applied: revision } satisfies DraftRevision, key);
+      const drafts = transaction.objectStore(DRAFTS_STORE);
+      const previous = drafts.get(key);
+      previous.onsuccess = () => {
+        const old = previous.result as StoredDraft | undefined;
+        for (const bytes of added) transaction.objectStore(OUTBOX_FILES_STORE).put(bytes);
+        requireFiles(transaction, files.keys());
+        if (raw !== undefined) drafts.put({ key, raw, fileIds: [...files.keys()] } satisfies StoredDraft);
+        else drafts.delete(key);
+        if (old)
+          removeUnusedFiles(
+            transaction,
+            old.fileIds.filter((id) => !files.has(id)),
+          );
+      };
     };
   });
 }
