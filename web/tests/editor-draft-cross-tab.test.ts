@@ -127,6 +127,91 @@ describe("cross-tab draft saves", () => {
     expect(localStorage.getItem(key)).toBeNull();
   });
 
+  it("keeps the newer tab's draft when this tab queued an older save behind a slow one", async () => {
+    const tabA = await loadTab();
+    const tabB = await loadTab();
+    tabs.push(tabA, tabB);
+    const slow = await slowFile("first.txt", "from first save");
+
+    tabA.saveNow(key, { content: "first save in tab A", attachments: [], localFiles: [slow.local] });
+    await slow.started;
+    tabA.saveNow(key, { content: "queued second save in tab A", attachments: [] });
+    tabB.saveNow(key, { content: "latest writing in tab B", attachments: [] });
+
+    expect((await tabB.restore(key, (file) => `blob:${file.name}`))?.content).toBe("latest writing in tab B");
+
+    slow.release();
+    expect((await tabA.restore(key, (file) => `blob:${file.name}`))?.content).toBe("latest writing in tab B");
+  });
+
+  it("keeps the newer tab's draft when this tab queued a delete behind a slow save", async () => {
+    const tabA = await loadTab();
+    const tabB = await loadTab();
+    tabs.push(tabA, tabB);
+    const slow = await slowFile("first.txt", "from first save");
+
+    tabA.saveNow(key, { content: "first save in tab A", attachments: [], localFiles: [slow.local] });
+    await slow.started;
+    tabA.clear(key);
+    tabB.saveNow(key, { content: "latest writing in tab B", attachments: [] });
+
+    expect((await tabB.restore(key, (file) => `blob:${file.name}`))?.content).toBe("latest writing in tab B");
+
+    slow.release();
+    expect((await tabA.restore(key, (file) => `blob:${file.name}`))?.content).toBe("latest writing in tab B");
+  });
+
+  it("invalidates another tab's in-flight save when signing out", async () => {
+    const tabA = await loadTab();
+    const tabB = await loadTab();
+    tabs.push(tabA, tabB);
+    const slow = await slowFile("old.txt", "from tab A");
+
+    tabA.saveNow(key, { content: "older draft", attachments: [], localFiles: [slow.local] });
+    await slow.started;
+    await tabB.discardOnSignOut("users/alice");
+    slow.release();
+
+    expect(await tabA.restore(key, (file) => `blob:${file.name}`)).toBeUndefined();
+    const stored = await readStoredDraft(key);
+    expect(stored.raw).toBeUndefined();
+    expect(stored.files.size).toBe(0);
+    expect(localStorage.getItem(key)).toBeNull();
+  });
+
+  it("upgrades a v3 database without losing its existing drafts", async () => {
+    const legacy = "draft from database version 3";
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.open("memos-offline", 3);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        db.createObjectStore("outbox", { keyPath: "id" });
+        db.createObjectStore("outbox-files", { keyPath: "id" });
+        db.createObjectStore("drafts", { keyPath: "key" }).createIndex("fileIds", "fileIds", { multiEntry: true });
+        db.createObjectStore("views", { keyPath: "hash" });
+        db.createObjectStore("snapshots", { keyPath: "kind" });
+      };
+      request.onsuccess = () => {
+        const db = request.result;
+        const transaction = db.transaction("drafts", "readwrite");
+        transaction.objectStore("drafts").put({ key, raw: legacy, fileIds: [] });
+        transaction.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        transaction.onerror = () => reject(transaction.error);
+      };
+      request.onerror = () => reject(request.error);
+    });
+
+    const tab = await loadTab();
+    tabs.push(tab);
+    expect((await tab.restore(key, vi.fn()))?.content).toBe(legacy);
+
+    tab.saveNow(key, { content: "new draft after upgrade", attachments: [] });
+    expect((await tab.restore(key, vi.fn()))?.content).toBe("new draft after upgrade");
+  });
+
   it("replaces drafts stored before revision tracking existed", async () => {
     const tab = await loadTab();
     tabs.push(tab);

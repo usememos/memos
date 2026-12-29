@@ -87,7 +87,7 @@ export function removeUnusedFiles(transaction: IDBTransaction, ids: string[], ol
   };
 }
 
-async function reserveDraftRevision(key: string): Promise<number> {
+export async function reserveDraftRevision(key: string): Promise<number> {
   const revision = await withTransaction<number>(DRAFT_REVISIONS_STORE, "readwrite", (transaction, done) => {
     const revisions = transaction.objectStore(DRAFT_REVISIONS_STORE);
     const current = revisions.get(key);
@@ -102,10 +102,13 @@ async function reserveDraftRevision(key: string): Promise<number> {
   return revision;
 }
 
-export async function writeDraft(key: string, raw: string | undefined, files = new Map<string, File>()) {
-  // Reserve before reading attachments so a later save in another tab always wins,
-  // even when an earlier save finishes its file reads last.
-  const revision = await reserveDraftRevision(key);
+export async function writeDraft(
+  key: string,
+  raw: string | undefined,
+  files = new Map<string, File>(),
+  reservedRevision?: Promise<number>,
+) {
+  const revision = await (reservedRevision ?? reserveDraftRevision(key));
   const added: StoredFileBytes[] = [];
   for (const [id, file] of files) {
     const bytes = await prepareFile(id, file);
@@ -166,7 +169,7 @@ export async function draftKeys(user: string) {
 }
 
 export async function clearDrafts(user: string) {
-  await withTransaction(LOCAL_WRITE_STORES, "readwrite", (transaction) => {
+  await withTransaction([...LOCAL_WRITE_STORES, DRAFT_REVISIONS_STORE], "readwrite", (transaction) => {
     const drafts = transaction.objectStore(DRAFTS_STORE);
     const request = drafts.getAll(IDBKeyRange.bound(`${user}-`, `${user}-\uffff`));
     request.onsuccess = () => {
@@ -176,6 +179,17 @@ export async function clearDrafts(user: string) {
         transaction,
         owned.flatMap((draft) => draft.fileIds),
       );
+    };
+    const revisions = transaction.objectStore(DRAFT_REVISIONS_STORE);
+    const cursor = revisions.openCursor();
+    cursor.onsuccess = () => {
+      const current = cursor.result;
+      if (!current) return;
+      if (typeof current.key === "string" && isDraftKeyForUser(current.key, user)) {
+        const record = current.value as DraftRevision;
+        revisions.put({ next: record.next, applied: Math.max(record.applied, record.next) } satisfies DraftRevision, current.key);
+      }
+      current.continue();
     };
   });
 }

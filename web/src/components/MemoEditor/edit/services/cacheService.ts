@@ -1,6 +1,15 @@
 import { fromJson, type JsonValue, toJson } from "@bufbuild/protobuf";
 import type { EditorMode } from "@usememos/editor";
-import { clearDrafts, draftFileId, draftKeys, isDraftKeyForUser, readDraft, type StoredFileBytes, writeDraft } from "@/lib/offline/drafts";
+import {
+  clearDrafts,
+  draftFileId,
+  draftKeys,
+  isDraftKeyForUser,
+  readDraft,
+  reserveDraftRevision,
+  type StoredFileBytes,
+  writeDraft,
+} from "@/lib/offline/drafts";
 import { showErrorToast } from "@/lib/toast";
 import { type Attachment, AttachmentSchema, MotionMediaSchema } from "@/types/proto/api/attachment_service_pb";
 
@@ -255,9 +264,14 @@ function writeEntry(key: string, draft?: EditorDraft): void {
     if (files.size) warn(key);
     return;
   }
+  // Reserve the draft's place when the request is made, before any earlier write finishes,
+  // so a later save or discard in another tab can still win.
+  const revision = reserveDraftRevision(key);
+  // The write may wait behind an earlier one; don't report its rejection as unhandled.
+  void revision.catch(() => undefined);
   // Reading the files is asynchronous. A later discard or save must always win.
   const pending = (writes.get(key) ?? Promise.resolve())
-    .then(() => writeDraft(key, raw, files))
+    .then(() => writeDraft(key, raw, files, revision))
     .then(() => {
       if (writes.get(key) !== pending) return;
       warned.delete(key);
@@ -361,6 +375,16 @@ export const cacheService = {
     cacheService.clearAll();
     await Promise.all(writes.values());
     if (typeof indexedDB !== "undefined") await clearDrafts(user);
+    try {
+      const keys: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && isDraftKeyForUser(key, user)) keys.push(key);
+      }
+      for (const key of keys) localStorage.removeItem(key);
+    } catch {
+      // Storage may be unavailable even when IndexedDB works.
+    }
   },
 
   clearAll(): void {
