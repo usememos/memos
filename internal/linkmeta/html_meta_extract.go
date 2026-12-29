@@ -418,9 +418,9 @@ func firstAttribute(node *html.Node, names ...string) string {
 	return ""
 }
 
-// isUnrenderedElement reports whether an element's text is code or fallback
-// markup that a page does not show. Wikipedia, for example, puts style elements
-// inside its paragraphs.
+// isUnrenderedElement reports whether an element's text is code, fallback
+// markup or an SVG label that a page does not show. Wikipedia, for example, puts
+// style elements inside its paragraphs.
 func isUnrenderedElement(node *html.Node) bool {
 	if node == nil || node.Type != html.ElementNode {
 		return false
@@ -428,6 +428,8 @@ func isUnrenderedElement(node *html.Node) bool {
 	switch strings.ToLower(node.Data) {
 	case "style", "script", "noscript":
 		return true
+	case "title", "desc":
+		return node.Namespace == "svg"
 	default:
 		return false
 	}
