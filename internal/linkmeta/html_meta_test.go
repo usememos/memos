@@ -137,6 +137,33 @@ func TestExtractDocumentMetadataPrecedenceAndFallbacks(t *testing.T) {
 			expected: HTMLMeta{Title: "Article title", Description: "Article description"},
 		},
 		{
+			name: "JSON-LD publisher does not replace the page title",
+			markup: `<html><head><title>Pricing plans</title><script type="application/ld+json">{
+				"@type":"Organization",
+				"name":"Acme Inc",
+				"logo":"/logo.png"
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "Pricing plans"},
+		},
+		{
+			name: "JSON-LD page without a name",
+			markup: `<html><head><title>Pricing plans</title><script type="application/ld+json">{
+				"@type":"WebPage",
+				"author":{"@type":"Person","name":"Jane"},
+				"publisher":{"@type":"Organization","name":"Acme Inc"}
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "Pricing plans"},
+		},
+		{
+			name: "JSON-LD of another type as a last resort",
+			markup: `<html><head><script type="application/ld+json">{
+				"@type":"JobPosting",
+				"name":"Gardener",
+				"description":"Job description"
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "Gardener", Description: "Job description"},
+		},
+		{
 			name: "standard metadata",
 			markup: `<html><head><title>Standard title</title>
 				<meta NAME="Description" content="Standard description">
@@ -480,6 +507,21 @@ func TestHTMLMetaFetcherFindsOEmbedPastInitialLimit(t *testing.T) {
 	require.EqualValues(t, 2, requests.Load())
 }
 
+func TestHTMLMetaFetcherReadsPastInitialLimitForPageTitle(t *testing.T) {
+	body := `<html><head><script type="application/ld+json">{"@graph":[
+		{"@type":"WebPage","image":"/cover.png"},
+		{"@type":"Organization","name":"Publisher"}
+	]}</script><script>` + strings.Repeat("x", initialHTMLMetaBytes) + `</script><title>Page title</title></head></html>`
+	fetcher := newTestFetcher(roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		return htmlResponse(req, body), nil
+	}))
+
+	meta, err := fetcher.Get(context.Background(), "http://93.184.216.34/page")
+	require.NoError(t, err)
+	require.Equal(t, "Page title", meta.Title)
+	require.Equal(t, "http://93.184.216.34/cover.png", meta.Image)
+}
+
 func TestHTMLMetaFetcherContextCancellation(t *testing.T) {
 	requestStarted := make(chan struct{})
 	fetcher := newTestFetcher(roundTripFunc(func(req *http.Request) (*http.Response, error) {
@@ -733,7 +775,7 @@ func extractTestMetadata(t *testing.T, markup string) *HTMLMeta {
 	sources, _ := extractDocumentMetadata(document)
 	pageURL, err := url.Parse("https://example.com/posts/page")
 	require.NoError(t, err)
-	return mergeMetadata(pageURL, metadataSource{}, sources.openGraph, sources.twitter, sources.jsonLD, sources.standard, sources.semantic)
+	return mergeMetadata(pageURL, metadataSource{}, sources.openGraph, sources.twitter, sources.jsonLD, sources.standard, sources.semantic, sources.jsonLDOther)
 }
 
 func newTestFetcher(transport http.RoundTripper) *HTMLMetaFetcher {
