@@ -4,16 +4,24 @@ import type { MapPoint } from "@/components/map/types";
 import { Location, LocationSchema } from "@/types/proto/api/memo_service_pb";
 import { LocationState } from "../types/insertMenu";
 
+/** The point to look a name up for after a move. Setting the same coordinates again is no move and keeps the name. */
+const unnamedAfterMove = (prev: LocationState, position?: MapPoint): MapPoint | undefined =>
+  position && position.lat === prev.position?.lat && position.lng === prev.position?.lng ? prev.unnamedPosition : position;
+
 export const useLocation = (initialLocation?: Location) => {
   const [locationInitialized, setLocationInitialized] = useState(false);
   const locationInitializedRef = useRef(locationInitialized);
   locationInitializedRef.current = locationInitialized;
 
-  const [state, setState] = useState<LocationState>({
-    placeholder: initialLocation?.placeholder || "",
-    position: initialLocation ? { lat: initialLocation.latitude, lng: initialLocation.longitude } : undefined,
-    latInput: initialLocation ? String(initialLocation.latitude) : "",
-    lngInput: initialLocation ? String(initialLocation.longitude) : "",
+  const [state, setState] = useState<LocationState>(() => {
+    const position = initialLocation ? { lat: initialLocation.latitude, lng: initialLocation.longitude } : undefined;
+    return {
+      placeholder: initialLocation?.placeholder || "",
+      position,
+      unnamedPosition: initialLocation?.placeholder.trim() ? undefined : position,
+      latInput: position ? String(position.lat) : "",
+      lngInput: position ? String(position.lng) : "",
+    };
   });
 
   // Ref to latest state so getLocation can be stable without closing over state.
@@ -24,6 +32,7 @@ export const useLocation = (initialLocation?: Location) => {
     setState((prev) => ({
       ...prev,
       position,
+      unnamedPosition: unnamedAfterMove(prev, position),
       latInput: position ? String(position.lat) : "",
       lngInput: position ? String(position.lng) : "",
     }));
@@ -46,7 +55,13 @@ export const useLocation = (initialLocation?: Location) => {
       const next = { ...prev, [type === "lat" ? "latInput" : "lngInput"]: value };
       if (isValid && prev.position) {
         const newPos = type === "lat" ? { lat: num, lng: prev.position.lng } : { lat: prev.position.lat, lng: num };
-        return { ...next, position: newPos, latInput: String(newPos.lat), lngInput: String(newPos.lng) };
+        return {
+          ...next,
+          position: newPos,
+          unnamedPosition: unnamedAfterMove(prev, newPos),
+          latInput: String(newPos.lat),
+          lngInput: String(newPos.lng),
+        };
       }
       return next;
     });
@@ -54,13 +69,14 @@ export const useLocation = (initialLocation?: Location) => {
 
   // Stable reference — uses functional setState, no closure deps.
   const setPlaceholder = useCallback((placeholder: string) => {
-    setState((prev) => ({ ...prev, placeholder }));
+    setState((prev) => ({ ...prev, placeholder, unnamedPosition: undefined }));
   }, []);
 
   const reset = useCallback(() => {
     setState({
       placeholder: "",
       position: undefined,
+      unnamedPosition: undefined,
       latInput: "",
       lngInput: "",
     });
