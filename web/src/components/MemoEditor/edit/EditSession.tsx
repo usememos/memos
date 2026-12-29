@@ -359,11 +359,13 @@ export const EditSession: React.FC<EditSessionProps> = ({
   };
 
   const space = useSpaceByName(editorSpace);
+  const getMarkdown = useCallback(() => editorRef.current?.getMarkdown(), []);
   const handleSave = useMemoSave({
     spaceTitle: space?.title || (editorSpace ? extractSpaceUidFromName(editorSpace) : undefined),
     memoName,
     baseMemo,
     onBaseMemoChange: handleBaseMemoChange,
+    getMarkdown,
     parentMemoName,
     parentSpace,
     defaultSpace,

@@ -125,6 +125,97 @@ describe("MemoEditor edit saved elsewhere meanwhile", () => {
     await waitFor(() => expect(onConfirm).toHaveBeenCalledWith(opened.name));
   });
 
+  it("keeps text typed while a save that changes nothing runs", async () => {
+    const client = new QueryClient();
+    const opened = create(MemoSchema, { name: "memos/list", creator: "users/1", content: "Milk", visibility: Visibility.PRIVATE });
+    client.setQueryData(memoKeys.detail(opened.name), opened);
+    let finishCheck!: () => void;
+    clients.getMemo.mockReset().mockReturnValue(new Promise((resolve) => (finishCheck = () => resolve(opened))));
+    const onCancel = vi.fn();
+    render(
+      <QueryClientProvider client={client}>
+        <MemoEditor mode="edit" name={opened.name} onCancel={onCancel} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "common.update" }));
+    await waitFor(() => expect(clients.getMemo).toHaveBeenCalledOnce());
+    fireEvent(
+      screen.getByRole("textbox"),
+      new InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType: "insertText", data: "Eggs " }),
+    );
+    await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+    await act(async () => finishCheck());
+
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(screen.getByRole("textbox")).toHaveTextContent("Eggs");
+  });
+
+  it("keeps a letter typed in the last moment of a save", async () => {
+    const client = new QueryClient();
+    const opened = create(MemoSchema, { name: "memos/list", creator: "users/1", content: "Milk", visibility: Visibility.PRIVATE });
+    client.setQueryData(memoKeys.detail(opened.name), opened);
+    clients.getMemo.mockReset().mockResolvedValue(opened);
+    let finishSave!: () => void;
+    clients.updateMemo
+      .mockReset()
+      .mockImplementation(
+        ({ memo }) => new Promise((resolve) => (finishSave = () => resolve(create(MemoSchema, { ...opened, content: memo.content })))),
+      );
+    const onConfirm = vi.fn();
+    render(
+      <QueryClientProvider client={client}>
+        <MemoEditor mode="edit" name={opened.name} onConfirm={onConfirm} />
+      </QueryClientProvider>,
+    );
+    const save = await screen.findByRole("button", { name: "common.update" });
+    const editor = screen.getByRole("textbox");
+    const type = (data: string) =>
+      fireEvent(editor, new InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType: "insertText", data }));
+    type("A");
+    await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+    fireEvent.click(save);
+    await waitFor(() => expect(clients.updateMemo).toHaveBeenCalledOnce());
+
+    // The editor reports this letter on the next frame, after the save has settled.
+    const frame = vi.spyOn(window, "requestAnimationFrame").mockReturnValue(1);
+    type("B");
+    await act(async () => finishSave());
+    frame.mockRestore();
+
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(editor).toHaveTextContent("AB");
+  });
+
+  it("leaves no draft behind when the editor is gone before its save lands", async () => {
+    const client = new QueryClient();
+    const opened = create(MemoSchema, { name: "memos/list", creator: "users/1", content: "Milk", visibility: Visibility.PRIVATE });
+    client.setQueryData(memoKeys.detail(opened.name), opened);
+    clients.getMemo.mockReset().mockResolvedValue(opened);
+    let finishSave!: () => void;
+    clients.updateMemo
+      .mockReset()
+      .mockImplementation(
+        ({ memo }) => new Promise((resolve) => (finishSave = () => resolve(create(MemoSchema, { ...opened, content: memo.content })))),
+      );
+    const onConfirm = vi.fn();
+    const view = render(
+      <QueryClientProvider client={client}>
+        <MemoEditor mode="edit" name={opened.name} onConfirm={onConfirm} />
+      </QueryClientProvider>,
+    );
+    fireEvent(
+      await screen.findByRole("textbox"),
+      new InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType: "insertText", data: "Bread " }),
+    );
+    await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+    fireEvent.click(screen.getByRole("button", { name: "common.update" }));
+    await waitFor(() => expect(clients.updateMemo).toHaveBeenCalledOnce());
+    view.unmount();
+    await act(async () => finishSave());
+
+    expect(onConfirm).toHaveBeenCalledWith(opened.name);
+  });
+
   it.each([
     ["while the save runs", true],
     ["after the save", false],

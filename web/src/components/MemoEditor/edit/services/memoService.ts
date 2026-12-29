@@ -61,7 +61,9 @@ function buildUpdateMask(
     patch.space = state.metadata.space ?? "";
     patch.visibility = state.metadata.visibility;
   }
-  if (!isEqual(allAttachments, prevMemo.attachments)) {
+  // By name, as they are sent: an upload in the draft does not yet name the memo that a save gave it to.
+  const names = (attachments: Attachment[]) => attachments.map((attachment) => attachment.name);
+  if (!isEqual(names(allAttachments), names(prevMemo.attachments))) {
     mask.add("attachments");
     patch.attachments = toAttachmentReferences(allAttachments);
   }
