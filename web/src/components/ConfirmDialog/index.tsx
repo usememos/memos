@@ -41,7 +41,7 @@ export default function ConfirmDialog({
   return (
     <AlertDialog.Root open={open} onOpenChange={(o: boolean) => !loading && onOpenChange(o)}>
       <AlertDialog.Popup>
-        <AlertDialog.Title>{title}</AlertDialog.Title>
+        <AlertDialog.Title className="break-words">{title}</AlertDialog.Title>
         {description ? <AlertDialog.Description>{description}</AlertDialog.Description> : null}
         <AlertDialog.Footer>
           <Button variant="ghost" disabled={loading} onClick={() => onOpenChange(false)}>
