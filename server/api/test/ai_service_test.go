@@ -136,6 +136,42 @@ func TestTranscribe(t *testing.T) {
 		require.Equal(t, "你好", resp.Text)
 	})
 
+	t.Run("detects the audio type when none is given", func(t *testing.T) {
+		ts := NewTestService(t)
+		defer ts.Cleanup()
+		user, err := ts.CreateRegularUser(ctx, "untyped")
+		require.NoError(t, err)
+		upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_, header, err := r.FormFile("file")
+			if !assert.NoError(t, err) {
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			assert.NoError(t, json.NewEncoder(w).Encode(map[string]string{"text": header.Header.Get("Content-Type")}))
+		}))
+		defer upstream.Close()
+		_, err = ts.Store.UpsertInstanceSetting(ctx, &storepb.InstanceSetting{
+			Key: storepb.InstanceSettingKey_AI,
+			Value: &storepb.InstanceSetting_AiSetting{AiSetting: &storepb.InstanceAISetting{
+				Providers:     []*storepb.AIProviderConfig{{Id: "openai", Type: storepb.AIProviderType_OPENAI, Endpoint: upstream.URL, ApiKey: "test-key"}},
+				Transcription: &storepb.TranscriptionConfig{ProviderId: "openai", Model: "whisper-1"},
+			}},
+		})
+		require.NoError(t, err)
+
+		for want, content := range map[string]string{
+			"audio/wav":  "RIFF\x24\x00\x00\x00WAVEfmt ",
+			"audio/ogg":  "OggS\x00\x02",
+			"audio/mpeg": "ID3\x03\x00",
+		} {
+			resp, err := ts.Service.Transcribe(ts.CreateUserContext(ctx, user.ID), &apipb.TranscribeRequest{
+				Audio: &apipb.TranscriptionAudio{Source: &apipb.TranscriptionAudio_Content{Content: []byte(content)}},
+			})
+			require.NoError(t, err, want)
+			require.Equal(t, want, resp.Text)
+		}
+	})
+
 	t.Run("returns provider error without rewriting it", func(t *testing.T) {
 		ts := NewTestService(t)
 		defer ts.Cleanup()

@@ -78,7 +78,7 @@ func (s *APIService) Transcribe(ctx context.Context, request *apipb.TranscribeRe
 	}
 	contentType := strings.TrimSpace(request.Audio.GetContentType())
 	if contentType == "" {
-		contentType = http.DetectContentType(content)
+		contentType = detectTranscriptionContentType(content)
 	}
 	if !isSupportedTranscriptionContentType(contentType) {
 		return nil, status.Errorf(codes.InvalidArgument, "audio content type %q is not supported", contentType)
@@ -226,6 +226,17 @@ func (*APIService) resolveAIProvider(setting *storepb.InstanceAISetting, provide
 		return ai.ProviderConfig{}, status.Errorf(codes.FailedPrecondition, "AI provider is not configured")
 	}
 	return *provider, nil
+}
+
+func detectTranscriptionContentType(content []byte) string {
+	switch contentType := http.DetectContentType(content); contentType {
+	case "audio/wave":
+		return "audio/wav"
+	case "application/ogg":
+		return "audio/ogg"
+	default:
+		return contentType
+	}
 }
 
 func isSupportedTranscriptionContentType(contentType string) bool {
