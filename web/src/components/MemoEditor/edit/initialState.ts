@@ -110,7 +110,7 @@ export function initialEditorState({
         relations: draft.relations ?? fromMemo.metadata.relations,
         location: draft.location === null ? undefined : (draft.location ?? fromMemo.metadata.location),
         visibility: draft.visibility ?? fromMemo.metadata.visibility,
-        space: draft.space,
+        space: draft.space === null ? undefined : (draft.space ?? fromMemo.metadata.space),
       },
       restoredEditDraft: { memoChanged: draft.baseUpdateTime !== memoUpdateTimeKey(memo), baseUpdateTime: draft.baseUpdateTime },
     };
@@ -126,7 +126,7 @@ export function initialEditorState({
       attachments: draft.attachments.length > 0 ? draft.attachments : base.metadata.attachments,
       location: draft.location === null ? undefined : (draft.location ?? defaultLocation),
       visibility,
-      space: canChooseSpace ? draft.space : undefined,
+      space: canChooseSpace ? (draft.space ?? undefined) : undefined,
     },
     timestamps:
       draft.createTime === null
