@@ -59,7 +59,7 @@ export interface EditSessionProps {
   defaultCreateTime?: Date;
   onConfirm?: (memoName: string) => void;
   onCancel?: () => void;
-  /** Reports save activity so external presentations can prevent dismissal mid-transaction. */
+  /** Reports a save or an unfinished voice recording, so a host can keep itself open until it is done. */
   onSavingChange?: (isSaving: boolean) => void;
 }
 

@@ -1,7 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoEditor, preloadMemoEditing } from "@/components/MemoEditor";
 import { transcriptionService } from "@/components/MemoEditor/edit/services";
 import { memoKeys } from "@/hooks/useMemoQueries";
@@ -24,6 +24,8 @@ vi.mock("@/contexts/InstanceContext", () => ({
 vi.mock("@/contexts/NewMemoContext", () => ({ useNewMemo: () => ({ markNewMemo: vi.fn() }) }));
 const clients = vi.hoisted(() => ({ getMemo: vi.fn(), updateMemo: vi.fn(), listMemoAttachments: vi.fn() }));
 vi.mock("@/connect", () => ({ attachmentServiceClient: {}, memoServiceClient: clients, userServiceClient: {} }));
+// jsdom has no AudioContext to measure the recording's volume with.
+vi.mock("@/components/MemoEditor/edit/hooks/useAudioWaveform", () => ({ useAudioWaveform: () => [] }));
 vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 vi.stubGlobal(
   "ResizeObserver",
@@ -82,5 +84,76 @@ describe("existing memo audio transcription", () => {
     expect(request.memo.content).toContain("Recognized meeting discussion");
     expect(request.memo.content).toContain(memo.content);
     expect(request.updateMask.paths).not.toContain("attachments");
+  });
+});
+
+class FakeMediaRecorder extends EventTarget {
+  static isTypeSupported = () => true;
+  state = "inactive";
+  start() {
+    this.state = "recording";
+  }
+  stop() {
+    this.state = "inactive";
+    this.dispatchEvent(Object.assign(new Event("dataavailable"), { data: new Blob(["voice"]) }));
+    this.dispatchEvent(new Event("stop"));
+  }
+}
+
+describe("a host of the editor during a voice recording", () => {
+  beforeEach(() => {
+    vi.stubGlobal("MediaRecorder", FakeMediaRecorder);
+    const stream = { getTracks: () => [{ stop: vi.fn() }] };
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: async () => stream } });
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "mediaDevices");
+  });
+
+  const startRecording = async (onSavingChange: (saving: boolean) => void) => {
+    const { unmount } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoEditor draft={{ scope: "recording" }} onSavingChange={onSavingChange} onCancel={() => unmount()} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Add" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Record audio" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Stop recording" })).toBeEnabled());
+  };
+
+  it("stays open until the recording is in the draft", async () => {
+    const onSavingChange = vi.fn();
+    await startRecording(onSavingChange);
+    expect(onSavingChange).toHaveBeenLastCalledWith(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Stop recording" }));
+    await waitFor(() => expect(onSavingChange).toHaveBeenLastCalledWith(false));
+    expect(screen.getByText(/voice-note|Audio recording/)).toBeInTheDocument();
+  });
+
+  it("may close again when the editor is cancelled during the recording", async () => {
+    const onSavingChange = vi.fn();
+    await startRecording(onSavingChange);
+
+    // The recorder's own Cancel comes first, the editor's last.
+    fireEvent.click(screen.getAllByRole("button", { name: "Cancel" }).at(-1)!);
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(onSavingChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("stays open until the recording is transcribed", async () => {
+    const pending = Promise.withResolvers<string>();
+    vi.spyOn(transcriptionService, "transcribeFile").mockReturnValue(pending.promise);
+    const onSavingChange = vi.fn();
+    await startRecording(onSavingChange);
+
+    fireEvent.click(screen.getByRole("button", { name: "Transcribe" }));
+    await waitFor(() => expect(transcriptionService.transcribeFile).toHaveBeenCalledOnce());
+    expect(onSavingChange).toHaveBeenLastCalledWith(true);
+
+    pending.resolve("Buy milk");
+    await waitFor(() => expect(onSavingChange).toHaveBeenLastCalledWith(false));
+    expect(screen.getByRole("textbox")).toHaveTextContent("Buy milk");
   });
 });
