@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -429,6 +430,13 @@ func TestSafeFilename(t *testing.T) {
 		"...":                  "file",
 		"résumé.pdf":           "résumé.pdf",
 		"tab\there":            "tab_here",
+
+		strings.Repeat("a", 251) + ".pdf":   strings.Repeat("a", 251) + ".pdf",
+		strings.Repeat("a", 252) + ".pdf":   strings.Repeat("a", 251) + ".pdf",
+		strings.Repeat("会", 200) + ".pdf":   strings.Repeat("会", 83) + ".pdf",
+		strings.Repeat("会", 200):            strings.Repeat("会", 85),
+		strings.Repeat("a", 250) + " b.pdf": strings.Repeat("a", 250) + ".pdf",
+		"a." + strings.Repeat("b", 300):     "a." + strings.Repeat("b", 253),
 	}
 	for input, want := range cases {
 		require.Equal(t, want, SafeFilename(input), input)
