@@ -1,5 +1,5 @@
 import { create } from "@bufbuild/protobuf";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { memoServiceClient } from "@/connect";
 import { useDebouncedEffect } from "@/hooks";
 import useCurrentUser from "@/hooks/useCurrentUser";
@@ -26,6 +26,7 @@ export const useLinkMemo = ({ isOpen, currentMemoName, existingRelations, onAddR
   const [searchText, setSearchText] = useState("");
   const [isFetching, setIsFetching] = useState(true);
   const [fetchedMemos, setFetchedMemos] = useState<Memo[]>([]);
+  const latestSearch = useRef(0);
 
   const filteredMemos = fetchedMemos.filter((memo) => memo.name !== currentMemoName);
 
@@ -43,6 +44,7 @@ export const useLinkMemo = ({ isOpen, currentMemoName, existingRelations, onAddR
     async () => {
       if (!isOpen) return;
 
+      const search = ++latestSearch.current;
       setIsFetching(true);
       try {
         // Candidates are top-level memos, as before comments were listed with them.
@@ -58,11 +60,11 @@ export const useLinkMemo = ({ isOpen, currentMemoName, existingRelations, onAddR
           pageSize: DEFAULT_LIST_MEMOS_PAGE_SIZE,
           filter: conditions.join(" && "),
         });
-        setFetchedMemos(memos);
+        if (search === latestSearch.current) setFetchedMemos(memos);
       } catch (error) {
         console.error(error);
       } finally {
-        setIsFetching(false);
+        if (search === latestSearch.current) setIsFetching(false);
       }
     },
     300,
