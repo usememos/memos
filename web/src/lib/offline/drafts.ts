@@ -239,14 +239,18 @@ export async function draftKeys(user: string) {
   return (keys ?? []).filter((key): key is string => typeof key === "string" && isDraftKeyForUser(key, user));
 }
 
-export async function clearDrafts(user: string) {
+export function invalidateDraftRevisions(user: string): Map<string, number> {
   const cutoffs = new Map<string, number>();
   for (const key of draftRevisionKeys(user)) cutoffs.set(key, reserveDraftRevision(key));
+  const cutoffKey = signOutCutoffKey(user);
+  cutoffs.set(cutoffKey, reserveDraftRevision(cutoffKey));
+  return cutoffs;
+}
+
+export async function clearDrafts(user: string, cutoffs = invalidateDraftRevisions(user)) {
   for (const key of await draftKeys(user).catch(() => [])) {
     if (!cutoffs.has(key)) cutoffs.set(key, reserveDraftRevision(key));
   }
-  const cutoffKey = signOutCutoffKey(user);
-  cutoffs.set(cutoffKey, reserveDraftRevision(cutoffKey));
   await withTransaction([...LOCAL_WRITE_STORES, DRAFT_REVISIONS_STORE], "readwrite", (transaction) => {
     const drafts = transaction.objectStore(DRAFTS_STORE);
     const request = drafts.getAll(IDBKeyRange.bound(`${user}-`, `${user}-\uffff`));

@@ -267,6 +267,20 @@ describe("cross-tab draft saves", () => {
     expect(stored.files.size).toBe(0);
   });
 
+  it("invalidates a debounced save on sign-out when IndexedDB is unavailable", async () => {
+    const tabA = await loadTab();
+    const tabB = await loadTab();
+    tabs.push(tabA, tabB);
+    vi.stubGlobal("indexedDB", undefined);
+
+    tabA.save(key, { content: "debounced draft in tab A", attachments: [] });
+    await tabB.discardOnSignOut("users/alice");
+    tabA.flush(key);
+
+    expect(await tabA.restore(key, vi.fn())).toBeUndefined();
+    expect(localStorage.getItem(key)).toBeNull();
+  });
+
   it("upgrades a v3 database without losing its existing drafts", async () => {
     const legacy = "draft from database version 3";
     await new Promise<void>((resolve, reject) => {

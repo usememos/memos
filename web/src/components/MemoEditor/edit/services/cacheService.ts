@@ -4,6 +4,7 @@ import {
   clearDrafts,
   draftFileId,
   draftKeys,
+  invalidateDraftRevisions,
   isDraftKeyForUser,
   latestDraftRevision,
   readDraft,
@@ -378,7 +379,8 @@ export const cacheService = {
     signingOut = true;
     cacheService.clearAll();
     await Promise.all(writes.values());
-    if (typeof indexedDB !== "undefined") await clearDrafts(user);
+    const cutoffs = invalidateDraftRevisions(user);
+    if (typeof indexedDB !== "undefined") await clearDrafts(user, cutoffs);
     try {
       const keys: string[] = [];
       for (let i = 0; i < localStorage.length; i++) {
