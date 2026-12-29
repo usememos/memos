@@ -36,13 +36,13 @@ func (c *Client) createAuth() smtp.Auth {
 	if c.config.SMTPUsername == "" && c.config.SMTPPassword == "" {
 		return nil
 	}
-	return smtp.PlainAuth("", c.config.SMTPUsername, c.config.SMTPPassword, c.config.SMTPHost)
+	return smtp.PlainAuth("", c.config.SMTPUsername, c.config.SMTPPassword, c.config.serverHost())
 }
 
 // createTLSConfig creates a TLS configuration for secure connections.
 func (c *Client) createTLSConfig() *tls.Config {
 	return &tls.Config{
-		ServerName: c.config.SMTPHost,
+		ServerName: c.config.serverHost(),
 		MinVersion: tls.VersionTLS12,
 	}
 }
@@ -92,7 +92,7 @@ func (c *Client) sendWithTLS(auth smtp.Auth, recipients []string, body string) e
 		return errors.Wrap(err, "failed to set SMTP connection deadline")
 	}
 
-	client, err := smtp.NewClient(conn, c.config.SMTPHost)
+	client, err := smtp.NewClient(conn, c.config.serverHost())
 	if err != nil {
 		return errors.Wrap(err, "failed to create SMTP client")
 	}
@@ -127,7 +127,7 @@ func (c *Client) sendWithSSL(auth smtp.Auth, recipients []string, body string) e
 	}
 
 	// Create SMTP client
-	client, err := smtp.NewClient(conn, c.config.SMTPHost)
+	client, err := smtp.NewClient(conn, c.config.serverHost())
 	if err != nil {
 		return errors.Wrap(err, "failed to create SMTP client")
 	}
