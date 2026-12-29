@@ -23,10 +23,19 @@ interface DraftRevision {
 }
 
 const REVISION_KEY_PREFIX = "memos-draft-revision:";
+const SIGN_OUT_CUTOFF_PREFIX = "__draft-signout__:";
 const localRevisions = new Map<string, number>();
 
 function revisionStorageKey(key: string): string {
   return `${REVISION_KEY_PREFIX}${key}`;
+}
+
+function signOutCutoffKey(user: string): string {
+  return `${SIGN_OUT_CUTOFF_PREFIX}${user}`;
+}
+
+function draftOwner(key: string): string | undefined {
+  return /^(.+)-(?:new|edit|comment):/.exec(key)?.[1];
 }
 
 function requestClock(): number {
@@ -161,11 +170,16 @@ export async function writeDraft(
   }
   await withTransaction([...LOCAL_WRITE_STORES, DRAFT_REVISIONS_STORE], "readwrite", (transaction) => {
     const revisions = transaction.objectStore(DRAFT_REVISIONS_STORE);
-    const current = revisions.get(key);
-    current.onsuccess = () => {
-      const record = current.result as DraftRevision | undefined;
-      if (record && revision <= record.applied) return;
-      revisions.put({ next: Math.max(record?.next ?? 0, revision), applied: revision } satisfies DraftRevision, key);
+    const owner = draftOwner(key);
+    const cutoffKey = owner ? signOutCutoffKey(owner) : undefined;
+    let currentRecord: DraftRevision | undefined;
+    let cutoffRecord: DraftRevision | undefined;
+    let remaining = cutoffKey ? 2 : 1;
+    const commit = () => {
+      if (--remaining > 0) return;
+      if (currentRecord && revision <= currentRecord.applied) return;
+      if (cutoffRecord && revision <= cutoffRecord.applied) return;
+      revisions.put({ next: Math.max(currentRecord?.next ?? 0, revision), applied: revision } satisfies DraftRevision, key);
       const drafts = transaction.objectStore(DRAFTS_STORE);
       const previous = drafts.get(key);
       previous.onsuccess = () => {
@@ -181,6 +195,18 @@ export async function writeDraft(
           );
       };
     };
+    const current = revisions.get(key);
+    current.onsuccess = () => {
+      currentRecord = current.result as DraftRevision | undefined;
+      commit();
+    };
+    if (cutoffKey) {
+      const cutoff = revisions.get(cutoffKey);
+      cutoff.onsuccess = () => {
+        cutoffRecord = cutoff.result as DraftRevision | undefined;
+        commit();
+      };
+    }
   });
 }
 
@@ -219,6 +245,8 @@ export async function clearDrafts(user: string) {
   for (const key of await draftKeys(user).catch(() => [])) {
     if (!cutoffs.has(key)) cutoffs.set(key, reserveDraftRevision(key));
   }
+  const cutoffKey = signOutCutoffKey(user);
+  cutoffs.set(cutoffKey, reserveDraftRevision(cutoffKey));
   await withTransaction([...LOCAL_WRITE_STORES, DRAFT_REVISIONS_STORE], "readwrite", (transaction) => {
     const drafts = transaction.objectStore(DRAFTS_STORE);
     const request = drafts.getAll(IDBKeyRange.bound(`${user}-`, `${user}-\uffff`));

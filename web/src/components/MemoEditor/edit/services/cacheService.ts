@@ -254,7 +254,7 @@ function writeEntry(key: string, draft?: EditorDraft, revision = reserveDraftRev
   const raw = keep ? serializeDraft(draft, files) : undefined;
   const available = typeof indexedDB !== "undefined";
   // A stale debounced flush must not replace a newer checkpoint from another tab.
-  if (available && latestDraftRevision(key) !== revision) return;
+  if (latestDraftRevision(key) !== revision) return;
   // An empty checkpoint masks the old draft if the page closes during a discard.
   const checkpoint = raw ?? (available ? "" : undefined);
   try {

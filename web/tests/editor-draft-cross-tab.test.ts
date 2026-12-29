@@ -233,6 +233,40 @@ describe("cross-tab draft saves", () => {
     expect((await tabB.restore(key, vi.fn()))?.content).toBe("newer draft from warm tab B");
   });
 
+  it("keeps a newer checkpoint when IndexedDB is unavailable", async () => {
+    const tabA = await loadTab();
+    const tabB = await loadTab();
+    tabs.push(tabA, tabB);
+    vi.stubGlobal("indexedDB", undefined);
+
+    tabA.save(key, { content: "debounced draft in tab A", attachments: [] });
+    tabB.saveNow(key, { content: "latest checkpoint in tab B", attachments: [] });
+    expect((await tabB.restore(key, vi.fn()))?.content).toBe("latest checkpoint in tab B");
+
+    tabA.flush(key);
+    expect((await tabA.restore(key, vi.fn()))?.content).toBe("latest checkpoint in tab B");
+  });
+
+  it("invalidates an in-flight save on sign-out when localStorage rejects writes", async () => {
+    const tabA = await loadTab();
+    const tabB = await loadTab();
+    tabs.push(tabA, tabB);
+    const slow = await slowFile("old.txt", "from tab A");
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("quota exceeded", "QuotaExceededError");
+    });
+
+    tabA.saveNow(key, { content: "older draft", attachments: [], localFiles: [slow.local] });
+    await slow.started;
+    await tabB.discardOnSignOut("users/alice");
+    slow.release();
+
+    expect(await tabA.restore(key, (file) => `blob:${file.name}`)).toBeUndefined();
+    const stored = await readStoredDraft(key);
+    expect(stored.raw).toBeUndefined();
+    expect(stored.files.size).toBe(0);
+  });
+
   it("upgrades a v3 database without losing its existing drafts", async () => {
     const legacy = "draft from database version 3";
     await new Promise<void>((resolve, reject) => {
