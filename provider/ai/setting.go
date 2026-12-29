@@ -3,6 +3,7 @@ package ai
 import (
 	"net/url"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/pkg/errors"
 
@@ -164,10 +165,10 @@ func ValidateSetting(setting *storepb.InstanceAISetting) error {
 		if providerTypes[cfg.ProviderId].Type == ProviderDeepSeek && (cfg.Model != deepSeekASRModel || cfg.Language != "" || cfg.Prompt != "") {
 			return errors.New("DeepSeek transcription requires the asr model without language or prompt")
 		}
-		if len(cfg.Language) > maxTranscriptionLanguageLength {
+		if utf8.RuneCountInString(cfg.Language) > maxTranscriptionLanguageLength {
 			return errors.Errorf("transcription language is too long; maximum length is %d characters", maxTranscriptionLanguageLength)
 		}
-		if len(cfg.Prompt) > maxTranscriptionPromptLength {
+		if utf8.RuneCountInString(cfg.Prompt) > maxTranscriptionPromptLength {
 			return errors.Errorf("transcription prompt is too long; maximum length is %d characters", maxTranscriptionPromptLength)
 		}
 	}
