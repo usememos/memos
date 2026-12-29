@@ -49,3 +49,34 @@ test("rich memo text stays aligned when editing", async ({ page }) => {
   expect(layouts[0].starts[0]).toBe(layouts[0].starts[1]);
   expect(layouts[1]).toEqual(layouts[0]);
 });
+
+test("the page scrolls when a short list grows after typing in the editor", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Exercises desktop wheel scrolling");
+  await page.goto("/tests/browser/editor-style.html");
+  const editor = page.locator("#editing");
+  await expect(editor.locator("h2")).toBeVisible();
+  await page.locator("main > :not(:has(#editing))").evaluateAll((items) => {
+    for (const item of items) item.remove();
+  });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
+  await editor.locator("h2").click();
+  await page.keyboard.type("x");
+  await expect(editor.locator("h2")).toContainText("x");
+  await editor.blur();
+
+  // Clearing a filter brings back more cards. A programmatic scroll works even when WebKit ignores the wheel.
+  await page.locator("main").evaluate((list) => {
+    const cards = document.createElement("div");
+    cards.style.height = "200vh";
+    list.append(cards);
+  });
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await page.mouse.move(600, 600);
+  await expect
+    .poll(async () => {
+      await page.mouse.wheel(0, 400);
+      return page.evaluate(() => window.scrollY);
+    })
+    .toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.documentElement.style.overflowY)).toBe("");
+});
