@@ -31,9 +31,9 @@ and the attachment images that were shown, and never an API response.
 - **Drafts belong to an account and editor.** The editor restores a draft before accepting input. Local files keep a stable
   ID across reloads and the handoff to the outbox. Clear their bytes only after checking both stores in the same transaction.
   Turning off offline reading keeps drafts. Explicit sign-out discards them after confirmation.
-- **The latest draft save wins across tabs.** A save reserves its place before reading attachment bytes, so an older save
-  that finishes later leaves the newer draft and its files untouched. Discarding a draft advances the same order so a stale
-  save cannot resurrect it.
+- **The latest draft save wins across tabs.** Every save or discard claims its order when requested—including debounced
+  saves and deletes—before any database connection or attachment read starts. An older save that finishes later leaves the
+  newer draft, its files and its checkpoint untouched. Signing out invalidates the account's in-flight revisions.
 - **A new memo is written to the outbox before any network call**, online or not, and removed only after the server confirms
   it. There is no separate offline path, so a save that fails while the browser reports online is covered by the same code.
 - **A create carries an ID made here.** A committed create returns `AlreadyExists` on retry even if it bound the files

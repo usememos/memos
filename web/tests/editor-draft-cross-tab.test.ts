@@ -179,6 +179,60 @@ describe("cross-tab draft saves", () => {
     expect(localStorage.getItem(key)).toBeNull();
   });
 
+  it("keeps a newer save when an older tab flushes a debounced save", async () => {
+    const tabA = await loadTab();
+    const tabB = await loadTab();
+    tabs.push(tabA, tabB);
+
+    tabA.save(key, { content: "debounced draft in tab A", attachments: [] });
+    tabB.saveNow(key, { content: "latest writing in tab B", attachments: [] });
+    expect((await tabB.restore(key, (file) => `blob:${file.name}`))?.content).toBe("latest writing in tab B");
+
+    tabA.flush(key);
+    expect((await tabA.restore(key, (file) => `blob:${file.name}`))?.content).toBe("latest writing in tab B");
+    expect(localStorage.getItem(key)).toBeNull();
+  });
+
+  it("does not let a debounced save resurrect a draft discarded by another tab", async () => {
+    const tabA = await loadTab();
+    const tabB = await loadTab();
+    tabs.push(tabA, tabB);
+
+    tabA.save(key, { content: "debounced draft in tab A", attachments: [] });
+    tabB.clear(key);
+    expect(await tabB.restore(key, (file) => `blob:${file.name}`)).toBeUndefined();
+
+    tabA.flush(key);
+    expect(await tabA.restore(key, (file) => `blob:${file.name}`)).toBeUndefined();
+    expect(localStorage.getItem(key)).toBeNull();
+  });
+
+  it("does not let a debounced save resurrect a draft cleared on sign-out", async () => {
+    const tabA = await loadTab();
+    const tabB = await loadTab();
+    tabs.push(tabA, tabB);
+
+    tabA.save(key, { content: "debounced draft in tab A", attachments: [] });
+    await tabB.discardOnSignOut("users/alice");
+    tabA.flush(key);
+
+    expect(await tabA.restore(key, (file) => `blob:${file.name}`)).toBeUndefined();
+    expect(localStorage.getItem(key)).toBeNull();
+  });
+
+  it("keeps initiation order when one tab opens IndexedDB for the first time", async () => {
+    const tabB = await loadTab();
+    await tabB.restore(key, vi.fn());
+    const tabA = await loadTab();
+    tabs.push(tabA, tabB);
+
+    tabA.saveNow(key, { content: "older draft from cold tab A", attachments: [] });
+    tabB.saveNow(key, { content: "newer draft from warm tab B", attachments: [] });
+    await Promise.all([tabA.restore(key, vi.fn()), tabB.restore(key, vi.fn())]);
+
+    expect((await tabB.restore(key, vi.fn()))?.content).toBe("newer draft from warm tab B");
+  });
+
   it("upgrades a v3 database without losing its existing drafts", async () => {
     const legacy = "draft from database version 3";
     await new Promise<void>((resolve, reject) => {

@@ -5,6 +5,7 @@ import {
   draftFileId,
   draftKeys,
   isDraftKeyForUser,
+  latestDraftRevision,
   readDraft,
   reserveDraftRevision,
   type StoredFileBytes,
@@ -21,7 +22,7 @@ import { mediaMetadataService } from "./mediaMetadataService";
 
 export const CACHE_DEBOUNCE_DELAY = 500;
 
-const pendingSaves = new Map<string, { timer: number; draft: EditorDraft }>();
+const pendingSaves = new Map<string, { timer: number; draft: EditorDraft; revision: number }>();
 // A selection's shape depends on the editor mode it was taken in, so each one keeps its mode.
 const cursors = new Map<string, { selection: EditorSelection; mode: EditorMode }>();
 const STRUCTURED_CACHE_ENTRY_KIND = "memos.editor-cache";
@@ -236,7 +237,7 @@ function fallback(key: string): string | null {
 
 // The page can disappear before IndexedDB commits. Leave a synchronous checkpoint of the
 // latest Markdown and file references until the corresponding transaction has finished.
-function writeEntry(key: string, draft?: EditorDraft): void {
+function writeEntry(key: string, draft?: EditorDraft, revision = reserveDraftRevision(key)): void {
   if (signingOut) return;
   const files = new Map<string, File>();
   const keep =
@@ -252,6 +253,8 @@ function writeEntry(key: string, draft?: EditorDraft): void {
       draft.updateTime);
   const raw = keep ? serializeDraft(draft, files) : undefined;
   const available = typeof indexedDB !== "undefined";
+  // A stale debounced flush must not replace a newer checkpoint from another tab.
+  if (available && latestDraftRevision(key) !== revision) return;
   // An empty checkpoint masks the old draft if the page closes during a discard.
   const checkpoint = raw ?? (available ? "" : undefined);
   try {
@@ -264,11 +267,8 @@ function writeEntry(key: string, draft?: EditorDraft): void {
     if (files.size) warn(key);
     return;
   }
-  // Reserve the draft's place when the request is made, before any earlier write finishes,
+  // The revision was reserved when the request was made, before any earlier write finishes,
   // so a later save or discard in another tab can still win.
-  const revision = reserveDraftRevision(key);
-  // The write may wait behind an earlier one; don't report its rejection as unhandled.
-  void revision.catch(() => undefined);
   // Reading the files is asynchronous. A later discard or save must always win.
   const pending = (writes.get(key) ?? Promise.resolve())
     .then(() => writeDraft(key, raw, files, revision))
@@ -292,20 +292,24 @@ export const cacheService = {
 
   save: (key: string, draft: EditorDraft) => {
     cancelTimer(key);
+    const revision = reserveDraftRevision(key);
     const timer = window.setTimeout(() => cacheService.flush(key), CACHE_DEBOUNCE_DELAY);
-    pendingSaves.set(key, { timer, draft });
+    pendingSaves.set(key, { timer, draft, revision });
   },
 
   // Flush only an outstanding change. Rewriting an idle editor on pagehide can
   // replace a newer draft from another tab or resurrect an already saved memo.
   flush(key: string) {
     const pending = pendingSaves.get(key);
-    if (pending) cacheService.saveNow(key, pending.draft);
+    if (!pending) return;
+    window.clearTimeout(pending.timer);
+    pendingSaves.delete(key);
+    writeEntry(key, pending.draft, pending.revision);
   },
 
   saveNow: (key: string, draft: EditorDraft) => {
     cancelTimer(key);
-    writeEntry(key, draft);
+    writeEntry(key, draft, reserveDraftRevision(key));
   },
 
   async restore(key: string, createUrl: (file: File) => string): Promise<EditorDraft | undefined> {
@@ -348,7 +352,7 @@ export const cacheService = {
 
   clear(key: string): void {
     cancelTimer(key);
-    writeEntry(key);
+    writeEntry(key, undefined, reserveDraftRevision(key));
     cursors.delete(key);
   },
 
