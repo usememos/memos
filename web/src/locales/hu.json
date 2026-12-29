@@ -219,6 +219,7 @@
       "color-pink": "Rózsaszín",
       "undo": "Visszavonás",
       "redo": "Újra",
+      "delete-selection": "Kijelölés törlése",
       "zoom": "Nagyítás",
       "zoom-to-fit": "Igazítás az ablakhoz",
       "discard-title": "Elveti ezt a rajzot?",

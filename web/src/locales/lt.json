@@ -257,6 +257,7 @@
       "color-pink": "Rožinė",
       "undo": "Anuliuoti",
       "redo": "Grąžinti",
+      "delete-selection": "Ištrinti pažymėtą",
       "zoom": "Mastelis",
       "zoom-to-fit": "Talpinti lange",
       "discard-title": "Atmesti šį piešinį?",

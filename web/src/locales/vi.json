@@ -224,6 +224,7 @@
       "color-pink": "Hồng",
       "undo": "Hoàn tác",
       "redo": "Làm lại",
+      "delete-selection": "Xóa vùng chọn",
       "zoom": "Thu phóng",
       "zoom-to-fit": "Vừa với cửa sổ",
       "discard-title": "Loại bỏ bản vẽ này?",

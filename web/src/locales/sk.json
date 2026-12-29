@@ -257,6 +257,7 @@
       "color-pink": "Ružová",
       "undo": "Späť",
       "redo": "Znova",
+      "delete-selection": "Odstrániť výber",
       "zoom": "Priblíženie",
       "zoom-to-fit": "Prispôsobiť oknu",
       "discard-title": "Zahodiť túto kresbu?",

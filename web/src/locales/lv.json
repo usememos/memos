@@ -257,6 +257,7 @@
       "color-pink": "Rozā",
       "undo": "Atsaukt",
       "redo": "Atcelt atsaukšanu",
+      "delete-selection": "Dzēst atlasīto",
       "zoom": "Tālummaiņa",
       "zoom-to-fit": "Ietilpināt logā",
       "discard-title": "Atmest šo zīmējumu?",

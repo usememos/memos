@@ -219,6 +219,7 @@
       "color-pink": "Rosa",
       "undo": "Annulla",
       "redo": "Ripeti",
+      "delete-selection": "Elimina selezione",
       "zoom": "Zoom",
       "zoom-to-fit": "Adatta alla finestra",
       "discard-title": "Eliminare questo disegno?",

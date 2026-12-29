@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { CanvasProps } from "@usememos/canvas/react";
 import { forwardRef, useImperativeHandle, useLayoutEffect } from "react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,6 +15,7 @@ const handle = {
   setStyle: vi.fn(),
   undo: vi.fn(),
   redo: vi.fn(),
+  deleteSelection: vi.fn(),
   canUndo: vi.fn(() => false),
   canRedo: vi.fn(() => false),
   focus: vi.fn(),
@@ -165,6 +166,67 @@ describe("DrawingSheet", () => {
 
     rerender(<DrawingSheet mode="view" {...props} />);
     expect(screen.queryByRole("switch", { name })).not.toBeInTheDocument();
+  });
+
+  it("offers finger drawing after a pen that only hovers, not after a finger or a mouse that moves", async () => {
+    render(<DrawingSheet mode="edit" onDone={vi.fn()} onClose={vi.fn()} />);
+    const surface = screen.getByRole("img");
+    const style = screen.getByRole("button", { name: "editor.drawing.style" });
+    const name = "editor.drawing.draw-with-finger";
+
+    fireEvent.pointerMove(surface, { pointerType: "touch" });
+    fireEvent.pointerMove(surface, { pointerType: "mouse" });
+    fireEvent.click(style);
+    await screen.findByRole("group", { name: "editor.drawing.color" });
+    expect(screen.queryByRole("switch", { name })).not.toBeInTheDocument();
+    fireEvent.click(style);
+    fireEvent.pointerMove(surface, { pointerType: "pen" });
+    fireEvent.click(style);
+    expect(await screen.findByRole("switch", { name })).not.toBeChecked();
+  });
+
+  it("deletes the selection from the bar, and offers it only for a selection while editing", () => {
+    handle.deleteSelection.mockClear();
+    const props = { onDone: vi.fn(), onClose: vi.fn() };
+    const { rerender } = render(<DrawingSheet mode="edit" {...props} />);
+    const name = "editor.drawing.delete-selection";
+    const select = (ids: string[]) => act(() => canvasProps.onSelectionChange?.(ids));
+
+    // On a desktop the control keeps its place in the bar, like Undo, and waits for a selection.
+    expect(screen.getByRole("button", { name })).toBeDisabled();
+    expect(screen.getByRole("button", { name }).closest(".border-mu-edge")).toBe(
+      screen.getByRole("button", { name: "editor.drawing.undo" }).closest(".border-mu-edge"),
+    );
+
+    select(["picture"]);
+    expect(screen.getByRole("button", { name })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name }));
+    expect(handle.deleteSelection).toHaveBeenCalledOnce();
+
+    select([]);
+    expect(screen.getByRole("button", { name })).toBeDisabled();
+
+    select(["picture"]);
+    rerender(<DrawingSheet mode="view" {...props} />);
+    expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+    expect(handle.deleteSelection).toHaveBeenCalledOnce();
+  });
+
+  it("holds Delete back while the drawing is being saved", async () => {
+    handle.deleteSelection.mockClear();
+    let complete: () => void = () => undefined;
+    const onDone = vi.fn(() => new Promise<void>((resolve) => (complete = resolve)));
+    render(<DrawingSheet mode="edit" commitLabel="common.save" onDone={onDone} onClose={vi.fn()} />);
+    const name = "editor.drawing.delete-selection";
+    act(() => canvasProps.onSelectionChange?.(["picture"]));
+
+    fireEvent.click(screen.getByRole("button", { name: "common.save" }));
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
+    expect(screen.getByRole("button", { name })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name }));
+    expect(handle.deleteSelection).not.toHaveBeenCalled();
+    complete();
+    await waitFor(() => expect(screen.getByRole("button", { name })).toBeEnabled());
   });
 
   it("uses the zoom percentage to open zoom actions and updates the readout", async () => {
@@ -349,6 +411,22 @@ describe("drawing save boundaries", () => {
       ]);
       const shapes = screen.getByRole("button", { name: "editor.drawing.tool-shapes" });
       expect(shapes).toHaveAttribute("aria-pressed", "false");
+
+      // Delete shows only for a selection, beside Close with Undo, so the seven controls below keep their places.
+      const remove = "editor.drawing.delete-selection";
+      expect(screen.queryByRole("button", { name: remove })).not.toBeInTheDocument();
+      act(() => canvasProps.onSelectionChange?.(["picture"]));
+      expect(screen.getByRole("button", { name: remove }).parentElement).toBe(
+        screen.getByRole("button", { name: "common.close" }).parentElement?.parentElement,
+      );
+      expect(tools.parentElement?.querySelectorAll("button")).toHaveLength(7);
+      handle.deleteSelection.mockClear();
+      handle.focus.mockClear();
+      fireEvent.click(screen.getByRole("button", { name: remove }));
+      expect(handle.deleteSelection).toHaveBeenCalledOnce();
+      expect(handle.focus).toHaveBeenCalledOnce();
+      act(() => canvasProps.onSelectionChange?.([]));
+      expect(screen.queryByRole("button", { name: remove })).not.toBeInTheDocument();
 
       fireEvent.click(shapes);
       for (const tool of ["rectangle", "ellipse", "arrow"]) {

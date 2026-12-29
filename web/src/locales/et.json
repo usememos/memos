@@ -257,6 +257,7 @@
       "color-pink": "Roosa",
       "undo": "Võta tagasi",
       "redo": "Tee uuesti",
+      "delete-selection": "Kustuta valik",
       "zoom": "Suum",
       "zoom-to-fit": "Sobita aknasse",
       "discard-title": "Kas loobuda sellest joonistusest?",

@@ -219,6 +219,7 @@
       "color-pink": "Rosa",
       "undo": "Rückgängig",
       "redo": "Wiederholen",
+      "delete-selection": "Auswahl löschen",
       "zoom": "Zoom",
       "zoom-to-fit": "Einpassen",
       "discard-title": "Diese Zeichnung verwerfen?",

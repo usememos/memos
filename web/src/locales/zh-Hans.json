@@ -287,6 +287,7 @@
       "color-pink": "粉色",
       "undo": "撤销",
       "redo": "重做",
+      "delete-selection": "删除所选内容",
       "zoom": "缩放",
       "zoom-to-fit": "缩放至适合",
       "discard-title": "放弃此绘图？",

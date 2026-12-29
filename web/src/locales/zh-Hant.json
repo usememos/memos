@@ -313,6 +313,7 @@
       "color-pink": "粉紅色",
       "undo": "復原",
       "redo": "重做",
+      "delete-selection": "刪除所選項目",
       "zoom": "縮放",
       "zoom-to-fit": "縮放至適當大小",
       "discard-title": "要捨棄此繪圖嗎？",

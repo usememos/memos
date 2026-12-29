@@ -340,6 +340,7 @@
       "color-pink": "Pink",
       "undo": "Undo",
       "redo": "Redo",
+      "delete-selection": "Delete selection",
       "zoom": "Zoom",
       "zoom-to-fit": "Zoom to fit",
       "discard-title": "Discard this drawing?",

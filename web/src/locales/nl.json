@@ -219,6 +219,7 @@
       "color-pink": "Roze",
       "undo": "Ongedaan maken",
       "redo": "Opnieuw",
+      "delete-selection": "Selectie verwijderen",
       "zoom": "Zoomen",
       "zoom-to-fit": "Passend maken",
       "discard-title": "Deze tekening weggooien?",

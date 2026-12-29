@@ -269,6 +269,7 @@
       "color-pink": "Pembe",
       "undo": "Geri al",
       "redo": "Yinele",
+      "delete-selection": "Seçimi sil",
       "zoom": "Yakınlaştırma",
       "zoom-to-fit": "Ekrana sığdır",
       "discard-title": "Bu çizimden vazgeçilsin mi?",

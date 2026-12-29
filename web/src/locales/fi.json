@@ -257,6 +257,7 @@
       "color-pink": "Vaaleanpunainen",
       "undo": "Kumoa",
       "redo": "Tee uudelleen",
+      "delete-selection": "Poista valinta",
       "zoom": "Zoomaus",
       "zoom-to-fit": "Sovita näkymään",
       "discard-title": "Hylätäänkö tämä piirros?",

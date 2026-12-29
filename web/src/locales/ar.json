@@ -224,6 +224,7 @@
       "color-pink": "وردي",
       "undo": "تراجع",
       "redo": "إعادة",
+      "delete-selection": "حذف التحديد",
       "zoom": "التكبير والتصغير",
       "zoom-to-fit": "ملاءمة للنافذة",
       "discard-title": "تجاهل هذا الرسم؟",

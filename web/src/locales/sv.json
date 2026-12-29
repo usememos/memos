@@ -219,6 +219,7 @@
       "color-pink": "Rosa",
       "undo": "Ångra",
       "redo": "Gör om",
+      "delete-selection": "Radera markering",
       "zoom": "Zoom",
       "zoom-to-fit": "Anpassa till fönstret",
       "discard-title": "Vill du slänga teckningen?",

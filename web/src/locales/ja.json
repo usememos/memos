@@ -224,6 +224,7 @@
       "color-pink": "ピンク",
       "undo": "元に戻す",
       "redo": "やり直す",
+      "delete-selection": "選択項目を削除",
       "zoom": "ズーム",
       "zoom-to-fit": "全体を表示",
       "discard-title": "この描画を破棄しますか？",

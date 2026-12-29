@@ -257,6 +257,7 @@
       "color-pink": "Lyserød",
       "undo": "Fortryd",
       "redo": "Gentag",
+      "delete-selection": "Slet det valgte",
       "zoom": "Zoom",
       "zoom-to-fit": "Tilpas til vindue",
       "discard-title": "Kassér denne tegning?",

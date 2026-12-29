@@ -219,6 +219,7 @@
       "color-pink": "Rose",
       "undo": "Annuler",
       "redo": "Rétablir",
+      "delete-selection": "Supprimer la sélection",
       "zoom": "Zoom",
       "zoom-to-fit": "Ajuster à la fenêtre",
       "discard-title": "Abandonner ce dessin ?",

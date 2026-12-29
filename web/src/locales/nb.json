@@ -219,6 +219,7 @@
       "color-pink": "Rosa",
       "undo": "Angre",
       "redo": "Gjør om",
+      "delete-selection": "Slett det valgte",
       "zoom": "Zoom",
       "zoom-to-fit": "Tilpass til vinduet",
       "discard-title": "Forkaste denne tegningen?",

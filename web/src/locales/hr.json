@@ -219,6 +219,7 @@
       "color-pink": "Ružičasta",
       "undo": "Poništi",
       "redo": "Ponovi",
+      "delete-selection": "Obriši odabir",
       "zoom": "Zumiranje",
       "zoom-to-fit": "Prilagodi prozoru",
       "discard-title": "Odbaciti ovaj crtež?",

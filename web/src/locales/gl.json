@@ -219,6 +219,7 @@
       "color-pink": "Rosa",
       "undo": "Desfacer",
       "redo": "Refacer",
+      "delete-selection": "Eliminar selección",
       "zoom": "Zoom",
       "zoom-to-fit": "Axustar á pantalla",
       "discard-title": "Descartar este debuxo?",

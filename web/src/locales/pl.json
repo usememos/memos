@@ -234,6 +234,7 @@
       "color-pink": "Różowy",
       "undo": "Cofnij",
       "redo": "Ponów",
+      "delete-selection": "Usuń zaznaczenie",
       "zoom": "Powiększenie",
       "zoom-to-fit": "Dopasuj do ekranu",
       "discard-title": "Odrzucić ten rysunek?",

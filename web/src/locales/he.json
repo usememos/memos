@@ -305,6 +305,7 @@
       "color-pink": "ורוד",
       "undo": "ביטול פעולה",
       "redo": "ביצוע חוזר",
+      "delete-selection": "מחק את הבחירה",
       "zoom": "תקריב",
       "zoom-to-fit": "התאמה לחלון",
       "discard-title": "למחוק את הציור הזה?",

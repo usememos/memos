@@ -219,6 +219,7 @@
       "color-pink": "Roza",
       "undo": "Razveljavi",
       "redo": "Uveljavi",
+      "delete-selection": "Izbriši izbor",
       "zoom": "Povečava",
       "zoom-to-fit": "Prilagodi oknu",
       "discard-title": "Zavrzi to risbo?",

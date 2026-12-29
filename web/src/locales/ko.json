@@ -224,6 +224,7 @@
       "color-pink": "분홍색",
       "undo": "실행 취소",
       "redo": "다시 실행",
+      "delete-selection": "선택 항목 삭제",
       "zoom": "확대/축소",
       "zoom-to-fit": "화면에 맞추기",
       "discard-title": "이 그림을 삭제할까요?",
