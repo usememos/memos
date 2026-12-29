@@ -267,6 +267,24 @@ describe("cross-tab draft saves", () => {
     expect(stored.files.size).toBe(0);
   });
 
+  it("orders saves from separate tabs when clocks tie and localStorage rejects writes", async () => {
+    const tabA = await loadTab();
+    const tabB = await loadTab();
+    tabs.push(tabA, tabB);
+    await tabA.restore(key, vi.fn());
+    await tabB.restore(key, vi.fn());
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("quota exceeded", "QuotaExceededError");
+    });
+    vi.spyOn(performance, "now").mockReturnValue(100);
+
+    tabA.saveNow(key, { content: "older draft from tab A", attachments: [] });
+    tabB.saveNow(key, { content: "newer draft from tab B", attachments: [] });
+    await Promise.all([tabA.restore(key, vi.fn()), tabB.restore(key, vi.fn())]);
+
+    expect((await tabB.restore(key, vi.fn()))?.content).toBe("newer draft from tab B");
+  });
+
   it("invalidates a debounced save on sign-out when IndexedDB is unavailable", async () => {
     const tabA = await loadTab();
     const tabB = await loadTab();

@@ -22,12 +22,14 @@ interface DraftRevision {
   applied: number;
 }
 
-const REVISION_KEY_PREFIX = "memos-draft-revision:";
+export const DRAFT_REVISION_KEY_PREFIX = "memos-draft-revision:";
 const SIGN_OUT_CUTOFF_PREFIX = "__draft-signout__:";
 const localRevisions = new Map<string, number>();
 
+export type DraftRevisionClaim = number | Promise<number>;
+
 function revisionStorageKey(key: string): string {
-  return `${REVISION_KEY_PREFIX}${key}`;
+  return `${DRAFT_REVISION_KEY_PREFIX}${key}`;
 }
 
 function signOutCutoffKey(user: string): string {
@@ -110,8 +112,7 @@ export function removeUnusedFiles(transaction: IDBTransaction, ids: string[], ol
   };
 }
 
-/** A save or discard request claims its order synchronously, before any database work starts. */
-export function reserveDraftRevision(key: string): number {
+function reserveLocalRevision(key: string): { revision: number; stored: boolean } {
   const storageKey = revisionStorageKey(key);
   let previous = localRevisions.get(key) ?? 0;
   try {
@@ -122,12 +123,42 @@ export function reserveDraftRevision(key: string): number {
   }
   const revision = Math.max(previous + 1, requestClock());
   localRevisions.set(key, revision);
+  let stored = true;
   try {
     localStorage.setItem(storageKey, String(revision));
   } catch {
-    // The in-memory floor still orders requests in this page.
+    stored = false;
   }
+  return { revision, stored };
+}
+
+/** Synchronous request ordering for callers that can persist tokens through localStorage. */
+export function reserveDraftRevision(key: string): number {
+  return reserveLocalRevision(key).revision;
+}
+
+async function reserveRevisionInDatabase(key: string, floor: number): Promise<number> {
+  const revision = await withTransaction<number>(DRAFT_REVISIONS_STORE, "readwrite", (transaction, done) => {
+    const revisions = transaction.objectStore(DRAFT_REVISIONS_STORE);
+    const current = revisions.get(key);
+    current.onsuccess = () => {
+      const record = current.result as DraftRevision | undefined;
+      const next = Math.max(record?.next ?? 0, record?.applied ?? 0, floor) + 1;
+      revisions.put({ next, applied: record?.applied ?? 0 } satisfies DraftRevision, key);
+      done(next);
+    };
+  });
+  if (revision === undefined) throw new Error("Could not reserve a draft revision");
   return revision;
+}
+
+/** Claims order when requested; falls back to the shared IndexedDB sequence if localStorage rejects writes. */
+export function claimDraftRevision(key: string): DraftRevisionClaim {
+  const { revision, stored } = reserveLocalRevision(key);
+  if (stored) return revision;
+  const pending = reserveRevisionInDatabase(key, revision);
+  void pending.catch(() => undefined);
+  return pending;
 }
 
 export function latestDraftRevision(key: string): number | undefined {
@@ -146,8 +177,8 @@ export function draftRevisionKeys(user: string): string[] {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const storageKey = localStorage.key(i);
-      if (!storageKey?.startsWith(REVISION_KEY_PREFIX)) continue;
-      const key = storageKey.slice(REVISION_KEY_PREFIX.length);
+      if (!storageKey?.startsWith(DRAFT_REVISION_KEY_PREFIX)) continue;
+      const key = storageKey.slice(DRAFT_REVISION_KEY_PREFIX.length);
       if (isDraftKeyForUser(key, user)) keys.push(key);
     }
   } catch {
@@ -160,14 +191,15 @@ export async function writeDraft(
   key: string,
   raw: string | undefined,
   files = new Map<string, File>(),
-  reservedRevision?: number | Promise<number>,
-) {
-  const revision = typeof reservedRevision === "number" ? reservedRevision : await (reservedRevision ?? reserveDraftRevision(key));
+  reservedRevision?: DraftRevisionClaim,
+): Promise<boolean> {
+  const revision = typeof reservedRevision === "number" ? reservedRevision : await (reservedRevision ?? claimDraftRevision(key));
   const added: StoredFileBytes[] = [];
   for (const [id, file] of files) {
     const bytes = await prepareFile(id, file);
     if (bytes) added.push(bytes);
   }
+  let applied = false;
   await withTransaction([...LOCAL_WRITE_STORES, DRAFT_REVISIONS_STORE], "readwrite", (transaction) => {
     const revisions = transaction.objectStore(DRAFT_REVISIONS_STORE);
     const owner = draftOwner(key);
@@ -179,6 +211,7 @@ export async function writeDraft(
       if (--remaining > 0) return;
       if (currentRecord && revision <= currentRecord.applied) return;
       if (cutoffRecord && revision <= cutoffRecord.applied) return;
+      applied = true;
       revisions.put({ next: Math.max(currentRecord?.next ?? 0, revision), applied: revision } satisfies DraftRevision, key);
       const drafts = transaction.objectStore(DRAFTS_STORE);
       const previous = drafts.get(key);
@@ -208,6 +241,7 @@ export async function writeDraft(
       };
     }
   });
+  return applied;
 }
 
 export async function readDraft(key: string) {
