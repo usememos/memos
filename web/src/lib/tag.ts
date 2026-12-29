@@ -60,6 +60,7 @@ export function findTagMetadata(tag: string, { tags }: UserSetting_TagsSetting):
 }
 
 const patternSyntax = /[.*+?^${}()|[\]\\]/g;
+const patternSyntaxChars = ".*+?^${}()|[]\\";
 const isTagPattern = (rule: string) => rule.search(patternSyntax) !== -1;
 const descendantSuffix = "(/.*)?";
 
@@ -90,10 +91,45 @@ export function tagRuleLabel(key: string): string {
   return (blur ? tagBlurKey(name) : tagColorKey(name)) === nfc(key) ? `#${nfc(name)}` : key;
 }
 
+/**
+ * Decode a generated literal blur key: pattern syntax escaped, plus the
+ * descendant suffix when the tag needed escaping. A key saved before tag
+ * normalization can mix NFC and NFD spellings (`café-re\u0301sume\u0301\+\+`),
+ * which neither spelling of the tag matches as a regex, so compare the
+ * decoded name canonically. Anything with unescaped pattern syntax is an
+ * arbitrary regex and stays untouched.
+ */
+const generatedBlurLiteral = (rule: string): { name: string; descendants: boolean } | undefined => {
+  const descendants = rule.endsWith(descendantSuffix);
+  const body = descendants ? rule.slice(0, -descendantSuffix.length) : rule;
+  let name = "";
+  let escaped = false;
+  for (let i = 0; i < body.length; i++) {
+    const char = body[i];
+    if (char === "\\") {
+      const next = body[i + 1];
+      if (!next || !patternSyntaxChars.includes(next)) return undefined;
+      name += next;
+      escaped = true;
+      i++;
+    } else if (patternSyntaxChars.includes(char)) {
+      return undefined;
+    } else {
+      name += char;
+    }
+  }
+  return name && (escaped || descendants) ? { name, descendants } : undefined;
+};
+
 export function matchesBlurRule(tag: string, rule: string): boolean {
   const normalizedTag = nfc(tag);
   const normalizedRule = nfc(rule);
   if (normalizedTag === normalizedRule) return true;
+  const generated = generatedBlurLiteral(rule);
+  if (generated) {
+    const name = nfc(generated.name);
+    return normalizedTag === name || (generated.descendants && normalizedTag.startsWith(`${name}/`));
+  }
   return isTagPattern(rule) ? patternMatchesTag(rule, tag) : normalizedTag.startsWith(`${normalizedRule}/`);
 }
 

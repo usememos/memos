@@ -55,6 +55,12 @@ describe("memo blur", () => {
     expect(matchesBlurRule("caf\u00e9/client", "cafe\u0301")).toBe(true);
     expect(matchesBlurRule("caf\u00e9/client", "cafe\u0301/.*")).toBe(true);
     expect(matchesBlurRule("caf\u00e9++", tagBlurKey("cafe\u0301++"))).toBe(true);
+    // A generated key saved with mixed NFC/NFD spellings still covers the
+    // normalized tag and its slash descendants.
+    const mixedKey = "caf\u00e9-re\u0301sume\u0301\\+\\+(/.*)?";
+    expect(matchesBlurRule("caf\u00e9-r\u00e9sum\u00e9++", mixedKey)).toBe(true);
+    expect(matchesBlurRule("caf\u00e9-r\u00e9sum\u00e9++/client", mixedKey)).toBe(true);
+    expect(matchesBlurRule("caf\u00e9-r\u00e9sum\u00e9++x", mixedKey)).toBe(false);
     // Saved regex source is never normalized: character classes and
     // quantifier operands keep their original meaning.
     expect(matchesBlurRule("cafe", "caf[e\u0301]")).toBe(true);
