@@ -45,10 +45,7 @@ func (c *Config) Validate() error {
 
 // serverHost returns SMTPHost without surrounding IPv6 brackets.
 func (c *Config) serverHost() string {
-	if strings.HasPrefix(c.SMTPHost, "[") && strings.HasSuffix(c.SMTPHost, "]") {
-		return c.SMTPHost[1 : len(c.SMTPHost)-1]
-	}
-	return c.SMTPHost
+	return strings.TrimSuffix(strings.TrimPrefix(c.SMTPHost, "["), "]")
 }
 
 // GetServerAddress returns the SMTP server address in the format "host:port".

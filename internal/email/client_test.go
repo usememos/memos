@@ -5,6 +5,7 @@ import (
 	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/x509"
+	"encoding/base64"
 	"math/big"
 	"net"
 	"net/smtp"
@@ -202,11 +203,6 @@ func TestSendBracketedIPv6LoopbackPlainAuth(t *testing.T) {
 		err  error
 	}
 	received := make(chan delivery, 1)
-	go func() {
-		body, srvErr := serveMinimalPlainAuthSMTP(listener)
-		received <- delivery{body: body, err: srvErr}
-	}()
-
 	config := &Config{
 		SMTPHost:     "[::1]",
 		SMTPPort:     listener.Addr().(*net.TCPAddr).Port,
@@ -216,6 +212,10 @@ func TestSendBracketedIPv6LoopbackPlainAuth(t *testing.T) {
 		UseTLS:       false,
 		UseSSL:       false,
 	}
+	go func() {
+		body, srvErr := serveMinimalPlainAuthSMTP(listener, config.SMTPUsername, config.SMTPPassword)
+		received <- delivery{body: body, err: srvErr}
+	}()
 	message := &Message{
 		To:      []string{"recipient@example.com"},
 		Subject: "IPv6 loopback auth",
@@ -232,7 +232,7 @@ func TestSendBracketedIPv6LoopbackPlainAuth(t *testing.T) {
 	}
 }
 
-func serveMinimalPlainAuthSMTP(listener net.Listener) ([]byte, error) {
+func serveMinimalPlainAuthSMTP(listener net.Listener, username, password string) ([]byte, error) {
 	conn, err := listener.Accept()
 	if err != nil {
 		return nil, errors.Wrap(err, "accept SMTP connection")
@@ -245,6 +245,7 @@ func serveMinimalPlainAuthSMTP(listener net.Listener) ([]byte, error) {
 	if err := tp.PrintfLine("220 localhost ESMTP"); err != nil {
 		return nil, errors.Wrap(err, "write greeting")
 	}
+	wantAuth := "AUTH PLAIN " + base64.StdEncoding.EncodeToString([]byte("\x00"+username+"\x00"+password))
 	var body []byte
 	authed := false
 	for {
@@ -260,6 +261,9 @@ func serveMinimalPlainAuthSMTP(listener net.Listener) ([]byte, error) {
 			}
 			err = tp.PrintfLine("250 AUTH PLAIN")
 		case "AUTH":
+			if line != wantAuth {
+				return nil, errors.Errorf("unexpected AUTH command: %s", line)
+			}
 			authed = true
 			err = tp.PrintfLine("235 2.7.0 Authentication successful")
 		case "MAIL":
