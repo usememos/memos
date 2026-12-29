@@ -48,6 +48,18 @@ func TestExtractDocumentMetadataPrecedenceAndFallbacks(t *testing.T) {
 			},
 		},
 		{
+			name: "JSON-LD text with HTML entities",
+			markup: `<html><head><script type="application/ld+json">{
+				"@type":"Article",
+				"headline":"Rock &amp; Roll isn&#8217;t dead",
+				"description":"Q&#038;A with the band, AT&T &copywriting;"
+			}</script></head></html>`,
+			expected: HTMLMeta{
+				Title:       "Rock & Roll isn’t dead",
+				Description: "Q&A with the band, AT&T &copywriting;",
+			},
+		},
+		{
 			name: "JSON-LD graph and image object",
 			markup: `<html><head><script type="application/ld+json">{
 				"@graph": [
