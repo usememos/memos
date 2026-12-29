@@ -256,11 +256,12 @@ func TestReaderAppliesFallbacksAndIgnoresUnknowns(t *testing.T) {
 	for _, warning := range archive.Warnings {
 		messages = append(messages, warning.Message)
 	}
-	require.Len(t, messages, 4) // state, visibility, relation, manifest count
+	require.Len(t, messages, 5) // state, visibility, relation, manifest memo count, manifest attachment count
 	require.Contains(t, messages[0], "unknown state")
 	require.Contains(t, messages[1], "unknown visibility")
 	require.Contains(t, messages[2], "unknown relation type")
-	require.Contains(t, messages[3], "manifest counts")
+	require.Equal(t, "manifest counts 3 memos but the archive holds 1", messages[3])
+	require.Equal(t, "manifest counts 1 attachments but the archive holds 0", messages[4])
 }
 
 func TestReaderRejectsUnsafeArchives(t *testing.T) {
@@ -411,9 +412,18 @@ func TestSafeFilename(t *testing.T) {
 		"whiteboard photo.jpg": "whiteboard photo.jpg",
 		"../../etc/passwd":     "_.._etc_passwd",
 		"a:b\\c/d.txt":         "a_b_c_d.txt",
+		"what? 50*2 <b>.png":   "what_ 50_2 _b_.png",
+		"\"a\"|b.txt":          "_a__b.txt",
 		"CON.txt":              "_CON.txt",
 		"CON .txt":             "_CON .txt",
 		"lpt9":                 "_lpt9",
+		"com¹.txt":             "_com¹.txt",
+		"COM²":                 "_COM²",
+		"COM³.png":             "_COM³.png",
+		"LPT¹":                 "_LPT¹",
+		"lPt² .tar.gz":         "_lPt² .tar.gz",
+		"LPT³.pdf":             "_LPT³.pdf",
+		"COM⁴.txt":             "COM⁴.txt",
 		" .hidden. ":           "hidden",
 		"":                     "file",
 		"...":                  "file",

@@ -95,7 +95,7 @@ export interface MemoEditingProps {
   onConfirm?: (memoName: string) => void;
   /** Offers Cancel; without it the session has no way out but saving, as the Home composer. */
   onCancel?: () => void;
-  /** Reports save activity so a host can keep itself open mid-transaction. */
+  /** Reports a save or an unfinished voice recording, so a host can keep itself open until it is done. */
   onSavingChange?: (isSaving: boolean) => void;
 }
 

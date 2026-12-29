@@ -79,6 +79,41 @@ func TestInferredUpdateMask(t *testing.T) {
 		}
 	})
 
+	t.Run("instance setting", func(t *testing.T) {
+		const setting = "/api/instance/settings/GENERAL"
+		profile := map[string]any{"title": "Lab", "description": "Notes", "logoUrl": ""}
+		send(t, http.MethodPatch, setting, map[string]any{"generalSetting": map[string]any{"customProfile": profile, "weekStartDayOffset": 1}})
+
+		// A body names what it changes; the rest of the setting is kept.
+		updated := send(t, http.MethodPatch, setting, map[string]any{"generalSetting": map[string]any{"disallowUserRegistration": true}})
+		general, ok := updated["generalSetting"].(map[string]any)
+		require.True(t, ok)
+		require.Equal(t, true, general["disallowUserRegistration"])
+		require.Equal(t, profile, general["customProfile"])
+		require.EqualValues(t, 1, general["weekStartDayOffset"])
+
+		updated = send(t, http.MethodPatch, setting, map[string]any{
+			"generalSetting": map[string]any{"customProfile": map[string]any{"title": "Renamed"}, "disallowUserRegistration": false},
+		})
+		general, ok = updated["generalSetting"].(map[string]any)
+		require.True(t, ok)
+		require.Equal(t, false, general["disallowUserRegistration"])
+		require.Equal(t, map[string]any{"title": "Renamed", "description": "Notes", "logoUrl": ""}, general["customProfile"])
+		require.EqualValues(t, 1, general["weekStartDayOffset"])
+
+		// An explicit mask wins over the body: a field it does not name is not written.
+		updated = send(t, http.MethodPatch, setting+"?updateMask=general_setting.week_start_day_offset", map[string]any{
+			"generalSetting": map[string]any{"weekStartDayOffset": 6, "disallowUserRegistration": true},
+		})
+		general, ok = updated["generalSetting"].(map[string]any)
+		require.True(t, ok)
+		require.EqualValues(t, 6, general["weekStartDayOffset"])
+		require.Equal(t, false, general["disallowUserRegistration"])
+
+		reject(t, setting, "?updateMask=week_start_day_offset", map[string]any{"generalSetting": map[string]any{"weekStartDayOffset": 2}})
+		reject(t, setting, "?updateMask=general_setting.bogus", map[string]any{"generalSetting": map[string]any{"weekStartDayOffset": 2}})
+	})
+
 	for name, create := range map[string]func(t *testing.T) string{
 		"space icon": func(t *testing.T) string {
 			return resourcePath(send(t, http.MethodPost, "/api/spaces", map[string]any{"title": "Team"}))

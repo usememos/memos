@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { buildMemoFilter } from "@/hooks/useMemoFilters";
 import { combineCELFilters } from "@/lib/cel-filter";
 import { getMemoViewId, isMemoCollectionRoute, isMemoScopeRoute, resolveMemoScope } from "@/lib/memo-views";
@@ -129,6 +129,22 @@ describe("memo views", () => {
     ).toBe(
       `(created_ts >= timestamp(${Math.floor(start.getTime() / 1000)}) && created_ts < timestamp(${Math.floor(end.getTime() / 1000)}))`,
     );
+  });
+
+  it("ends a day that skips midnight at the next local midnight", () => {
+    vi.stubEnv("TZ", "America/Santiago");
+    try {
+      const start = new Date(2024, 8, 8);
+      const end = new Date(2024, 8, 9);
+      expect(
+        buildMemoFilter({
+          filters: [{ factor: "displayTime", value: "2024-09-08" }],
+          includePinned: false,
+        }),
+      ).toBe(`(created_ts >= timestamp(${start.getTime() / 1000}) && created_ts < timestamp(${end.getTime() / 1000}))`);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("selects on update time when that is the basis", () => {

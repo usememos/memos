@@ -788,7 +788,7 @@ test("keeps only complete, modest, same-origin images, and shows a changed one a
     }
     if (pathname.includes("CacheRuleExternal")) {
       // External storage: the file server answers with a redirect to another origin.
-      return route.fulfill({ status: 302, headers: { location: `http://${PLAIN_HTTP_HOST}:${WEB_PORT}/logo.webp` } });
+      return route.fulfill({ status: 302, headers: { location: `http://127.0.0.1:${WEB_PORT}/logo.webp` } });
     }
     // A drawing that is edited after its first view: same address, new content.
     drawingRequests++;
@@ -1261,6 +1261,12 @@ test("lands on sign-in when the session was revoked, and keeps nothing of it", a
 
 test("queues and sends on a plain-HTTP origin, where nothing can be kept for reading", async ({ browser }) => {
   const plainContext = await browser.newContext({ baseURL: `http://${PLAIN_HTTP_HOST}:${WEB_PORT}` });
+  // Preserve the insecure browser origin even when a system proxy ignores Chromium's DNS mapping.
+  await plainContext.route(`http://${PLAIN_HTTP_HOST}:${WEB_PORT}/**`, (route) => {
+    const url = new URL(route.request().url());
+    url.hostname = "127.0.0.1";
+    return route.continue({ url: url.href });
+  });
   const plain = await plainContext.newPage();
   try {
     await plain.goto("/");
@@ -1280,7 +1286,7 @@ test("queues and sends on a plain-HTTP origin, where nothing can be kept for rea
     await expect(plain.getByText("Can't reach Memos")).toBeVisible();
     expect(await outbox(plain)).toEqual({ queued: 1, rejected: 0 });
 
-    await startServer(plainContext);
+    await plainContext.unroute(SERVER_REQUESTS);
     await expect(composer(plain)).toBeVisible({ timeout: 60_000 });
     await expectAllSent(0, plain);
     await expect(card("Written on plain HTTP", plain).locator(WAITING)).toHaveCount(0);

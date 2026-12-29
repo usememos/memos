@@ -1378,14 +1378,17 @@ export const BatchGetInstanceSettingsResponseSchema: GenMessage<BatchGetInstance
  */
 export type UpdateInstanceSettingRequest = Message<"memos.api.UpdateInstanceSettingRequest"> & {
   /**
-   * Required. The instance setting, which replaces the stored setting.
+   * Required. The instance setting. Its name identifies the setting.
    *
    * @generated from field: memos.api.InstanceSetting instance_setting = 1;
    */
   instanceSetting?: InstanceSetting | undefined;
 
   /**
-   * Optional. The list of fields to update. Currently ignored; the whole setting is replaced.
+   * Optional. The fields to update, relative to the setting, such as general_setting.custom_profile.title. Fields the
+   * mask does not name keep their stored values, and a named field the request leaves out is cleared. A list or a map
+   * is replaced whole. The path of the value itself, such as general_setting, replaces the whole setting. Without a
+   * mask the whole setting is replaced, except over REST, where the mask is then the fields in the request body.
    *
    * @generated from field: google.protobuf.FieldMask update_mask = 2;
    */
@@ -1692,8 +1695,9 @@ export const InstanceService: GenService<{
     output: typeof BatchGetInstanceSettingsResponseSchema;
   },
   /**
-   * UpdateInstanceSetting replaces an instance setting. Admin only. Fields declarative configuration manages cannot be
-   * changed. Empty write-only credentials keep the stored values.
+   * UpdateInstanceSetting updates an instance setting. Admin only. Without an update mask the request replaces the whole
+   * setting; with one, only the fields it names change. Fields declarative configuration manages cannot be changed. Empty
+   * write-only credentials keep the stored values.
    *
    * Saving the AI setting lists the models of each provider that is new or whose type, endpoint or key changed. A
    * rejected key, an unreachable or redirecting endpoint, or no answer in time refuses the save with a

@@ -86,8 +86,7 @@ export type Memo = Message<"memos.api.Memo"> & {
   state: State;
 
   /**
-   * Optional. Whether the memo is pinned. Ignored on creation; change it with
-   * UpdateMemo.
+   * Optional. Whether the memo is pinned.
    *
    * @generated from field: bool pinned = 8;
    */

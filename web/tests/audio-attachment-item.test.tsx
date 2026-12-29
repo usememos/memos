@@ -37,6 +37,51 @@ describe("<AudioAttachmentItem>", () => {
     expect(container.querySelector("audio")?.playbackRate).toBe(1.5);
   });
 
+  it("disables skip controls until audio duration is known", () => {
+    const { container } = render(
+      <Tooltip.Provider>
+        <AudioAttachmentItem filename="interview.wav" sourceUrl="/file/interview.wav" mimeType="audio/wav" />
+      </Tooltip.Provider>,
+    );
+    fireEvent.click(screen.getByTitle("interview.wav"));
+
+    const backButton = screen.getByRole("button", { name: "Back 10 seconds" });
+    const forwardButton = screen.getByRole("button", { name: "Forward 10 seconds" });
+    expect(backButton).toBeDisabled();
+    expect(forwardButton).toBeDisabled();
+
+    fireEvent.click(forwardButton);
+    expect(container.querySelector("audio")?.currentTime).toBe(0);
+    expect(screen.getByText("0:00")).toBeInTheDocument();
+
+    const audio = container.querySelector("audio") as HTMLAudioElement;
+    Object.defineProperty(audio, "duration", { configurable: true, value: 30 });
+    fireEvent.loadedMetadata(audio);
+
+    expect(backButton).not.toBeDisabled();
+    expect(forwardButton).not.toBeDisabled();
+    fireEvent.click(forwardButton);
+    expect(audio.currentTime).toBe(10);
+    expect(screen.getByText("0:10")).toBeInTheDocument();
+  });
+
+  it("resets the audio element playhead when playback ends", () => {
+    const { container } = render(
+      <Tooltip.Provider>
+        <AudioAttachmentItem filename="interview.wav" sourceUrl="/file/interview.wav" mimeType="audio/wav" />
+      </Tooltip.Provider>,
+    );
+    const audio = container.querySelector("audio") as HTMLAudioElement;
+    Object.defineProperty(audio, "duration", { configurable: true, value: 30 });
+    fireEvent.loadedMetadata(audio);
+    audio.currentTime = 30;
+    fireEvent.ended(audio);
+
+    expect(audio.currentTime).toBe(0);
+    fireEvent.click(screen.getByTitle("interview.wav"));
+    expect(screen.getByText("0:00")).toBeInTheDocument();
+  });
+
   afterEach(async () => {
     await i18n.changeLanguage("en");
   });

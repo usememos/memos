@@ -150,10 +150,6 @@ export const EditSession: React.FC<EditSessionProps> = ({
   };
   const restoredDraftConflicts = useEditorSelector((s) => Boolean(s.restoredEditDraft?.memoChanged));
 
-  useEffect(() => {
-    onSavingChange?.(isSaving);
-  }, [isSaving, onSavingChange]);
-
   const { discardDraft } = useAutoSave(draftKey, isInitialized, editDraftBase, memo ? undefined : defaultCreateTime);
 
   const { containerRef: editorContainerRef, placeholderHeight } = useFocusMode(isFocusMode, editorRef);
@@ -233,6 +229,15 @@ export const EditSession: React.FC<EditSessionProps> = ({
       setIsAudioRecorderOpen(false);
     },
   });
+
+  // A recording joins the draft only once it is finished, so closing the host before that would lose it.
+  const holdsHostOpen = isSaving || audioRecorder.status === "recording" || isTranscribingAudio;
+  useEffect(() => {
+    if (!holdsHostOpen) return;
+    onSavingChange?.(true);
+    // Also runs when the editor is cancelled meanwhile, so the host can close again.
+    return () => onSavingChange?.(false);
+  }, [holdsHostOpen, onSavingChange]);
 
   // Mirror the recorder's busy state into the store so validationService.canSave
   // (consumed here and by EditorToolbar) can block saves mid-recording without

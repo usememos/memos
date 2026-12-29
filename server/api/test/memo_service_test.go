@@ -297,6 +297,36 @@ func TestCreateMemoAcceptsUUID(t *testing.T) {
 	require.Equal(t, "memos/"+memoID, memo.Name)
 }
 
+func TestCreateMemoKeepsPinned(t *testing.T) {
+	ctx := context.Background()
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+
+	user, err := ts.CreateRegularUser(ctx, "test-user")
+	require.NoError(t, err)
+	userCtx := ts.CreateUserContext(ctx, user.ID)
+
+	pinned, err := ts.Service.CreateMemo(userCtx, &apipb.CreateMemoRequest{
+		Memo: &apipb.Memo{Content: "Pinned from the start", Visibility: apipb.Visibility_PRIVATE, Pinned: true},
+	})
+	require.NoError(t, err)
+	require.True(t, pinned.Pinned)
+	plain, err := ts.Service.CreateMemo(userCtx, &apipb.CreateMemoRequest{
+		Memo: &apipb.Memo{Content: "Not pinned", Visibility: apipb.Visibility_PRIVATE},
+	})
+	require.NoError(t, err)
+	require.False(t, plain.Pinned)
+
+	// The stored memo is pinned, so it leads a list ordered by pinned although it is older.
+	got, err := ts.Service.GetMemo(userCtx, &apipb.GetMemoRequest{Name: pinned.Name})
+	require.NoError(t, err)
+	require.True(t, got.Pinned)
+	list, err := ts.Service.ListMemos(userCtx, &apipb.ListMemosRequest{OrderBy: "pinned desc, create_time desc"})
+	require.NoError(t, err)
+	require.Len(t, list.Memos, 2)
+	require.Equal(t, pinned.Name, list.Memos[0].Name)
+}
+
 func TestCreateMemoRetryAfterCommit(t *testing.T) {
 	ctx := context.Background()
 	ts := NewTestService(t)

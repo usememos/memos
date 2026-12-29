@@ -1,4 +1,5 @@
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
+import { LatLng } from "leaflet";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import LocationPicker from "@/components/map/LocationPicker";
@@ -8,17 +9,10 @@ const zoomIn = vi.fn();
 const zoomOut = vi.fn();
 const eventMap = { setView };
 const controlMap = { zoomIn, zoomOut };
+let mapEvents: { click: (event: { latlng: LatLng }) => void };
 
-vi.mock("leaflet", () => {
-  class LatLng {
-    lat: number;
-    lng: number;
-
-    constructor(lat: number, lng: number) {
-      this.lat = lat;
-      this.lng = lng;
-    }
-  }
+vi.mock("leaflet", async (importOriginal) => {
+  const { LatLng } = await importOriginal<typeof import("leaflet")>();
 
   class Control {
     addTo() {
@@ -55,7 +49,10 @@ vi.mock("react-leaflet", () => ({
     </div>
   ),
   useMap: () => controlMap,
-  useMapEvents: () => eventMap,
+  useMapEvents: (events: typeof mapEvents) => {
+    mapEvents = events;
+    return eventMap;
+  },
 }));
 
 vi.mock("@/components/map/map-utils", () => ({
@@ -99,5 +96,15 @@ describe("LocationPicker", () => {
     expect(getByTestId("marker")).toHaveTextContent("1,2");
     expect(getByTestId("marker")).toHaveAttribute("data-interactive", "false");
     expect(getByTestId("marker")).toHaveAttribute("data-keyboard", "false");
+  });
+
+  it("wraps the longitude of a place picked past the date line", () => {
+    const onChange = vi.fn();
+    const { getByTestId } = render(<LocationPicker onChange={onChange} />);
+
+    act(() => mapEvents.click({ latlng: new LatLng(34.05, 241.75) }));
+
+    expect(onChange).toHaveBeenCalledWith({ lat: 34.05, lng: -118.25 });
+    expect(getByTestId("marker")).toHaveTextContent("34.05,-118.25");
   });
 });

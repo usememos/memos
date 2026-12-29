@@ -234,8 +234,7 @@ message Memo {
   // with UpdateMemo.
   State state = 7 [(google.api.field_behavior) = REQUIRED];
 
-  // Optional. Whether the memo is pinned. Ignored on creation; change it with
-  // UpdateMemo.
+  // Optional. Whether the memo is pinned.
   bool pinned = 8 [(google.api.field_behavior) = OPTIONAL];
 
   // Optional. The attachments of the memo. Setting it replaces the full set.

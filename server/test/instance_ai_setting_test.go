@@ -162,10 +162,8 @@ func TestAIProviderTypesAndModels(t *testing.T) {
 
 	save := func(providers []any, transcription map[string]string) (int, string) {
 		t.Helper()
-		setting := map[string]any{"providers": providers}
-		if transcription != nil {
-			setting["transcription"] = transcription
-		}
+		// A REST update changes the fields its body holds, so no transcription is sent as null to clear it.
+		setting := map[string]any{"providers": providers, "transcription": transcription}
 		code, body := inst.do(t, http.MethodPatch, settingsRoute, token, map[string]any{"aiSetting": setting})
 		return code, string(body)
 	}

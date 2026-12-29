@@ -29,11 +29,12 @@ import {
   ShapesIcon,
   SquareIcon,
   StickyNoteIcon,
+  Trash2Icon,
   TypeIcon,
   Undo2Icon,
   XIcon,
 } from "lucide-react";
-import { type ClipboardEvent, type MouseEvent, type ReactElement, useEffect, useRef, useState } from "react";
+import { type ClipboardEvent, type MouseEvent, type PointerEvent, type ReactElement, useEffect, useRef, useState } from "react";
 import useMediaQuery from "@/hooks/useMediaQuery";
 import { showErrorToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -134,6 +135,7 @@ const DrawingSheet = ({
   const [penUsed, setPenUsed] = useState(false);
   const [toolOptions, setToolOptions] = useState<Pick<ToolOptions, "finger">>({ finger: "auto" });
   const [history, setHistory] = useState({ undo: false, redo: false });
+  const [hasSelection, setHasSelection] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [zoomMenuOpen, setZoomMenuOpen] = useState(false);
   const zoomFrame = useRef<number | undefined>(undefined);
@@ -263,6 +265,20 @@ const DrawingSheet = ({
     for (const file of files.filter((candidate) => candidate.type.startsWith("image/"))) {
       canvasRef.current?.insertImage(file).catch(() => showErrorToast(t("editor.drawing.image-failed")));
     }
+  };
+
+  // The eraser passes over a picture, so a pasted or picked one leaves only through this (or the Delete key).
+  const deleteSelected = () => {
+    if (isViewing || busy.current || preparing.current || prepareFailed || submissionPending) return;
+    canvasRef.current?.deleteSelection();
+    syncHistory();
+    // On a phone the control goes with the selection; the keyboard focus returns to the drawing.
+    if (!isWide) canvasRef.current?.focus();
+  };
+
+  // A pen that only hovers already holds a finger back, so moving counts as much as touching.
+  const notePen = (event: PointerEvent) => {
+    if (event.pointerType === "pen") setPenUsed(true);
   };
 
   // The drawing surface inserts pasted pictures itself; a paste anywhere else on the sheet lands there too.
@@ -517,6 +533,17 @@ const DrawingSheet = ({
       )}
     </>
   );
+  // Like Undo and Redo: always in the desktop bar, and on a phone only while there is something to delete.
+  const deleteControl = (isWide || hasSelection) && (
+    <IconAction
+      size={size}
+      label={t("editor.drawing.delete-selection")}
+      icon={<Trash2Icon />}
+      disabled={!hasSelection || controlsDisabled}
+      onMouseDown={keepTextOpen}
+      onClick={deleteSelected}
+    />
+  );
   const cancelButton = (
     <div className="flex items-center gap-1" data-theme="light">
       <Tooltip.Root>
@@ -586,9 +613,8 @@ const DrawingSheet = ({
             className={cn("absolute inset-0", isPreparing && "pointer-events-none")}
             inert={isPreparing || prepareFailed || zoomMenuOpen}
             aria-busy={isPreparing || undefined}
-            onPointerDownCapture={(event) => {
-              if (event.pointerType === "pen") setPenUsed(true);
-            }}
+            onPointerDownCapture={notePen}
+            onPointerMoveCapture={notePen}
             onPointerUp={syncHistory}
             onPointerCancel={syncHistory}
             onPointerMove={scheduleZoom}
@@ -614,6 +640,7 @@ const DrawingSheet = ({
                   fontFamily={fontFamily}
                   onChange={syncHistory}
                   onToolChange={setTool}
+                  onSelectionChange={(ids) => setHasSelection(ids.length > 0)}
                   onError={handleCanvasError}
                 />
                 <CanvasMounted onMounted={setUpCanvas} />
@@ -626,6 +653,7 @@ const DrawingSheet = ({
               <div className="flex items-center gap-3 sm:gap-0.5">
                 {cancelButton}
                 {!isWide && !isViewing && historyControls}
+                {!isWide && !isViewing && deleteControl}
               </div>
             </FloatingAction>
             {isWide && !isViewing && (
@@ -635,6 +663,7 @@ const DrawingSheet = ({
                 {styleControl}
                 <Divider />
                 {historyControls}
+                {deleteControl}
                 <Divider />
                 <IconAction
                   size={size}

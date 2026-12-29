@@ -276,6 +276,84 @@ func TestWriteMemoExportWithWildcardAttachmentType(t *testing.T) {
 	require.Equal(t, content, got)
 }
 
+// TestWriteMemoExportLeavesOutMissingAttachmentContent covers an attachment
+// whose content its storage no longer holds. The export goes on without it, and
+// the manifest count, taken before the content was read, shows a reader the gap.
+func TestWriteMemoExportLeavesOutMissingAttachmentContent(t *testing.T) {
+	kept := []byte("kept bytes")
+	// build creates a memo with two attachments and returns the stored row of the one to lose.
+	build := func(t *testing.T, ts *TestService, username string) (*store.User, *store.Attachment) {
+		t.Helper()
+		ctx := context.Background()
+		user, err := ts.CreateRegularUser(ctx, username)
+		require.NoError(t, err)
+		userCtx := ts.CreateUserContext(ctx, user.ID)
+		names := []*apipb.Attachment{}
+		for uid, content := range map[string][]byte{"keptfile0001": kept, "lostfile0001": []byte("lost bytes")} {
+			attachment, err := ts.Service.CreateAttachment(userCtx, &apipb.CreateAttachmentRequest{
+				AttachmentId: uid,
+				Attachment:   &apipb.Attachment{Filename: uid + ".txt", Type: "text/plain", Content: content},
+			})
+			require.NoError(t, err)
+			names = append(names, &apipb.Attachment{Name: attachment.Name})
+		}
+		_, err = ts.Service.CreateMemo(userCtx, &apipb.CreateMemoRequest{
+			MemoId: "twofiles001",
+			Memo:   &apipb.Memo{Content: "Two files", Attachments: names},
+		})
+		require.NoError(t, err)
+		lostUID := "lostfile0001"
+		lost, err := ts.Store.GetAttachment(ctx, &store.FindAttachment{UID: &lostUID})
+		require.NoError(t, err)
+		require.NotNil(t, lost)
+		return user, lost
+	}
+	requireGap := func(t *testing.T, ts *TestService, user *store.User) {
+		t.Helper()
+		archive := exportArchive(t, ts, user)
+		require.Equal(t, &memoexport.Counts{Memos: 1, Attachments: 2}, archive.Manifest.Counts)
+		require.Len(t, archive.Memos, 1)
+		require.Len(t, archive.Memos[0].Attachments, 1)
+		entry := archive.Memos[0].Attachments[0]
+		require.Equal(t, "keptfile0001", entry.UID)
+		got, err := archive.ReadAttachment(&entry)
+		require.NoError(t, err)
+		require.Equal(t, kept, got)
+		require.Len(t, archive.Warnings, 1)
+		require.Equal(t, "manifest counts 2 attachments but the archive holds 1", archive.Warnings[0].Message)
+	}
+
+	t.Run("local file", func(t *testing.T) {
+		ts := NewTestService(t)
+		defer ts.Cleanup()
+		user, lost := build(t, ts, "lost-local")
+		require.Equal(t, storepb.AttachmentStorageType_LOCAL, lost.StorageType)
+		path := filepath.Join(ts.Profile.Data, filepath.FromSlash(lost.Reference))
+		require.NoError(t, os.Remove(path))
+
+		requireGap(t, ts, user)
+
+		// Content that is there but cannot be read is not a gap: the export fails.
+		require.NoError(t, os.Mkdir(path, 0o755))
+		var buffer bytes.Buffer
+		err := ts.Service.WriteMemoExport(context.Background(), user, &buffer, time.Now())
+		require.Error(t, err)
+	})
+
+	t.Run("S3 object", func(t *testing.T) {
+		ts := NewTestService(t)
+		defer ts.Cleanup()
+		fake := fakes3.New(t, "lost-export")
+		storage := fakeStorage("lost-s3", "Lost", fake.Config("lost-export"))
+		upsertS3StorageSetting(context.Background(), t, ts, storage.Id, storage)
+		user, lost := build(t, ts, "lost-s3")
+		require.Equal(t, storepb.AttachmentStorageType_S3, lost.StorageType)
+		require.NoError(t, fake.DeleteObject("lost-export", lost.Payload.GetS3Object().GetKey()))
+
+		requireGap(t, ts, user)
+	})
+}
+
 func TestWriteMemoExportCrossChunkRelations(t *testing.T) {
 	ts := NewTestService(t)
 	defer ts.Cleanup()
