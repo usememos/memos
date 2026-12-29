@@ -20,126 +20,13 @@ export const mergeTagCounts = (...sources: Array<Record<string, number> | undefi
 const nfc = (value: string): string => value.normalize("NFC");
 const nfd = (value: string): string => value.normalize("NFD");
 
-const regexSyntaxChars = ".*+?^${}()|[]\\";
-const escapeLiteralChar = (char: string): string => (char && regexSyntaxChars.includes(char) ? `\\${char}` : char);
-
 /**
- * Expand one literal run so each character matches either spelling:
- * `café` (or `cafe\u0301`) becomes `caf(?:é|e\u0301)`. A run followed by a
- * quantifier keeps its final code point untouched, because that code point
- * is the quantifier operand (`cafe\u0301?` makes only the accent optional).
+ * A saved pattern is matched exactly as written: rewriting its literals
+ * would change escape, class, quantifier and backreference semantics
+ * (`([a-z])\1\x30`, `caf[e\u0301]`, `cafe\u0301?`) and could introduce
+ * overlapping alternatives under quantifiers. Instead the tag is tested in
+ * both spellings, which covers rules saved uniformly composed or decomposed.
  */
-const expandLiteralRun = (run: string, quantified: boolean): string => {
-  if (!run) return "";
-  const tail = quantified ? [...run].at(-1)! : "";
-  const head = quantified ? run.slice(0, run.length - tail.length) : run;
-  const expanded = [...nfc(head)]
-    .map((char) => {
-      const decomposed = nfd(char);
-      return decomposed === char
-        ? escapeLiteralChar(char)
-        : `(?:${escapeLiteralChar(char)}|${[...decomposed].map(escapeLiteralChar).join("")})`;
-    })
-    .join("");
-  return expanded + escapeLiteralChar(tail);
-};
-
-/**
- * Rewrite only the literal parts of a saved pattern. The source as a whole
- * must never be normalized: NFC can rewrite character classes and quantifier
- * operands (`caf[e\u0301]`, `cafe\u0301?`), so class contents, escapes and
- * quantified atoms are copied verbatim. Literal runs are expanded to accept
- * either spelling, so a rule saved with mixed NFC/NFD literals
- * (`café/re\u0301sume\u0301.*`) still covers the canonical tag.
- */
-const expandPatternLiterals = (pattern: string): string => {
-  const chars = [...pattern];
-  const hasNamedGroup = /\(\?<(?![=!])[^>]*>/.test(pattern);
-  let result = "";
-  let run = "";
-  let inClass = false;
-  const flush = (quantified: boolean) => {
-    result += expandLiteralRun(run, quantified);
-    run = "";
-  };
-  // Copy through the next `>` verbatim: capture group names and named
-  // backreferences are identifiers, not literals to expand.
-  const copyThroughAngle = (start: number): number => {
-    let end = start;
-    while (end < chars.length && chars[end] !== ">") end++;
-    result += chars.slice(start, Math.min(end + 1, chars.length)).join("");
-    return Math.min(end, chars.length - 1);
-  };
-  for (let i = 0; i < chars.length; i++) {
-    const char = chars[i];
-    if (inClass) {
-      result += char;
-      if (char === "\\" && i + 1 < chars.length) result += chars[++i];
-      else if (char === "]") inClass = false;
-      continue;
-    }
-    if (char === "(" && chars[i + 1] === "?" && chars[i + 2] === "<" && chars[i + 3] !== "=" && chars[i + 3] !== "!") {
-      flush(false);
-      i = copyThroughAngle(i);
-      continue;
-    }
-    if (char === "\\") {
-      const next = chars[i + 1];
-      if (hasNamedGroup && next === "k" && chars[i + 2] === "<") {
-        flush(false);
-        i = copyThroughAngle(i);
-        continue;
-      }
-      const hexLength = next === "u" ? 4 : next === "x" ? 2 : 0;
-      const hexDigits = hexLength ? chars.slice(i + 2, i + 2 + hexLength) : [];
-      if (hexLength && hexDigits.length === hexLength && hexDigits.every((digit) => /[0-9a-fA-F]/.test(digit))) {
-        run += String.fromCharCode(parseInt(hexDigits.join(""), 16));
-        i += 1 + hexLength;
-      } else if (next !== undefined && !/[0-9A-Za-z]/.test(next)) {
-        // Identity escape: the escaped character is a literal.
-        run += chars[++i];
-      } else {
-        flush(false);
-        result += char;
-        if (next !== undefined) result += chars[++i];
-      }
-      continue;
-    }
-    if (char === "[") {
-      flush(false);
-      inClass = true;
-      result += char;
-      continue;
-    }
-    if (char === "*" || char === "+" || char === "?") {
-      flush(true);
-      result += char;
-      continue;
-    }
-    if (char === "{") {
-      let end = i + 1;
-      while (end < chars.length && /[0-9,]/.test(chars[end])) end++;
-      const quantifier = chars.slice(i, end + 1).join("");
-      if (/^\{\d+(,\d*)?\}$/.test(quantifier)) {
-        flush(true);
-        result += quantifier;
-        i = end;
-        continue;
-      }
-      run += char;
-      continue;
-    }
-    if (".^$()|".includes(char)) {
-      flush(false);
-      result += char;
-      continue;
-    }
-    run += char;
-  }
-  flush(false);
-  return result;
-};
-
 const getCompiledPattern = (pattern: string): RegExp | null => {
   if (compiledPatternCache.has(pattern)) {
     return compiledPatternCache.get(pattern)!;
@@ -150,25 +37,63 @@ const getCompiledPattern = (pattern: string): RegExp | null => {
   } catch {
     // Invalid pattern — cache as null so we skip it without retrying.
   }
-  if (re) {
-    try {
-      re = new RegExp(`^(?:${expandPatternLiterals(pattern)})$`);
-    } catch {
-      // A parser gap must not drop a valid saved rule; keep the original.
-    }
-  }
   compiledPatternCache.set(pattern, re);
   return re;
 };
 
 /**
- * Literal parts of the pattern accept either spelling (see
- * expandPatternLiterals); testing both spellings of the tag additionally
- * preserves class and quantifier-operand semantics exactly as saved.
+ * Whether the pattern mixes composed and decomposed literals
+ * (`caf\u00e9/re\u0301sume\u0301.*`), which neither spelling of the tag
+ * matches whole. Hex escapes are decoded for detection only; the pattern
+ * itself is never rewritten.
  */
+const mixesSpellings = (pattern: string): boolean => {
+  const sample = pattern.replace(/\\(?:u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|(.))/gs, (_match, unicode, hex, escaped) =>
+    unicode || hex ? String.fromCharCode(parseInt(unicode ?? hex, 16)) : escaped,
+  );
+  const composed = [...sample].some((char) => nfd(char) !== char);
+  return composed && sample !== nfc(sample);
+};
+
+/**
+ * Every spelling of the tag with each grapheme independently composed,
+ * partially composed, or decomposed (`\u1ebf`, `\u00ea\u0301`,
+ * `e\u0302\u0301`), so a mixed-spelling rule matches the canonical tag.
+ * Returns null past a variant cap, leaving the two whole spellings.
+ */
+const spellingVariants = (tag: string): string[] | null => {
+  let variants = [""];
+  for (const char of nfc(tag)) {
+    const decomposed = nfd(char);
+    const options = [char];
+    if (decomposed !== char) {
+      const parts = [...decomposed];
+      for (let i = 1; i < parts.length; i++) {
+        const partial = nfc(parts.slice(0, i + 1).join("")) + parts.slice(i + 1).join("");
+        if (!options.includes(partial)) options.push(partial);
+      }
+      if (!options.includes(decomposed)) options.push(decomposed);
+    }
+    variants = variants.flatMap((variant) => options.map((option) => variant + option));
+    if (variants.length > 1024) return null;
+  }
+  return variants;
+};
+
+const patternMatchCache = new Map<string, boolean>();
+
 const patternMatchesTag = (rule: string, tag: string): boolean => {
+  const key = `${rule}\0${tag}`;
+  const cached = patternMatchCache.get(key);
+  if (cached !== undefined) return cached;
   const pattern = getCompiledPattern(rule);
-  return !!pattern && (pattern.test(nfc(tag)) || pattern.test(nfd(tag)));
+  let matches = !!pattern && (pattern.test(nfc(tag)) || pattern.test(nfd(tag)));
+  if (!matches && pattern && mixesSpellings(rule)) {
+    matches = spellingVariants(tag)?.some((variant) => pattern.test(variant)) ?? false;
+  }
+  if (patternMatchCache.size > 1000) patternMatchCache.clear();
+  patternMatchCache.set(key, matches);
+  return matches;
 };
 
 /** Blur-only entries must not mask a matching color. Prefer exact names before legacy patterns. */
