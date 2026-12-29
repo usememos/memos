@@ -507,6 +507,21 @@ func TestHTMLMetaFetcherFindsOEmbedPastInitialLimit(t *testing.T) {
 	require.EqualValues(t, 2, requests.Load())
 }
 
+func TestHTMLMetaFetcherReadsPastInitialLimitForPageTitle(t *testing.T) {
+	body := `<html><head><script type="application/ld+json">{"@graph":[
+		{"@type":"WebPage","image":"/cover.png"},
+		{"@type":"Organization","name":"Publisher"}
+	]}</script><script>` + strings.Repeat("x", initialHTMLMetaBytes) + `</script><title>Page title</title></head></html>`
+	fetcher := newTestFetcher(roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		return htmlResponse(req, body), nil
+	}))
+
+	meta, err := fetcher.Get(context.Background(), "http://93.184.216.34/page")
+	require.NoError(t, err)
+	require.Equal(t, "Page title", meta.Title)
+	require.Equal(t, "http://93.184.216.34/cover.png", meta.Image)
+}
+
 func TestHTMLMetaFetcherContextCancellation(t *testing.T) {
 	requestStarted := make(chan struct{})
 	fetcher := newTestFetcher(roundTripFunc(func(req *http.Request) (*http.Response, error) {
