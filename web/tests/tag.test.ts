@@ -81,6 +81,16 @@ describe("exact tag keys", () => {
     expect(findTagMetadata("caf\u00e9", setting)).toBe(blue);
   });
 
+  it("keeps saved regex rules with mixed NFC/NFD literals matching", () => {
+    const blue = create(UserSetting_TagMetadataSchema, { backgroundColor: { blue: 1 } });
+    const setting = create(UserSetting_TagsSettingSchema, {
+      tags: { "caf\u00e9/re\u0301sume\u0301.*": blue },
+    });
+    expect(findTagMetadata("caf\u00e9/r\u00e9sum\u00e9", setting)).toBe(blue);
+    expect(findTagMetadata("caf\u00e9/r\u00e9sum\u00e9/client", setting)).toBe(blue);
+    expect(findTagMetadata("cafe/resume", setting)).toBeUndefined();
+  });
+
   it("resolves updates to a canonically equivalent saved key", () => {
     const setting = create(UserSetting_TagsSettingSchema, {
       tags: { "cafe\u0301": { backgroundColor: { blue: 1 } } },

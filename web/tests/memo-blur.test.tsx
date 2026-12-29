@@ -61,8 +61,14 @@ describe("memo blur", () => {
     expect(matchesBlurRule("caf\u00e9-r\u00e9sum\u00e9++", mixedKey)).toBe(true);
     expect(matchesBlurRule("caf\u00e9-r\u00e9sum\u00e9++/client", mixedKey)).toBe(true);
     expect(matchesBlurRule("caf\u00e9-r\u00e9sum\u00e9++x", mixedKey)).toBe(false);
-    // Saved regex source is never normalized: character classes and
-    // quantifier operands keep their original meaning.
+    // A saved regex mixing NFC and NFD literals still covers the tag.
+    expect(matchesBlurRule("caf\u00e9/r\u00e9sum\u00e9", "caf\u00e9/re\u0301sume\u0301.*")).toBe(true);
+    expect(matchesBlurRule("caf\u00e9/r\u00e9sum\u00e9/client", "caf\u00e9/re\u0301sume\u0301.*")).toBe(true);
+    expect(matchesBlurRule("cafe/resume", "caf\u00e9/re\u0301sume\u0301.*")).toBe(false);
+    expect(matchesBlurRule("caf\u00e9/r\u00e9sum\u00e9", "cafe\u0301/r\u00e9sume\u0301.*")).toBe(true);
+    // Accented capture group names are identifiers, not literals.
+    expect(matchesBlurRule("caf\u00e9/caf\u00e9", "(?<caf\u00e9>caf\u00e9)/\\k<caf\u00e9>")).toBe(true);
+    // Character classes and quantifier operands keep their original meaning.
     expect(matchesBlurRule("cafe", "caf[e\u0301]")).toBe(true);
     expect(matchesBlurRule("cafe", "cafe\u0301?")).toBe(true);
     expect(matchesBlurRule("caf\u00e9", "cafe\u0301?")).toBe(true);
