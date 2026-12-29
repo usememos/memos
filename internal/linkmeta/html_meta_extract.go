@@ -3,6 +3,7 @@ package linkmeta
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"mime"
 	"net/url"
 	"regexp"
@@ -38,7 +39,10 @@ type documentMetadata struct {
 	jsonLD    metadataSource
 	standard  metadataSource
 	semantic  metadataSource
-	baseHref  string
+	// jsonLDOther is JSON-LD about something that may not be the page, such as
+	// its publisher.
+	jsonLDOther metadataSource
+	baseHref    string
 }
 
 func extractDocumentMetadata(document *html.Node) (documentMetadata, string) {
@@ -102,7 +106,7 @@ func extractDocumentMetadata(document *html.Node) (documentMetadata, string) {
 		}
 	})
 
-	sources.jsonLD = extractJSONLDMetadata(jsonLDScripts)
+	sources.jsonLD, sources.jsonLDOther = extractJSONLDMetadata(jsonLDScripts)
 	sources.semantic = extractSemanticMetadata(document)
 	return sources, oEmbedEndpoint
 }
@@ -153,9 +157,11 @@ func extractOEmbedMetadata(data []byte, baseURL *url.URL) (metadataSource, error
 	}, nil
 }
 
-func extractJSONLDMetadata(scripts []string) metadataSource {
-	var best metadataSource
-	bestScore := -1
+// extractJSONLDMetadata returns the best object that describes the page and,
+// separately, the best object of any other type. The latter is often the site,
+// its publisher, or an author, so it must not replace the page's own title.
+func extractJSONLDMetadata(scripts []string) (page, other metadataSource) {
+	pageScore, otherScore := -1, -1
 	for _, script := range scripts {
 		var value any
 		decoder := json.NewDecoder(strings.NewReader(script))
@@ -174,7 +180,11 @@ func extractJSONLDMetadata(scripts []string) metadataSource {
 			if candidate == (metadataSource{}) {
 				return
 			}
+			best, bestScore := &page, &pageScore
 			score := jsonLDTypeScore(object["@type"])
+			if score == 0 {
+				best, bestScore = &other, &otherScore
+			}
 			if candidate.title != "" {
 				score++
 			}
@@ -184,13 +194,13 @@ func extractJSONLDMetadata(scripts []string) metadataSource {
 			if candidate.image != "" {
 				score++
 			}
-			if score > bestScore {
-				best = candidate
-				bestScore = score
+			if score > *bestScore {
+				*best = candidate
+				*bestScore = score
 			}
 		})
 	}
-	return best
+	return page, other
 }
 
 func walkJSONLD(value any, visit func(map[string]any)) {
@@ -206,11 +216,12 @@ func walkJSONLD(value any, visit func(map[string]any)) {
 		if !isList || jsonLDTypeScore(typed["@type"]) > 0 {
 			visit(typed)
 		}
-		for key, nested := range typed {
+		// Sorted keys keep the choice between equal candidates stable.
+		for _, key := range slices.Sorted(maps.Keys(typed)) {
 			if isList && key == "itemListElement" {
 				continue
 			}
-			walkJSONLD(nested, visit)
+			walkJSONLD(typed[key], visit)
 		}
 	default:
 	}

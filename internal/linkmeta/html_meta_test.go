@@ -137,6 +137,33 @@ func TestExtractDocumentMetadataPrecedenceAndFallbacks(t *testing.T) {
 			expected: HTMLMeta{Title: "Article title", Description: "Article description"},
 		},
 		{
+			name: "JSON-LD publisher does not replace the page title",
+			markup: `<html><head><title>Pricing plans</title><script type="application/ld+json">{
+				"@type":"Organization",
+				"name":"Acme Inc",
+				"logo":"/logo.png"
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "Pricing plans"},
+		},
+		{
+			name: "JSON-LD page without a name",
+			markup: `<html><head><title>Pricing plans</title><script type="application/ld+json">{
+				"@type":"WebPage",
+				"author":{"@type":"Person","name":"Jane"},
+				"publisher":{"@type":"Organization","name":"Acme Inc"}
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "Pricing plans"},
+		},
+		{
+			name: "JSON-LD of another type as a last resort",
+			markup: `<html><head><script type="application/ld+json">{
+				"@type":"JobPosting",
+				"name":"Gardener",
+				"description":"Job description"
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "Gardener", Description: "Job description"},
+		},
+		{
 			name: "standard metadata",
 			markup: `<html><head><title>Standard title</title>
 				<meta NAME="Description" content="Standard description">
@@ -733,7 +760,7 @@ func extractTestMetadata(t *testing.T, markup string) *HTMLMeta {
 	sources, _ := extractDocumentMetadata(document)
 	pageURL, err := url.Parse("https://example.com/posts/page")
 	require.NoError(t, err)
-	return mergeMetadata(pageURL, metadataSource{}, sources.openGraph, sources.twitter, sources.jsonLD, sources.standard, sources.semantic)
+	return mergeMetadata(pageURL, metadataSource{}, sources.openGraph, sources.twitter, sources.jsonLD, sources.standard, sources.semantic, sources.jsonLDOther)
 }
 
 func newTestFetcher(transport http.RoundTripper) *HTMLMetaFetcher {

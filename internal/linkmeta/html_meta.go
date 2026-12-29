@@ -323,7 +323,7 @@ func (f *HTMLMetaFetcher) fetch(ctx context.Context, urlStr string) (*HTMLMeta, 
 			}
 			oEmbed = fetchedOEmbed
 		}
-		return mergeMetadata(baseURL, oEmbed, sources.openGraph, sources.twitter, sources.jsonLD, sources.standard, sources.semantic), nil
+		return mergeMetadata(baseURL, oEmbed, sources.openGraph, sources.twitter, sources.jsonLD, sources.standard, sources.semantic, sources.jsonLDOther), nil
 	}
 
 	meta, err := extract()
