@@ -187,13 +187,13 @@ const MemoDetail = () => {
   } = useInfiniteMemoComments(memoName, {
     enabled: !isShareMode && !!memo,
   });
-  // Comments still in the outbox follow the ones the server has. One the server has just
-  // confirmed can be in both for a moment; the fetched copy wins.
+  // The thread is newest first, so comments still in the outbox lead it, the latest one on
+  // top. One the server has just confirmed can be in both for a moment; the fetched copy wins.
   const pendingComments = usePendingComments(isShareMode ? undefined : memoName);
   const comments = useReactMemo(() => {
     if (pendingComments.length === 0) return fetchedComments;
     const fetchedNames = new Set(fetchedComments.map((comment) => comment.name));
-    return [...fetchedComments, ...pendingComments.filter((comment) => !fetchedNames.has(comment.name))];
+    return [...pendingComments.filter((comment) => !fetchedNames.has(comment.name)).reverse(), ...fetchedComments];
   }, [fetchedComments, pendingComments]);
   const commentCount = memo ? Math.max(memo.commentCount, comments.length) : 0;
 
