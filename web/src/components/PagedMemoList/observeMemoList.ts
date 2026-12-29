@@ -6,6 +6,11 @@ export function observeMemoList(list: HTMLElement, onWidthChange: (width: number
   const root = document.documentElement;
   let scrollable = false;
   let editedWhileShort = false;
+  // A taller window can fit the same list without resizing it. Measure on
+  // either resize so a canceled keystroke never needs to force layout.
+  const updateScrollability = () => {
+    scrollable = root.scrollHeight > root.clientHeight;
+  };
   const onBeforeInput = (event: InputEvent) => {
     if (!scrollable && event.defaultPrevented) editedWhileShort = true;
   };
@@ -13,7 +18,7 @@ export function observeMemoList(list: HTMLElement, onWidthChange: (width: number
     onWidthChange(entry?.contentRect.width ?? list.clientWidth);
     if (!isWebKit) return;
 
-    scrollable = root.scrollHeight > root.clientHeight;
+    updateScrollability();
     if (!scrollable || !editedWhileShort) return;
     editedWhileShort = false;
 
@@ -24,10 +29,14 @@ export function observeMemoList(list: HTMLElement, onWidthChange: (width: number
     void root.offsetHeight;
     root.style.overflowY = "";
   });
-  if (isWebKit) list.addEventListener("beforeinput", onBeforeInput);
+  if (isWebKit) {
+    window.addEventListener("resize", updateScrollability);
+    list.addEventListener("beforeinput", onBeforeInput);
+  }
   observer.observe(list);
   return () => {
     observer.disconnect();
+    window.removeEventListener("resize", updateScrollability);
     list.removeEventListener("beforeinput", onBeforeInput);
   };
 }
