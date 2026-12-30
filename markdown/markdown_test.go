@@ -1423,6 +1423,37 @@ func TestRenameTagReplacesEveryExactSourceSpan(t *testing.T) {
 	assert.Equal(t, "#new #new #new#new [#old](url) https://example.com/#old #Old", result)
 }
 
+func TestReplaceImageDestinations(t *testing.T) {
+	svc := NewService(WithTagExtension(), WithMentionExtension())
+	tests := []struct {
+		name     string
+		content  string
+		expected string
+	}{
+		{"no image", "a /old b [link](/old) <https://example.com/old>", "a /old b [link](/old) <https://example.com/old>"},
+		{"inline", "Привет ![one](/old) and ![](/old), ![other](/keep)\r\n", "Привет ![one](/new) and ![](/new), ![other](/keep)\r\n"},
+		{"title and angle brackets", "![a](</old> \"/old\") ![b]( /old '/old' )", "![a](</new> \"/old\") ![b]( /new '/old' )"},
+		{"same URL in the description", "![/old **/old** `/old`](/old)", "![/old **/old** `/old`](/new)"},
+		{"same URL in code", "`![a](/old)` ![a](/old)\n\n```\n![a](/old)\n```\n\n    ![a](/old)\n", "`![a](/old)` ![a](/new)\n\n```\n![a](/old)\n```\n\n    ![a](/old)\n"},
+		{"image in a link", "[![a](/old)](/old) ![b](/old)", "[![a](/new)](/old) ![b](/new)"},
+		{"image in a description", "![a ![b](/old) /old](/old)", "![a ![b](/new) /old](/new)"},
+		{"reference", "![a][/old] ![b][] ![/old]\n\n[/old]: /old '/old'\n[b]: </old>\n", "![a][/old] ![b][] ![/old]\n\n[/old]: /new '/old'\n[b]: </new>\n"},
+		{"link in a description", "![a [x](/old) <https://e.com/old>](/old) ![<https://e.com/old>](https://e.com/old)", "![a [x](/old) <https://e.com/old>](/new) ![<https://e.com/old>](https://e.com/new)"},
+		{"definition used by links only", "[a][r] ![b][S]\n\n[r]: /old\n[s]: /old\n[t]: /old\n", "[a][r] ![b][S]\n\n[r]: /old\n[s]: /new\n[t]: /old\n"},
+		{"definition after an image in its paragraph", "[r]: /old\n(x\n![a](/old) ![r]\n[r]: /old\n", "[r]: /new\n(x\n![a](/new) ![r]\n[r]: /new\n"},
+		{"blocks", "# ![a](/old)\n\n> - ![b](/old)\n>   ![c](\n>   /old)\n\n| x | y |\n| - | - |\n| ![d](/old) | #tag ![e](/old) |\n", "# ![a](/new)\n\n> - ![b](/new)\n>   ![c](\n>   /new)\n\n| x | y |\n| - | - |\n| ![d](/new) | #tag ![e](/new) |\n"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result, err := svc.ReplaceImageDestinations([]byte(tt.content), func(destination string) string {
+				return strings.Replace(destination, "/old", "/new", 1)
+			})
+			require.NoError(t, err)
+			assert.Equal(t, tt.expected, result)
+		})
+	}
+}
+
 func TestUniquePreserveCase(t *testing.T) {
 	tests := []struct {
 		name     string

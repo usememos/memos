@@ -447,6 +447,32 @@ func (s *APIService) extractManagedAttachmentReferences(content string) ([]markd
 	return uniqueReferences, nil
 }
 
+// renameManagedAttachmentReferences points the managed image references in
+// content at the new UID of every attachment in renamed, a map from old to new
+// UIDs. An image on another host is not a managed reference and is kept.
+func (s *APIService) renameManagedAttachmentReferences(content string, renamed map[string]string) (string, error) {
+	if len(renamed) == 0 {
+		return content, nil
+	}
+	var instanceURL *url.URL
+	if s.Profile != nil {
+		// An invalid instance URL is reported when the references are resolved.
+		instanceURL, _ = url.Parse(strings.TrimSpace(s.Profile.InstanceURL))
+	}
+	return s.MarkdownService.ReplaceImageDestinations([]byte(content), func(destination string) string {
+		relative := destination
+		if parsed, err := url.Parse(destination); err == nil && instanceURL != nil && parsed.IsAbs() && sameURLOrigin(parsed, instanceURL) {
+			relative = parsed.EscapedPath()
+		}
+		uid, _, valid := markdown.ParseManagedAttachmentImageURL(relative)
+		newUID, ok := renamed[uid]
+		if !valid || !ok {
+			return destination
+		}
+		return strings.Replace(destination, "/file/attachments/"+uid, "/file/attachments/"+newUID, 1)
+	})
+}
+
 func sameURLAuthority(candidate, instance *url.URL) bool {
 	withScheme := candidate.Clone()
 	withScheme.Scheme = instance.Scheme

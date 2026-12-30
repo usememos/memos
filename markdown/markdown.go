@@ -18,6 +18,7 @@ import (
 	"github.com/yuin/goldmark/parser"
 	ghtml "github.com/yuin/goldmark/renderer/html"
 	"github.com/yuin/goldmark/text"
+	"github.com/yuin/goldmark/util"
 
 	"github.com/usememos/memos/internal/identifier"
 	mast "github.com/usememos/memos/markdown/ast"
@@ -64,6 +65,9 @@ type Service interface {
 
 	// RenameTag renames all occurrences of oldTag to newTag in content
 	RenameTag(content []byte, oldTag, newTag string) (string, error)
+
+	// ReplaceImageDestinations passes the destination of every image in content through replace
+	ReplaceImageDestinations(content []byte, replace func(destination string) string) (string, error)
 }
 
 // service implements the Service interface.
@@ -750,6 +754,89 @@ func (s *service) RenameTag(content []byte, oldTag, newTag string) (string, erro
 		cursor = sourceRange.end
 	}
 	output.Write(content[cursor:])
+	return output.String(), nil
+}
+
+// ReplaceImageDestinations returns content with the destination of every image,
+// inline or in the link reference definition it uses, passed through replace.
+// Everything else in content, including the same URL in a link, text or code, is
+// left as it is.
+func (s *service) ReplaceImageDestinations(content []byte, replace func(destination string) string) (string, error) {
+	root, err := s.parse(content)
+	if err != nil {
+		return "", err
+	}
+
+	type sourceRange struct {
+		start int
+		end   int
+	}
+	var ranges []sourceRange
+	definitions := make(map[string][]sourceRange)
+	imageLabels := make(map[string]struct{})
+	// The AST holds a destination without its position. It is the first match
+	// after the image's description or the definition's label, where cursor points.
+	cursor := 0
+	next := func(destination []byte) []sourceRange {
+		offset := bytes.Index(content[cursor:], destination)
+		if len(destination) == 0 || offset < 0 {
+			return nil
+		}
+		start := cursor + offset
+		cursor = start + len(destination)
+		return []sourceRange{{start: start, end: cursor}}
+	}
+	err = gast.Walk(root, func(n gast.Node, entering bool) (gast.WalkStatus, error) {
+		switch node := n.(type) {
+		case *gast.LinkReferenceDefinition:
+			if entering {
+				cursor = node.Pos() + len(node.Label)
+				label := util.ToLinkReference(node.Label)
+				definitions[label] = append(definitions[label], next(node.Destination)...)
+			}
+		case *gast.Image:
+			if entering {
+				cursor = node.Pos()
+			} else if node.Reference == nil {
+				ranges = append(ranges, next(node.Destination)...)
+			} else {
+				imageLabels[util.ToLinkReference(node.Reference.Value)] = struct{}{}
+			}
+		case *gast.Link:
+			// A link in an image's description can have the image's destination.
+			if !entering && node.Reference == nil {
+				next(node.Destination)
+			}
+		case *gast.AutoLink:
+			if entering {
+				next(node.Label(content))
+			}
+		case *gast.Text:
+			if entering {
+				cursor = max(cursor, node.Segment.Stop)
+			}
+		default:
+		}
+		return gast.WalkContinue, nil
+	})
+	if err != nil {
+		return "", err
+	}
+
+	for label := range imageLabels {
+		ranges = append(ranges, definitions[label]...)
+	}
+	// Definitions are not in source order.
+	slices.SortFunc(ranges, func(left, right sourceRange) int { return cmp.Compare(left.start, right.start) })
+	var output bytes.Buffer
+	output.Grow(len(content))
+	written := 0
+	for _, sourceRange := range ranges {
+		output.Write(content[written:sourceRange.start])
+		output.WriteString(replace(string(content[sourceRange.start:sourceRange.end])))
+		written = sourceRange.end
+	}
+	output.Write(content[written:])
 	return output.String(), nil
 }
 
