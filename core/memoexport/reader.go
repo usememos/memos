@@ -13,6 +13,7 @@ import (
 	"math/bits"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/pkg/errors"
 )
@@ -225,15 +226,15 @@ func (a *File) readMemos() error {
 // createTime, then by UID. A parent that is not in the archive, or a cycle,
 // leaves the record where the time order put it.
 func orderMemos(records map[string]*Memo) []*Memo {
-	createTimes := make(map[string]int64, len(records))
+	createTimes := make(map[string]time.Time, len(records))
 	memos := make([]*Memo, 0, len(records))
 	for _, memo := range records {
 		// validateMemo already accepted the timestamp.
-		createTimes[memo.UID], _ = ParseTime(memo.CreateTime)
+		createTimes[memo.UID], _ = time.Parse(time.RFC3339Nano, memo.CreateTime)
 		memos = append(memos, memo)
 	}
 	slices.SortFunc(memos, func(a, b *Memo) int {
-		return cmp.Or(cmp.Compare(createTimes[a.UID], createTimes[b.UID]), strings.Compare(a.UID, b.UID))
+		return cmp.Or(createTimes[a.UID].Compare(createTimes[b.UID]), strings.Compare(a.UID, b.UID))
 	})
 
 	ordered := make([]*Memo, 0, len(memos))
