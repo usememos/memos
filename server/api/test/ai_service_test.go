@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -410,6 +411,26 @@ func TestTranscribe(t *testing.T) {
 		})
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "transcription is not configured")
+	})
+
+	t.Run("limits the filename to 255 characters", func(t *testing.T) {
+		ts := NewTestService(t)
+		defer ts.Cleanup()
+		user, err := ts.CreateRegularUser(ctx, "longname")
+		require.NoError(t, err)
+		transcribe := func(filename string) error {
+			_, err := ts.Service.Transcribe(ts.CreateUserContext(ctx, user.ID), &apipb.TranscribeRequest{
+				Audio: &apipb.TranscriptionAudio{
+					Source:      &apipb.TranscriptionAudio_Content{Content: []byte("RIFF")},
+					Filename:    filename,
+					ContentType: "audio/wav",
+				},
+			})
+			return err
+		}
+
+		require.ErrorContains(t, transcribe(strings.Repeat("会", 251)+".wav"), "transcription is not configured")
+		require.ErrorContains(t, transcribe(strings.Repeat("会", 252)+".wav"), "filename is too long")
 	})
 }
 
