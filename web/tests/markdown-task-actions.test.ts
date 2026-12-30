@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkAllTasks, uncheckAllTasks } from "@/utils/markdown-task-actions";
+import { checkAllTasks, repeatTaskToggles, uncheckAllTasks } from "@/utils/markdown-task-actions";
 
 describe("checkAllTasks", () => {
   it("checks and unchecks a quoted checklist inside a list item", () => {
@@ -52,5 +52,26 @@ describe("uncheckAllTasks", () => {
     expect(uncheckAllTasks(markdown)).toBe(
       ["> - [ ] quoted", ">   - [ ] nested", "", "- - [ ] inner", "", "> ```", "> - [x] code", "> ```"].join("\n"),
     );
+  });
+});
+
+describe("repeatTaskToggles", () => {
+  it("ticks the same item in a text that changed around it", () => {
+    expect(repeatTaskToggles("- [ ] milk\n- [ ] bread", "- [ ] milk\n- [x] bread", "Shop\n\n- [x] milk\n- [ ] bread\n- [ ] eggs")).toBe(
+      "Shop\n\n- [x] milk\n- [x] bread\n- [ ] eggs",
+    );
+  });
+
+  it("repeats two ticks made at once", () => {
+    expect(repeatTaskToggles("- [ ] a\n- [x] b", "- [x] a\n- [ ] b", "- [ ] a\n- [x] b\n- [ ] c")).toBe("- [x] a\n- [ ] b\n- [ ] c");
+  });
+
+  it("tells items with the same text apart", () => {
+    expect(repeatTaskToggles("- [ ] a\n- [ ] a", "- [ ] a\n- [x] a", "New\n\n- [x] a\n- [ ] a")).toBe("New\n\n- [x] a\n- [x] a");
+  });
+
+  it("changes nothing when the item is gone or already ticked", () => {
+    expect(repeatTaskToggles("- [ ] a", "- [x] a", "Rewritten")).toBe("Rewritten");
+    expect(repeatTaskToggles("- [ ] a", "- [x] a", "- [x] a\n- [ ] b")).toBe("- [x] a\n- [ ] b");
   });
 });

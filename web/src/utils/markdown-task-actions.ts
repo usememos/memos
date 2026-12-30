@@ -89,3 +89,24 @@ export function uncheckAllTasks(markdown: string): string {
 export function checkAllTasks(markdown: string): string {
   return setAllTaskMarkers(markdown, true);
 }
+
+/**
+ * Repeats on `current` the ticks that turned `before` into `after`. An item is found by its
+ * text, wherever it is now and whether or not it is ticked; one that is gone is left out.
+ */
+export function repeatTaskToggles(before: string, after: string, current: string): string {
+  const itemText = (line: string) => line.replace(/\[[ xX]\]/, "[ ]");
+  const beforeLines = before.split("\n");
+  const beforeItems = beforeLines.map(itemText);
+  const lines = current.split("\n");
+
+  after.split("\n").forEach((line, index) => {
+    if (line === beforeLines[index]) return;
+    // Items can read the same: take the one with as many like it above.
+    const text = beforeItems[index];
+    const likeItAbove = beforeItems.slice(0, index).filter((item) => item === text).length;
+    const matches = lines.flatMap((other, position) => (itemText(other) === text ? [position] : []));
+    if (likeItAbove < matches.length) lines[matches[likeItAbove]] = line;
+  });
+  return lines.join("\n");
+}
