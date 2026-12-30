@@ -80,13 +80,19 @@ const sameDraft = (left: EditorDraft, right: EditorDraft): boolean =>
 function writeDraft(key: string, draft: EditorDraft, base: EditDraftBase | undefined, store: (key: string, draft: EditorDraft) => void) {
   if (!base) store(key, draft);
   else if (sameDraft(draft, base.pristine)) cacheService.clear(key);
-  else
+  else {
+    // An untouched audience is left out, so the restored draft takes the memo's own: another
+    // device may have made the memo private since.
+    const audienceChanged = draft.visibility !== base.pristine.visibility || draft.space !== base.pristine.space;
     store(key, {
       ...draft,
+      visibility: audienceChanged ? draft.visibility : undefined,
+      space: audienceChanged ? (draft.space ?? null) : undefined,
       baseUpdateTime: base.baseUpdateTime,
       createTime: draft.createTime?.getTime() !== base.pristine.createTime?.getTime() ? draft.createTime : undefined,
       updateTime: draft.updateTime?.getTime() !== base.pristine.updateTime?.getTime() ? draft.updateTime : undefined,
     });
+  }
 }
 
 /**
