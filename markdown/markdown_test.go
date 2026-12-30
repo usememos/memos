@@ -546,6 +546,20 @@ func TestExtractAllReadsFootnotes(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Done. draft", snippet)
 
+	snippet, err = svc.GenerateSnippet([]byte("Start\n\n[^a]: alpha\n\nMiddle\n\n[^b]: beta\n\n> Quote\n>\n> [^c]: gamma\n\nEnd"), 100)
+	require.NoError(t, err)
+	assert.Equal(t, "Start alpha Middle beta Quote gamma End", snippet)
+
+	// An image whose alt text looks like a footnote reference is still an image.
+	for _, image := range []string{"![^a](/file/attachments/abc)", "![^a][img]\n\n[img]: /file/attachments/abc"} {
+		data, err = svc.ExtractAll([]byte(image + "\n\n[^a]: text"))
+		require.NoError(t, err)
+		assert.Len(t, data.ManagedAttachmentReferences, 1, image)
+	}
+	snippet, err = svc.GenerateSnippet([]byte("Done![^a][^b]\n\n[^a]: one\n\n[^b]: two"), 100)
+	require.NoError(t, err)
+	assert.Equal(t, "Done! one two", snippet)
+
 	// Definitions nothing refers to, and nested ones, keep their tags.
 	tags, err := svc.ExtractTags([]byte("[^unused]: #kept\n\n    [^nested]: #also"))
 	require.NoError(t, err)
@@ -1412,6 +1426,8 @@ func TestRenderMarkdownPreservesFootnotes(t *testing.T) {
 		"Done.[^1]\n\n[^1]:\n    ```go\n     a := 1\n    ```",
 		"[^unused]: nobody refers to it",
 		"Outer[^o]\n\n[^o]: outer[^i]\n\n[^i]: inner",
+		"Start[^b]\n\n[^a]: alpha\n\nMiddle\n\n[^b]: beta\n\nEnd",
+		"[^a]: alpha\n\n- item",
 	} {
 		t.Run(content, func(t *testing.T) {
 			rendered, err := svc.RenderMarkdown([]byte(content))
