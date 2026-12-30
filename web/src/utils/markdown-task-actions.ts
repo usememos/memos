@@ -96,18 +96,20 @@ export function checkAllTasks(markdown: string): string {
 
 /**
  * Repeats on `current` the ticks that turned `before` into `after`. A task is found by its
- * text, wherever it is now and whether or not it is ticked; one that is gone is left out.
+ * text, wherever it is now and whether or not it is ticked. One that is gone, or that no longer
+ * can be told from others with the same text, is left out.
  */
 export function repeatTaskToggles(before: string, after: string, current: string): string {
   if (current === before) return after;
   const beforeTasks = parseTaskItems(before);
   const currentTasks = parseTaskItems(current);
-  const edits = parseTaskItems(after).flatMap<MarkdownEdit>(({ checked, text }, index) => {
-    if (checked === beforeTasks[index]?.checked) return [];
-    // Tasks can read the same: take the one with as many like it above.
-    const likeItAbove = beforeTasks.slice(0, index).filter((task) => task.text === text).length;
-    const target = currentTasks.filter((task) => task.text === text)[likeItAbove];
-    return target ? [{ ...target.checkboxMarker, replacement: checked ? "x" : " " }] : [];
+  const edits = parseTaskItems(after).flatMap<MarkdownEdit>(({ checked }, index) => {
+    const ticked = beforeTasks[index];
+    if (!ticked || ticked.checked === checked) return [];
+    const alike = beforeTasks.filter((task) => task.text === ticked.text);
+    const targets = currentTasks.filter((task) => task.text === ticked.text);
+    if (targets.length !== alike.length) return [];
+    return [{ ...targets[alike.indexOf(ticked)].checkboxMarker, replacement: checked ? "x" : " " }];
   });
   return applyMarkdownEdits(current, edits);
 }

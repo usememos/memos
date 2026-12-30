@@ -70,6 +70,17 @@ describe("repeatTaskToggles", () => {
     expect(repeatTaskToggles("- [ ] a\n- [ ] a", "- [ ] a\n- [x] a", "New\n\n- [x] a\n- [ ] a")).toBe("New\n\n- [x] a\n- [x] a");
   });
 
+  it("leaves out a task that can no longer be told from one with the same text", () => {
+    const newDay = "Tuesday\n\n- [ ] run\n\nMonday\n\n- [ ] run";
+    expect(repeatTaskToggles("Monday\n\n- [ ] run", "Monday\n\n- [x] run", newDay)).toBe(newDay);
+  });
+
+  it("finds a task whose text the editor rewrote", () => {
+    const before = "- [ ] see [doc][d]\n\n[d]: https://e.com";
+    const after = "- [x] see [doc](https://e.com)\n\n[d]: https://e.com";
+    expect(repeatTaskToggles(before, after, `${before}\n\nnew`)).toBe("- [x] see [doc][d]\n\n[d]: https://e.com\n\nnew");
+  });
+
   it("changes nothing when the item is gone or already ticked", () => {
     expect(repeatTaskToggles("- [ ] a", "- [x] a", "Rewritten")).toBe("Rewritten");
     expect(repeatTaskToggles("- [ ] a", "- [x] a", "- [x] a\n- [ ] b")).toBe("- [x] a\n- [ ] b");
