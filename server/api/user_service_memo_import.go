@@ -350,6 +350,10 @@ func (i *memoImporter) bindAttachments(memo *store.Memo, content string, names [
 		if err != nil {
 			return err
 		}
+		// A new UID can be longer than the one in the archive.
+		if err := usagelimit.CheckMemoContentSize(i.ctx, i.service.Store, i.user.ID, int64(len(content))); err != nil {
+			return err
+		}
 		prepared, err := i.service.prepareMemoAttachments(i.ctx, i.user, memo, names)
 		if err != nil {
 			return err

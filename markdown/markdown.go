@@ -23,6 +23,7 @@ import (
 	"github.com/usememos/memos/internal/identifier"
 	mast "github.com/usememos/memos/markdown/ast"
 	"github.com/usememos/memos/markdown/extensions"
+	mparser "github.com/usememos/memos/markdown/parser"
 	"github.com/usememos/memos/markdown/renderer"
 	storepb "github.com/usememos/memos/proto/gen/store"
 )
@@ -121,6 +122,7 @@ func NewService(opts ...Option) Service {
 	}
 
 	md := goldmark.New(
+		goldmark.WithParser(newParser()),
 		goldmark.WithExtensions(exts...),
 		goldmark.WithParserOptions(
 			parser.WithAutoHeadingID(), // Generate heading IDs
@@ -130,6 +132,22 @@ func NewService(opts ...Option) Service {
 	return &service{
 		md: md,
 	}
+}
+
+// newParser returns goldmark's default parser with its link parser replaced by
+// the one that records where image descriptions end.
+func newParser() parser.Parser {
+	inlineParsers := parser.DefaultInlineParsers()
+	for i := range inlineParsers {
+		if inlineParsers[i].Value == parser.NewLinkParser() {
+			inlineParsers[i].Value = mparser.NewLinkParser()
+		}
+	}
+	return parser.NewParser(
+		parser.WithBlockParsers(parser.DefaultBlockParsers()...),
+		parser.WithInlineParsers(inlineParsers...),
+		parser.WithParagraphTransformers(parser.DefaultParagraphTransformers()...),
+	)
 }
 
 // parse is an internal helper to parse content into AST.
@@ -774,46 +792,30 @@ func (s *service) ReplaceImageDestinations(content []byte, replace func(destinat
 	var ranges []sourceRange
 	definitions := make(map[string][]sourceRange)
 	imageLabels := make(map[string]struct{})
-	// The AST holds a destination without its position. It is the first match
-	// after the image's description or the definition's label, where cursor points.
-	cursor := 0
-	next := func(destination []byte) []sourceRange {
-		offset := bytes.Index(content[cursor:], destination)
+	// The AST holds a destination without its position, but only spaces, a "<" and
+	// block quote markers can precede it after an image's description or a label.
+	find := func(start int, destination []byte) []sourceRange {
+		offset := bytes.Index(content[start:], destination)
 		if len(destination) == 0 || offset < 0 {
 			return nil
 		}
-		start := cursor + offset
-		cursor = start + len(destination)
-		return []sourceRange{{start: start, end: cursor}}
+		return []sourceRange{{start: start + offset, end: start + offset + len(destination)}}
 	}
 	err = gast.Walk(root, func(n gast.Node, entering bool) (gast.WalkStatus, error) {
+		if !entering {
+			return gast.WalkContinue, nil
+		}
 		switch node := n.(type) {
 		case *gast.LinkReferenceDefinition:
-			if entering {
-				cursor = node.Pos() + len(node.Label)
-				label := util.ToLinkReference(node.Label)
-				definitions[label] = append(definitions[label], next(node.Destination)...)
-			}
+			labelEnd := node.Pos() + len(node.Label)
+			labelEnd += max(0, bytes.Index(content[labelEnd:], []byte("]:")))
+			label := util.ToLinkReference(node.Label)
+			definitions[label] = append(definitions[label], find(labelEnd, node.Destination)...)
 		case *gast.Image:
-			if entering {
-				cursor = node.Pos()
-			} else if node.Reference == nil {
-				ranges = append(ranges, next(node.Destination)...)
-			} else {
+			if node.Reference != nil {
 				imageLabels[util.ToLinkReference(node.Reference.Value)] = struct{}{}
-			}
-		case *gast.Link:
-			// A link in an image's description can have the image's destination.
-			if !entering && node.Reference == nil {
-				next(node.Destination)
-			}
-		case *gast.AutoLink:
-			if entering {
-				next(node.Label(content))
-			}
-		case *gast.Text:
-			if entering {
-				cursor = max(cursor, node.Segment.Stop)
+			} else if end, ok := mparser.ImageDescriptionEnd(node); ok {
+				ranges = append(ranges, find(end, node.Destination)...)
 			}
 		default:
 		}

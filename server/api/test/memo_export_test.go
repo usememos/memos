@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/lithammer/shortuuid/v4"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -1504,6 +1505,44 @@ func TestImportMemoExportKeepsInlineImagesOfRenamedAttachments(t *testing.T) {
 	requireMemos(importer, 1)
 	require.Equal(t, int32(1), importAs(importer, apipb.ImportMemosRequest_REPLACE).Updated)
 	requireMemos(importer, 1)
+}
+
+// A new attachment UID can be longer than the archive's. A memo that no longer
+// fits the content limit with it is refused, or it could never be edited again.
+func TestImportMemoExportChecksContentSizeWithRenamedAttachments(t *testing.T) {
+	const reference = "![photo](/file/attachments/p1)"
+	growth := len(shortuuid.New()) - len("p1")
+	for _, tc := range []struct {
+		name   string
+		size   int
+		failed int32
+	}{
+		{name: "fits", size: 8192 - growth},
+		{name: "too large", size: 8192 - growth + 1, failed: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ts := NewTestService(t)
+			defer ts.Cleanup()
+			ctx := context.Background()
+			user, err := ts.CreateRegularUser(ctx, "size-owner")
+			require.NoError(t, err)
+			userCtx := ts.CreateUserContext(ctx, user.ID)
+			content := reference + strings.Repeat("a", tc.size-len(reference))
+			archiveBytes := buildSingleMemoImportArchive(t, user.Username, "sizememo1", content,
+				[]importArchiveAttachment{{uid: "p1", filename: "photo.png", mimeType: "image/png", content: []byte{0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A}}})
+			_, err = ts.Service.ImportMemoExport(userCtx, user, readArchive(t, archiveBytes), apipb.ImportMemosRequest_SKIP)
+			require.NoError(t, err)
+
+			report, err := ts.Service.ImportMemoExport(userCtx, user, readArchive(t, archiveBytes), apipb.ImportMemosRequest_DUPLICATE)
+			require.NoError(t, err)
+			require.Equal(t, tc.failed, report.Failed, "%v", report.Failures)
+			require.Equal(t, 1-tc.failed, report.Created)
+			// The copy's attachment is removed again when the copy is refused.
+			attachments, err := ts.Store.ListAttachments(ctx, &store.FindAttachment{CreatorID: &user.ID})
+			require.NoError(t, err)
+			require.Len(t, attachments, 2-int(tc.failed))
+		})
+	}
 }
 
 func TestImportMemosBindFailureKeepsPreexistingAttachment(t *testing.T) {
