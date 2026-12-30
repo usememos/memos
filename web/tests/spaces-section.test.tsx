@@ -297,7 +297,7 @@ describe("SpacesSection", () => {
     expect(screen.queryByRole("button", { name: "setting.spaces.reorder" })).toBeNull();
     expect(screen.queryByText(adminSpace.description)).toBeNull();
     expect(screen.queryByTitle("product")).toBeNull();
-    expect(screen.getByTitle("setting.spaces.space-admin · setting.spaces.members-count")).toBeInTheDocument();
+    expect(screen.getByTitle("setting.spaces.space-admin · setting.spaces.member-count")).toBeInTheDocument();
   });
 
   it("shows full UIDs only for duplicate Space titles", () => {
