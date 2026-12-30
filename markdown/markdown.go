@@ -778,7 +778,9 @@ func (s *service) RenameTag(content []byte, oldTag, newTag string) (string, erro
 // ReplaceImageDestinations returns content with the destination of every image,
 // inline or in the link reference definition it uses, passed through replace.
 // Everything else in content, including the same URL in a link, text or code, is
-// left as it is, and so is an empty destination.
+// left as it is. A link that shares its definition with an image follows it. A
+// destination that is empty or only ">" is skipped: it cannot be told from the
+// block quote markers before it.
 func (s *service) ReplaceImageDestinations(content []byte, replace func(destination string) string) (string, error) {
 	root, err := s.parse(content)
 	if err != nil {
@@ -797,7 +799,7 @@ func (s *service) ReplaceImageDestinations(content []byte, replace func(destinat
 	find := func(closing int, destination []byte) []sourceRange {
 		start := min(closing+2, len(content))
 		offset := bytes.Index(content[start:], destination)
-		if len(destination) == 0 || offset < 0 {
+		if len(bytes.Trim(destination, ">")) == 0 || offset < 0 {
 			return nil
 		}
 		return []sourceRange{{start: start + offset, end: start + offset + len(destination)}}

@@ -414,6 +414,7 @@ UID. That is every memo with an uploaded image in its text when the archive is i
 account while the exporter's account still holds the attachments, so neither could bring those memos over.
 
 Import now points such a reference, relative or on the configured instance URL, at the attachment's new UID in the
-content it stores. A link reference definition is updated when an image uses it. Images on other hosts, ordinary links,
-and text and code that contain the same URL are kept. The archive is unchanged, and content is still stored byte for
-byte when no attachment changes UID. A reference to an attachment that the record does not carry still fails the record.
+content it stores. A link reference definition is updated when an image uses it, and a link that shares the definition
+follows it to the copy of the file. Images on other hosts, other links, and text and code that contain the same URL are
+kept. The archive is unchanged, and content is still stored byte for byte when no attachment changes UID. A reference to
+an attachment that the record does not carry still fails the record.
