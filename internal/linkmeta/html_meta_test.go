@@ -453,6 +453,20 @@ func TestHTMLMetaFetcherValidatesResponse(t *testing.T) {
 	}
 }
 
+func TestHTMLMetaFetcherAcceptsMalformedContentTypeParameter(t *testing.T) {
+	for _, contentType := range []string{"text/html; UTF-8", "text/html;utf-8", "text/html;;charset=utf-8", "text/html; charset="} {
+		t.Run(contentType, func(t *testing.T) {
+			fetcher := newTestFetcher(roundTripFunc(func(req *http.Request) (*http.Response, error) {
+				return response(req, http.StatusOK, contentType, `<html><head><title>Opening hours</title></head></html>`), nil
+			}))
+
+			meta, err := fetcher.Get(context.Background(), "http://93.184.216.34/page")
+			require.NoError(t, err)
+			require.Equal(t, "Opening hours", meta.Title)
+		})
+	}
+}
+
 func TestHTMLMetaFetcherBoundsHTMLResponse(t *testing.T) {
 	body := `<title>Bounded title</title><script>` + strings.Repeat("x", maxHTMLMetaBytes) + `</script><meta property="og:image" content="/outside.png">`
 	reader := &countingReadCloser{Reader: strings.NewReader(body)}
