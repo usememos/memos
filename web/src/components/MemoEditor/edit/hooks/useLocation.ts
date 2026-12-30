@@ -4,17 +4,19 @@ import type { MapPoint } from "@/components/map/types";
 import { Location, LocationSchema } from "@/types/proto/api/memo_service_pb";
 import { LocationState } from "../types/insertMenu";
 
+const toLocationState = (location?: Location): LocationState => ({
+  placeholder: location?.placeholder || "",
+  position: location ? { lat: location.latitude, lng: location.longitude } : undefined,
+  latInput: location ? String(location.latitude) : "",
+  lngInput: location ? String(location.longitude) : "",
+});
+
 export const useLocation = (initialLocation?: Location) => {
   const [locationInitialized, setLocationInitialized] = useState(false);
   const locationInitializedRef = useRef(locationInitialized);
   locationInitializedRef.current = locationInitialized;
 
-  const [state, setState] = useState<LocationState>({
-    placeholder: initialLocation?.placeholder || "",
-    position: initialLocation ? { lat: initialLocation.latitude, lng: initialLocation.longitude } : undefined,
-    latInput: initialLocation ? String(initialLocation.latitude) : "",
-    lngInput: initialLocation ? String(initialLocation.longitude) : "",
-  });
+  const [state, setState] = useState<LocationState>(() => toLocationState(initialLocation));
 
   // Ref to latest state so getLocation can be stable without closing over state.
   const stateRef = useRef(state);
@@ -58,14 +60,9 @@ export const useLocation = (initialLocation?: Location) => {
   }, []);
 
   const reset = useCallback(() => {
-    setState({
-      placeholder: "",
-      position: undefined,
-      latInput: "",
-      lngInput: "",
-    });
+    setState(toLocationState(initialLocation));
     setLocationInitialized(false);
-  }, []);
+  }, [initialLocation]);
 
   // Stable — reads latest state via ref, no closure over state.
   const getLocation = useCallback((): Location | undefined => {
