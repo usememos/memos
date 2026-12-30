@@ -108,7 +108,7 @@ func parseWebM(input []byte) ([]webm.TrackEntry, []webmBlock, error) {
 	return doc.Segment.Tracks.TrackEntry, blocks, nil
 }
 
-func decodeWebM(input []byte, rate, maxSamples int) ([]byte, error) {
+func decodeWebM(input []byte, rate, remainingSamples int) ([]byte, error) {
 	tracks, blocks, err := parseWebM(input)
 	if err != nil {
 		return nil, err
@@ -139,7 +139,7 @@ func decodeWebM(input []byte, rate, maxSamples int) ([]byte, error) {
 	}
 
 	skip := preSkip * channels
-	pcm := make([]int16, 0, 1<<16)
+	wav := bytes.NewBuffer(make([]byte, wavHeaderSize))
 	frame := make([]int16, maxOpusPacketSamples*channels)
 
 	var trimmedEnd bool
@@ -175,14 +175,18 @@ func decodeWebM(input []byte, rate, maxSamples int) ([]byte, error) {
 				samples = samples[:len(samples)-trim]
 				trimmedEnd = true
 			}
-			if maxSamples >= 0 && len(samples) > maxSamples-len(pcm) {
-				return nil, ErrWAVTooLarge
+			if remainingSamples >= 0 {
+				if len(samples) > remainingSamples {
+					return nil, ErrWAVTooLarge
+				}
+				remainingSamples -= len(samples)
 			}
-			pcm = append(pcm, samples...)
+			appendPCM(wav, samples)
 		}
 	}
 
-	return encodeWAV(pcm, rate, channels), nil
+	writeWAVHeader(wav.Bytes(), rate, channels)
+	return wav.Bytes(), nil
 }
 
 // IsWebMContentType reports whether the MIME type is WebM audio.
@@ -208,15 +212,25 @@ func findOpusTrack(entries []webm.TrackEntry) *webm.TrackEntry {
 	return nil
 }
 
-// encodeWAV writes a standard RIFF/WAVE container around 16-bit PCM samples.
+// Encode into the final WAV as the decoder reuses its frame buffer.
+func appendPCM(wav *bytes.Buffer, samples []int16) {
+	wav.Grow(len(samples) * wavBytesPerSample)
+	dst := wav.AvailableBuffer()
+	for _, sample := range samples {
+		dst = binary.LittleEndian.AppendUint16(dst, uint16(sample))
+	}
+	wav.Write(dst)
+}
+
+// Backfill the header once the final PCM length is known.
 // Reference layout: http://soundfile.sapp.org/doc/WaveFormat/
-func encodeWAV(samples []int16, sampleRate, channels int) []byte {
+func writeWAVHeader(wav []byte, sampleRate, channels int) {
 	const bitsPerSample = wavBytesPerSample * 8
 	blockAlign := channels * wavBytesPerSample
 	byteRate := sampleRate * blockAlign
-	dataSize := len(samples) * wavBytesPerSample
+	dataSize := len(wav) - wavHeaderSize
 
-	buf := bytes.NewBuffer(make([]byte, 0, wavHeaderSize+dataSize))
+	buf := bytes.NewBuffer(wav[:0:wavHeaderSize])
 	buf.WriteString("RIFF")
 	_ = binary.Write(buf, binary.LittleEndian, uint32(36+dataSize))
 	buf.WriteString("WAVE")
@@ -232,7 +246,4 @@ func encodeWAV(samples []int16, sampleRate, channels int) []byte {
 
 	buf.WriteString("data")
 	_ = binary.Write(buf, binary.LittleEndian, uint32(dataSize))
-	_ = binary.Write(buf, binary.LittleEndian, samples)
-
-	return buf.Bytes()
 }
