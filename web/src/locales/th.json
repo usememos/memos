@@ -249,7 +249,7 @@
       "attachment-label": "การบันทึกเสียง",
       "attachment-label-with-time": "บันทึกเสียง {{time}}",
       "error-description": "ลองอีกครั้งหลังจากตรวจสอบการเข้าถึงไมโครโฟนสำหรับไซต์นี้",
-      "pause-recording": "หยุดกา���บันทึกเสียงชั่วคราว",
+      "pause-recording": "หยุดการบันทึกเสียงชั่วคราว",
       "play-recording": "เล่นการบันทึกเสียง",
       "recording": "บันทึกเสียง",
       "requesting-permission": "กำลังขอเข้าถึงไมโครโฟน",
