@@ -400,3 +400,9 @@ when the archive is read.
 Windows [reserves device names](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file#naming-conventions)
 formed from `COM` or `LPT` followed by `¹`, `²`, or `³`, even with a file extension. Writers prefix these names with
 `_` so an attachment such as `com¹.txt` can be extracted as `_com¹.txt`. The record keeps the original `filename`.
+
+### 2026-12-28 (Unreleased): long attachment filenames
+
+The safe filename is at most 255 bytes of UTF-8, the limit of common filesystems. A longer name is cut at a character
+boundary before its extension, so an attachment with a long Chinese or Japanese name can be extracted. The record keeps
+the original `filename`. Readers still accept longer entry names, so older archives import as before.
