@@ -42,7 +42,8 @@ function warn(key: string) {
 
 export interface EditorDraft {
   content: string;
-  attachments: Attachment[];
+  /** Undefined on the draft of an edit that left them alone, like `relations` and `location`. */
+  attachments?: Attachment[];
   localFiles?: LocalFile[];
   attachmentOrder?: string[];
   relations?: MemoRelation[];
@@ -53,7 +54,7 @@ export interface EditorDraft {
   /** Undefined on the draft of an edit that left the audience alone; null remembers a memo taken out of its Space. */
   space?: string | null;
   visibility?: Visibility;
-  /** Undefined for legacy drafts; null explicitly remembers a removed location. */
+  /** Undefined for legacy drafts and an edit that left it alone; null explicitly remembers a removed location. */
   location?: Location | null;
   /**
    * Only on the draft of an edit: the memo's update time when the edit began, as an ISO
@@ -121,9 +122,9 @@ function deserializeDraft(raw: string, bytes = new Map<string, StoredFileBytes>(
               return [];
             }
           })
-        : [];
+        : undefined;
       let location: Location | null | undefined;
-      if (parsed.version !== 2) {
+      if (parsed.version !== 2 && parsed.location !== undefined) {
         location = null;
         if (parsed.location) {
           try {
@@ -200,11 +201,11 @@ function serializeDraft(draft: EditorDraft, files: Map<string, File>): string {
     kind: STRUCTURED_CACHE_ENTRY_KIND,
     version: STRUCTURED_CACHE_ENTRY_VERSION,
     baseUpdateTime,
-    location: location ? toJson(LocationSchema, location) : null,
+    location: location && toJson(LocationSchema, location),
     space,
     visibility,
     content,
-    attachments: attachments.map((attachment) => toJson(AttachmentSchema, attachment)),
+    attachments: attachments?.map((attachment) => toJson(AttachmentSchema, attachment)),
     files: descriptors,
     attachmentOrder: draft.attachmentOrder?.map((key) => ids.get(key) ?? key),
     relations: draft.relations?.map((relation) => toJson(MemoRelationSchema, relation)),
@@ -236,7 +237,7 @@ function writeEntry(key: string, draft?: EditorDraft): void {
     draft &&
     (draft.baseUpdateTime !== undefined ||
       draft.content.trim() ||
-      draft.attachments.length ||
+      draft.attachments?.length ||
       draft.localFiles?.length ||
       draft.relations?.length ||
       draft.space ||

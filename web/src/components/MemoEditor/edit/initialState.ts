@@ -106,7 +106,7 @@ export function initialEditorState({
       content: draft.content,
       metadata: {
         ...fromMemo.metadata,
-        attachments: draft.attachments,
+        attachments: draft.attachments ?? fromMemo.metadata.attachments,
         relations: draft.relations ?? fromMemo.metadata.relations,
         location: draft.location === null ? undefined : (draft.location ?? fromMemo.metadata.location),
         visibility: draft.visibility ?? fromMemo.metadata.visibility,
@@ -123,7 +123,7 @@ export function initialEditorState({
     metadata: {
       ...base.metadata,
       relations: draft.relations ?? base.metadata.relations,
-      attachments: draft.attachments.length > 0 ? draft.attachments : base.metadata.attachments,
+      attachments: draft.attachments?.length ? draft.attachments : base.metadata.attachments,
       location: draft.location === null ? undefined : (draft.location ?? defaultLocation),
       visibility,
       space: canChooseSpace ? (draft.space ?? undefined) : undefined,

@@ -49,6 +49,23 @@ const sameFiles = (left: EditorDraft, right: EditorDraft) =>
   ((left.localFiles?.length ?? 0) === (right.localFiles?.length ?? 0) &&
     (left.localFiles ?? []).every((file, index) => file === right.localFiles?.[index]));
 
+const sameAttachments = (left: EditorDraft, right: EditorDraft) =>
+  (left.attachments?.length ?? 0) === (right.attachments?.length ?? 0) &&
+  (left.attachments ?? []).every((attachment, index) => {
+    const other = right.attachments?.[index];
+    return other !== undefined && equals(AttachmentSchema, attachment, other);
+  });
+
+const sameRelations = (left: EditorDraft, right: EditorDraft) =>
+  (left.relations?.length ?? 0) === (right.relations?.length ?? 0) &&
+  (left.relations ?? []).every((relation, index) => {
+    const other = right.relations?.[index];
+    return other !== undefined && equals(MemoRelationSchema, relation, other);
+  });
+
+const sameLocation = (left: EditorDraft, right: EditorDraft) =>
+  left.location === right.location || (!!left.location && !!right.location && equals(LocationSchema, left.location, right.location));
+
 const sameDraft = (left: EditorDraft, right: EditorDraft): boolean =>
   left.content === right.content &&
   (left.createTime === null) === (right.createTime === null) &&
@@ -58,19 +75,11 @@ const sameDraft = (left: EditorDraft, right: EditorDraft): boolean =>
   sameFiles(left, right) &&
   (left.attachmentOrder?.length ?? 0) === (right.attachmentOrder?.length ?? 0) &&
   (left.attachmentOrder ?? []).every((id, index) => id === right.attachmentOrder?.[index]) &&
-  (left.relations?.length ?? 0) === (right.relations?.length ?? 0) &&
-  (left.relations ?? []).every((relation, index) => {
-    const other = right.relations?.[index];
-    return other !== undefined && equals(MemoRelationSchema, relation, other);
-  }) &&
+  sameRelations(left, right) &&
   left.space === right.space &&
   left.visibility === right.visibility &&
-  (left.location === right.location || (!!left.location && !!right.location && equals(LocationSchema, left.location, right.location))) &&
-  left.attachments.length === right.attachments.length &&
-  left.attachments.every((attachment, index) => {
-    const other = right.attachments[index];
-    return other !== undefined && equals(AttachmentSchema, attachment, other);
-  });
+  sameLocation(left, right) &&
+  sameAttachments(left, right);
 
 /**
  * Stores a draft, soon (`cacheService.save`) or at once (`saveNow`). The draft of an edit is
@@ -81,11 +90,14 @@ function writeDraft(key: string, draft: EditorDraft, base: EditDraftBase | undef
   if (!base) store(key, draft);
   else if (sameDraft(draft, base.pristine)) cacheService.clear(key);
   else {
-    // An untouched audience is left out, so the restored draft takes the memo's own: another
-    // device may have made the memo private since.
+    // What the edit left alone is left out, so the restored draft takes the memo's own: another
+    // device may have made the memo private or added a file to it since.
     const audienceChanged = draft.visibility !== base.pristine.visibility || draft.space !== base.pristine.space;
     store(key, {
       ...draft,
+      attachments: sameAttachments(draft, base.pristine) ? undefined : draft.attachments,
+      relations: sameRelations(draft, base.pristine) ? undefined : draft.relations,
+      location: sameLocation(draft, base.pristine) ? undefined : draft.location,
       visibility: audienceChanged ? draft.visibility : undefined,
       space: audienceChanged ? (draft.space ?? null) : undefined,
       baseUpdateTime: base.baseUpdateTime,
