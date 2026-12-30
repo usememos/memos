@@ -59,6 +59,16 @@ describe("memo views", () => {
       '(space == "spaces/product") && ((creator == "users/steven") && (has_link || has_code) && (content.contains("plan") || pinned) && (tag in ["work"]))',
     );
   });
+  it("keeps a trailing comment in a view or search from hiding the rest of the filter", () => {
+    const filter = buildMemoFilter({
+      selectedMemoViewFilter: "pinned // favorites",
+      filters: [{ factor: "celSearch", value: "has_link\n// or has_code" }],
+      includePinned: false,
+      topLevelOnly: true,
+    });
+    expect(filter).toBe("(parent == null) && (pinned // favorites\n) && (has_link\n// or has_code\n)");
+    expect(combineCELFilters(filter, "has_location")).toBe(`(${filter}\n) && (has_location)`);
+  });
   it("extracts the saved view ID", () => {
     expect(getMemoViewId("users/steven/views/work")).toBe("work");
   });
