@@ -61,7 +61,9 @@ function buildUpdateMask(
     patch.space = state.metadata.space ?? "";
     patch.visibility = state.metadata.visibility;
   }
-  if (!isEqual(allAttachments, prevMemo.attachments)) {
+  // By name, as they are sent: an upload in the draft does not yet name the memo that a save gave it to.
+  const names = (attachments: Attachment[]) => attachments.map((attachment) => attachment.name);
+  if (!isEqual(names(allAttachments), names(prevMemo.attachments))) {
     mask.add("attachments");
     patch.attachments = toAttachmentReferences(allAttachments);
   }
@@ -191,11 +193,11 @@ export const memoService = {
        * Without it, the draft is compared with the server's current copy.
        */
       baseMemo?: Memo;
-      /** Runs as each local file finishes uploading, before the memo is saved. */
+      /** Runs as each local file becomes an attachment: when its upload finishes, or when a queued memo takes it. */
       onFileUploaded?: (localFile: LocalFile, attachment: Attachment) => void;
     },
     operations: MemoSaveOperations,
-  ): Promise<{ memoName: string; hasChanges: boolean; moved?: boolean }> {
+  ): Promise<{ memoName: string; hasChanges: boolean; moved?: boolean; base?: Memo }> {
     // 1. Upload new files first. Edits of saved drawings (`replaces`) upload over
     // their attachment, which is visible at once, so they wait until the memo
     // itself is saved: a refused save then leaves every saved drawing as it was.
@@ -242,7 +244,9 @@ export const memoService = {
         if (mask.size === 0) return { memoName: prevMemo.name, hasChanges: false };
         if (mask.has("attachments")) patch.attachments = allAttachments;
         const memo = await operations.updateQueuedMemo(patch, Array.from(mask), queuedFiles);
-        return { memoName: memo.name, hasChanges: true };
+        // The new files are the queued memo's now, so a session that stays open does not add them again.
+        additions.forEach((file, index) => options.onFileUploaded?.(file, newAttachments[index]));
+        return { memoName: memo.name, hasChanges: true, base: { ...base, ...patch } };
       }
 
       if (mask.size === 0 && replacements.length === 0) {
@@ -250,9 +254,9 @@ export const memoService = {
       }
 
       let memo = mask.size > 0 ? await operations.updateMemo(patch, Array.from(mask)) : prevMemo;
+      // A session that stays open diffs its next save against what landed.
+      let landed = mask.size > 0 ? savedBase(base, memo, mask, patch) : base;
       if (replacements.length > 0) {
-        // The session stays open after a drawing error, so a retry diffs against what landed.
-        let landed = mask.size > 0 ? savedBase(base, memo, mask, patch) : base;
         try {
           const replaced = await uploadService.uploadFiles(replacements, options.onFileUploaded);
           landed = { ...landed, attachments: mergeUploadedAttachments(landed.attachments, replaced) };
@@ -269,7 +273,7 @@ export const memoService = {
           throw new DrawingSavedError(error, landed);
         }
       }
-      return { memoName: memo.name, hasChanges: true, moved: mask.has("space") };
+      return { memoName: memo.name, hasChanges: true, moved: mask.has("space"), base: landed };
     }
 
     // 3. Create new memo or comment. Its attachments are not visible to anyone

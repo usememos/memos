@@ -10,6 +10,7 @@ import { useSourceMode } from "@/hooks/useSourceMode";
 import { extractSpaceUidFromName } from "@/lib/space-display";
 import { showErrorToast, toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import type { Memo } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import {
   AudioRecorderPanel,
@@ -141,6 +142,12 @@ export const EditSession: React.FC<EditSessionProps> = ({
   // A save diffs the draft against the memo as this edit began, not as the server has it
   // now, so a field saved elsewhere while the session is open is not overwritten.
   const [baseMemo, setBaseMemo] = useState(initialMemo);
+  // A save landed while the session stays open. The draft is compared with the memo as it was
+  // saved, and keeps its stamp: a field saved elsewhere meanwhile is not in this editor.
+  const handleBaseMemoChange = useCallback((saved: Memo) => {
+    setBaseMemo(saved);
+    setEditDraftBase((current) => current && { ...current, pristine: editDraftBaseOf(saved).pristine });
+  }, []);
   const keepRestoredDraft = () => {
     if (memo) {
       setEditDraftBase(editDraftBaseOf(memo));
@@ -357,11 +364,13 @@ export const EditSession: React.FC<EditSessionProps> = ({
   };
 
   const space = useSpaceByName(editorSpace);
+  const getMarkdown = useCallback(() => editorRef.current?.getMarkdown(), []);
   const handleSave = useMemoSave({
     spaceTitle: space?.title || (editorSpace ? extractSpaceUidFromName(editorSpace) : undefined),
     memoName,
     baseMemo,
-    onBaseMemoChange: setBaseMemo,
+    onBaseMemoChange: handleBaseMemoChange,
+    getMarkdown,
     parentMemoName,
     parentSpace,
     defaultSpace,

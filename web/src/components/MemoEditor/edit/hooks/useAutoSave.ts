@@ -108,7 +108,7 @@ export const useAutoSave = (key: string, enabled = true, edit?: EditDraftBase, d
   const defaultTimeRef = useRef(defaultTime);
   defaultTimeRef.current = defaultTime;
   const latestDraftRef = useRef<EditorDraft>(draftFromState(store.getState(), defaultTime));
-  // Read through a ref: the base is fixed for the life of an edit, and is not a reason to re-subscribe.
+  // Read through a ref: a new base is not a reason to re-subscribe.
   const editRef = useRef(edit);
   editRef.current = edit;
 
@@ -129,14 +129,14 @@ export const useAutoSave = (key: string, enabled = true, edit?: EditDraftBase, d
 
   // "Keep draft" moves an edit onto the memo's newer version without changing a word of it.
   // The stored draft still carries the older stamp, and would raise the same question again
-  // in the next editor, so it is written again at once.
-  const baseTime = edit?.baseUpdateTime;
-  const writtenBaseRef = useRef(baseTime);
+  // in the next editor, so it is written again at once. So is a draft whose session stays open
+  // after a save: it may be back at the old text, which only now differs from the memo.
+  const writtenBaseRef = useRef(edit);
   useEffect(() => {
-    if (!enabled || baseTime === writtenBaseRef.current) return;
-    writtenBaseRef.current = baseTime;
-    writeDraft(key, latestDraftRef.current, editRef.current, cacheService.saveNow);
-  }, [key, enabled, baseTime]);
+    if (!enabled || edit === writtenBaseRef.current) return;
+    writtenBaseRef.current = edit;
+    writeDraft(key, latestDraftRef.current, edit, cacheService.saveNow);
+  }, [key, enabled, edit]);
 
   useEffect(() => {
     if (!enabled) return;
