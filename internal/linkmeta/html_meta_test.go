@@ -260,6 +260,7 @@ func TestExtractDocumentMetadataSkipsUnrenderedText(t *testing.T) {
 		{name: "style", element: `<style>.mw-parser-output .IPA-label-small{font-size:85%}</style>`},
 		{name: "script", element: `<script>window.ads = [];</script>`},
 		{name: "noscript", element: `<noscript><img src="/lazy.png"></noscript>`},
+		{name: "SVG labels", element: `<svg><title>Listen</title><desc>A speaker</desc><path d="M0 0"/></svg>`},
 	}
 
 	for _, test := range tests {
