@@ -1442,6 +1442,8 @@ func TestReplaceImageDestinations(t *testing.T) {
 		{"title in a description", "![[x](/keep \"/old\")](/old) ![[x](/keep '](/old)')](/old) ![![x](/keep \"/old\")](/old \"/old\")", "![[x](/keep \"/old\")](/new) ![[x](/keep '](/old)')](/new) ![![x](/keep \"/old\")](/new \"/old\")"},
 		{"math, HTML and unclosed link in a description", "![$/old$](/old) ![$](/old)$](/old) ![<b title=\"](/old)\">](/old) ![[x](/old y)](/old)", "![$/old$](/new) ![$](/old)$](/new) ![<b title=\"](/old)\">](/new) ![[x](/old y)](/new)"},
 		{"escapes and line breaks", "> ![é \\](/old) [x](/keep \"\\\" /old\")](\n> </old>)", "> ![é \\](/old) [x](/keep \"\\\" /old\")](\n> </new>)"},
+		{"empty destination", "![a]() ![b](<>) ![c](/old)", "![a]() ![b](<>) ![c](/new)"},
+		{"label over quoted lines", "> > ![x][a\n> > b\n> > \\]: /old]\n> >\n> > [a\n> > b\n> > \\]: /old]: /old\n", "> > ![x][a\n> > b\n> > \\]: /old]\n> >\n> > [a\n> > b\n> > \\]: /old]: /new\n"},
 		{"definition used by links only", "[a][r] ![b][S]\n\n[r]: /old\n[s]: /old\n[t]: /old\n", "[a][r] ![b][S]\n\n[r]: /old\n[s]: /new\n[t]: /old\n"},
 		{"definition after an image in its paragraph", "[r]: /old\n(x\n![a](/old) ![r]\n[r]: /old\n", "[r]: /new\n(x\n![a](/new) ![r]\n[r]: /new\n"},
 		{"blocks", "# ![a](/old)\n\n> - ![b](/old)\n>   ![c](\n>   /old)\n\n| x | y |\n| - | - |\n| ![d](/old) | #tag ![e](/old) |\n", "# ![a](/new)\n\n> - ![b](/new)\n>   ![c](\n>   /new)\n\n| x | y |\n| - | - |\n| ![d](/new) | #tag ![e](/new) |\n"},
@@ -1454,6 +1456,22 @@ func TestReplaceImageDestinations(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, tt.expected, result)
 		})
+	}
+}
+
+func TestReplaceImageDestinationsOfPunctuation(t *testing.T) {
+	svc := NewService()
+	for content, expected := range map[string]string{
+		"![a](<]>)":            "![a](<new>)",
+		"![a](])":              "![a](new)",
+		"![a](:)":              "![a](new)",
+		"![r]\n\n[r]: ]\n":     "![r]\n\n[r]: new\n",
+		"![r]\n\n[r]: :\n":     "![r]\n\n[r]: new\n",
+		"![\\]]\n\n[\\]]: <]>": "![\\]]\n\n[\\]]: <new>",
+	} {
+		result, err := svc.ReplaceImageDestinations([]byte(content), func(string) string { return "new" })
+		require.NoError(t, err)
+		assert.Equal(t, expected, result, content)
 	}
 }
 

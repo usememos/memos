@@ -778,7 +778,7 @@ func (s *service) RenameTag(content []byte, oldTag, newTag string) (string, erro
 // ReplaceImageDestinations returns content with the destination of every image,
 // inline or in the link reference definition it uses, passed through replace.
 // Everything else in content, including the same URL in a link, text or code, is
-// left as it is.
+// left as it is, and so is an empty destination.
 func (s *service) ReplaceImageDestinations(content []byte, replace func(destination string) string) (string, error) {
 	root, err := s.parse(content)
 	if err != nil {
@@ -793,8 +793,9 @@ func (s *service) ReplaceImageDestinations(content []byte, replace func(destinat
 	definitions := make(map[string][]sourceRange)
 	imageLabels := make(map[string]struct{})
 	// The AST holds a destination without its position, but only spaces, a "<" and
-	// block quote markers can precede it after an image's description or a label.
-	find := func(start int, destination []byte) []sourceRange {
+	// block quote markers can precede it after the "](" or "]:" at closing.
+	find := func(closing int, destination []byte) []sourceRange {
+		start := min(closing+2, len(content))
 		offset := bytes.Index(content[start:], destination)
 		if len(destination) == 0 || offset < 0 {
 			return nil
@@ -807,8 +808,14 @@ func (s *service) ReplaceImageDestinations(content []byte, replace func(destinat
 		}
 		switch node := n.(type) {
 		case *gast.LinkReferenceDefinition:
-			labelEnd := node.Pos() + len(node.Label)
-			labelEnd += max(0, bytes.Index(content[labelEnd:], []byte("]:")))
+			// A label ends at the first bracket that is not escaped.
+			labelEnd := node.Pos()
+			for labelEnd < len(content) && content[labelEnd] != ']' {
+				if content[labelEnd] == '\\' {
+					labelEnd++
+				}
+				labelEnd++
+			}
 			label := util.ToLinkReference(node.Label)
 			definitions[label] = append(definitions[label], find(labelEnd, node.Destination)...)
 		case *gast.Image:
