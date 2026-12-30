@@ -54,19 +54,20 @@ const InsertMenu = (props: InsertMenuProps) => {
 
   useDebouncedEffect(
     () => {
-      setDebouncedPosition(locationState.position);
+      setDebouncedPosition(locationState.unnamedPosition);
     },
     1000,
-    [locationState.position],
+    [locationState.unnamedPosition],
   );
 
   const { data: displayName } = useReverseGeocoding(debouncedPosition?.lat, debouncedPosition?.lng);
 
   useEffect(() => {
-    if (displayName) {
+    // An address can arrive after the user typed a name or picked another point.
+    if (displayName && debouncedPosition === locationState.unnamedPosition) {
       setPlaceholder(displayName);
     }
-  }, [displayName, setPlaceholder]);
+  }, [displayName, debouncedPosition, locationState.unnamedPosition, setPlaceholder]);
 
   const isUploading = selectingFlag || isUploadingProp;
   const insertionDisabled = isUploading || props.isSaving;
