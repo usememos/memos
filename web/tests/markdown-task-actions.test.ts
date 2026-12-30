@@ -74,4 +74,16 @@ describe("repeatTaskToggles", () => {
     expect(repeatTaskToggles("- [ ] a", "- [x] a", "Rewritten")).toBe("Rewritten");
     expect(repeatTaskToggles("- [ ] a", "- [x] a", "- [x] a\n- [ ] b")).toBe("- [x] a\n- [ ] b");
   });
+
+  it("leaves a line in a code block that looks like the task alone", () => {
+    const fence = "```\n- [ ] a\n```";
+    expect(repeatTaskToggles("- [ ] a", "- [x] a", `${fence}\n\n- [ ] a`)).toBe(`${fence}\n\n- [x] a`);
+    expect(repeatTaskToggles("- [ ] a", "- [x] a", fence)).toBe(fence);
+  });
+
+  it.each(["\r\n", "\r"])("finds the task in a text with other line endings: %j", (ending) => {
+    expect(repeatTaskToggles("- [x] a\n- [ ] b", "- [x] a\n- [x] b", ["- [x] a", "- [ ] b", "- [ ] c"].join(ending))).toBe(
+      ["- [x] a", "- [x] b", "- [ ] c"].join(ending),
+    );
+  });
 });

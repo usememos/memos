@@ -13,6 +13,8 @@ interface MarkdownEdit extends SourceRange {
 interface ParsedTaskItem {
   checked: boolean;
   checkboxMarker: SourceRange;
+  /** What follows the checkbox on its line. */
+  text: string;
 }
 
 // List and quote markers can alternate before a task, as in "1. > - [ ] task".
@@ -29,7 +31,8 @@ function parseTaskItems(markdown: string): ParsedTaskItem[] {
     }
 
     const lineStart = lines.starts[node.lines.start - 1];
-    const match = markdown.slice(lineStart, lines.ends[node.lines.start - 1]).match(TASK_LINE_REGEXP);
+    const line = markdown.slice(lineStart, lines.ends[node.lines.start - 1]);
+    const match = line.match(TASK_LINE_REGEXP);
     if (!match) {
       return;
     }
@@ -41,6 +44,7 @@ function parseTaskItems(markdown: string): ParsedTaskItem[] {
         start: markerStart,
         end: markerStart + 1,
       },
+      text: line.slice(match[0].length),
     });
   });
 
@@ -91,22 +95,19 @@ export function checkAllTasks(markdown: string): string {
 }
 
 /**
- * Repeats on `current` the ticks that turned `before` into `after`. An item is found by its
+ * Repeats on `current` the ticks that turned `before` into `after`. A task is found by its
  * text, wherever it is now and whether or not it is ticked; one that is gone is left out.
  */
 export function repeatTaskToggles(before: string, after: string, current: string): string {
-  const itemText = (line: string) => line.replace(/\[[ xX]\]/, "[ ]");
-  const beforeLines = before.split("\n");
-  const beforeItems = beforeLines.map(itemText);
-  const lines = current.split("\n");
-
-  after.split("\n").forEach((line, index) => {
-    if (line === beforeLines[index]) return;
-    // Items can read the same: take the one with as many like it above.
-    const text = beforeItems[index];
-    const likeItAbove = beforeItems.slice(0, index).filter((item) => item === text).length;
-    const matches = lines.flatMap((other, position) => (itemText(other) === text ? [position] : []));
-    if (likeItAbove < matches.length) lines[matches[likeItAbove]] = line;
+  if (current === before) return after;
+  const beforeTasks = parseTaskItems(before);
+  const currentTasks = parseTaskItems(current);
+  const edits = parseTaskItems(after).flatMap<MarkdownEdit>(({ checked, text }, index) => {
+    if (checked === beforeTasks[index]?.checked) return [];
+    // Tasks can read the same: take the one with as many like it above.
+    const likeItAbove = beforeTasks.slice(0, index).filter((task) => task.text === text).length;
+    const target = currentTasks.filter((task) => task.text === text)[likeItAbove];
+    return target ? [{ ...target.checkboxMarker, replacement: checked ? "x" : " " }] : [];
   });
-  return lines.join("\n");
+  return applyMarkdownEdits(current, edits);
 }
