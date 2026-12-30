@@ -191,6 +191,20 @@ describe("the draft of an edit", () => {
       expect(state.metadata.location).toEqual(changedElsewhere.location);
     });
 
+    it("follows a file added elsewhere after the edit saved one of its own", () => {
+      const uploaded = create(AttachmentSchema, { name: "attachments/ticket" });
+      const view = open(memoOf({ attachments: [{ ...uploaded, memo: "memos/abc" }] }));
+      // The editor still holds the file as the upload answered it, without the memo's name.
+      act(() => api.dispatch(api.actions.setMetadata({ attachments: [uploaded] })));
+      act(() => api.dispatch(api.actions.updateContent("typed after the save")));
+      view.unmount();
+
+      const added = create(AttachmentSchema, { name: "attachments/map" });
+      const state = initialEditorState({ memo: memoOf({ attachments: [uploaded, added] }), draftKey: KEY });
+
+      expect(state.metadata.attachments).toEqual([uploaded, added]);
+    });
+
     it("keeps a file and a location removed in the edit", () => {
       const memo = memoOf({
         attachments: [create(AttachmentSchema, { name: "attachments/ticket" })],

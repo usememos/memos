@@ -71,7 +71,7 @@ describe("memo editor cache", () => {
     const restored = cacheService.loadDraft(key);
     expect(restored.content).toBe("![garden](/file/attachments/image-one)");
     expect(restored.attachments).toHaveLength(1);
-    expect(restored.attachments?.[0]).toMatchObject({
+    expect(restored.attachments[0]).toMatchObject({
       name: "attachments/image-one",
       filename: "garden.png",
       externalLink: "https://cdn.example.com/garden.png",

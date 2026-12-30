@@ -42,8 +42,7 @@ function warn(key: string) {
 
 export interface EditorDraft {
   content: string;
-  /** Undefined on the draft of an edit that left them alone, like `relations` and `location`. */
-  attachments?: Attachment[];
+  attachments: Attachment[];
   localFiles?: LocalFile[];
   attachmentOrder?: string[];
   relations?: MemoRelation[];
@@ -54,13 +53,15 @@ export interface EditorDraft {
   /** Undefined on the draft of an edit that left the audience alone; null remembers a memo taken out of its Space. */
   space?: string | null;
   visibility?: Visibility;
-  /** Undefined for legacy drafts and an edit that left it alone; null explicitly remembers a removed location. */
+  /** Undefined for legacy drafts; null explicitly remembers a removed location. */
   location?: Location | null;
   /**
    * Only on the draft of an edit: the memo's update time when the edit began, as an ISO
    * string. A different time on the memo later means it was saved again in between.
    */
   baseUpdateTime?: string;
+  /** Only on the draft of an edit: what the edit did not change, to be taken from the memo when the draft is restored. */
+  untouched?: ("attachments" | "relations" | "location")[];
 }
 
 function restoreFiles(descriptors: FileDescriptor[], bytes: Map<string, StoredFileBytes>, createUrl: (file: File) => string) {
@@ -99,6 +100,7 @@ function deserializeDraft(raw: string, bytes = new Map<string, StoredFileBytes>(
       space?: unknown;
       visibility?: unknown;
       baseUpdateTime?: unknown;
+      untouched?: EditorDraft["untouched"];
       files?: FileDescriptor[];
       attachmentOrder?: string[];
       relations?: JsonValue[];
@@ -122,9 +124,9 @@ function deserializeDraft(raw: string, bytes = new Map<string, StoredFileBytes>(
               return [];
             }
           })
-        : undefined;
+        : [];
       let location: Location | null | undefined;
-      if (parsed.version !== 2 && parsed.location !== undefined) {
+      if (parsed.version !== 2) {
         location = null;
         if (parsed.location) {
           try {
@@ -167,6 +169,7 @@ function deserializeDraft(raw: string, bytes = new Map<string, StoredFileBytes>(
         space,
         visibility,
         ...(baseUpdateTime !== undefined ? { baseUpdateTime } : {}),
+        ...(parsed.untouched ? { untouched: parsed.untouched } : {}),
       };
     }
   } catch {
@@ -177,7 +180,7 @@ function deserializeDraft(raw: string, bytes = new Map<string, StoredFileBytes>(
 }
 
 function serializeDraft(draft: EditorDraft, files: Map<string, File>): string {
-  const { content, attachments, location, space, visibility, baseUpdateTime } = draft;
+  const { content, attachments, location, space, visibility, baseUpdateTime, untouched } = draft;
   const ids = new Map<string, string>();
   const descriptors = draft.localFiles?.map(
     ({ file, previewUrl, origin, audioMeta, motionMedia, mediaMetadata, replaces, attachmentId }) => {
@@ -201,11 +204,12 @@ function serializeDraft(draft: EditorDraft, files: Map<string, File>): string {
     kind: STRUCTURED_CACHE_ENTRY_KIND,
     version: STRUCTURED_CACHE_ENTRY_VERSION,
     baseUpdateTime,
-    location: location && toJson(LocationSchema, location),
+    untouched,
+    location: location ? toJson(LocationSchema, location) : null,
     space,
     visibility,
     content,
-    attachments: attachments?.map((attachment) => toJson(AttachmentSchema, attachment)),
+    attachments: attachments.map((attachment) => toJson(AttachmentSchema, attachment)),
     files: descriptors,
     attachmentOrder: draft.attachmentOrder?.map((key) => ids.get(key) ?? key),
     relations: draft.relations?.map((relation) => toJson(MemoRelationSchema, relation)),
@@ -237,7 +241,7 @@ function writeEntry(key: string, draft?: EditorDraft): void {
     draft &&
     (draft.baseUpdateTime !== undefined ||
       draft.content.trim() ||
-      draft.attachments?.length ||
+      draft.attachments.length ||
       draft.localFiles?.length ||
       draft.relations?.length ||
       draft.space ||
