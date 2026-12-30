@@ -530,6 +530,8 @@
       "revoke-failed": "Bağlantı iptal edilemedi",
       "revoked": "Paylaşım bağlantısı iptal edildi",
       "title": "Bu Memo’yu paylaş",
+      "image-attachment-count_one": "{{count}} ek",
+      "image-attachment-count_other": "{{count}} ek",
       "image-description": "Önizleme, şu anki cihaz genişliğine ({{width}} px) göre oluşturuldu.",
       "image-download": "PNG olarak indir",
       "image-download-failed": "Görsel dışa aktarılamadı",

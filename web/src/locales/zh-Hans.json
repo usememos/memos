@@ -502,6 +502,8 @@
       "expiry-30-days": "30 天",
       "expiry-7-days": "7天",
       "expiry-never": "永不",
+      "image-attachment-count_one": "{{count}} 个附件",
+      "image-attachment-count_other": "{{count}} 个附件",
       "image-description": "预览会按你当前设备上的展示宽度（{{width}}px）渲染。",
       "image-download": "下载 PNG",
       "image-download-failed": "导出图片失败",

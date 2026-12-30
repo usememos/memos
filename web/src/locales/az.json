@@ -597,6 +597,8 @@
       "expiry-30-days": "30 gün",
       "expiry-7-days": "7 gün",
       "expiry-never": "Heç vaxt",
+      "image-attachment-count_one": "{{count}} qoşma",
+      "image-attachment-count_other": "{{count}} qoşma",
       "image-description": "Önbaxış cari cihaz eninizdə ({{width}}px) göstərilir.",
       "image-download": "PNG endir",
       "image-download-failed": "Şəklin ixracı alınmadı",

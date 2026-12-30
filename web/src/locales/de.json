@@ -482,6 +482,8 @@
       "revoke-failed": "Der Link konnte nicht widerrufen werden",
       "revoked": "Link zum Teilen widerrufen",
       "title": "Teilen Sie dieses Memo",
+      "image-attachment-count_one": "{{count}} Anhang",
+      "image-attachment-count_other": "{{count}} Anhänge",
       "image-description": "Vorschau wird mit Ihrer aktuellen Gerätebreite ({{width}}px) gerendert.",
       "image-download": "Laden Sie PNG herunter",
       "image-download-failed": "Bild konnte nicht exportiert werden",

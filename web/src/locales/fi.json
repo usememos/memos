@@ -515,6 +515,8 @@
       "expiry-30-days": "30 päivää",
       "expiry-7-days": "7 päivää",
       "expiry-never": "Ei koskaan",
+      "image-attachment-count_one": "{{count}} liite",
+      "image-attachment-count_other": "{{count}} liitettä",
       "image-description": "Esikatselu renderöity nykyisellä laitteesi leveydellä ({{width}}px).",
       "image-download": "Lataa PNG",
       "image-download-failed": "Kuvan vienti epäonnistui",

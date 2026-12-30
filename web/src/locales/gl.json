@@ -482,6 +482,8 @@
       "revoke-failed": "Produciuse un erro ao revogar a ligazón",
       "revoked": "Revogouse a ligazón para compartir",
       "title": "Comparte este Memo",
+      "image-attachment-count_one": "{{count}} anexo",
+      "image-attachment-count_other": "{{count}} anexos",
       "image-description": "Vista previa renderizada ao ancho do dispositivo actual ({{width}}px).",
       "image-download": "Descargar PNG",
       "image-download-failed": "Produciuse un erro ao exportar a imaxe",

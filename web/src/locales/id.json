@@ -458,6 +458,8 @@
       "revoke-failed": "Gagal mencabut tautan",
       "revoked": "Tautan berbagi dicabut",
       "title": "Bagikan Memo ini",
+      "image-attachment-count_one": "{{count}} lampiran",
+      "image-attachment-count_other": "{{count}} lampiran",
       "image-description": "Pratinjau ditampilkan pada lebar perangkat Anda saat ini ({{width}}px).",
       "image-download": "Unduh PNG",
       "image-download-failed": "Gagal mengekspor gambar",

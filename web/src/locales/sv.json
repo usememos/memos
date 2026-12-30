@@ -482,6 +482,8 @@
       "revoke-failed": "Det gick inte att återkalla länken",
       "revoked": "Delningslänken har återkallats",
       "title": "Dela detta Memo",
+      "image-attachment-count_one": "{{count}} bilaga",
+      "image-attachment-count_other": "{{count}} bilagor",
       "image-description": "Förhandsvisning renderad med din nuvarande enhetsbredd ({{width}}px).",
       "image-download": "Ladda ner PNG",
       "image-download-failed": "Det gick inte att exportera bilden",

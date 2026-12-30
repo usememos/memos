@@ -458,6 +458,8 @@
       "revoke-failed": "پیوند لغو نشد",
       "revoked": "پیوند اشتراک گذاری باطل شد",
       "title": "این Memo را به اشتراک بگذارید",
+      "image-attachment-count_one": "{{count}} پیوست",
+      "image-attachment-count_other": "{{count}} پیوست",
       "image-description": "پیش‌نمایش در عرض دستگاه فعلی شما ({{width}}px) رندر می‌شود.",
       "image-download": "دانلود PNG",
       "image-download-failed": "خروجی تصویر ناموفق بود",

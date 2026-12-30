@@ -482,6 +482,8 @@
       "revoke-failed": "ბმულის გაუქმება ვერ მოხერხდა",
       "revoked": "ბმულის გაზიარება გაუქმებულია",
       "title": "გააზიარეთ ეს Memo",
+      "image-attachment-count_one": "{{count}} დანართი",
+      "image-attachment-count_other": "{{count}} დანართი",
       "image-description": "გადახედვა შესრულებულია თქვენი ამჟამინდელი მოწყობილობის სიგანეზე ({{width}}px).",
       "image-download": "ჩამოტვირთეთ PNG",
       "image-download-failed": "სურათის ექსპორტი ვერ მოხერხდა",

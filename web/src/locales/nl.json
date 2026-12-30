@@ -482,6 +482,8 @@
       "revoke-failed": "Kan de link niet intrekken",
       "revoked": "Deellink ingetrokken",
       "title": "Deel deze Memo",
+      "image-attachment-count_one": "{{count}} bijlage",
+      "image-attachment-count_other": "{{count}} bijlagen",
       "image-description": "Voorbeeld weergegeven op de breedte van uw huidige apparaat ({{width}}px).",
       "image-download": "PNG downloaden",
       "image-download-failed": "Kan afbeelding niet exporteren",

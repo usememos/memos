@@ -515,6 +515,8 @@
       "expiry-30-days": "30 dage",
       "expiry-7-days": "7 dage",
       "expiry-never": "Aldrig",
+      "image-attachment-count_one": "{{count}} vedhæftet fil",
+      "image-attachment-count_other": "{{count}} vedhæftede filer",
       "image-description": "Forhåndsvisning gengivet ved din aktuelle enhedsbredde ({{width}}px).",
       "image-download": "Download PNG",
       "image-download-failed": "Billedet kunne ikke eksporteres",

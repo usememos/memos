@@ -601,6 +601,8 @@
       "expiry-30-days": "30 days",
       "expiry-7-days": "7 days",
       "expiry-never": "Never",
+      "image-attachment-count_one": "{{count}} attachment",
+      "image-attachment-count_other": "{{count}} attachments",
       "image-description": "Preview rendered at your current device width ({{width}}px).",
       "image-download": "Download PNG",
       "image-download-failed": "Couldn't export the image",

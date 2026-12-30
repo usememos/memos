@@ -490,6 +490,8 @@
       "revoke-failed": "リンクを取り消すことができませんでした",
       "revoked": "共有リンクが取り消されました",
       "title": "このMemoを共有する",
+      "image-attachment-count_one": "添付ファイル {{count}} 件",
+      "image-attachment-count_other": "添付ファイル {{count}} 件",
       "image-description": "現在のデバイスの幅 ({{width}}px) でレンダリングされたプレビュー。",
       "image-download": "PNGをダウンロード",
       "image-download-failed": "画像のエクスポートに失敗しました",

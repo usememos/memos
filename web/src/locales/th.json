@@ -458,6 +458,8 @@
       "revoke-failed": "ไม่สามารถเพิกถอนลิงก์ได้",
       "revoked": "เพิกถอนลิงก์แชร์แล้ว",
       "title": "แบ่งปัน Memo นี้",
+      "image-attachment-count_one": "ไฟล์แนบ {{count}} ไฟล์",
+      "image-attachment-count_other": "ไฟล์แนบ {{count}} ไฟล์",
       "image-description": "ตัวอย่างแสดงผลที่ความกว้างของอุปกรณ์ปัจจุบันของคุณ ({{width}}px)",
       "image-download": "ดาวน์โหลด PNG",
       "image-download-failed": "ไม่สามารถส่งออกรูปภาพได้",

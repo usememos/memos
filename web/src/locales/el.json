@@ -515,6 +515,8 @@
       "expiry-30-days": "30 ημέρες",
       "expiry-7-days": "7 ημέρες",
       "expiry-never": "Ποτέ",
+      "image-attachment-count_one": "{{count}} συνημμένο",
+      "image-attachment-count_other": "{{count}} συνημμένα",
       "image-description": "Η προεπισκόπηση αποδόθηκε στο τρέχον πλάτος της συσκευής σας ({{width}}px).",
       "image-download": "Κατεβάστε το PNG",
       "image-download-failed": "Αποτυχία εξαγωγής εικόνας",
