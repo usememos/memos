@@ -829,7 +829,6 @@ func (r *renderer) tagElementPredicateSQL(element string, pred PredicateExpr) (s
 	default:
 		return "", errors.Errorf("unsupported tag predicate %T", pred)
 	}
-	return "", errors.Errorf("unsupported dialect %s", r.dialect)
 }
 
 // normalizedVariants returns the NFC and NFD spellings of value, de-duplicated.
