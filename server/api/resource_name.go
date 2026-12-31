@@ -30,6 +30,7 @@ const (
 	SpaceNamePrefix            = "spaces/"
 	SpaceMemberNamePrefix      = "members/"
 	SpaceInvitationNamePrefix  = "invitations/"
+	GoalNamePrefix             = "goals/"
 )
 
 // GetNameParentTokens returns the tokens from a resource name.
@@ -102,6 +103,15 @@ func buildMemoName(uid string) string {
 // ExtractSpaceUIDFromName returns the UID from a Space resource name.
 func ExtractSpaceUIDFromName(name string) (string, error) {
 	tokens, err := GetNameParentTokens(name, SpaceNamePrefix)
+	if err != nil {
+		return "", err
+	}
+	return tokens[0], nil
+}
+
+// ExtractGoalUIDFromName returns the UID from a Goal resource name.
+func ExtractGoalUIDFromName(name string) (string, error) {
+	tokens, err := GetNameParentTokens(name, GoalNamePrefix)
 	if err != nil {
 		return "", err
 	}

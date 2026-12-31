@@ -2,7 +2,17 @@ import { matchPath } from "react-router-dom";
 import { isCalendarRoute, isMemoScopeRoute, type MemoScope, resolveMemoScope } from "@/lib/memo-views";
 import { getCollectionHomePath, ROUTES, resolveCollectionRoute } from "@/router/routes";
 
-export type SidebarRouteKind = MemoScope | "views" | "calendar" | "map" | "attachments" | "inbox" | "settings" | "memo" | "common";
+export type SidebarRouteKind =
+  | MemoScope
+  | "views"
+  | "calendar"
+  | "goals"
+  | "map"
+  | "attachments"
+  | "inbox"
+  | "settings"
+  | "memo"
+  | "common";
 
 export type RouteSearchScope = "route-collection" | "user-collection" | "all";
 
@@ -17,6 +27,7 @@ export const getSidebarRouteKind = (path: string): SidebarRouteKind => {
   if (isMemoScopeRoute(normalizedPath)) return resolveMemoScope(normalizedPath);
   if (matchPath(ROUTES.VIEWS, normalizedPath)) return "views";
   if (isCalendarRoute(normalizedPath)) return "calendar";
+  if (matchPath(ROUTES.GOALS, normalizedPath)) return "goals";
   if (matchPath(ROUTES.MAP, normalizedPath)) return "map";
   if (matchPath(ROUTES.ATTACHMENTS, normalizedPath)) return "attachments";
   if (matchPath(ROUTES.INBOX, normalizedPath)) return "inbox";

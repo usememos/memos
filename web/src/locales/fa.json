@@ -1611,5 +1611,28 @@
     "back": "{{seconds}} ثانیه عقب",
     "forward": "{{seconds}} ثانیه جلو",
     "speed": "سرعت پخش {{rate}}x"
+  },
+  "goals": {
+    "title": "Goals",
+    "today": "Today",
+    "previous-day": "Previous day",
+    "next-day": "Next day",
+    "progress": "{{completed}} of {{total}} completed",
+    "new-placeholder": "Add a daily goal…",
+    "add": "Add",
+    "active": "Active",
+    "empty": "No daily goals yet. Add one above to start tracking.",
+    "empty-archived": "No archived goals",
+    "streak_one": "{{count}} day",
+    "streak_other": "{{count}} days",
+    "best-streak": "Best: {{count}}",
+    "total-completions": "Total: {{count}}",
+    "history": "Completion history",
+    "history-window": "Last 12 weeks",
+    "error-title-required": "Enter a goal title",
+    "error-create": "Failed to create goal",
+    "error-toggle": "Failed to update completion",
+    "error-update": "Failed to update goal",
+    "error-delete": "Failed to delete goal"
   }
 }

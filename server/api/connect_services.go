@@ -813,3 +813,53 @@ func (s *ConnectServiceHandler) DeleteIdentityProvider(ctx context.Context, req 
 	}
 	return connect.NewResponse(resp), nil
 }
+
+// GoalService
+
+func (s *ConnectServiceHandler) ListGoals(ctx context.Context, req *connect.Request[apipb.ListGoalsRequest]) (*connect.Response[apipb.ListGoalsResponse], error) {
+	resp, err := s.APIService.ListGoals(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
+func (s *ConnectServiceHandler) CreateGoal(ctx context.Context, req *connect.Request[apipb.CreateGoalRequest]) (*connect.Response[apipb.Goal], error) {
+	resp, err := s.APIService.CreateGoal(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
+func (s *ConnectServiceHandler) UpdateGoal(ctx context.Context, req *connect.Request[apipb.UpdateGoalRequest]) (*connect.Response[apipb.Goal], error) {
+	resp, err := s.APIService.UpdateGoal(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
+func (s *ConnectServiceHandler) DeleteGoal(ctx context.Context, req *connect.Request[apipb.DeleteGoalRequest]) (*connect.Response[emptypb.Empty], error) {
+	resp, err := s.APIService.DeleteGoal(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
+func (s *ConnectServiceHandler) SetGoalCompletion(ctx context.Context, req *connect.Request[apipb.SetGoalCompletionRequest]) (*connect.Response[apipb.SetGoalCompletionResponse], error) {
+	resp, err := s.APIService.SetGoalCompletion(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
+func (s *ConnectServiceHandler) ListGoalCompletions(ctx context.Context, req *connect.Request[apipb.ListGoalCompletionsRequest]) (*connect.Response[apipb.ListGoalCompletionsResponse], error) {
+	resp, err := s.APIService.ListGoalCompletions(ctx, req.Msg)
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(resp), nil
+}

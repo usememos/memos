@@ -65,6 +65,7 @@ type APIService struct {
 	apipb.UnimplementedUserServiceServer
 	apipb.UnimplementedMemoServiceServer
 	apipb.UnimplementedSpaceServiceServer
+	apipb.UnimplementedGoalServiceServer
 	apipb.UnimplementedAttachmentServiceServer
 	apipb.UnimplementedAIServiceServer
 	apipb.UnimplementedIdentityProviderServiceServer
@@ -212,6 +213,9 @@ func (s *APIService) NewHandler(ctx context.Context) (http.Handler, error) {
 		return nil, err
 	}
 	if err := apipb.RegisterSpaceServiceHandlerServer(ctx, gwMux, s); err != nil {
+		return nil, err
+	}
+	if err := apipb.RegisterGoalServiceHandlerServer(ctx, gwMux, s); err != nil {
 		return nil, err
 	}
 	if err := apipb.RegisterAttachmentServiceHandlerServer(ctx, gwMux, s); err != nil {
