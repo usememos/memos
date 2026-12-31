@@ -287,3 +287,14 @@ now reads every memo ID in one query, `store.ListMemoIDs`, which selects only
 the `id` column in ID order, then rebuilds in batches of 100 by ID list as
 before. Listing memos without a limit would hold every memo's payload in memory
 for the length of that read.
+
+### 2026-12-31 (Unreleased) — Attachment metadata indexes on SQLite
+
+The `(memo_id, type)` index finds a memo's attachments, but SQLite still read
+each blob's overflow pages to load the columns stored after `blob`. Schema
+27.1.1 adds an SQLite index with every metadata column, used by attachment
+lists, and extends the `creator_id` index with the columns that storage usage
+sums, so these queries no longer read stored files. The filters keep the narrow
+`(memo_id, type)` index. MySQL and PostgreSQL keep large blobs off the row and
+are unchanged. Rebuilding the table with `blob` last was rejected: it copies
+every stored file and doubles the database file.

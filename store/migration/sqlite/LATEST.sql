@@ -98,8 +98,11 @@ CREATE TABLE attachment (
   payload TEXT NOT NULL DEFAULT '{}'
 );
 
-CREATE INDEX idx_attachment_creator_id ON attachment(creator_id);
 CREATE INDEX idx_attachment_memo_id_type ON attachment(memo_id, type);
+-- Reading a column stored after blob from the row reads the whole blob, so these
+-- indexes hold the metadata. Keep every column but blob in the second one.
+CREATE INDEX idx_attachment_creator_id_size ON attachment(creator_id, storage_type, size);
+CREATE INDEX idx_attachment_metadata ON attachment(memo_id, creator_id, type, uid, created_ts, updated_ts, filename, size, storage_type, reference, payload);
 
 -- idp
 CREATE TABLE idp (

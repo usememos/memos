@@ -47,7 +47,7 @@ func TestFreshInstall(t *testing.T) {
 	// Verify migration completed successfully
 	currentSchemaVersion, err := ts.GetCurrentSchemaVersion()
 	require.NoError(t, err)
-	require.Equal(t, "26.12.2", currentSchemaVersion, "fresh install should record the latest migration")
+	require.Equal(t, "27.1.1", currentSchemaVersion, "fresh install should record the latest migration")
 
 	// Verify we can read instance settings (basic sanity check)
 	instanceSetting, err := ts.GetInstanceBasicSetting(ctx)
@@ -125,7 +125,11 @@ func TestMigrationSpaceOrder(t *testing.T) {
 // memo's attachments without scanning the attachment table.
 func requireLookupIndexes(ctx context.Context, t *testing.T, ts *store.Store, driver string) {
 	t.Helper()
-	for _, indexName := range []string{"idx_memo_creator_id", "idx_attachment_creator_id"} {
+	attachmentUsageIndex := "idx_attachment_creator_id"
+	if driver == "sqlite" {
+		attachmentUsageIndex = "idx_attachment_creator_id_size"
+	}
+	for _, indexName := range []string{"idx_memo_creator_id", attachmentUsageIndex} {
 		var query string
 		switch driver {
 		case "sqlite":
