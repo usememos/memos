@@ -43,3 +43,20 @@ func TestDetectJPEGReader(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 896, detected.VideoStart)
 }
+
+func TestDetectJPEGReaderMicroVideoTimestamp(t *testing.T) {
+	const microVideo = `GCamera:MicroVideo="1" GCamera:MicroVideoOffset="128" GCamera:MicroVideoPresentationTimestampUs="980000"`
+	for metadata, want := range map[string]int64{
+		microVideo: 980000,
+		// Motion Photo readers must ignore the MicroVideo properties.
+		microVideo + ` GCamera:MotionPhoto="1" GCamera:MotionPhotoPresentationTimestampUs="123456"`: 123456,
+	} {
+		blob := make([]byte, 1024)
+		copy(blob, "\xff\xd8 "+metadata)
+		copy(blob[896:], []byte{0, 0, 0, 16, 'f', 't', 'y', 'p', 'm', 'p', '4', '2'})
+		detected, err := DetectJPEGReader(bytes.NewReader(blob), int64(len(blob)))
+		require.NoError(t, err)
+		require.Equal(t, 896, detected.VideoStart)
+		require.Equal(t, want, detected.PresentationTimestampUs)
+	}
+}

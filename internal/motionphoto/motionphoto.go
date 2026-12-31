@@ -13,9 +13,10 @@ type Detection struct {
 }
 
 var (
-	motionPhotoMarkerRegex = regexp.MustCompile(`(?i)(?:Camera:MotionPhoto|GCamera:MotionPhoto|MicroVideo)["'=:\s>]+1`)
-	presentationRegex      = regexp.MustCompile(`(?i)(?:Camera:MotionPhotoPresentationTimestampUs|GCamera:MotionPhotoPresentationTimestampUs)["'=:\s>]+(-?\d+)`)
-	microVideoOffsetRegex  = regexp.MustCompile(`(?i)(?:Camera:MicroVideoOffset|GCamera:MicroVideoOffset)["'=:\s>]+(\d+)`)
+	motionPhotoMarkerRegex      = regexp.MustCompile(`(?i)(?:Camera:MotionPhoto|GCamera:MotionPhoto|MicroVideo)["'=:\s>]+1`)
+	presentationRegex           = regexp.MustCompile(`(?i)(?:Camera:MotionPhotoPresentationTimestampUs|GCamera:MotionPhotoPresentationTimestampUs)["'=:\s>]+(-?\d+)`)
+	microVideoPresentationRegex = regexp.MustCompile(`(?i)(?:Camera:MicroVideoPresentationTimestampUs|GCamera:MicroVideoPresentationTimestampUs)["'=:\s>]+(-?\d+)`)
+	microVideoOffsetRegex       = regexp.MustCompile(`(?i)(?:Camera:MicroVideoOffset|GCamera:MicroVideoOffset)["'=:\s>]+(\d+)`)
 )
 
 const maxMetadataScanBytes = 256 * 1024
@@ -43,6 +44,10 @@ func ExtractVideo(blob []byte) ([]byte, *Detection) {
 
 func parsePresentationTimestampUs(text string) int64 {
 	matches := presentationRegex.FindStringSubmatch(text)
+	if len(matches) != 2 {
+		// MicroVideo, the format before Motion Photo, has its own property.
+		matches = microVideoPresentationRegex.FindStringSubmatch(text)
+	}
 	if len(matches) != 2 {
 		return 0
 	}
