@@ -2,9 +2,11 @@ package api
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
 	"github.com/lithammer/shortuuid/v4"
+	"github.com/pkg/errors"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
@@ -175,10 +177,11 @@ func (s *APIService) UpdateGoal(ctx context.Context, req *apipb.UpdateGoalReques
 			sortOrder := req.GetGoal().GetSortOrder()
 			update.SortOrder = &sortOrder
 		case "state":
-			if req.GetGoal().GetState() == apipb.State_STATE_UNSPECIFIED {
+			state := req.GetGoal().GetState()
+			if state != apipb.State_NORMAL && state != apipb.State_ARCHIVED {
 				return nil, status.Error(codes.InvalidArgument, "state must be NORMAL or ARCHIVED")
 			}
-			rowStatus := convertStateToStore(req.GetGoal().GetState())
+			rowStatus := convertStateToStore(state)
 			update.RowStatus = &rowStatus
 		default:
 			return nil, status.Errorf(codes.InvalidArgument, "unsupported update_mask path %q", path)
@@ -234,6 +237,9 @@ func (s *APIService) SetGoalCompletion(ctx context.Context, req *apipb.SetGoalCo
 	}
 
 	if err := s.Store.SetGoalCompletion(ctx, existing.ID, req.GetDate(), req.GetCompleted(), time.Now().Unix()); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, status.Error(codes.NotFound, "goal not found")
+		}
 		return nil, status.Errorf(codes.Internal, "failed to update goal completion: %v", err)
 	}
 
@@ -301,6 +307,9 @@ func (s *APIService) ListGoalCompletions(ctx context.Context, req *apipb.ListGoa
 		Completions: make([]*apipb.GoalCompletion, 0, len(completions)),
 	}
 	for _, c := range completions {
+		if _, ok := goalUIDByID[c.GoalID]; !ok {
+			continue
+		}
 		response.Completions = append(response.Completions, convertGoalCompletionFromStore(c, goalUIDByID))
 	}
 	return response, nil

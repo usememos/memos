@@ -2,6 +2,7 @@ package mysql
 
 import (
 	"context"
+	"database/sql"
 	"strings"
 	"time"
 
@@ -145,10 +146,26 @@ func (d *DB) SetGoalCompletion(ctx context.Context, goalID int32, completedDate 
 		if completedTs == 0 {
 			completedTs = time.Now().Unix()
 		}
+		tx, err := d.db.BeginTx(ctx, nil)
+		if err != nil {
+			return errors.Wrap(err, "failed to begin transaction for daily goal completion")
+		}
+		defer func() { _ = tx.Rollback() }()
+
+		var exists int
+		if err := tx.QueryRowContext(ctx, "SELECT 1 FROM `daily_goal` WHERE `id` = ? FOR UPDATE", goalID).Scan(&exists); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return sql.ErrNoRows
+			}
+			return errors.Wrap(err, "failed to verify daily goal exists")
+		}
 		stmt := "INSERT INTO `daily_goal_completion` (`goal_id`, `completed_date`, `completed_ts`) VALUES (?, ?, ?) " +
 			"ON DUPLICATE KEY UPDATE `completed_date` = `completed_date`"
-		if _, err := d.db.ExecContext(ctx, stmt, goalID, completedDate, completedTs); err != nil {
+		if _, err := tx.ExecContext(ctx, stmt, goalID, completedDate, completedTs); err != nil {
 			return errors.Wrap(err, "failed to insert daily goal completion")
+		}
+		if err := tx.Commit(); err != nil {
+			return errors.Wrap(err, "failed to commit daily goal completion")
 		}
 		return nil
 	}

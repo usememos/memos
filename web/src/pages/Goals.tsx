@@ -14,7 +14,7 @@ import {
   Trash2Icon,
   XIcon,
 } from "lucide-react";
-import { type FormEvent, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { useCreateGoal, useDeleteGoal, useGoalCompletions, useGoals, useSetGoalCompletion, useUpdateGoal } from "@/hooks/useGoalQueries";
 import { showErrorToast } from "@/lib/toast";
@@ -40,7 +40,7 @@ function goalCreatedDate(goal: Goal): string | null {
 
 const Goals = () => {
   const t = useTranslate();
-  const today = dayjs().format(DATE_FORMAT);
+  const [today, setToday] = useState(() => dayjs().format(DATE_FORMAT));
   const [selectedDate, setSelectedDate] = useState(today);
   const [viewState, setViewState] = useState<State>(State.NORMAL);
   const [newTitle, setNewTitle] = useState("");
@@ -49,6 +49,27 @@ const Goals = () => {
   const [editingTitle, setEditingTitle] = useState("");
   const [editingError, setEditingError] = useState<string | null>(null);
   const [goalToDelete, setGoalToDelete] = useState<Goal | null>(null);
+  const [pendingToggleKeys, setPendingToggleKeys] = useState<Set<string>>(() => new Set());
+
+  const editingSessionRef = useRef(0);
+  const pendingToggleRef = useRef<Set<string>>(new Set());
+
+  // Advance "today" automatically when midnight passes while the tab stays open.
+  useEffect(() => {
+    const now = dayjs();
+    const nextMidnight = now.add(1, "day").startOf("day");
+    const delay = Math.max(1000, nextMidnight.diff(now) + 100);
+    const timer = window.setTimeout(() => {
+      const nextToday = dayjs().format(DATE_FORMAT);
+      setToday((prevToday) => {
+        if (nextToday !== prevToday) {
+          setSelectedDate((prevSelected) => (prevSelected === prevToday ? nextToday : prevSelected));
+        }
+        return nextToday;
+      });
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [today]);
 
   const historyStartDate = useMemo(
     () =>
@@ -57,10 +78,16 @@ const Goals = () => {
         .format(DATE_FORMAT),
     [today],
   );
+  const completionsStartDate = selectedDate < historyStartDate ? selectedDate : historyStartDate;
+  const completionsEndDate = selectedDate > today ? selectedDate : today;
 
-  const { data: goals = [], isLoading: goalsLoading } = useGoals(viewState, today);
+  const { data: goals = [], isLoading: goalsLoading, isError: goalsError } = useGoals(viewState, today);
   const { data: activeGoals = [] } = useGoals(State.NORMAL, today);
-  const { data: completions = [], isLoading: completionsLoading } = useGoalCompletions(historyStartDate, today);
+  const {
+    data: completions = [],
+    isLoading: completionsLoading,
+    isError: completionsError,
+  } = useGoalCompletions(completionsStartDate, completionsEndDate);
 
   const createGoal = useCreateGoal();
   const updateGoal = useUpdateGoal();
@@ -110,7 +137,8 @@ const Goals = () => {
 
   const handleCreateGoal = async (event: FormEvent) => {
     event.preventDefault();
-    const trimmed = newTitle.trim();
+    const submittedRaw = newTitle;
+    const trimmed = submittedRaw.trim();
     if (!trimmed) {
       setTitleError(t("goals.error-title-required"));
       return;
@@ -118,19 +146,21 @@ const Goals = () => {
     setTitleError(null);
     try {
       await createGoal.mutateAsync({ title: trimmed, sortOrder: activeGoals.length });
-      setNewTitle("");
+      setNewTitle((current) => (current === submittedRaw ? "" : current));
     } catch {
       showErrorToast(t("goals.error-create"));
     }
   };
 
   const handleStartEdit = (goal: Goal) => {
+    editingSessionRef.current += 1;
     setEditingName(goal.name);
     setEditingTitle(goal.title);
     setEditingError(null);
   };
 
   const handleCancelEdit = () => {
+    editingSessionRef.current += 1;
     setEditingName(null);
     setEditingTitle("");
     setEditingError(null);
@@ -138,6 +168,7 @@ const Goals = () => {
 
   const handleSaveEdit = async (event: FormEvent, goal: Goal) => {
     event.preventDefault();
+    const sessionId = editingSessionRef.current;
     const trimmed = editingTitle.trim();
     if (!trimmed) {
       setEditingError(t("goals.error-title-required"));
@@ -149,17 +180,29 @@ const Goals = () => {
     }
     try {
       await updateGoal.mutateAsync({ name: goal.name, title: trimmed });
-      handleCancelEdit();
+      if (editingSessionRef.current === sessionId) {
+        setEditingName(null);
+        setEditingTitle("");
+        setEditingError(null);
+      }
     } catch {
       showErrorToast(t("goals.error-update"));
     }
   };
 
   const handleToggleCompletion = async (goalName: string, completed: boolean) => {
+    const date = selectedDate;
+    const key = `${goalName}|${date}`;
+    if (pendingToggleRef.current.has(key)) return;
+    pendingToggleRef.current.add(key);
+    setPendingToggleKeys(new Set(pendingToggleRef.current));
     try {
-      await setGoalCompletion.mutateAsync({ name: goalName, date: selectedDate, completed });
+      await setGoalCompletion.mutateAsync({ name: goalName, date, completed });
     } catch {
       showErrorToast(t("goals.error-toggle"));
+    } finally {
+      pendingToggleRef.current.delete(key);
+      setPendingToggleKeys(new Set(pendingToggleRef.current));
     }
   };
 
@@ -263,6 +306,10 @@ const Goals = () => {
           <div className="flex items-center justify-center py-8">
             <Spinner />
           </div>
+        ) : goalsError ? (
+          <p className="mu-body rounded-mu-lg border border-mu-border bg-mu-surface px-4 py-8 text-center text-mu-text-secondary">
+            {t("goals.error-load")}
+          </p>
         ) : goals.length === 0 ? (
           <p className="mu-body rounded-mu-lg border border-mu-border bg-mu-surface px-4 py-8 text-center text-mu-text-secondary">
             {viewState === State.ARCHIVED ? t("goals.empty-archived") : t("goals.empty")}
@@ -272,6 +319,7 @@ const Goals = () => {
             {goals.map((goal) => {
               const checked = completedTodaySet.has(goal.name);
               const isEditing = editingName === goal.name;
+              const isTogglePending = pendingToggleKeys.has(`${goal.name}|${selectedDate}`);
 
               if (isEditing) {
                 return (
@@ -322,6 +370,7 @@ const Goals = () => {
                     {viewState === State.NORMAL && (
                       <Checkbox
                         checked={checked}
+                        disabled={isTogglePending}
                         aria-label={goal.title}
                         onCheckedChange={(next) => handleToggleCompletion(goal.name, Boolean(next))}
                       />
@@ -401,6 +450,8 @@ const Goals = () => {
           <div className="flex items-center justify-center py-4">
             <Spinner />
           </div>
+        ) : completionsError ? (
+          <p className="mu-caption py-4 text-center text-mu-text-secondary">{t("goals.error-load")}</p>
         ) : (
           <div className="grid grid-flow-col grid-rows-7 gap-1 overflow-x-auto pb-1">
             {historyDays.map((day) => (

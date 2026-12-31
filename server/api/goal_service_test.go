@@ -115,6 +115,13 @@ func TestGoalServiceCRUDAndStreaks(t *testing.T) {
 	})
 	require.Equal(t, codes.InvalidArgument, status.Code(err))
 
+	// Invalid state enum rejected.
+	_, err = service.UpdateGoal(aliceCtx, &apipb.UpdateGoalRequest{
+		Goal:       &apipb.Goal{Name: created.Name, State: apipb.State(99)},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"state"}},
+	})
+	require.Equal(t, codes.InvalidArgument, status.Code(err))
+
 	// Archive and verify state filtering.
 	updated, err := service.UpdateGoal(aliceCtx, &apipb.UpdateGoalRequest{
 		Goal:       &apipb.Goal{Name: created.Name, Title: "Read 30 pages", State: apipb.State_ARCHIVED},
@@ -142,4 +149,29 @@ func TestGoalServiceCRUDAndStreaks(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Empty(t, afterDelete.Completions)
+
+	// Deleting a user removes their daily goals and completions.
+	charlie := createGoalTestUser(ctx, t, service, "goal-charlie")
+	charlieCtx := userCtx(ctx, charlie.ID)
+	charlieGoal, err := service.CreateGoal(charlieCtx, &apipb.CreateGoalRequest{
+		Goal: &apipb.Goal{Title: "Walk 10k steps"},
+	})
+	require.NoError(t, err)
+	_, err = service.SetGoalCompletion(charlieCtx, &apipb.SetGoalCompletionRequest{
+		Name:      charlieGoal.Name,
+		Date:      "2026-12-31",
+		Completed: true,
+	})
+	require.NoError(t, err)
+
+	_, err = service.Store.DeleteUser(ctx, &store.DeleteUser{ID: charlie.ID})
+	require.NoError(t, err)
+
+	remainingGoals, err := service.Store.ListGoals(ctx, &store.FindGoal{CreatorID: &charlie.ID})
+	require.NoError(t, err)
+	require.Empty(t, remainingGoals)
+
+	remainingCompletions, err := service.Store.ListGoalCompletions(ctx, &store.FindGoalCompletion{CreatorID: &charlie.ID})
+	require.NoError(t, err)
+	require.Empty(t, remainingCompletions)
 }

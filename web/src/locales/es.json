@@ -1641,6 +1641,7 @@
     "error-update": "Failed to update goal",
     "error-delete": "Failed to delete goal",
     "delete-title": "Delete goal?",
-    "delete-description": "Deleting \"{{title}}\" will permanently remove it and all of its completion history."
+    "delete-description": "Deleting \"{{title}}\" will permanently remove it and all of its completion history.",
+    "error-load": "Failed to load goals"
   }
 }

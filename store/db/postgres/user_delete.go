@@ -135,6 +135,9 @@ func deleteUserTargetsTx(ctx context.Context, tx *sql.Tx, userID int32, targets 
 	if err := deleteUserSettingsTx(ctx, tx, userID); err != nil {
 		return err
 	}
+	if err := deleteDailyGoalsTx(ctx, tx, userID); err != nil {
+		return err
+	}
 	if err := deleteMemoRelationsTx(ctx, tx, memoIDs); err != nil {
 		return err
 	}
@@ -346,6 +349,14 @@ func deleteUserIdentitiesTx(ctx context.Context, tx *sql.Tx, userID int32) error
 
 func deleteUserSettingsTx(ctx context.Context, tx *sql.Tx, userID int32) error {
 	_, err := tx.ExecContext(ctx, `DELETE FROM user_setting WHERE user_id = `+deleteUserPlaceholder(1), userID)
+	return err
+}
+
+func deleteDailyGoalsTx(ctx context.Context, tx *sql.Tx, userID int32) error {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM daily_goal_completion WHERE goal_id IN (SELECT id FROM daily_goal WHERE creator_id = `+deleteUserPlaceholder(1)+`)`, userID); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, `DELETE FROM daily_goal WHERE creator_id = `+deleteUserPlaceholder(1), userID)
 	return err
 }
 
