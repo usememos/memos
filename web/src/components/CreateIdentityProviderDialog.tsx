@@ -161,12 +161,13 @@ function createEmptyBasicInfo(): BasicInfoState {
   };
 }
 
+// Runs on every keystroke, so a trailing hyphen stays: "okta-" may be on its way to "okta-corp".
 function sanitizeIdentifier(value: string): string {
   return value
     .toLowerCase()
     .replace(/[^a-z0-9-]/g, "-")
     .replace(/--+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    .replace(/^-/, "");
 }
 
 function normalizeScopes(value: string): string[] {
@@ -332,7 +333,7 @@ function CreateIdentityProviderDialog({ open, onOpenChange, identityProvider, on
     try {
       if (isCreating) {
         await identityProviderServiceClient.createIdentityProvider({
-          identityProviderId: basicInfo.identifier,
+          identityProviderId: basicInfo.identifier.replace(/-$/, ""),
           identityProvider: create(IdentityProviderSchema, {
             title: basicInfo.title.trim(),
             identifierFilter: basicInfo.identifierFilter.trim(),
