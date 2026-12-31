@@ -238,6 +238,8 @@ func GetPostgresDSN(t *testing.T) string {
 			postgres.WithDatabase("init_db"),
 			postgres.WithUsername(testUser),
 			postgres.WithPassword(testPassword),
+			// Lets a test count the statements it sends.
+			testcontainers.WithCmdArgs("-c", "shared_preload_libraries=pg_stat_statements"),
 			testcontainers.WithWaitStrategy(
 				wait.ForAll(
 					wait.ForLog("database system is ready to accept connections").WithOccurrence(2),
