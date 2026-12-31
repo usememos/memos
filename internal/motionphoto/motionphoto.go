@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"encoding/xml"
+	"io"
 	"regexp"
 	"strings"
 )
@@ -51,25 +52,61 @@ func cameraProperties(header []byte) (map[string]string, bool) {
 	if !bytes.Contains(header, []byte("xmlns")) {
 		return nil, false
 	}
-	// APP1 packets can carry unrelated metadata. Once an XMP packet has
-	// been decoded, never reinterpret its unrelated prefixes as camera tags.
+	// APP1 packets can carry unrelated metadata. Never run the fragment
+	// matcher over a successfully decoded packet from another namespace.
+	// An invalid byte in an unrelated attribute must not hide later properties.
+	header = bytes.ToValidUTF8(header, []byte("\uFFFD"))
+	var legacy map[string]string
 	decoded := false
 	for {
 		start := xmpStart.FindIndex(header)
 		if start == nil {
-			return nil, decoded
+			return legacy, decoded || legacy != nil
 		}
 		header = header[start[0]:]
 		decoder := xml.NewDecoder(bytes.NewReader(header))
 		values, ok := readCameraPacket(decoder)
-		if ok {
-			decoded = true
-			if values["MotionPhoto"] == "1" || values["MicroVideo"] == "1" {
-				return values, true
-			}
+		end := max(1, decoder.InputOffset())
+		if !ok && end == int64(len(header)) && len(values) == 0 {
+			values = recoverCameraPacket(header[:end])
 		}
-		header = header[max(1, decoder.InputOffset()):]
+		decoded = decoded || ok
+		if values["MotionPhoto"] == "1" {
+			return values, true
+		}
+		// A later Motion Photo packet takes precedence over MicroVideo.
+		if legacy == nil && values["MicroVideo"] == "1" {
+			legacy = values
+		}
+		header = header[end:]
 	}
+}
+
+// A scan can end partway through an opening tag. Recover the complete
+// properties in that tag while still checking their XML namespace.
+func recoverCameraPacket(packet []byte) map[string]string {
+	if bytes.LastIndexByte(packet, '<') <= bytes.LastIndexByte(packet, '>') {
+		return nil
+	}
+	// Stop at the last complete attribute rather than inventing the end of
+	// a partially scanned timestamp or namespace declaration.
+	var quote byte
+	end := 0
+	for i := bytes.LastIndexByte(packet, '<'); i < len(packet); i++ {
+		switch {
+		case quote != 0 && packet[i] == quote:
+			quote = 0
+			end = i + 1
+		case quote == 0 && (packet[i] == '"' || packet[i] == '\''):
+			quote = packet[i]
+		}
+	}
+	if end == 0 {
+		return nil
+	}
+	reader := io.MultiReader(bytes.NewReader(packet[:end]), strings.NewReader("/>"))
+	values, _ := readCameraPacket(xml.NewDecoder(reader))
+	return values
 }
 
 func readCameraPacket(decoder *xml.Decoder) (map[string]string, bool) {
@@ -79,14 +116,14 @@ func readCameraPacket(decoder *xml.Decoder) (map[string]string, bool) {
 	for {
 		token, err := decoder.Token()
 		if err != nil {
-			return nil, false
+			return values, false
 		}
 		switch t := token.(type) {
 		case xml.StartElement:
 			if t.Name.Space == cameraNS {
 				var value string
 				if err := decoder.DecodeElement(&value, &t); err != nil {
-					return nil, false
+					return values, false
 				}
 				values[t.Name.Local] = strings.TrimSpace(value)
 				continue

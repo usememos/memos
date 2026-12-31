@@ -111,11 +111,17 @@ func TestDetectJPEGReaderMultiplePackets(t *testing.T) {
 	const unrelated = `<rdf:Description xmlns:Camera="urn:other" Camera:MotionPhoto="1" Camera:MotionPhotoPresentationTimestampUs="456"/>`
 	const modern = `<rdf:Description xmlns:c="http://ns.google.com/photos/1.0/camera/" c:MotionPhoto="1" c:MotionPhotoPresentationTimestampUs="123456"/>`
 	const mixed = `<rdf:Description xmlns:c="http://ns.google.com/photos/1.0/camera/" c:MicroVideo="1" c:MicroVideoPresentationTimestampUs="980000" c:MotionPhotoPresentationTimestampUs="123456"/>`
+	const legacy = `<rdf:Description xmlns:c="http://ns.google.com/photos/1.0/camera/" c:MicroVideo="1" c:MicroVideoPresentationTimestampUs="980000"/>`
+	const damaged = `<rdf:Description xmlns:GCamera="http://ns.google.com/photos/1.0/camera/" label="` + "\xff" + `" GCamera:MotionPhoto="1" GCamera:MotionPhotoPresentationTimestampUs="123456"/>`
 	for name, packets := range map[string][]string{
-		"camera in second packet": {unrelated, modern},
-		"camera in first packet":  {modern, unrelated},
-		"mixed timestamps":        {mixed},
-		"only unrelated packets":  {unrelated, unrelated},
+		"legacy before modern":     {legacy, modern},
+		"modern before legacy":     {modern, legacy},
+		"damaged before unrelated": {damaged, unrelated},
+		"unrelated before damaged": {unrelated, damaged},
+		"camera in second packet":  {unrelated, modern},
+		"camera in first packet":   {modern, unrelated},
+		"mixed timestamps":         {mixed},
+		"only unrelated packets":   {unrelated, unrelated},
 	} {
 		t.Run(name, func(t *testing.T) {
 			blob := []byte{0xff, 0xd8}
@@ -135,5 +141,19 @@ func TestDetectJPEGReaderMultiplePackets(t *testing.T) {
 			require.NotNil(t, got)
 			require.EqualValues(t, 123456, got.PresentationTimestampUs)
 		})
+	}
+}
+
+func TestTruncatedCameraPacketAfterUnrelatedPacket(t *testing.T) {
+	const unrelated = `<rdf:Description xmlns:Camera="urn:other" Camera:MotionPhoto="1" Camera:MotionPhotoPresentationTimestampUs="456"/>`
+	const start = `<rdf:Description xmlns:GCamera="http://ns.google.com/photos/1.0/camera/" GCamera:MotionPhoto="1" GCamera:MotionPhotoPresentationTimestampUs="123456"`
+	for _, suffix := range []string{">", " label=\""} {
+		blob := make([]byte, maxMetadataScanBytes)
+		copy(blob, "\xff\xd8"+unrelated)
+		copy(blob[len(blob)-len(start)-len(suffix):], start+suffix)
+		blob = append(blob, 0, 0, 0, 12, 'f', 't', 'y', 'p', 'm', 'p', '4', '2')
+		got := DetectJPEG(blob)
+		require.NotNil(t, got)
+		require.EqualValues(t, 123456, got.PresentationTimestampUs)
 	}
 }
