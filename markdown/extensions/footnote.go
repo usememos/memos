@@ -46,12 +46,33 @@ type footnoteReferenceParser struct {
 func (p footnoteReferenceParser) Parse(parent ast.Node, block text.Reader, pc parser.Context) ast.Node {
 	line, _ := block.PeekLine()
 	if bytes.HasPrefix(line, []byte("![^")) {
-		_, rest, _ := bytes.Cut(line, []byte("]"))
-		if bytes.HasPrefix(rest, []byte("(")) || bytes.HasPrefix(rest, []byte("[")) && !bytes.HasPrefix(rest, []byte("[^")) {
-			return nil
+		if end := closingBracket(line, 1); end >= 0 {
+			rest := line[end+1:]
+			if bytes.HasPrefix(rest, []byte("(")) || bytes.HasPrefix(rest, []byte("[")) && !bytes.HasPrefix(rest, []byte("[^")) {
+				return nil
+			}
 		}
 	}
 	return p.InlineParser.Parse(parent, block, pc)
+}
+
+// closingBracket returns the index of the "]" matching the "[" at open, or -1.
+func closingBracket(line []byte, open int) int {
+	depth := 0
+	for i := open; i < len(line); i++ {
+		switch line[i] {
+		case '\\':
+			i++
+		case '[':
+			depth++
+		case ']':
+			depth--
+			if depth == 0 {
+				return i
+			}
+		}
+	}
+	return -1
 }
 
 var (

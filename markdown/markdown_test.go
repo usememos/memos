@@ -551,10 +551,18 @@ func TestExtractAllReadsFootnotes(t *testing.T) {
 	assert.Equal(t, "Start alpha Middle beta Quote gamma End", snippet)
 
 	// An image whose alt text looks like a footnote reference is still an image.
-	for _, image := range []string{"![^a](/file/attachments/abc)", "![^a][img]\n\n[img]: /file/attachments/abc"} {
-		data, err = svc.ExtractAll([]byte(image + "\n\n[^a]: text"))
+	for _, tc := range []struct {
+		image string
+		def   string
+	}{
+		{"![^a](/file/attachments/abc)", "[^a]: text"},
+		{"![^a][img]\n\n[img]: /file/attachments/abc", "[^a]: text"},
+		{`![^a\]b](/file/attachments/abc)`, `[^a\]b]: text`},
+		{"![^a[b]](/file/attachments/abc)", "[^a[b]: text\n\n[^a[b]]: text"},
+	} {
+		data, err = svc.ExtractAll([]byte(tc.image + "\n\n" + tc.def))
 		require.NoError(t, err)
-		assert.Len(t, data.ManagedAttachmentReferences, 1, image)
+		assert.Len(t, data.ManagedAttachmentReferences, 1, tc.image)
 	}
 	snippet, err = svc.GenerateSnippet([]byte("Done![^a][^b]\n\n[^a]: one\n\n[^b]: two"), 100)
 	require.NoError(t, err)
