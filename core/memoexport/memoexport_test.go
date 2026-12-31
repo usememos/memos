@@ -188,6 +188,21 @@ func TestRoundTrip(t *testing.T) {
 	requireFixtureRoundTrip(t, fixture, readArchive(t, data))
 }
 
+func TestReaderPreservesFractionalCreateTimeOrder(t *testing.T) {
+	fixture := newGoldenFixture()
+	fixture.memos = fixture.memos[:2]
+	fixture.manifest.Counts.Memos = len(fixture.memos)
+	for i, stamp := range []string{"2026-03-02T14:05:11.1Z", "2026-03-02T14:05:11.9Z"} {
+		fixture.memos[i].CreateTime = stamp
+		fixture.memos[i].UpdateTime = stamp
+	}
+
+	archive := readArchive(t, writeFixture(t, fixture))
+	require.Len(t, archive.Memos, 2)
+	require.Equal(t, fixture.memos[0].UID, archive.Memos[0].UID)
+	require.Equal(t, fixture.memos[1].UID, archive.Memos[1].UID)
+}
+
 // TestGoldenArchives reads every golden archive ever published. A reader
 // change that breaks an older archive fails here.
 func TestGoldenArchives(t *testing.T) {
