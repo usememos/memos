@@ -14,13 +14,15 @@ onlineManager.setEventListener((setOnline) => {
 
 // Don't retry requests whose outcome is deterministic: a rejected request (bad filter
 // expression) or a denied one fails identically on every attempt.
+// ResourceExhausted (HTTP 429) is also excluded so rate-limited clients don't amplify
+// load with immediate retries.
 // Unauthenticated is also terminal here: the auth interceptor in connect.ts already handles
 // token refresh and request retry. If the interceptor still throws Unauthenticated, the
 // session is truly gone and the user will be redirected to /auth. A React Query retry would
 // only fire a second failed refresh attempt and a second redirect call while navigation is
 // already in progress.
 export const shouldRetry = (failureCount: number, error: unknown): boolean => {
-  if (hasConnectCode(error, Code.InvalidArgument, Code.PermissionDenied, Code.Unauthenticated)) return false;
+  if (hasConnectCode(error, Code.InvalidArgument, Code.PermissionDenied, Code.Unauthenticated, Code.ResourceExhausted)) return false;
   // A Space audience needs the author to revoke active share links first.
   if (hasErrorReason(error, ERROR_REASON_MEMO_SHARE_CONFLICT)) return false;
   return failureCount < 1;

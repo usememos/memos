@@ -334,4 +334,162 @@ describe("useLiveMemoRefresh", () => {
 
     hook.unmount();
   });
+
+  it("coalesces a burst of memo.changed events into one invalidation per tab", async () => {
+    vi.useFakeTimers();
+    const lockManager = new TestLockManager();
+    installBrowserState(lockManager);
+
+    const streamControllers: ReadableStreamDefaultController<Uint8Array>[] = [];
+    const fetchMock = vi.fn().mockImplementation(
+      () =>
+        new Response(
+          new ReadableStream<Uint8Array>({
+            start(controller) {
+              streamControllers.push(controller);
+            },
+          }),
+          { status: 200 },
+        ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const firstClient = createQueryClient();
+    const secondClient = createQueryClient();
+    const firstInvalidate = vi.spyOn(firstClient, "invalidateQueries");
+    const secondInvalidate = vi.spyOn(secondClient, "invalidateQueries");
+
+    const first = renderHook(() => useLiveMemoRefresh(), { wrapper: createWrapper(firstClient) });
+    const second = renderHook(() => useLiveMemoRefresh(), { wrapper: createWrapper(secondClient) });
+    await flushAsyncWork();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    const encoder = new TextEncoder();
+    for (let i = 0; i < 10; i++) {
+      act(() => {
+        streamControllers[0].enqueue(encoder.encode('data: {"type":"memo.changed"}\n\n'));
+      });
+      await flushAsyncWork();
+      act(() => vi.advanceTimersByTime(100));
+    }
+
+    // No invalidations fire while the burst is still active.
+    expect(firstInvalidate).not.toHaveBeenCalled();
+    expect(secondInvalidate).not.toHaveBeenCalled();
+
+    // After the trailing debounce window elapses, each tab invalidates memo queries once.
+    act(() => vi.advanceTimersByTime(400));
+    expect(firstInvalidate).toHaveBeenCalledTimes(3);
+    expect(secondInvalidate).toHaveBeenCalledTimes(3);
+    expect(firstInvalidate).toHaveBeenCalledWith({ queryKey: ["memos"], refetchType: "active" });
+    expect(firstInvalidate).toHaveBeenCalledWith({ queryKey: ["users", "stats"], refetchType: "active" });
+    expect(firstInvalidate).toHaveBeenCalledWith({ queryKey: ["attachments", "list"], refetchType: "active" });
+
+    first.unmount();
+    second.unmount();
+  });
+
+  it("flushes a pending space change even during a continuous stream of memo changes", async () => {
+    vi.useFakeTimers();
+    installBrowserState();
+
+    let streamController: ReadableStreamDefaultController<Uint8Array> | undefined;
+    const fetchMock = vi.fn().mockImplementation(
+      () =>
+        new Response(
+          new ReadableStream<Uint8Array>({
+            start(controller) {
+              streamController = controller;
+            },
+          }),
+          { status: 200 },
+        ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const queryClient = createQueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const hook = renderHook(() => useLiveMemoRefresh(), { wrapper: createWrapper(queryClient) });
+    await flushAsyncWork();
+
+    const encoder = new TextEncoder();
+    act(() => {
+      streamController?.enqueue(encoder.encode('data: {"type":"space.changed"}\n\n'));
+    });
+    await flushAsyncWork();
+    for (let i = 0; i < 9; i++) {
+      act(() => vi.advanceTimersByTime(200));
+      streamController?.enqueue(encoder.encode('data: {"type":"memo.changed"}\n\n'));
+      await flushAsyncWork();
+    }
+
+    expect(invalidate).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(200));
+    expect(invalidate).toHaveBeenCalledTimes(5);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["spaces"], refetchType: "active" });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["users", "notifications"], refetchType: "active" });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["memos"], refetchType: "active" });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["users", "stats"], refetchType: "active" });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["attachments", "list"], refetchType: "active" });
+
+    hook.unmount();
+  });
+
+  it("cancels pending debounced invalidations on unmount and reconnect resync", async () => {
+    vi.useFakeTimers();
+    installBrowserState();
+    vi.spyOn(Math, "random").mockReturnValue(0.2);
+
+    const streamControllers: ReadableStreamDefaultController<Uint8Array>[] = [];
+    const fetchMock = vi.fn().mockImplementation(
+      () =>
+        new Response(
+          new ReadableStream<Uint8Array>({
+            start(controller) {
+              streamControllers.push(controller);
+            },
+          }),
+          { status: 200 },
+        ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const queryClient = createQueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const hook = renderHook(() => useLiveMemoRefresh(), { wrapper: createWrapper(queryClient) });
+    await flushAsyncWork();
+
+    // Queue a debounced memo.changed event, then drop the stream and reconnect at 200ms (before the 400ms timer fires).
+    act(() => {
+      streamControllers[0].enqueue(new TextEncoder().encode('data: {"type":"memo.changed"}\n\n'));
+      streamControllers[0].close();
+    });
+    await flushAsyncWork();
+    expect(invalidate).not.toHaveBeenCalled();
+
+    // Reconnect resync runs immediately at 200ms and cancels the pending 400ms debounce timer.
+    await act(async () => vi.advanceTimersByTimeAsync(200));
+    await flushAsyncWork();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(invalidate).toHaveBeenCalledTimes(5);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["spaces"], refetchType: "active" });
+
+    // Advancing past the original 400ms debounce window triggers no duplicate invalidation.
+    invalidate.mockClear();
+    act(() => vi.advanceTimersByTime(500));
+    expect(invalidate).not.toHaveBeenCalled();
+
+    // Enqueue another event and unmount before the debounce window fires.
+    act(() => {
+      streamControllers[1].enqueue(new TextEncoder().encode('data: {"type":"memo.changed"}\n\n'));
+    });
+    await flushAsyncWork();
+    // A second read has resolved, but its continuation runs after cleanup.
+    streamControllers[1].enqueue(new TextEncoder().encode('data: {"type":"memo.changed"}\n\n'));
+    hook.unmount();
+    await flushAsyncWork();
+
+    act(() => vi.advanceTimersByTime(1000));
+    expect(invalidate).not.toHaveBeenCalled();
+  });
 });
