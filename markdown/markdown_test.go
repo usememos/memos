@@ -925,6 +925,7 @@ func TestExtractAllMentionSyntaxAndContexts(t *testing.T) {
 		{name: "invalid username shapes", content: "@-alice @alice- @álîçé"},
 		{name: "left boundaries", content: "hello@alice foo-@bob foo_@carol 中文@dave (@erin)", expected: []string{"carol", "dave", "erin"}},
 		{name: "non-username right boundaries", content: "@alice_smith @bob@carol", expected: []string{"alice", "bob"}},
+		{name: "accented letter after the name", content: "@josé and @bob中文", expected: []string{"bob"}},
 		{name: "formatted text", content: "**@Alice** ~~@bob~~ _@carol_", expected: []string{"Alice", "bob", "carol"}},
 		{name: "opaque Markdown", content: "`@code` [@link](/x) ![@image](/x) https://example.com/@url 见https://example.com/@url $@math$ @ok", expected: []string{"ok"}},
 		{name: "escapes and references", content: `\@escaped &#64;entity @ok`, expected: []string{"ok"}},
