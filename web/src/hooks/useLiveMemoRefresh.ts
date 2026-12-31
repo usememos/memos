@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { debounce } from "lodash-es";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { getRequestToken, refreshAccessToken } from "@/connect";
 import { useAuth } from "@/contexts/AuthContext";
@@ -17,6 +18,7 @@ const RETRY_BACKOFF_MULTIPLIER = 2;
 const STABLE_CONNECTION_THRESHOLD_MS = 60_000;
 const HIDDEN_DISCONNECT_DELAY_MS = 30_000;
 const LIVE_REFRESH_DEBOUNCE_MS = 400;
+const LIVE_REFRESH_MAX_WAIT_MS = 2000;
 
 const SSE_CONNECTION_LOCK_NAME = "memos-sse-connection";
 const SSE_SYNC_CHANNEL_NAME = "memos-sse-sync";
@@ -91,7 +93,7 @@ export function useLiveMemoRefresh() {
     let isLeader = false;
     let leadershipAbortController: AbortController | null = null;
     let hiddenDisconnectTimeout: ReturnType<typeof setTimeout> | null = null;
-    const refreshScheduler = createLiveRefreshScheduler(queryClient, LIVE_REFRESH_DEBOUNCE_MS);
+    const refreshScheduler = createLiveRefreshScheduler(queryClient);
     const channel = createSSESyncChannel();
     const channelClientID = createSSEChannelClientID();
 
@@ -428,7 +430,7 @@ async function consumeSSEStream(body: ReadableStream<Uint8Array>, signal: AbortS
   try {
     while (!signal.aborted) {
       const { done, value } = await reader.read();
-      if (done) {
+      if (done || signal.aborted) {
         break;
       }
 
@@ -463,52 +465,36 @@ async function consumeSSEStream(body: ReadableStream<Uint8Array>, signal: AbortS
   }
 }
 
-type LiveRefreshScope = "memo" | "all";
-
-/**
- * Coalesces bursts of SSE change events with a trailing debounce so rapid API
- * writes trigger a single invalidation pass instead of refetching active queries
- * on every write. A `space.changed` event upgrades any pending `memo.changed`
- * scope to `"all"` so Space/notification invalidations are never dropped.
- */
-function createLiveRefreshScheduler(queryClient: ReturnType<typeof useQueryClient>, delayMs: number) {
-  let pendingScope: LiveRefreshScope | null = null;
-  let timer: ReturnType<typeof setTimeout> | null = null;
+// Group bursts, but keep refreshing during sustained writes. A Space change
+// expands the entire pending batch to include invitations and Space queries.
+function createLiveRefreshScheduler(queryClient: ReturnType<typeof useQueryClient>) {
+  let includeSpaces = false;
+  const refresh = debounce(
+    () => {
+      const invalidate = includeSpaces ? invalidateAllLiveQueries : invalidateLiveMemoQueries;
+      includeSpaces = false;
+      invalidate(queryClient);
+    },
+    LIVE_REFRESH_DEBOUNCE_MS,
+    { maxWait: LIVE_REFRESH_MAX_WAIT_MS },
+  );
 
   const cancel = () => {
-    if (timer !== null) {
-      clearTimeout(timer);
-      timer = null;
-    }
-    pendingScope = null;
+    refresh.cancel();
+    includeSpaces = false;
   };
 
-  const schedule = (event: SSEChangeEvent) => {
-    const scope: LiveRefreshScope = event.type === SPACE_CHANGED_SSE_EVENT_TYPE ? "all" : "memo";
-    if (pendingScope !== "all") {
-      pendingScope = scope;
-    }
-    if (timer !== null) {
-      clearTimeout(timer);
-    }
-    timer = setTimeout(() => {
-      const scopeToFlush = pendingScope;
-      timer = null;
-      pendingScope = null;
-      if (scopeToFlush === "all") {
-        invalidateAllLiveQueries(queryClient);
-      } else if (scopeToFlush === "memo") {
-        invalidateLiveMemoQueries(queryClient);
-      }
-    }, delayMs);
+  return {
+    schedule(event: SSEChangeEvent) {
+      includeSpaces ||= event.type === SPACE_CHANGED_SSE_EVENT_TYPE;
+      refresh();
+    },
+    flushImmediateAll() {
+      cancel();
+      invalidateAllLiveQueries(queryClient);
+    },
+    cancel,
   };
-
-  const flushImmediateAll = () => {
-    cancel();
-    invalidateAllLiveQueries(queryClient);
-  };
-
-  return { schedule, flushImmediateAll, cancel };
 }
 
 function invalidateAllLiveQueries(queryClient: ReturnType<typeof useQueryClient>) {

@@ -389,7 +389,7 @@ describe("useLiveMemoRefresh", () => {
     second.unmount();
   });
 
-  it("preserves space.changed scope when memo.changed arrives in the same debounce window", async () => {
+  it("flushes a pending space change even during a continuous stream of memo changes", async () => {
     vi.useFakeTimers();
     installBrowserState();
 
@@ -417,15 +417,14 @@ describe("useLiveMemoRefresh", () => {
       streamController?.enqueue(encoder.encode('data: {"type":"space.changed"}\n\n'));
     });
     await flushAsyncWork();
-    act(() => vi.advanceTimersByTime(150));
-    act(() => {
+    for (let i = 0; i < 9; i++) {
+      act(() => vi.advanceTimersByTime(200));
       streamController?.enqueue(encoder.encode('data: {"type":"memo.changed"}\n\n'));
-    });
-    await flushAsyncWork();
+      await flushAsyncWork();
+    }
 
     expect(invalidate).not.toHaveBeenCalled();
-
-    act(() => vi.advanceTimersByTime(400));
+    act(() => vi.advanceTimersByTime(200));
     expect(invalidate).toHaveBeenCalledTimes(5);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["spaces"], refetchType: "active" });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["users", "notifications"], refetchType: "active" });
@@ -485,7 +484,10 @@ describe("useLiveMemoRefresh", () => {
       streamControllers[1].enqueue(new TextEncoder().encode('data: {"type":"memo.changed"}\n\n'));
     });
     await flushAsyncWork();
+    // A second read has resolved, but its continuation runs after cleanup.
+    streamControllers[1].enqueue(new TextEncoder().encode('data: {"type":"memo.changed"}\n\n'));
     hook.unmount();
+    await flushAsyncWork();
 
     act(() => vi.advanceTimersByTime(1000));
     expect(invalidate).not.toHaveBeenCalled();
