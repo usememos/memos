@@ -97,6 +97,16 @@ describe("tags and mentions", () => {
     expect(state.addFilter).toHaveBeenCalledWith({ factor: "tagSearch", value: "work" });
   });
 
+  // The server names a tag without the code points the tag grammar ignores, so only that value finds its memos.
+  it.each([
+    ["a zero-width non-joiner inside, as Persian spells this plural", "#کتاب\u200cها", "کتابها"],
+    ["a zero-width space pasted after it", "#meeting\u200b", "meeting"],
+  ])("filters by the tag's value when it is written with %s", (_spelling, source, value) => {
+    renderMemo(`Notes ${source} today`);
+    fireEvent.click(screen.getByText(source));
+    expect(state.addFilter).toHaveBeenCalledWith({ factor: "tagSearch", value });
+  });
+
   it.each(["Enter", " "])("activates a focusable tag with %j without scrolling or bubbling", (key) => {
     const onKeyDown = vi.fn();
     const onTagClick = vi.fn();
