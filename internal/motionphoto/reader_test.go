@@ -106,3 +106,34 @@ func TestCameraNamespaceScope(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, "123456", props["MotionPhotoPresentationTimestampUs"])
 }
+
+func TestDetectJPEGReaderMultiplePackets(t *testing.T) {
+	const unrelated = `<rdf:Description xmlns:Camera="urn:other" Camera:MotionPhoto="1" Camera:MotionPhotoPresentationTimestampUs="456"/>`
+	const modern = `<rdf:Description xmlns:c="http://ns.google.com/photos/1.0/camera/" c:MotionPhoto="1" c:MotionPhotoPresentationTimestampUs="123456"/>`
+	const mixed = `<rdf:Description xmlns:c="http://ns.google.com/photos/1.0/camera/" c:MicroVideo="1" c:MicroVideoPresentationTimestampUs="980000" c:MotionPhotoPresentationTimestampUs="123456"/>`
+	for name, packets := range map[string][]string{
+		"camera in second packet": {unrelated, modern},
+		"camera in first packet":  {modern, unrelated},
+		"mixed timestamps":        {mixed},
+		"only unrelated packets":  {unrelated, unrelated},
+	} {
+		t.Run(name, func(t *testing.T) {
+			blob := []byte{0xff, 0xd8}
+			for _, packet := range packets {
+				data := "http://ns.adobe.com/xap/1.0/\x00" + `<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">` + packet + `</rdf:RDF>`
+				size := len(data) + 2
+				blob = append(blob, 0xff, 0xe1, byte(size>>8), byte(size))
+				blob = append(blob, data...)
+			}
+			blob = append(blob, 0xff, 0xd9)
+			blob = append(blob, 0, 0, 0, 12, 'f', 't', 'y', 'p', 'm', 'p', '4', '2')
+			got := DetectJPEG(blob)
+			if name == "only unrelated packets" {
+				require.Nil(t, got)
+				return
+			}
+			require.NotNil(t, got)
+			require.EqualValues(t, 123456, got.PresentationTimestampUs)
+		})
+	}
+}

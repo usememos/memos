@@ -25,7 +25,11 @@ func DetectJPEGReader(reader io.ReaderAt, size int64) (*Detection, error) {
 		case props["MotionPhoto"] == "1":
 			timestamp = props["MotionPhotoPresentationTimestampUs"]
 		case props["MicroVideo"] == "1":
-			timestamp = props["MicroVideoPresentationTimestampUs"]
+			var present bool
+			timestamp, present = props["MotionPhotoPresentationTimestampUs"]
+			if !present {
+				timestamp = props["MicroVideoPresentationTimestampUs"]
+			}
 			offsetText = props["MicroVideoOffset"]
 		default:
 			return nil, nil

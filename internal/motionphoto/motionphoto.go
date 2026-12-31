@@ -48,15 +48,32 @@ func ExtractVideo(blob []byte) ([]byte, *Detection) {
 // XMP prefixes are local to an element. Let the XML decoder resolve them
 // before choosing between Motion Photo and legacy MicroVideo properties.
 func cameraProperties(header []byte) (map[string]string, bool) {
-	const cameraNS = "http://ns.google.com/photos/1.0/camera/"
 	if !bytes.Contains(header, []byte("xmlns")) {
 		return nil, false
 	}
-	start := xmpStart.FindIndex(header)
-	if start == nil {
-		return nil, false
+	// APP1 packets can carry unrelated metadata. Once an XMP packet has
+	// been decoded, never reinterpret its unrelated prefixes as camera tags.
+	decoded := false
+	for {
+		start := xmpStart.FindIndex(header)
+		if start == nil {
+			return nil, decoded
+		}
+		header = header[start[0]:]
+		decoder := xml.NewDecoder(bytes.NewReader(header))
+		values, ok := readCameraPacket(decoder)
+		if ok {
+			decoded = true
+			if values["MotionPhoto"] == "1" || values["MicroVideo"] == "1" {
+				return values, true
+			}
+		}
+		header = header[max(1, decoder.InputOffset()):]
 	}
-	decoder := xml.NewDecoder(bytes.NewReader(header[start[0]:]))
+}
+
+func readCameraPacket(decoder *xml.Decoder) (map[string]string, bool) {
+	const cameraNS = "http://ns.google.com/photos/1.0/camera/"
 	values := make(map[string]string)
 	depth := 0
 	for {
