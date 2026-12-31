@@ -97,6 +97,9 @@ func (c *Client) sendWithTLS(auth smtp.Auth, recipients []string, body string) e
 		return errors.Wrap(err, "failed to create SMTP client")
 	}
 	defer client.Quit()
+	if err := client.Hello(heloName(conn.LocalAddr())); err != nil {
+		return errors.Wrap(err, "failed to greet SMTP server")
+	}
 
 	if c.config.UseTLS {
 		if ok, _ := client.Extension("STARTTLS"); !ok {
@@ -132,8 +135,26 @@ func (c *Client) sendWithSSL(auth smtp.Auth, recipients []string, body string) e
 		return errors.Wrap(err, "failed to create SMTP client")
 	}
 	defer client.Quit()
+	if err := client.Hello(heloName(conn.LocalAddr())); err != nil {
+		return errors.Wrap(err, "failed to greet SMTP server")
+	}
 
 	return c.sendWithClient(client, auth, recipients, body)
+}
+
+// heloName returns the name to greet the SMTP server with. The net/smtp default,
+// "localhost", is refused by relays such as smtp-relay.gmail.com. A container
+// rarely has a valid domain name, so this is the address literal that
+// RFC 5321 section 4.1.4 asks for in that case.
+func heloName(addr net.Addr) string {
+	tcpAddr, ok := addr.(*net.TCPAddr)
+	if !ok {
+		return "localhost"
+	}
+	if ip := tcpAddr.IP.To4(); ip != nil {
+		return "[" + ip.String() + "]"
+	}
+	return "[IPv6:" + tcpAddr.IP.String() + "]"
 }
 
 func (c *Client) sendWithClient(client *smtp.Client, auth smtp.Auth, recipients []string, body string) error {
