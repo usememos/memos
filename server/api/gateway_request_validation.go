@@ -31,8 +31,7 @@ func validateCreateMemoBody(r *http.Request) error {
 	var raw map[string]json.RawMessage
 	decoder := json.NewDecoder(bytes.NewReader(body))
 	if err := decoder.Decode(&raw); err != nil {
-		// Let the gateway report malformed JSON in its usual error shape.
-		return nil
+		return nil //nolint:nilerr // Let the gateway report malformed JSON in its usual error shape.
 	}
 	if err := decoder.Decode(&struct{}{}); err != io.EOF {
 		return status.Errorf(codes.InvalidArgument, "unexpected data after the JSON object")

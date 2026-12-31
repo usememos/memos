@@ -62,6 +62,10 @@ func TestRESTCreateMemoValidatesRequiredContentAndVisibility(t *testing.T) {
 	status, body = post(`{"visibility":"EVERYONE"} {"content":"x"}`)
 	require.Equal(t, http.StatusBadRequest, status, body)
 
+	// A malformed first object is still rejected by the gateway.
+	status, body = post(`{"content":`)
+	require.Equal(t, http.StatusBadRequest, status, body)
+
 	status, body = post(`{"content":"x"} trailing`)
 	require.Equal(t, http.StatusBadRequest, status, body)
 
