@@ -66,3 +66,43 @@ func TestDetectJPEGReaderMicroVideoTimestamp(t *testing.T) {
 		require.Equal(t, want, detected.PresentationTimestampUs)
 	}
 }
+
+func TestDetectJPEGReaderCameraNamespace(t *testing.T) {
+	const camera = "http://ns.google.com/photos/1.0/camera/"
+	for _, tc := range []struct {
+		name, props string
+		want        int64
+	}{
+		{"alternate prefix", `xmlns:OtherCamera="` + camera + `" OtherCamera:MotionPhoto="1" OtherCamera:MotionPhotoPresentationTimestampUs="123456"`, 123456},
+		{"short prefix", `xmlns:c="` + camera + `" c:MotionPhoto="1" c:MotionPhotoPresentationTimestampUs="345"`, 345},
+		{"wrong namespace", `xmlns:Camera="urn:other" Camera:MotionPhoto="1" Camera:MotionPhotoPresentationTimestampUs="456"`, -1},
+		{"unrelated timestamp", `xmlns:c="` + camera + `" xmlns:GCamera="urn:other" c:MicroVideo="1" c:MicroVideoPresentationTimestampUs="789" GCamera:MotionPhotoPresentationTimestampUs="123"`, 789},
+		{"modern ignores legacy", `xmlns:c="` + camera + `" c:MotionPhoto="1" c:MicroVideoPresentationTimestampUs="789"`, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			blob := make([]byte, 1024)
+			copy(blob, "\xff\xd8 "+`<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description `+tc.props+`/></rdf:RDF>`)
+			copy(blob[896:], []byte{0, 0, 0, 16, 'f', 't', 'y', 'p', 'm', 'p', '4', '2'})
+			got := DetectJPEG(blob)
+			if tc.want < 0 {
+				require.Nil(t, got)
+				return
+			}
+			require.NotNil(t, got)
+			require.Equal(t, tc.want, got.PresentationTimestampUs)
+		})
+	}
+}
+
+func TestCameraNamespaceScope(t *testing.T) {
+	const packet = `<x:xmpmeta xmlns:x="adobe:ns:meta/" xmlns:c="http://ns.google.com/photos/1.0/camera/">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+ <rdf:Description c:MotionPhoto="1">
+ <c:MotionPhotoPresentationTimestampUs> 123456 </c:MotionPhotoPresentationTimestampUs>
+ </rdf:Description>
+ <rdf:Description xmlns:c="urn:other" c:MotionPhotoPresentationTimestampUs="900"/>
+ </rdf:RDF></x:xmpmeta>`
+	props, ok := cameraProperties([]byte(packet))
+	require.True(t, ok)
+	require.Equal(t, "123456", props["MotionPhotoPresentationTimestampUs"])
+}

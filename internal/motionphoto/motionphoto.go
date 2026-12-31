@@ -3,8 +3,9 @@ package motionphoto
 import (
 	"bytes"
 	"encoding/binary"
+	"encoding/xml"
 	"regexp"
-	"strconv"
+	"strings"
 )
 
 type Detection struct {
@@ -13,6 +14,7 @@ type Detection struct {
 }
 
 var (
+	xmpStart                    = regexp.MustCompile(`<(?:[\w.-]+:)?(?:xmpmeta|RDF|Description)(?:\s|>)`)
 	motionPhotoMarkerRegex      = regexp.MustCompile(`(?i)(?:Camera:MotionPhoto|GCamera:MotionPhoto|MicroVideo)["'=:\s>]+1`)
 	motionPhotoRegex            = regexp.MustCompile(`(?i)(?:^|[<\s])G?Camera:MotionPhoto["'=:\s>]+1`)
 	presentationRegex           = regexp.MustCompile(`(?i)(?:^|[<\s])G?Camera:MotionPhotoPresentationTimestampUs["'=:\s>]+(-?\d+)`)
@@ -43,21 +45,60 @@ func ExtractVideo(blob []byte) ([]byte, *Detection) {
 	return videoBlob, detection
 }
 
-func parsePresentationTimestampUs(text string) int64 {
+// XMP prefixes are local to an element. Let the XML decoder resolve them
+// before choosing between Motion Photo and legacy MicroVideo properties.
+func cameraProperties(header []byte) (map[string]string, bool) {
+	const cameraNS = "http://ns.google.com/photos/1.0/camera/"
+	if !bytes.Contains(header, []byte("xmlns")) {
+		return nil, false
+	}
+	start := xmpStart.FindIndex(header)
+	if start == nil {
+		return nil, false
+	}
+	decoder := xml.NewDecoder(bytes.NewReader(header[start[0]:]))
+	values := make(map[string]string)
+	depth := 0
+	for {
+		token, err := decoder.Token()
+		if err != nil {
+			return nil, false
+		}
+		switch t := token.(type) {
+		case xml.StartElement:
+			if t.Name.Space == cameraNS {
+				var value string
+				if err := decoder.DecodeElement(&value, &t); err != nil {
+					return nil, false
+				}
+				values[t.Name.Local] = strings.TrimSpace(value)
+				continue
+			}
+			depth++
+			for _, attr := range t.Attr {
+				if attr.Name.Space == cameraNS {
+					values[attr.Name.Local] = attr.Value
+				}
+			}
+		case xml.EndElement:
+			depth--
+			if depth == 0 {
+				return values, true
+			}
+		}
+	}
+}
+
+func presentationTimestampText(text string) string {
 	matches := presentationRegex.FindStringSubmatch(text)
 	if len(matches) != 2 && !motionPhotoRegex.MatchString(text) {
 		// MicroVideo, the format before Motion Photo, has its own property.
 		matches = microVideoPresentationRegex.FindStringSubmatch(text)
 	}
 	if len(matches) != 2 {
-		return 0
+		return ""
 	}
-
-	value, err := strconv.ParseInt(matches[1], 10, 64)
-	if err != nil {
-		return 0
-	}
-	return value
+	return matches[1]
 }
 
 func findEmbeddedMP4Start(blob []byte) int {
