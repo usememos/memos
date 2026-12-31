@@ -50,6 +50,7 @@ func TestDetectJPEGReaderMicroVideoTimestamp(t *testing.T) {
 		microVideo: 980000,
 		// Motion Photo readers must ignore the MicroVideo properties.
 		microVideo + ` GCamera:MotionPhoto="1" GCamera:MotionPhotoPresentationTimestampUs="123456"`: 123456,
+		microVideo + ` GCamera:MotionPhoto="1"`:                                                     0,
 	} {
 		blob := make([]byte, 1024)
 		copy(blob, "\xff\xd8 "+metadata)
