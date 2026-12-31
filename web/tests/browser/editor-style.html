@@ -30,8 +30,10 @@
       import "/src/index.css";
       import "/src/components/MemoEditor/MemoMarkdown.css";
       import "/src/components/MemoView/components/MemoBody.css";
+      import { observeMemoList } from "/src/components/PagedMemoList/observeMemoList.ts";
       import { MEMO_EDITOR_THEME, memoExtensions, memoTagOptions } from "/src/lib/memo-markdown.ts";
 
+      observeMemoList(document.querySelector("main"), () => {});
       const example = "## Notes\n\n#work and `code`\n\nSteps\n\n9. Review\n10. Save\n\nDone.\n\n<details>\n<summary>More</summary>\n\nHidden\n\n</details>\n\nAfter";
       for (const [id, mode, content] of [
         ["reading", "rich", example],

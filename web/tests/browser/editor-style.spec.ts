@@ -49,3 +49,46 @@ test("rich memo text stays aligned when editing", async ({ page }) => {
   expect(layouts[0].starts[0]).toBe(layouts[0].starts[1]);
   expect(layouts[1]).toEqual(layouts[0]);
 });
+
+test("the page scrolls after editing a list that fits a taller window and clearing the filter", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Exercises desktop wheel scrolling");
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto("/tests/browser/editor-style.html");
+  const editor = page.locator("#editing");
+  await expect(editor.locator("h2")).toBeVisible();
+  await page.locator("main > :not(:has(#editing))").evaluateAll((items) => {
+    for (const item of items) item.remove();
+  });
+  // Only the viewport grows. The list's ResizeObserver won't fire again before the edit.
+  const list = page.locator("main");
+  await list.evaluate((element) => {
+    element.style.minHeight = "650px";
+  });
+  await expect(list).toHaveCSS("height", "650px");
+  await page.mouse.move(600, 500);
+  await page.mouse.wheel(0, 100);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(list).toHaveCSS("height", "650px");
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
+  await editor.locator("h2").click();
+  await page.keyboard.type("x");
+  await expect(editor.locator("h2")).toContainText("x");
+  await editor.blur();
+
+  // Clearing a filter brings back more cards. A programmatic scroll works even when WebKit ignores the wheel.
+  await list.evaluate((element) => {
+    const cards = document.createElement("div");
+    cards.style.height = "200vh";
+    element.append(cards);
+  });
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await page.mouse.move(600, 600);
+  await expect
+    .poll(async () => {
+      await page.mouse.wheel(0, 400);
+      return page.evaluate(() => window.scrollY);
+    })
+    .toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.documentElement.style.overflowY)).toBe("");
+});
