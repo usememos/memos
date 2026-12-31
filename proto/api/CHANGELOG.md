@@ -111,6 +111,9 @@ instead, and update `core/configuration/testdata/compat/` in the same change. Af
   other than `locale`, `memo_visibility`, `theme` or `save_media_metadata`. Other paths were ignored before.
 - `UserService.UpdateUserWebhook` returns `INVALID_ARGUMENT` when `update_mask` has a path other than `url`, `display_name`
   or `signing_secret`. Other paths were ignored before.
+- `MemoService.UpdateMemo` and `UserService.UpdateUser` return `INVALID_ARGUMENT` when `update_mask` names `state` and the
+  value is not `NORMAL` or `ARCHIVED`, or, for a user, names `role` and the value is not `ADMIN` or `USER`. A missing or
+  misspelled value was saved as `NORMAL` or `USER` before.
 - `InstanceService.UpdateInstanceSetting` applies `update_mask`, which was ignored before. Paths are relative to the
   setting, such as `general_setting.disallow_password_auth`; fields the mask does not name keep their stored values, and
   a path that is not a field of the setting returns `INVALID_ARGUMENT`. A REST `PATCH` without `updateMask` now changes

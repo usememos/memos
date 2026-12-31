@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/pkg/errors"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	coreuser "github.com/usememos/memos/core/user"
@@ -56,6 +58,17 @@ func convertUserRoleFromStore(role store.Role) apipb.User_Role {
 
 func convertUserRoleToStore(role apipb.User_Role) store.Role {
 	return coreuser.RoleToStore(role)
+}
+
+// validateUpdateUserRole converts the role named by an update. An unspecified
+// or unknown role is refused, so a misspelled value never demotes an admin.
+func validateUpdateUserRole(role apipb.User_Role) (store.Role, error) {
+	switch role {
+	case apipb.User_ADMIN, apipb.User_USER:
+		return convertUserRoleToStore(role), nil
+	default:
+		return "", status.Error(codes.InvalidArgument, "user role must be ADMIN or USER")
+	}
 }
 
 // extractImageInfo extracts image type and base64 data from a data URI.

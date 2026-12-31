@@ -458,7 +458,10 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 		case "pinned":
 			update.Pinned = &request.Memo.Pinned
 		case "state":
-			rowStatus := convertStateToStore(request.Memo.State)
+			rowStatus, err := validateUpdateState(request.Memo.State)
+			if err != nil {
+				return nil, err
+			}
 			update.RowStatus = &rowStatus
 		case "create_time":
 			if request.Memo.CreateTime == nil || !request.Memo.CreateTime.IsValid() {
