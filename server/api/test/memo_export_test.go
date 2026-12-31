@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/lithammer/shortuuid/v4"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -1443,6 +1444,105 @@ func TestImportMemoExportReplaceValidatesNewManagedImageReferences(t *testing.T)
 		require.Len(t, attachments, 1)
 		require.Equal(t, "newphoto001", attachments[0].UID)
 	})
+}
+
+// An imported attachment gets a new UID when its archive UID is taken. The
+// images in the memo's text must follow it, or the memo cannot be stored.
+func TestImportMemoExportKeepsInlineImagesOfRenamedAttachments(t *testing.T) {
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+	ts.Profile.InstanceURL = "https://memos.example.com"
+	ctx := context.Background()
+	pngBytes := []byte{0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4}
+	const content = "![relative](/file/attachments/photo0001/photo.png) ![absolute](https://memos.example.com/file/attachments/photo0001)\n\n" +
+		"![reference][photo] ![elsewhere](https://other.example.com/file/attachments/photo0001) `/file/attachments/photo0001`\n\n" +
+		"[link][file]\n\n[photo]: /file/attachments/photo0001\n[file]: /file/attachments/photo0001\n"
+	expected := func(uid string) string {
+		return "![relative](/file/attachments/" + uid + "/photo.png) ![absolute](https://memos.example.com/file/attachments/" + uid + ")\n\n" +
+			"![reference][photo] ![elsewhere](https://other.example.com/file/attachments/photo0001) `/file/attachments/photo0001`\n\n" +
+			"[link][file]\n\n[photo]: /file/attachments/" + uid + "\n[file]: /file/attachments/photo0001\n"
+	}
+	archiveBytes := buildSingleMemoImportArchive(t, "owner", "inlinememo1", content,
+		[]importArchiveAttachment{{uid: "photo0001", filename: "photo.png", mimeType: "image/png", content: pngBytes}})
+
+	owner, err := ts.CreateRegularUser(ctx, "owner")
+	require.NoError(t, err)
+	importer, err := ts.CreateRegularUser(ctx, "importer")
+	require.NoError(t, err)
+	importAs := func(user *store.User, policy apipb.ImportMemosRequest_ConflictPolicy) *apipb.ImportMemosReport {
+		report, err := ts.Service.ImportMemoExport(ts.CreateUserContext(ctx, user.ID), user, readArchive(t, archiveBytes), policy)
+		require.NoError(t, err)
+		require.Zero(t, report.Failed, "%v", report.Failures)
+		return report
+	}
+	// requireMemos checks that every memo of user shows its own copy of the photo.
+	requireMemos := func(user *store.User, count int) {
+		memos, err := ts.Store.ListMemos(ctx, &store.FindMemo{CreatorID: &user.ID})
+		require.NoError(t, err)
+		require.Len(t, memos, count)
+		for _, memo := range memos {
+			attachments, err := ts.Store.ListAttachments(ctx, &store.FindAttachment{MemoID: &memo.ID})
+			require.NoError(t, err)
+			require.Len(t, attachments, 1)
+			require.Equal(t, expected(attachments[0].UID), memo.Content)
+			blob, err := ts.Service.GetAttachmentBlob(ctx, attachments[0])
+			require.NoError(t, err)
+			require.Equal(t, pngBytes, blob)
+		}
+	}
+
+	require.Equal(t, int32(1), importAs(owner, apipb.ImportMemosRequest_SKIP).Created)
+	memoUID := "inlinememo1"
+	original, err := ts.Store.GetMemo(ctx, &store.FindMemo{UID: &memoUID})
+	require.NoError(t, err)
+	require.Equal(t, content, original.Content, "content is stored as it is while the UIDs are free")
+
+	require.Equal(t, int32(1), importAs(owner, apipb.ImportMemosRequest_DUPLICATE).Created)
+	require.Equal(t, int32(1), importAs(owner, apipb.ImportMemosRequest_DUPLICATE).Created)
+	requireMemos(owner, 3)
+
+	require.Equal(t, int32(1), importAs(importer, apipb.ImportMemosRequest_SKIP).Created)
+	requireMemos(importer, 1)
+	require.Equal(t, int32(1), importAs(importer, apipb.ImportMemosRequest_REPLACE).Updated)
+	requireMemos(importer, 1)
+}
+
+// A new attachment UID can be longer than the archive's. A memo that no longer
+// fits the content limit with it is refused, or it could never be edited again.
+func TestImportMemoExportChecksContentSizeWithRenamedAttachments(t *testing.T) {
+	const reference = "![photo](/file/attachments/p1)"
+	growth := len(shortuuid.New()) - len("p1")
+	for _, tc := range []struct {
+		name   string
+		size   int
+		failed int32
+	}{
+		{name: "fits", size: 8192 - growth},
+		{name: "too large", size: 8192 - growth + 1, failed: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ts := NewTestService(t)
+			defer ts.Cleanup()
+			ctx := context.Background()
+			user, err := ts.CreateRegularUser(ctx, "size-owner")
+			require.NoError(t, err)
+			userCtx := ts.CreateUserContext(ctx, user.ID)
+			content := reference + strings.Repeat("a", tc.size-len(reference))
+			archiveBytes := buildSingleMemoImportArchive(t, user.Username, "sizememo1", content,
+				[]importArchiveAttachment{{uid: "p1", filename: "photo.png", mimeType: "image/png", content: []byte{0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A}}})
+			_, err = ts.Service.ImportMemoExport(userCtx, user, readArchive(t, archiveBytes), apipb.ImportMemosRequest_SKIP)
+			require.NoError(t, err)
+
+			report, err := ts.Service.ImportMemoExport(userCtx, user, readArchive(t, archiveBytes), apipb.ImportMemosRequest_DUPLICATE)
+			require.NoError(t, err)
+			require.Equal(t, tc.failed, report.Failed, "%v", report.Failures)
+			require.Equal(t, 1-tc.failed, report.Created)
+			// The copy's attachment is removed again when the copy is refused.
+			attachments, err := ts.Store.ListAttachments(ctx, &store.FindAttachment{CreatorID: &user.ID})
+			require.NoError(t, err)
+			require.Len(t, attachments, 2-int(tc.failed))
+		})
+	}
 }
 
 func TestImportMemosBindFailureKeepsPreexistingAttachment(t *testing.T) {

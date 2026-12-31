@@ -28,8 +28,10 @@ const LocationMarker = ({ position: initialPosition, onChange, readonly: readOnl
         return;
       }
 
-      setPosition(e.latlng);
-      onChange(fromLatLng(e.latlng));
+      // The map repeats past the date line, where Leaflet's longitudes run beyond the ±180° the server accepts.
+      const latlng = e.latlng.wrap();
+      setPosition(latlng);
+      onChange(fromLatLng(latlng));
     },
   });
 

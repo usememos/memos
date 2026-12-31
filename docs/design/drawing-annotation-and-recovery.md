@@ -189,3 +189,23 @@ are scaled to fit those limits. The picture takes up the same space on the paper
 After a pen touches or hovers over the canvas, one finger stops drawing. Two fingers still pan and zoom. Once the
 pen touches the surface, **Color and width** offers **Draw with finger** while editing. The choice lasts until the
 sheet closes.
+
+### 2026-12-28, Unreleased: Canvas 26.12.8
+
+The pin is `@usememos/canvas@26.12.8`. Scene format version 3 stays the same. A frontend on Canvas 26.12.2 through
+26.12.7 can open and edit a drawing saved by 26.12.8 without losing anything on rollback.
+
+A stroke drawn with a finger or a mouse keeps the width it was drawn with at any zoom. Before, a stroke on a zoomed-out
+view, such as a large screenshot fitted to a phone, came out as a hairline.
+
+The eraser passes over pictures and removes only what is drawn on them. A picture that was pasted or picked into a
+drawing is removed with the sheet's **Delete selection** action, which removes whatever is selected. On a desktop it sits
+in the bar after Redo and is disabled while nothing is selected. On a phone it appears beside Close, after Undo and Redo,
+only while something is selected, so the seven controls at the bottom keep their places. The picture a markup starts
+from is locked and never selected, so the action cannot remove it.
+
+When a text closes with Select active, the element that was typed in is selected: a rectangle, an ellipse, a text or a
+note.
+
+**Color and width** offers **Draw with finger** after a pen touches or hovers over the surface, which is when one finger
+stops drawing. The choice still lasts until the sheet closes.

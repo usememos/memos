@@ -169,7 +169,7 @@ const TokenRow = ({ token, onDelete }: { token: PersonalAccessToken; onDelete: (
     <List.Item className="group flex items-center gap-3">
       <StatusDot status={status} />
       <div className="min-w-0 flex-1">
-        <div className="mu-label-sm text-mu-text">{token.description}</div>
+        <div className="mu-label-sm break-words text-mu-text">{token.description}</div>
         <div className="mt-0.5 mu-caption text-mu-text-secondary">
           {lastUsedAt ? (
             <>

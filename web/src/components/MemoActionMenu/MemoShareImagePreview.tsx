@@ -77,7 +77,7 @@ const MemoShareImagePreview = forwardRef<HTMLDivElement, { width: number }>(({ w
                   key={badge.type}
                   className="inline-flex rounded-full border border-mu-line/70 bg-mu-well/55 px-2 py-0.5 mu-caption text-mu-text-secondary"
                 >
-                  {badge.count} {t("common.attachments").toLowerCase()}
+                  {t("memo.share.image-attachment-count", { count: badge.count })}
                 </span>
               ))}
             </div>

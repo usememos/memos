@@ -80,13 +80,19 @@ const sameDraft = (left: EditorDraft, right: EditorDraft): boolean =>
 function writeDraft(key: string, draft: EditorDraft, base: EditDraftBase | undefined, store: (key: string, draft: EditorDraft) => void) {
   if (!base) store(key, draft);
   else if (sameDraft(draft, base.pristine)) cacheService.clear(key);
-  else
+  else {
+    // An untouched audience is left out, so the restored draft takes the memo's own: another
+    // device may have made the memo private since.
+    const audienceChanged = draft.visibility !== base.pristine.visibility || draft.space !== base.pristine.space;
     store(key, {
       ...draft,
+      visibility: audienceChanged ? draft.visibility : undefined,
+      space: audienceChanged ? (draft.space ?? null) : undefined,
       baseUpdateTime: base.baseUpdateTime,
       createTime: draft.createTime?.getTime() !== base.pristine.createTime?.getTime() ? draft.createTime : undefined,
       updateTime: draft.updateTime?.getTime() !== base.pristine.updateTime?.getTime() ? draft.updateTime : undefined,
     });
+  }
 }
 
 /**
@@ -102,7 +108,7 @@ export const useAutoSave = (key: string, enabled = true, edit?: EditDraftBase, d
   const defaultTimeRef = useRef(defaultTime);
   defaultTimeRef.current = defaultTime;
   const latestDraftRef = useRef<EditorDraft>(draftFromState(store.getState(), defaultTime));
-  // Read through a ref: the base is fixed for the life of an edit, and is not a reason to re-subscribe.
+  // Read through a ref: a new base is not a reason to re-subscribe.
   const editRef = useRef(edit);
   editRef.current = edit;
 
@@ -123,14 +129,14 @@ export const useAutoSave = (key: string, enabled = true, edit?: EditDraftBase, d
 
   // "Keep draft" moves an edit onto the memo's newer version without changing a word of it.
   // The stored draft still carries the older stamp, and would raise the same question again
-  // in the next editor, so it is written again at once.
-  const baseTime = edit?.baseUpdateTime;
-  const writtenBaseRef = useRef(baseTime);
+  // in the next editor, so it is written again at once. So is a draft whose session stays open
+  // after a save: it may be back at the old text, which only now differs from the memo.
+  const writtenBaseRef = useRef(edit);
   useEffect(() => {
-    if (!enabled || baseTime === writtenBaseRef.current) return;
-    writtenBaseRef.current = baseTime;
-    writeDraft(key, latestDraftRef.current, editRef.current, cacheService.saveNow);
-  }, [key, enabled, baseTime]);
+    if (!enabled || edit === writtenBaseRef.current) return;
+    writtenBaseRef.current = edit;
+    writeDraft(key, latestDraftRef.current, edit, cacheService.saveNow);
+  }, [key, enabled, edit]);
 
   useEffect(() => {
     if (!enabled) return;

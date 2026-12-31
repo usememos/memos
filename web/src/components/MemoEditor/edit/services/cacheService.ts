@@ -50,7 +50,8 @@ export interface EditorDraft {
   createTime?: Date | null;
   updateTime?: Date;
   drawingNeedsMemoUpdate?: boolean;
-  space?: string;
+  /** Undefined on the draft of an edit that left the audience alone; null remembers a memo taken out of its Space. */
+  space?: string | null;
   visibility?: Visibility;
   /** Undefined for legacy drafts; null explicitly remembers a removed location. */
   location?: Location | null;
@@ -132,7 +133,8 @@ function deserializeDraft(raw: string, bytes = new Map<string, StoredFileBytes>(
           }
         }
       }
-      const space = typeof parsed.space === "string" && parsed.space.startsWith("spaces/") ? parsed.space : undefined;
+      const space =
+        parsed.space === null || (typeof parsed.space === "string" && parsed.space.startsWith("spaces/")) ? parsed.space : undefined;
       const visibility = [Visibility.PRIVATE, Visibility.PROTECTED, Visibility.PUBLIC, Visibility.SPACE].includes(
         parsed.visibility as Visibility,
       )

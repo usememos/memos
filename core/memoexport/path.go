@@ -1,6 +1,7 @@
 package memoexport
 
 import (
+	"path"
 	"regexp"
 	"strings"
 	"unicode/utf8"
@@ -21,6 +22,7 @@ var reservedWindowsNames = map[string]struct{}{
 	"CON": {}, "PRN": {}, "AUX": {}, "NUL": {},
 	"COM1": {}, "COM2": {}, "COM3": {}, "COM4": {}, "COM5": {}, "COM6": {}, "COM7": {}, "COM8": {}, "COM9": {},
 	"LPT1": {}, "LPT2": {}, "LPT3": {}, "LPT4": {}, "LPT5": {}, "LPT6": {}, "LPT7": {}, "LPT8": {}, "LPT9": {},
+	"COM¹": {}, "COM²": {}, "COM³": {}, "LPT¹": {}, "LPT²": {}, "LPT³": {},
 }
 
 // ValidateEntryName applies the container rules to a ZIP entry name or a
@@ -64,6 +66,9 @@ func ValidateUID(uid string) error {
 	return nil
 }
 
+// maxFilenameBytes is the longest filename common filesystems accept.
+const maxFilenameBytes = 255
+
 // SafeFilename maps an attachment's original filename onto the final path
 // segment of its archive entry. The mapping is deterministic so that a
 // re-export of the same attachment lands at the same entry name.
@@ -90,7 +95,22 @@ func SafeFilename(filename string) string {
 	// matching device names, so "CON .txt" still opens the console device.
 	stem = strings.TrimRight(stem, " .")
 	if _, reserved := reservedWindowsNames[strings.ToUpper(stem)]; reserved {
-		return "_" + safe
+		safe = "_" + safe
 	}
-	return safe
+	return shortenFilename(safe)
+}
+
+func shortenFilename(name string) string {
+	if len(name) <= maxFilenameBytes {
+		return name
+	}
+	ext := path.Ext(name)
+	if len(ext) > maxFilenameBytes/2 {
+		ext = ""
+	}
+	cut := maxFilenameBytes - len(ext)
+	for !utf8.RuneStart(name[cut]) {
+		cut--
+	}
+	return strings.TrimRight(name[:cut], " .") + ext
 }

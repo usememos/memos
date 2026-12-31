@@ -3,6 +3,7 @@ package linkmeta
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"mime"
 	"net/url"
 	"regexp"
@@ -38,7 +39,10 @@ type documentMetadata struct {
 	jsonLD    metadataSource
 	standard  metadataSource
 	semantic  metadataSource
-	baseHref  string
+	// jsonLDOther is JSON-LD about something that may not be the page, such as
+	// its publisher.
+	jsonLDOther metadataSource
+	baseHref    string
 }
 
 func extractDocumentMetadata(document *html.Node) (documentMetadata, string) {
@@ -102,7 +106,7 @@ func extractDocumentMetadata(document *html.Node) (documentMetadata, string) {
 		}
 	})
 
-	sources.jsonLD = extractJSONLDMetadata(jsonLDScripts)
+	sources.jsonLD, sources.jsonLDOther = extractJSONLDMetadata(jsonLDScripts)
 	sources.semantic = extractSemanticMetadata(document)
 	return sources, oEmbedEndpoint
 }
@@ -147,15 +151,17 @@ func extractOEmbedMetadata(data []byte, baseURL *url.URL) (metadataSource, error
 	}
 	return metadataSource{
 		// WordPress sends its rendered title, with entities such as "&#8217;".
-		title:       htmlEntityRegexp.ReplaceAllStringFunc(payload.Title, decodeHTMLEntity),
+		title:       decodeHTMLEntities(payload.Title),
 		description: payload.Description,
 		image:       image,
 	}, nil
 }
 
-func extractJSONLDMetadata(scripts []string) metadataSource {
-	var best metadataSource
-	bestScore := -1
+// extractJSONLDMetadata returns the best object that describes the page and,
+// separately, the best object of any other type. The latter is often the site,
+// its publisher, or an author, so it must not replace the page's own title.
+func extractJSONLDMetadata(scripts []string) (page, other metadataSource) {
+	pageScore, otherScore := -1, -1
 	for _, script := range scripts {
 		var value any
 		decoder := json.NewDecoder(strings.NewReader(script))
@@ -164,8 +170,8 @@ func extractJSONLDMetadata(scripts []string) metadataSource {
 		}
 		walkJSONLD(value, func(object map[string]any) {
 			candidate := metadataSource{
-				title:       firstJSONString(object["headline"], object["name"]),
-				description: firstJSONString(object["description"]),
+				title:       decodeHTMLEntities(firstJSONString(object["headline"], object["name"])),
+				description: decodeHTMLEntities(firstJSONString(object["description"])),
 				image:       jsonLDImage(object["image"]),
 			}
 			if candidate.image == "" {
@@ -174,7 +180,11 @@ func extractJSONLDMetadata(scripts []string) metadataSource {
 			if candidate == (metadataSource{}) {
 				return
 			}
+			best, bestScore := &page, &pageScore
 			score := jsonLDTypeScore(object["@type"])
+			if score == 0 {
+				best, bestScore = &other, &otherScore
+			}
 			if candidate.title != "" {
 				score++
 			}
@@ -184,13 +194,13 @@ func extractJSONLDMetadata(scripts []string) metadataSource {
 			if candidate.image != "" {
 				score++
 			}
-			if score > bestScore {
-				best = candidate
-				bestScore = score
+			if score > *bestScore {
+				*best = candidate
+				*bestScore = score
 			}
 		})
 	}
-	return best
+	return page, other
 }
 
 func walkJSONLD(value any, visit func(map[string]any)) {
@@ -206,11 +216,12 @@ func walkJSONLD(value any, visit func(map[string]any)) {
 		if !isList || jsonLDTypeScore(typed["@type"]) > 0 {
 			visit(typed)
 		}
-		for key, nested := range typed {
+		// Sorted keys keep the choice between equal candidates stable.
+		for _, key := range slices.Sorted(maps.Keys(typed)) {
 			if isList && key == "itemListElement" {
 				continue
 			}
-			walkJSONLD(nested, visit)
+			walkJSONLD(typed[key], visit)
 		}
 	default:
 	}
@@ -407,9 +418,9 @@ func firstAttribute(node *html.Node, names ...string) string {
 	return ""
 }
 
-// isUnrenderedElement reports whether an element's text is code or fallback
-// markup that a page does not show. Wikipedia, for example, puts style elements
-// inside its paragraphs.
+// isUnrenderedElement reports whether an element's text is code, fallback
+// markup or an SVG label that a page does not show. Wikipedia, for example, puts
+// style elements inside its paragraphs.
 func isUnrenderedElement(node *html.Node) bool {
 	if node == nil || node.Type != html.ElementNode {
 		return false
@@ -417,6 +428,8 @@ func isUnrenderedElement(node *html.Node) bool {
 	switch strings.ToLower(node.Data) {
 	case "style", "script", "noscript":
 		return true
+	case "title", "desc":
+		return node.Namespace == "svg"
 	default:
 		return false
 	}
@@ -511,6 +524,10 @@ func resolveDocumentBase(pageURL *url.URL, baseHref string) *url.URL {
 		return pageURL
 	}
 	return resolved
+}
+
+func decodeHTMLEntities(text string) string {
+	return htmlEntityRegexp.ReplaceAllStringFunc(text, decodeHTMLEntity)
 }
 
 // decodeHTMLEntity decodes a complete entity and returns any other text as it is.

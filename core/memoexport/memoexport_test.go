@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -185,6 +186,21 @@ func TestRoundTrip(t *testing.T) {
 	}
 
 	requireFixtureRoundTrip(t, fixture, readArchive(t, data))
+}
+
+func TestReaderPreservesFractionalCreateTimeOrder(t *testing.T) {
+	fixture := newGoldenFixture()
+	fixture.memos = fixture.memos[:2]
+	fixture.manifest.Counts.Memos = len(fixture.memos)
+	for i, stamp := range []string{"2026-03-02T14:05:11.1Z", "2026-03-02T14:05:11.9Z"} {
+		fixture.memos[i].CreateTime = stamp
+		fixture.memos[i].UpdateTime = stamp
+	}
+
+	archive := readArchive(t, writeFixture(t, fixture))
+	require.Len(t, archive.Memos, 2)
+	require.Equal(t, fixture.memos[0].UID, archive.Memos[0].UID)
+	require.Equal(t, fixture.memos[1].UID, archive.Memos[1].UID)
 }
 
 // TestGoldenArchives reads every golden archive ever published. A reader
@@ -417,11 +433,25 @@ func TestSafeFilename(t *testing.T) {
 		"CON.txt":              "_CON.txt",
 		"CON .txt":             "_CON .txt",
 		"lpt9":                 "_lpt9",
+		"com¹.txt":             "_com¹.txt",
+		"COM²":                 "_COM²",
+		"COM³.png":             "_COM³.png",
+		"LPT¹":                 "_LPT¹",
+		"lPt² .tar.gz":         "_lPt² .tar.gz",
+		"LPT³.pdf":             "_LPT³.pdf",
+		"COM⁴.txt":             "COM⁴.txt",
 		" .hidden. ":           "hidden",
 		"":                     "file",
 		"...":                  "file",
 		"résumé.pdf":           "résumé.pdf",
 		"tab\there":            "tab_here",
+
+		strings.Repeat("a", 251) + ".pdf":   strings.Repeat("a", 251) + ".pdf",
+		strings.Repeat("a", 252) + ".pdf":   strings.Repeat("a", 251) + ".pdf",
+		strings.Repeat("会", 200) + ".pdf":   strings.Repeat("会", 83) + ".pdf",
+		strings.Repeat("会", 200):            strings.Repeat("会", 85),
+		strings.Repeat("a", 250) + " b.pdf": strings.Repeat("a", 250) + ".pdf",
+		"a." + strings.Repeat("b", 300):     "a." + strings.Repeat("b", 253),
 	}
 	for input, want := range cases {
 		require.Equal(t, want, SafeFilename(input), input)
