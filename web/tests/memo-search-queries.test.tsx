@@ -33,7 +33,7 @@ describe("memo search requests", () => {
     },
   );
 
-  it.each([Code.InvalidArgument, Code.PermissionDenied, Code.Unauthenticated])(
+  it.each([Code.InvalidArgument, Code.PermissionDenied, Code.Unauthenticated, Code.ResourceExhausted])(
     "does not retry terminal search errors (%i)",
     async (code) => {
       listMemos.mockRejectedValue(new ConnectError("rejected", code));

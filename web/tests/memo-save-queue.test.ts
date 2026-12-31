@@ -109,7 +109,7 @@ describe("saving a new memo that will wait in the outbox", () => {
 
     const result = await memoService.save(state, { memoName: "memos/queued" }, queuedOperations);
 
-    expect(result).toEqual({ memoName: "memos/queued", hasChanges: true });
+    expect(result).toMatchObject({ memoName: "memos/queued", hasChanges: true });
     expect(queuedOperations.updateMemo).not.toHaveBeenCalled();
     expect(clients.uploadAttachment).not.toHaveBeenCalled();
     const [update, mask, files] = updateQueuedMemo.mock.calls[0];
@@ -118,6 +118,40 @@ describe("saving a new memo that will wait in the outbox", () => {
     expect(files).toHaveLength(1);
     // The attachment keeps its details, which the card shows until the server has the memo.
     expect(update.attachments?.map((attachment) => attachment.filename)).toEqual(["notes.txt"]);
+  });
+
+  it("gives an editor that stays open what it needs to save a queued memo again", async () => {
+    let queued = create(MemoSchema, { name: "memos/queued", content: "Milk" });
+    const updateQueuedMemo = vi.fn<NonNullable<MemoSaveOperations["updateQueuedMemo"]>>(
+      async (update) => (queued = { ...queued, ...update } as Memo),
+    );
+    const queuedOperations: MemoSaveOperations = {
+      ...operations,
+      getMemo: async () => queued,
+      isQueuedMemo: () => true,
+      updateQueuedMemo,
+    };
+    const file = localFile("notes.txt", "hello");
+    const onFileUploaded = vi.fn();
+    const first = await memoService.save(
+      stateWith({ content: "Bread Milk", localFiles: [file] }),
+      { memoName: queued.name, baseMemo: queued, onFileUploaded },
+      queuedOperations,
+    );
+
+    // The file is the queued memo's now, so the draft lists it and does not add it again.
+    expect(onFileUploaded).toHaveBeenCalledExactlyOnceWith(file, queued.attachments[0]);
+
+    // The old text is put back; nothing else changed.
+    const state = stateWith({ content: "Milk" });
+    const second = await memoService.save(
+      { ...state, metadata: { ...state.metadata, attachments: queued.attachments } },
+      { memoName: queued.name, baseMemo: first.base ?? create(MemoSchema, { name: "memos/queued", content: "Milk" }) },
+      queuedOperations,
+    );
+    expect(second.hasChanges).toBe(true);
+    expect(updateQueuedMemo.mock.lastCall?.[1]).toEqual(["content", "update_time"]);
+    expect(queued.content).toBe("Milk");
   });
 
   it("still edits a saved memo through the server", async () => {
