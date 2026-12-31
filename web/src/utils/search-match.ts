@@ -43,7 +43,23 @@ const continuesSequence = (unit: string, previous: string, codePoint: string): b
   return isHangulTrailingJamo(code) && previousCode >= 0xac00 && previousCode <= 0xd7a3 && (previousCode - 0xac00) % 28 === 0;
 };
 
-const foldUnit = (unit: string): string => unit.normalize("NFC").toUpperCase().toLowerCase().normalize("NFC");
+const foldCodePoint = (codePoint: string): string => {
+  // Uppercasing leaves ẞ unchanged and turns ı into I. Neither round trip gives the default Unicode fold.
+  if (codePoint === "ẞ") return "ss";
+  if (codePoint === "ı") return codePoint;
+  return codePoint.toUpperCase().toLowerCase();
+};
+
+const foldUnit = (unit: string): string => {
+  const normalized = unit.normalize("NFC");
+  // Keep ẞ/ı on their per-code-point fold even when they carry combining marks,
+  // so the round trip above cannot turn ı into i or leave ẞ unfolded.
+  const folded =
+    normalized.includes("ẞ") || normalized.includes("ı")
+      ? Array.from(normalized, foldCodePoint).join("")
+      : normalized.toUpperCase().toLowerCase();
+  return folded.normalize("NFC");
+};
 
 const foldText = (text: string): FoldedText => {
   const units: { text: string; start: number; end: number }[] = [];

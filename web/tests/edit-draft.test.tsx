@@ -136,6 +136,29 @@ describe("the draft of an edit", () => {
       expect(state.timestamps).toEqual({ createTime: date, updateTime: SAVED_AT });
     });
 
+    it("follows an audience changed elsewhere when only the text was edited", () => {
+      const view = open(memoOf({ visibility: Visibility.SPACE, space: "spaces/club" }));
+      act(() => api.dispatch(api.actions.updateContent("typed before the reload")));
+      view.unmount();
+
+      const madePrivate = memoOf({ visibility: Visibility.PRIVATE, space: "" });
+      const state = initialEditorState({ memo: madePrivate, draftKey: KEY });
+
+      expect(state.content).toBe("typed before the reload");
+      expect(state.metadata).toMatchObject({ visibility: Visibility.PRIVATE, space: undefined });
+    });
+
+    it("keeps an audience chosen in the edit", () => {
+      const view = open(memoOf({ visibility: Visibility.SPACE, space: "spaces/club" }));
+      act(() => api.dispatch(api.actions.setMetadata({ visibility: Visibility.PROTECTED, space: undefined })));
+      view.unmount();
+
+      const movedElsewhere = memoOf({ visibility: Visibility.SPACE, space: "spaces/family" });
+      const state = initialEditorState({ memo: movedElsewhere, draftKey: KEY });
+
+      expect(state.metadata).toMatchObject({ visibility: Visibility.PROTECTED, space: undefined });
+    });
+
     it("drops the draft again when the text is put back as it was", () => {
       const view = open(memoOf());
       act(() => api.dispatch(api.actions.updateContent("changed")));

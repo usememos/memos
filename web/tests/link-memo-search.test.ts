@@ -35,4 +35,24 @@ describe("useLinkMemo search filter", () => {
 
     await waitFor(() => expect(lastFilter()).toBe(expected));
   });
+
+  it("keeps the newest results when an earlier search answers last", async () => {
+    let answerEarlier: (response: unknown) => void = () => {};
+    mocks.listMemos.mockImplementation(({ filter }: { filter: string }) =>
+      filter.includes('"me"')
+        ? new Promise((resolve) => {
+            answerEarlier = resolve;
+          })
+        : Promise.resolve({ memos: [{ name: "memos/meeting" }] }),
+    );
+    const { result } = renderHook(() => useLinkMemo({ isOpen: true, existingRelations: [], onAddRelation: vi.fn() }));
+
+    act(() => result.current.setSearchText("me"));
+    await waitFor(() => expect(lastFilter()).toContain('"me"'));
+    act(() => result.current.setSearchText("meeting"));
+    await waitFor(() => expect(result.current.filteredMemos.map((memo) => memo.name)).toEqual(["memos/meeting"]));
+    await act(async () => answerEarlier({ memos: [{ name: "memos/menu" }] }));
+
+    expect(result.current.filteredMemos.map((memo) => memo.name)).toEqual(["memos/meeting"]);
+  });
 });
