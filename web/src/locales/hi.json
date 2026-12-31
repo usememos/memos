@@ -458,6 +458,8 @@
       "revoke-failed": "लिंक निरस्त करने में विफल",
       "revoked": "लिंक साझा करना निरस्त कर दिया गया",
       "title": "इस Memo को साझा करें",
+      "image-attachment-count_one": "{{count}} संलग्नक",
+      "image-attachment-count_other": "{{count}} संलग्नक",
       "image-description": "आपके मौजूदा डिवाइस की चौड़ाई ({{width}}px) पर प्रीव्यू रेंडर किया गया।",
       "image-download": "PNG डाउनलोड करें",
       "image-download-failed": "इमेज एक्सपोर्ट करने में फेल",

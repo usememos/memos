@@ -458,6 +458,8 @@
       "revoke-failed": "링크를 취소하지 못했습니다",
       "revoked": "공유 링크가 취소되었습니다.",
       "title": "이 Memo를 공유하세요",
+      "image-attachment-count_one": "첨부파일 {{count}}개",
+      "image-attachment-count_other": "첨부파일 {{count}}개",
       "image-description": "현재 기기 너비({{width}}px)에 맞춰 렌더링된 미리보기입니다.",
       "image-download": "PNG 다운로드",
       "image-download-failed": "이미지 내보내기 실패",

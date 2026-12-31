@@ -482,6 +482,8 @@
       "revoke-failed": "Kunne ikke tilbakekalle koblingen",
       "revoked": "Delingslenken er opphevet",
       "title": "Del dette Memo",
+      "image-attachment-count_one": "{{count}} vedlegg",
+      "image-attachment-count_other": "{{count}} vedlegg",
       "image-description": "Forhåndsvisning gjengitt med gjeldende enhetsbredde ({{width}}px).",
       "image-download": "Last ned PNG",
       "image-download-failed": "Kunne ikke eksportere bildet",

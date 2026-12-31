@@ -458,6 +458,8 @@
       "revoke-failed": "लिंक मागे घेण्यात अयशस्वी",
       "revoked": "शेअर दुवा मागे घेतला",
       "title": "हा Memo शेअर करा",
+      "image-attachment-count_one": "{{count}} संलग्नक",
+      "image-attachment-count_other": "{{count}} संलग्नक",
       "image-description": "तुमच्या सध्याच्या डिव्हाइसच्या रुंदीवर ({{width}}px) पूर्वावलोकन प्रस्तुत केले आहे.",
       "image-download": "PNG डाउनलोड करा",
       "image-download-failed": "प्रतिमा निर्यात करण्यात अयशस्वी",

@@ -458,6 +458,8 @@
       "revoke-failed": "Không thể thu hồi liên kết",
       "revoked": "Liên kết chia sẻ đã bị thu hồi",
       "title": "Chia sẻ Memo này",
+      "image-attachment-count_one": "{{count}} tệp đính kèm",
+      "image-attachment-count_other": "{{count}} tệp đính kèm",
       "image-description": "Bản xem trước được hiển thị ở chiều rộng thiết bị hiện tại của bạn ({{width}}px).",
       "image-download": "Tải xuống PNG",
       "image-download-failed": "Không thể xuất ảnh",

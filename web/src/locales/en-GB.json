@@ -482,6 +482,8 @@
       "revoke-failed": "Couldn't revoke the share link",
       "revoked": "Share link revoked",
       "title": "Share this memo",
+      "image-attachment-count_one": "{{count}} attachment",
+      "image-attachment-count_other": "{{count}} attachments",
       "image-description": "Preview rendered at your current device width ({{width}}px).",
       "image-download": "Download PNG",
       "image-download-failed": "Couldn't export the image",

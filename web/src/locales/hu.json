@@ -482,6 +482,8 @@
       "revoke-failed": "Nem sikerült visszavonni a linket",
       "revoked": "Megosztási link visszavonva",
       "title": "Memo megosztása",
+      "image-attachment-count_one": "{{count}} melléklet",
+      "image-attachment-count_other": "{{count}} melléklet",
       "image-description": "Előnézet az eszköz jelenlegi szélességén ({{width}}px) megjelenítve.",
       "image-download": "Töltse le az PNG-et",
       "image-download-failed": "Nem sikerült exportálni a képet",

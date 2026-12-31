@@ -598,6 +598,8 @@
       "expiry-30-days": "30 dagar",
       "expiry-7-days": "7 dagar",
       "expiry-never": "Aldri",
+      "image-attachment-count_one": "{{count}} vedlegg",
+      "image-attachment-count_other": "{{count}} vedlegg",
       "image-description": "Førehandsvisinga nyttar den noverande breidda på eininga di ({{width}}px).",
       "image-download": "Last ned PNG",
       "image-download-failed": "Klarte diverre ikkje å eksportere biletet",

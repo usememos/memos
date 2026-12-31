@@ -515,6 +515,8 @@
       "expiry-30-days": "30 päeva",
       "expiry-7-days": "7 päeva",
       "expiry-never": "Mitte kunagi",
+      "image-attachment-count_one": "{{count}} manus",
+      "image-attachment-count_other": "{{count}} manust",
       "image-description": "Eelvaade renderdatud teie praeguse seadme laiusega ({{width}}px).",
       "image-download": "Laadige alla PNG",
       "image-download-failed": "Kujutise eksportimine ebaõnnestus",

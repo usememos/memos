@@ -601,6 +601,8 @@
       "expiry-30-days": "30 দিন",
       "expiry-7-days": "7 দিন",
       "expiry-never": "কখনো না",
+      "image-attachment-count_one": "{{count}}টি সংযুক্তি",
+      "image-attachment-count_other": "{{count}}টি সংযুক্তি",
       "image-description": "আপনার ডিভাইসের বর্তমান প্রস্থে ({{width}}px) প্রিভিউ দেখানো হচ্ছে।",
       "image-download": "PNG ডাউনলোড করুন",
       "image-download-failed": "ছবি এক্সপোর্ট করা যায়নি",

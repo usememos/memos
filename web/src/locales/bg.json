@@ -515,6 +515,8 @@
       "expiry-30-days": "30 дни",
       "expiry-7-days": "7 дни",
       "expiry-never": "Никога",
+      "image-attachment-count_one": "{{count}} прикачен файл",
+      "image-attachment-count_other": "{{count}} прикачени файла",
       "image-description": "Визуализация, изобразена на текущата ви ширина на устройството ({{width}}px).",
       "image-download": "Изтеглете PNG",
       "image-download-failed": "Неуспешно експортиране на изображение",
