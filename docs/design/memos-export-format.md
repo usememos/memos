@@ -406,3 +406,15 @@ formed from `COM` or `LPT` followed by `¹`, `²`, or `³`, even with a file ext
 The safe filename is at most 255 bytes of UTF-8, the limit of common filesystems. A longer name is cut at a character
 boundary before its extension, so an attachment with a long Chinese or Japanese name can be extracted. The record keeps
 the original `filename`. Readers still accept longer entry names, so older archives import as before.
+
+### 2026-12-30 (Unreleased): images in the text of a memo whose attachments change UID
+
+Import semantics failed a record when a managed image reference in its content named an attachment that had to change
+UID. That is every memo with an uploaded image in its text when the archive is imported with `DUPLICATE`, or into another
+account while the exporter's account still holds the attachments, so neither could bring those memos over.
+
+Import now points such a reference, relative or on the configured instance URL, at the attachment's new UID in the
+content it stores. A link reference definition is updated when an image uses it, and a link that shares the definition
+follows it to the copy of the file. Images on other hosts, other links, and text and code that contain the same URL are
+kept. The archive is unchanged, and content is still stored byte for byte when no attachment changes UID. A reference to
+an attachment that the record does not carry still fails the record.
