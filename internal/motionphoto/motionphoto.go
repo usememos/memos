@@ -14,9 +14,9 @@ type Detection struct {
 
 var (
 	motionPhotoMarkerRegex      = regexp.MustCompile(`(?i)(?:Camera:MotionPhoto|GCamera:MotionPhoto|MicroVideo)["'=:\s>]+1`)
-	motionPhotoRegex            = regexp.MustCompile(`(?i)(?:Camera:MotionPhoto|GCamera:MotionPhoto)["'=:\s>]+1`)
-	presentationRegex           = regexp.MustCompile(`(?i)(?:Camera:MotionPhotoPresentationTimestampUs|GCamera:MotionPhotoPresentationTimestampUs)["'=:\s>]+(-?\d+)`)
-	microVideoPresentationRegex = regexp.MustCompile(`(?i)(?:Camera:MicroVideoPresentationTimestampUs|GCamera:MicroVideoPresentationTimestampUs)["'=:\s>]+(-?\d+)`)
+	motionPhotoRegex            = regexp.MustCompile(`(?i)(?:^|[<\s])G?Camera:MotionPhoto["'=:\s>]+1`)
+	presentationRegex           = regexp.MustCompile(`(?i)(?:^|[<\s])G?Camera:MotionPhotoPresentationTimestampUs["'=:\s>]+(-?\d+)`)
+	microVideoPresentationRegex = regexp.MustCompile(`(?i)(?:^|[<\s])G?Camera:MicroVideoPresentationTimestampUs["'=:\s>]+(-?\d+)`)
 	microVideoOffsetRegex       = regexp.MustCompile(`(?i)(?:Camera:MicroVideoOffset|GCamera:MicroVideoOffset)["'=:\s>]+(\d+)`)
 )
 

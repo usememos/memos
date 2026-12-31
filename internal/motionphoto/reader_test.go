@@ -48,6 +48,11 @@ func TestDetectJPEGReaderMicroVideoTimestamp(t *testing.T) {
 	const microVideo = `GCamera:MicroVideo="1" GCamera:MicroVideoOffset="128" GCamera:MicroVideoPresentationTimestampUs="980000"`
 	for metadata, want := range map[string]int64{
 		microVideo: 980000,
+		// Other namespaces can use the same local names.
+		microVideo + ` OtherCamera:MotionPhoto="1"`:                                 980000,
+		microVideo + ` OtherCamera:MotionPhotoPresentationTimestampUs="123456"`:     980000,
+		microVideo + ` <Camera:MotionPhoto>1</Camera:MotionPhoto>`:                  0,
+		`Camera:MicroVideo="1" OtherCamera:MicroVideoPresentationTimestampUs="900"`: 0,
 		// Motion Photo readers must ignore the MicroVideo properties.
 		microVideo + ` GCamera:MotionPhoto="1" GCamera:MotionPhotoPresentationTimestampUs="123456"`: 123456,
 		microVideo + ` GCamera:MotionPhoto="1"`:                                                     0,
