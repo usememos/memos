@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { State } from "@/types/proto/api/common_pb";
 import type { Location, Memo } from "@/types/proto/api/memo_service_pb";
 import { lazyWithReload } from "@/utils/lazy";
+import { repeatTaskToggles } from "@/utils/markdown-task-actions";
 import { convertVisibilityFromString } from "@/utils/memo";
 import { draftKeyFor, type MemoEditIdentity, migrateLegacyDraft } from "./edit/draftKey";
 import { useBlobUrls } from "./edit/hooks/useBlobUrls";
@@ -137,7 +138,12 @@ const MemoEditorView = ({ name, compact, parentPage, className, contentClassName
   const { mutate: updateMemo } = useUpdateMemo(name);
   if (!memo) return null;
 
-  const handleTaskToggle = (content: string) => updateMemo({ update: { name, content }, updateMask: ["content", "update_time"] });
+  const handleTaskToggle = (content: string) =>
+    updateMemo({
+      update: { name, content },
+      updateMask: ["content", "update_time"],
+      editContent: (current) => repeatTaskToggles(memo.content, content, current),
+    });
 
   return (
     <MemoContentView

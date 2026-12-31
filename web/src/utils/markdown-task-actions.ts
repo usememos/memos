@@ -13,6 +13,8 @@ interface MarkdownEdit extends SourceRange {
 interface ParsedTaskItem {
   checked: boolean;
   checkboxMarker: SourceRange;
+  /** What follows the checkbox on its line. */
+  text: string;
 }
 
 // List and quote markers can alternate before a task, as in "1. > - [ ] task".
@@ -29,7 +31,8 @@ function parseTaskItems(markdown: string): ParsedTaskItem[] {
     }
 
     const lineStart = lines.starts[node.lines.start - 1];
-    const match = markdown.slice(lineStart, lines.ends[node.lines.start - 1]).match(TASK_LINE_REGEXP);
+    const line = markdown.slice(lineStart, lines.ends[node.lines.start - 1]);
+    const match = line.match(TASK_LINE_REGEXP);
     if (!match) {
       return;
     }
@@ -41,6 +44,7 @@ function parseTaskItems(markdown: string): ParsedTaskItem[] {
         start: markerStart,
         end: markerStart + 1,
       },
+      text: line.slice(match[0].length),
     });
   });
 
@@ -88,4 +92,24 @@ export function uncheckAllTasks(markdown: string): string {
 
 export function checkAllTasks(markdown: string): string {
   return setAllTaskMarkers(markdown, true);
+}
+
+/**
+ * Repeats on `current` the ticks that turned `before` into `after`. A task is found by its
+ * text, wherever it is now and whether or not it is ticked. One that is gone, or that no longer
+ * can be told from others with the same text, is left out.
+ */
+export function repeatTaskToggles(before: string, after: string, current: string): string {
+  if (current === before) return after;
+  const beforeTasks = parseTaskItems(before);
+  const currentTasks = parseTaskItems(current);
+  const edits = parseTaskItems(after).flatMap<MarkdownEdit>(({ checked }, index) => {
+    const ticked = beforeTasks[index];
+    if (!ticked || ticked.checked === checked) return [];
+    const alike = beforeTasks.filter((task) => task.text === ticked.text);
+    const targets = currentTasks.filter((task) => task.text === ticked.text);
+    if (targets.length !== alike.length) return [];
+    return [{ ...targets[alike.indexOf(ticked)].checkboxMarker, replacement: checked ? "x" : " " }];
+  });
+  return applyMarkdownEdits(current, edits);
 }
