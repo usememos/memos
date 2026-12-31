@@ -20,6 +20,8 @@ interface StoredDraft {
 interface DraftRevision {
   next: number;
   applied: number;
+  /** The smallest localStorage claim that can still supersede this record. */
+  localFloor: number;
 }
 
 export const DRAFT_REVISION_KEY_PREFIX = "memos-draft-revision:";
@@ -112,16 +114,16 @@ export function removeUnusedFiles(transaction: IDBTransaction, ids: string[], ol
   };
 }
 
-function reserveLocalRevision(key: string): { revision: number; stored: boolean } {
+function reserveLocalRevision(key: string) {
   const storageKey = revisionStorageKey(key);
-  let previous = localRevisions.get(key) ?? 0;
+  let shared = 0;
   try {
-    const stored = Number(localStorage.getItem(storageKey)) || 0;
-    if (stored > previous) previous = stored;
+    shared = Number(localStorage.getItem(storageKey)) || 0;
   } catch {
     // Storage may be unavailable even when IndexedDB works.
   }
-  const revision = Math.max(previous + 1, requestClock());
+  const floor = Math.max(shared + 1, requestClock());
+  const revision = Math.max(floor, (localRevisions.get(key) ?? 0) + 1);
   localRevisions.set(key, revision);
   let stored = true;
   try {
@@ -129,7 +131,7 @@ function reserveLocalRevision(key: string): { revision: number; stored: boolean 
   } catch {
     stored = false;
   }
-  return { revision, stored };
+  return { revision, stored, floor };
 }
 
 /** Synchronous request ordering for callers that can persist tokens through localStorage. */
@@ -143,8 +145,14 @@ async function reserveRevisionInDatabase(key: string, floor: number): Promise<nu
     const current = revisions.get(key);
     current.onsuccess = () => {
       const record = current.result as DraftRevision | undefined;
-      const next = Math.max(record?.next ?? 0, record?.applied ?? 0, floor) + 1;
-      revisions.put({ next, applied: record?.applied ?? 0 } satisfies DraftRevision, key);
+      // A tab opening the database for the first time can arrive after a newer
+      // request. Break ties in database order without advancing the local clock.
+      if (record && floor < record.localFloor) {
+        done(0);
+        return;
+      }
+      const next = Math.max((record?.next ?? 0) + 1, floor);
+      revisions.put({ next, applied: record?.applied ?? 0, localFloor: floor } satisfies DraftRevision, key);
       done(next);
     };
   });
@@ -154,9 +162,9 @@ async function reserveRevisionInDatabase(key: string, floor: number): Promise<nu
 
 /** Claims order when requested; falls back to the shared IndexedDB sequence if localStorage rejects writes. */
 export function claimDraftRevision(key: string): DraftRevisionClaim {
-  const { revision, stored } = reserveLocalRevision(key);
+  const { revision, stored, floor } = reserveLocalRevision(key);
   if (stored) return revision;
-  const pending = reserveRevisionInDatabase(key, revision);
+  const pending = reserveRevisionInDatabase(key, floor);
   void pending.catch(() => undefined);
   return pending;
 }
@@ -193,7 +201,9 @@ export async function writeDraft(
   files = new Map<string, File>(),
   reservedRevision?: DraftRevisionClaim,
 ): Promise<boolean> {
-  const revision = typeof reservedRevision === "number" ? reservedRevision : await (reservedRevision ?? claimDraftRevision(key));
+  const claim = reservedRevision ?? claimDraftRevision(key);
+  const revision = await claim;
+  if (!revision) return false;
   const added: StoredFileBytes[] = [];
   for (const [id, file] of files) {
     const bytes = await prepareFile(id, file);
@@ -209,10 +219,19 @@ export async function writeDraft(
     let remaining = cutoffKey ? 2 : 1;
     const commit = () => {
       if (--remaining > 0) return;
-      if (currentRecord && revision <= currentRecord.applied) return;
       if (cutoffRecord && revision <= cutoffRecord.applied) return;
+      let localFloor = currentRecord?.localFloor ?? 0;
+      let assigned = revision;
+      if (typeof claim === "number") {
+        // Compare local claims in their own order before advancing the database
+        // sequence. A restored tab may know nothing about fallback reservations.
+        if (claim < localFloor) return;
+        localFloor = claim + 1;
+        assigned = Math.max(claim, (currentRecord?.next ?? 0) + 1);
+      }
+      if (currentRecord && assigned <= currentRecord.applied) return;
       applied = true;
-      revisions.put({ next: Math.max(currentRecord?.next ?? 0, revision), applied: revision } satisfies DraftRevision, key);
+      revisions.put({ next: Math.max(currentRecord?.next ?? 0, assigned), applied: assigned, localFloor } satisfies DraftRevision, key);
       const drafts = transaction.objectStore(DRAFTS_STORE);
       const previous = drafts.get(key);
       previous.onsuccess = () => {
@@ -285,17 +304,9 @@ export async function clearDrafts(user: string, cutoffs = invalidateDraftRevisio
   for (const key of await draftKeys(user).catch(() => [])) {
     if (!cutoffs.has(key)) cutoffs.set(key, reserveDraftRevision(key));
   }
-  await withTransaction([...LOCAL_WRITE_STORES, DRAFT_REVISIONS_STORE], "readwrite", (transaction) => {
-    const drafts = transaction.objectStore(DRAFTS_STORE);
-    const request = drafts.getAll(IDBKeyRange.bound(`${user}-`, `${user}-\uffff`));
-    request.onsuccess = () => {
-      const owned = (request.result as StoredDraft[]).filter((draft) => isDraftKeyForUser(draft.key, user));
-      for (const draft of owned) drafts.delete(draft.key);
-      removeUnusedFiles(
-        transaction,
-        owned.flatMap((draft) => draft.fileIds),
-      );
-    };
+  // Commit the cutoff first. Even if file cleanup aborts, an older save in
+  // another tab must never be able to put the signed-out user's draft back.
+  await withTransaction(DRAFT_REVISIONS_STORE, "readwrite", (transaction) => {
     const revisions = transaction.objectStore(DRAFT_REVISIONS_STORE);
     const allKeys = revisions.getAllKeys();
     allKeys.onsuccess = () => {
@@ -307,12 +318,24 @@ export async function clearDrafts(user: string, cutoffs = invalidateDraftRevisio
         const current = revisions.get(key);
         current.onsuccess = () => {
           const record = current.result as DraftRevision | undefined;
-          const cutoff = cutoffs.get(key) ?? Math.max(record?.next ?? 0, record?.applied ?? 0);
+          const cutoff = cutoffs.get(key) ?? 0;
+          const localFloor = Math.max(record?.localFloor ?? 0, cutoff + 1);
           const next = Math.max(record?.next ?? 0, cutoff);
-          const applied = Math.max(record?.applied ?? 0, cutoff);
-          revisions.put({ next, applied } satisfies DraftRevision, key);
+          revisions.put({ next, applied: next, localFloor } satisfies DraftRevision, key);
         };
       }
+    };
+  });
+  await withTransaction(LOCAL_WRITE_STORES, "readwrite", (transaction) => {
+    const drafts = transaction.objectStore(DRAFTS_STORE);
+    const request = drafts.getAll(IDBKeyRange.bound(`${user}-`, `${user}-\uffff`));
+    request.onsuccess = () => {
+      const owned = (request.result as StoredDraft[]).filter((draft) => isDraftKeyForUser(draft.key, user));
+      for (const draft of owned) drafts.delete(draft.key);
+      removeUnusedFiles(
+        transaction,
+        owned.flatMap((draft) => draft.fileIds),
+      );
     };
   });
 }

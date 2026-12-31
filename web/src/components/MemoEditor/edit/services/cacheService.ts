@@ -24,7 +24,7 @@ import { mediaMetadataService } from "./mediaMetadataService";
 
 export const CACHE_DEBOUNCE_DELAY = 500;
 
-const pendingSaves = new Map<string, { timer: number; draft: EditorDraft; revision: DraftRevisionClaim }>();
+const pendingSaves = new Map<string, { timer: number; draft: EditorDraft; revision: number }>();
 // A selection's shape depends on the editor mode it was taken in, so each one keeps its mode.
 const cursors = new Map<string, { selection: EditorSelection; mode: EditorMode }>();
 const STRUCTURED_CACHE_ENTRY_KIND = "memos.editor-cache";
@@ -295,6 +295,9 @@ export const cacheService = {
   save: (key: string, draft: EditorDraft) => {
     cancelTimer(key);
     const revision = claimDraftRevision(key);
+    // Without a shared synchronous revision we cannot tell on pagehide whether
+    // another tab has saved since. Checkpoint now, while this edit is current.
+    if (typeof revision !== "number") return writeEntry(key, draft, revision);
     const timer = window.setTimeout(() => cacheService.flush(key), CACHE_DEBOUNCE_DELAY);
     pendingSaves.set(key, { timer, draft, revision });
   },

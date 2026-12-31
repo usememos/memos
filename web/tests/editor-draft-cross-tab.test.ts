@@ -233,6 +233,21 @@ describe("cross-tab draft saves", () => {
     expect((await tabB.restore(key, vi.fn()))?.content).toBe("newer draft from warm tab B");
   });
 
+  it("keeps request order when a fallback reservation waits for a cold database connection", async () => {
+    const warm = await loadTab();
+    await warm.restore(key, vi.fn());
+    const cold = await loadTab();
+    tabs.push(cold, warm);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("quota exceeded", "QuotaExceededError");
+    });
+    vi.spyOn(performance, "now").mockReturnValueOnce(100).mockReturnValue(200);
+    cold.saveNow(key, { content: "older", attachments: [] });
+    warm.saveNow(key, { content: "newer", attachments: [] });
+    await Promise.all([cold.restore(key, vi.fn()), warm.restore(key, vi.fn())]);
+    expect((await warm.restore(key, vi.fn()))?.content).toBe("newer");
+  });
+
   it("keeps a newer checkpoint when IndexedDB is unavailable", async () => {
     const tabA = await loadTab();
     const tabB = await loadTab();
@@ -283,6 +298,61 @@ describe("cross-tab draft saves", () => {
     await Promise.all([tabA.restore(key, vi.fn()), tabB.restore(key, vi.fn())]);
 
     expect((await tabB.restore(key, vi.fn()))?.content).toBe("newer draft from tab B");
+  });
+
+  it("keeps the newer checkpoint when only the revision key rejects writes", async () => {
+    const first = await loadTab();
+    const second = await loadTab();
+    tabs.push(first, second);
+    const setItem = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, name, value) {
+      if (name.startsWith("memos-draft-revision:")) throw new DOMException("quota exceeded", "QuotaExceededError");
+      setItem.call(this, name, value);
+    });
+
+    first.save(key, { content: "old", attachments: [] });
+    second.saveNow(key, { content: "new", attachments: [] });
+    first.flush(key);
+    expect(first.load(key)).toBe("new");
+    await Promise.all([first.restore(key, vi.fn()), second.restore(key, vi.fn())]);
+    expect((await first.restore(key, vi.fn()))?.content).toBe("new");
+  });
+
+  it.each([false, true])("saves after localStorage recovers with a tied clock (new tab: %s)", async (reload) => {
+    const first = await loadTab();
+    const second = reload ? await loadTab() : first;
+    tabs.push(first, second);
+    vi.spyOn(performance, "now").mockReturnValue(100);
+    const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("quota exceeded", "QuotaExceededError");
+    });
+    first.saveNow(key, { content: "first", attachments: [] });
+    expect((await first.restore(key, vi.fn()))?.content).toBe("first");
+    blocked.mockRestore();
+
+    second.saveNow(key, { content: "second", attachments: [] });
+    expect((await second.restore(key, vi.fn()))?.content).toBe("second");
+  });
+
+  it("invalidates in-flight saves even when deleting the signed-out user's drafts fails", async () => {
+    const first = await loadTab();
+    const second = await loadTab();
+    tabs.push(first, second);
+    const slow = await slowFile("old.txt", "old");
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("quota exceeded", "QuotaExceededError");
+    });
+    first.saveNow(key, { content: "old", attachments: [], localFiles: [slow.local] });
+    await slow.started;
+    const getAll = IDBObjectStore.prototype.getAll;
+    const failure = vi.spyOn(IDBObjectStore.prototype, "getAll").mockImplementation(function (this: IDBObjectStore, ...args) {
+      if (this.name === "drafts") this.transaction.abort();
+      return getAll.apply(this, args);
+    });
+    await expect(second.discardOnSignOut("users/alice")).rejects.toThrow();
+    failure.mockRestore();
+    slow.release();
+    expect(await first.restore(key, vi.fn())).toBeUndefined();
   });
 
   it("invalidates a debounced save on sign-out when IndexedDB is unavailable", async () => {
