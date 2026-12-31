@@ -145,4 +145,29 @@ describe("Quick Find", () => {
       { factor: "displayTime", value: "2026-08-02" },
     ]);
   });
+
+  it("navigates to Explore across all readable memos when searchAll is enabled", () => {
+    for (const [pathname, search] of [
+      ["/", ""],
+      ["/spaces/product", ""],
+      ["/archived", ""],
+      ["/explore", "?creator=alice"],
+      ["/attachments", ""],
+    ]) {
+      expect(resolveQuickFindSubmission(pathname, "project", scopedFilters, "text", search, "words", true)).toEqual({
+        filters: [{ factor: "contentSearch", value: "project" }],
+        destination: "/explore?filter=contentSearch%3Aproject",
+      });
+    }
+
+    // Already on unscoped Explore: stay on page and keep active facets.
+    expect(resolveQuickFindSubmission("/explore", "project", scopedFilters, "text", "", "words", true)).toEqual({
+      filters: [
+        { factor: "tagSearch", value: "work" },
+        { factor: "displayTime", value: "2026-08-03" },
+        { factor: "contentSearch", value: "project" },
+      ],
+      destination: undefined,
+    });
+  });
 });
