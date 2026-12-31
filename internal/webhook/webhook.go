@@ -21,6 +21,9 @@ import (
 	"github.com/pkg/errors"
 )
 
+// maxRedirects is the net/http default, which a custom CheckRedirect replaces.
+const maxRedirects = 10
+
 var (
 	// timeout is the timeout for webhook request. Default to 30 seconds.
 	timeout = 30 * time.Second
@@ -33,6 +36,7 @@ var (
 		Transport: &http.Transport{
 			DialContext: safeDialContext,
 		},
+		CheckRedirect: checkRedirect,
 	}
 
 	asyncPostQueue = make(chan *Request, 128)
@@ -51,6 +55,20 @@ func init() {
 			}
 		}()
 	}
+}
+
+// checkRedirect stops at a redirect that net/http would follow with a GET, which
+// it does for 301, 302 and 303. That request has no body, so the receiver gets no
+// payload and its 2xx answer would pass for a delivery. Post then reports the
+// redirect status instead. 307 and 308 repeat the POST and are followed.
+func checkRedirect(req *http.Request, via []*http.Request) error {
+	if req.Method != http.MethodPost {
+		return http.ErrUseLastResponse
+	}
+	if len(via) >= maxRedirects {
+		return errors.Errorf("stopped after %d redirects", maxRedirects)
+	}
+	return nil
 }
 
 // safeDialContext is a net.Dialer.DialContext replacement that resolves the target
