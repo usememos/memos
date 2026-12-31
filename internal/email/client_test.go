@@ -246,7 +246,6 @@ func TestSendGreetsWithAddressLiteral(t *testing.T) {
 			if err != nil {
 				t.Skipf("%s loopback unavailable: %v", tt.network, err)
 			}
-			defer listener.Close()
 
 			greeting := make(chan string, 1)
 			go func() {
@@ -271,6 +270,8 @@ func TestSendGreetsWithAddressLiteral(t *testing.T) {
 				SMTPPort:  listener.Addr().(*net.TCPAddr).Port,
 				FromEmail: "sender@example.com",
 			}, &Message{To: []string{"recipient@example.com"}, Subject: "Greeting", Body: "Hello"}))
+			// Ends a pending Accept, so a client that never connected fails the test instead of blocking it.
+			require.NoError(t, listener.Close())
 			assert.Equal(t, tt.want, <-greeting)
 		})
 	}
