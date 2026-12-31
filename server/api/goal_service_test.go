@@ -164,6 +164,11 @@ func TestGoalServiceCRUDAndStreaks(t *testing.T) {
 	})
 	require.NoError(t, err)
 
+	charlieGoals, err := service.Store.ListGoals(ctx, &store.FindGoal{CreatorID: &charlie.ID})
+	require.NoError(t, err)
+	require.Len(t, charlieGoals, 1)
+	charlieGoalID := charlieGoals[0].ID
+
 	_, err = service.Store.DeleteUser(ctx, &store.DeleteUser{ID: charlie.ID})
 	require.NoError(t, err)
 
@@ -171,7 +176,12 @@ func TestGoalServiceCRUDAndStreaks(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, remainingGoals)
 
-	remainingCompletions, err := service.Store.ListGoalCompletions(ctx, &store.FindGoalCompletion{CreatorID: &charlie.ID})
+	var remainingCompletionCount int
+	err = service.Store.GetDriver().GetDB().QueryRowContext(
+		ctx,
+		"SELECT COUNT(*) FROM daily_goal_completion WHERE goal_id = ?",
+		charlieGoalID,
+	).Scan(&remainingCompletionCount)
 	require.NoError(t, err)
-	require.Empty(t, remainingCompletions)
+	require.Zero(t, remainingCompletionCount)
 }

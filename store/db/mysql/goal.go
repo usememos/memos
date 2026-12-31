@@ -20,8 +20,22 @@ func (d *DB) CreateGoal(ctx context.Context, create *store.Goal) (*store.Goal, e
 		create.UpdatedTs = now
 	}
 
+	tx, err := d.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to begin transaction for create daily goal")
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	var creatorID int32
+	if err := tx.QueryRowContext(ctx, "SELECT `id` FROM `user` WHERE `id` = ? FOR UPDATE", create.CreatorID).Scan(&creatorID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, sql.ErrNoRows
+		}
+		return nil, errors.Wrap(err, "failed to verify daily goal creator exists")
+	}
+
 	stmt := "INSERT INTO `daily_goal` (`uid`, `creator_id`, `title`, `sort_order`, `row_status`, `created_ts`, `updated_ts`) VALUES (?, ?, ?, ?, ?, ?, ?)"
-	result, err := d.db.ExecContext(
+	result, err := tx.ExecContext(
 		ctx,
 		stmt,
 		create.UID,
@@ -38,6 +52,9 @@ func (d *DB) CreateGoal(ctx context.Context, create *store.Goal) (*store.Goal, e
 	id, err := result.LastInsertId()
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to get created daily goal ID")
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, errors.Wrap(err, "failed to commit create daily goal")
 	}
 	create.ID = int32(id)
 	return create, nil
@@ -129,6 +146,14 @@ func (d *DB) DeleteGoal(ctx context.Context, delete *store.DeleteGoal) error {
 	}
 	defer func() { _ = tx.Rollback() }()
 
+	// Lock the goal row before deleting completions to match SetGoalCompletion's lock order.
+	var goalID int32
+	if err := tx.QueryRowContext(ctx, "SELECT `id` FROM `daily_goal` WHERE `id` = ? FOR UPDATE", delete.ID).Scan(&goalID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		return errors.Wrap(err, "failed to lock daily goal for delete")
+	}
 	if _, err := tx.ExecContext(ctx, "DELETE FROM `daily_goal_completion` WHERE `goal_id` = ?", delete.ID); err != nil {
 		return errors.Wrap(err, "failed to delete daily goal completions")
 	}

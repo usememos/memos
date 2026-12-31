@@ -357,10 +357,34 @@ func deleteUserSettingsTx(ctx context.Context, tx *sql.Tx, userID int32) error {
 }
 
 func deleteDailyGoalsTx(ctx context.Context, tx *sql.Tx, userID int32) error {
-	if _, err := tx.ExecContext(ctx, "DELETE FROM `daily_goal_completion` WHERE `goal_id` IN (SELECT `id` FROM `daily_goal` WHERE `creator_id` = "+deleteUserPlaceholder(1)+")", userID); err != nil {
+	// Lock goal rows before deleting completions to match SetGoalCompletion's lock order.
+	rows, err := tx.QueryContext(ctx, "SELECT `id` FROM `daily_goal` WHERE `creator_id` = "+deleteUserPlaceholder(1)+" ORDER BY `id` FOR UPDATE", userID)
+	if err != nil {
 		return err
 	}
-	_, err := tx.ExecContext(ctx, "DELETE FROM `daily_goal` WHERE `creator_id` = "+deleteUserPlaceholder(1), userID)
+	goalIDs := make([]int32, 0)
+	for rows.Next() {
+		var id int32
+		if err := rows.Scan(&id); err != nil {
+			_ = rows.Close()
+			return err
+		}
+		goalIDs = append(goalIDs, id)
+	}
+	if err := rows.Err(); err != nil {
+		_ = rows.Close()
+		return err
+	}
+	if err := rows.Close(); err != nil {
+		return err
+	}
+	for _, batch := range deleteUserBatches(goalIDs, deleteUserBatchSize) {
+		clause, args := deleteUserInClause(1, batch)
+		if _, err := tx.ExecContext(ctx, "DELETE FROM `daily_goal_completion` WHERE `goal_id` IN "+clause, args...); err != nil {
+			return err
+		}
+	}
+	_, err = tx.ExecContext(ctx, "DELETE FROM `daily_goal` WHERE `creator_id` = "+deleteUserPlaceholder(1), userID)
 	return err
 }
 

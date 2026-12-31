@@ -20,11 +20,25 @@ func (d *DB) CreateGoal(ctx context.Context, create *store.Goal) (*store.Goal, e
 		create.UpdatedTs = now
 	}
 
+	tx, err := d.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to begin transaction for create daily goal")
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	var creatorID int32
+	if err := tx.QueryRowContext(ctx, "SELECT id FROM user WHERE id = ?", create.CreatorID).Scan(&creatorID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, sql.ErrNoRows
+		}
+		return nil, errors.Wrap(err, "failed to verify daily goal creator exists")
+	}
+
 	var id int32
 	stmt := `INSERT INTO daily_goal (uid, creator_id, title, sort_order, row_status, created_ts, updated_ts)
 		VALUES (?, ?, ?, ?, ?, ?, ?)
 		RETURNING id`
-	if err := d.db.QueryRowContext(
+	if err := tx.QueryRowContext(
 		ctx,
 		stmt,
 		create.UID,
@@ -36,6 +50,9 @@ func (d *DB) CreateGoal(ctx context.Context, create *store.Goal) (*store.Goal, e
 		create.UpdatedTs,
 	).Scan(&id); err != nil {
 		return nil, errors.Wrap(err, "failed to create daily goal")
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, errors.Wrap(err, "failed to commit create daily goal")
 	}
 	create.ID = id
 	return create, nil

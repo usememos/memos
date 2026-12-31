@@ -144,6 +144,9 @@ func (s *APIService) CreateGoal(ctx context.Context, req *apipb.CreateGoalReques
 		UpdatedTs: now,
 	})
 	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, status.Error(codes.Unauthenticated, "user not found")
+		}
 		return nil, status.Errorf(codes.Internal, "failed to create goal: %v", err)
 	}
 	return convertGoalFromStore(created, coregoal.Stats{}), nil
