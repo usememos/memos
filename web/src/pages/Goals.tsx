@@ -1,20 +1,26 @@
+import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { Badge, Button, Checkbox, Field, Input, Spinner, Tooltip } from "@usememos/ui";
 import dayjs from "dayjs";
 import {
   ArchiveIcon,
   ArchiveRestoreIcon,
+  CheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   FlameIcon,
+  PencilIcon,
   PlusIcon,
   TargetIcon,
   Trash2Icon,
+  XIcon,
 } from "lucide-react";
 import { type FormEvent, useMemo, useState } from "react";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import { useCreateGoal, useDeleteGoal, useGoalCompletions, useGoals, useSetGoalCompletion, useUpdateGoal } from "@/hooks/useGoalQueries";
 import { showErrorToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { State } from "@/types/proto/api/common_pb";
+import type { Goal } from "@/types/proto/api/goal_service_pb";
 import { useTranslate } from "@/utils/i18n";
 
 const DATE_FORMAT = "YYYY-MM-DD";
@@ -27,6 +33,11 @@ function intensityClass(ratio: number): string {
   return "bg-mu-accent";
 }
 
+function goalCreatedDate(goal: Goal): string | null {
+  if (!goal.createTime) return null;
+  return dayjs(timestampDate(goal.createTime)).format(DATE_FORMAT);
+}
+
 const Goals = () => {
   const t = useTranslate();
   const today = dayjs().format(DATE_FORMAT);
@@ -34,6 +45,10 @@ const Goals = () => {
   const [viewState, setViewState] = useState<State>(State.NORMAL);
   const [newTitle, setNewTitle] = useState("");
   const [titleError, setTitleError] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState("");
+  const [editingError, setEditingError] = useState<string | null>(null);
+  const [goalToDelete, setGoalToDelete] = useState<Goal | null>(null);
 
   const historyStartDate = useMemo(
     () =>
@@ -73,11 +88,16 @@ const Goals = () => {
 
   const historyDays = useMemo(() => {
     const days: { date: string; count: number; total: number; ratio: number }[] = [];
-    const total = activeGoals.length;
     for (let i = HISTORY_DAYS - 1; i >= 0; i--) {
       const date = dayjs(today).subtract(i, "day").format(DATE_FORMAT);
       const set = completionsByDate.get(date);
-      const count = set ? activeGoals.filter((goal) => set.has(goal.name)).length : 0;
+      // Only count goals that existed on that date (or were completed on it, e.g. backfilled).
+      const eligible = activeGoals.filter((goal) => {
+        const created = goalCreatedDate(goal);
+        return !created || created <= date || Boolean(set?.has(goal.name));
+      });
+      const total = eligible.length;
+      const count = set ? eligible.filter((goal) => set.has(goal.name)).length : 0;
       days.push({
         date,
         count,
@@ -104,6 +124,37 @@ const Goals = () => {
     }
   };
 
+  const handleStartEdit = (goal: Goal) => {
+    setEditingName(goal.name);
+    setEditingTitle(goal.title);
+    setEditingError(null);
+  };
+
+  const handleCancelEdit = () => {
+    setEditingName(null);
+    setEditingTitle("");
+    setEditingError(null);
+  };
+
+  const handleSaveEdit = async (event: FormEvent, goal: Goal) => {
+    event.preventDefault();
+    const trimmed = editingTitle.trim();
+    if (!trimmed) {
+      setEditingError(t("goals.error-title-required"));
+      return;
+    }
+    if (trimmed === goal.title) {
+      handleCancelEdit();
+      return;
+    }
+    try {
+      await updateGoal.mutateAsync({ name: goal.name, title: trimmed });
+      handleCancelEdit();
+    } catch {
+      showErrorToast(t("goals.error-update"));
+    }
+  };
+
   const handleToggleCompletion = async (goalName: string, completed: boolean) => {
     try {
       await setGoalCompletion.mutateAsync({ name: goalName, date: selectedDate, completed });
@@ -121,11 +172,13 @@ const Goals = () => {
     }
   };
 
-  const handleDelete = async (goalName: string) => {
+  const handleConfirmDelete = async () => {
+    if (!goalToDelete) return;
     try {
-      await deleteGoal.mutateAsync(goalName);
-    } catch {
+      await deleteGoal.mutateAsync(goalToDelete.name);
+    } catch (error) {
       showErrorToast(t("goals.error-delete"));
+      throw error;
     }
   };
 
@@ -218,6 +271,48 @@ const Goals = () => {
           <ul className="flex flex-col gap-2">
             {goals.map((goal) => {
               const checked = completedTodaySet.has(goal.name);
+              const isEditing = editingName === goal.name;
+
+              if (isEditing) {
+                return (
+                  <li key={goal.name} className="rounded-mu-lg border border-mu-border bg-mu-surface px-3 py-2.5">
+                    <form onSubmit={(event) => handleSaveEdit(event, goal)} className="flex items-start gap-2">
+                      <Field.Root invalid={Boolean(editingError)} className="min-w-0 flex-1">
+                        <Input
+                          value={editingTitle}
+                          autoFocus
+                          onChange={(event) => {
+                            setEditingTitle(event.target.value);
+                            if (editingError) setEditingError(null);
+                          }}
+                          onKeyDown={(event) => {
+                            if (event.key === "Escape") handleCancelEdit();
+                          }}
+                          aria-label={t("common.edit")}
+                        />
+                        {editingError && <Field.Error>{editingError}</Field.Error>}
+                      </Field.Root>
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        size="sm"
+                        disabled={updateGoal.isPending}
+                        icon={<CheckIcon />}
+                        aria-label={t("common.save")}
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleCancelEdit}
+                        icon={<XIcon />}
+                        aria-label={t("common.cancel")}
+                      />
+                    </form>
+                  </li>
+                );
+              }
+
               return (
                 <li
                   key={goal.name}
@@ -253,6 +348,20 @@ const Goals = () => {
                           <Button
                             variant="ghost"
                             size="sm"
+                            aria-label={t("common.edit")}
+                            icon={<PencilIcon />}
+                            onClick={() => handleStartEdit(goal)}
+                          />
+                        }
+                      />
+                      <Tooltip.Popup>{t("common.edit")}</Tooltip.Popup>
+                    </Tooltip.Root>
+                    <Tooltip.Root>
+                      <Tooltip.Trigger
+                        render={
+                          <Button
+                            variant="ghost"
+                            size="sm"
                             aria-label={viewState === State.ARCHIVED ? t("common.restore") : t("common.archive")}
                             icon={viewState === State.ARCHIVED ? <ArchiveRestoreIcon /> : <ArchiveIcon />}
                             onClick={() => handleArchiveToggle(goal.name, goal.state)}
@@ -269,7 +378,7 @@ const Goals = () => {
                             size="sm"
                             aria-label={t("common.delete")}
                             icon={<Trash2Icon />}
-                            onClick={() => handleDelete(goal.name)}
+                            onClick={() => setGoalToDelete(goal)}
                           />
                         }
                       />
@@ -316,6 +425,19 @@ const Goals = () => {
           </div>
         )}
       </section>
+
+      <ConfirmDialog
+        open={goalToDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setGoalToDelete(null);
+        }}
+        title={t("goals.delete-title")}
+        description={goalToDelete ? t("goals.delete-description", { title: goalToDelete.title }) : undefined}
+        confirmLabel={t("common.delete")}
+        cancelLabel={t("common.cancel")}
+        confirmVariant="danger"
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 };
