@@ -120,7 +120,7 @@ func validateMemo(memo *Memo) ([]Warning, error) {
 		}
 	}
 	if memo.Location != nil {
-		if memo.Location.Latitude < -90 || memo.Location.Latitude > 90 || memo.Location.Longitude < -180 || memo.Location.Longitude > 180 {
+		if !(memo.Location.Latitude >= -90 && memo.Location.Latitude <= 90 && memo.Location.Longitude >= -180 && memo.Location.Longitude <= 180) {
 			return nil, fail("location is out of range")
 		}
 	}
