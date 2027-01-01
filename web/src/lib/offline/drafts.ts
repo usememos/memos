@@ -106,7 +106,7 @@ export async function writeDraft(key: string, raw: string | undefined, files = n
 }
 
 /** A conflicting legacy draft must not reappear after the newer draft is published or discarded. */
-export function addLegacyDraft(key: string, raw: string, marker: string, hasCheckpoint: boolean) {
+export function addLegacyDraft(key: string, raw: string, marker: string, hasCurrent: boolean) {
   return withTransaction<boolean>(DRAFTS_STORE, "readwrite", (transaction, done) => {
     const drafts = transaction.objectStore(DRAFTS_STORE);
     const superseded = drafts.getKey(marker);
@@ -114,7 +114,7 @@ export function addLegacyDraft(key: string, raw: string, marker: string, hasChec
       if (superseded.result !== undefined) return;
       const current = drafts.getKey(key);
       current.onsuccess = () => {
-        const conflict = hasCheckpoint || current.result !== undefined;
+        const conflict = hasCurrent || current.result !== undefined;
         drafts.add({ key: conflict ? marker : key, raw: conflict ? "" : raw, fileIds: [] } satisfies StoredDraft);
         done(!conflict);
       };

@@ -52,16 +52,24 @@ export async function migrateLegacyDraft(username: string, identity: MemoEditIde
   try {
     raw = localStorage.getItem(from);
     if (!raw || localStorage.getItem(superseded) !== null) return;
-    const hasCheckpoint = localStorage.getItem(to) !== null;
-    if (!hasCheckpoint && cacheService.hasPendingWrite(to)) return;
+    let hasCurrent = localStorage.getItem(to) !== null;
+    if (!hasCurrent) {
+      // The checkpoint can fail even when the write (including a discard) succeeds.
+      // A failed write or a timer alone must not hide the only surviving draft.
+      const pending = cacheService.pendingWrite(to);
+      if (pending) {
+        if (!(await pending) || cacheService.isSigningOut()) return;
+        hasCurrent = true;
+      } else if (cacheService.hasPendingSave(to)) return;
+    }
     if (typeof indexedDB === "undefined") {
-      if (hasCheckpoint) {
+      if (hasCurrent) {
         localStorage.setItem(superseded, "1");
         return;
       }
       localStorage.setItem(to, raw);
       if (localStorage.getItem(to) !== raw) return cacheService.warnIncomplete(to);
-    } else if (!(await addLegacyDraft(to, raw, superseded, hasCheckpoint))) {
+    } else if (!(await addLegacyDraft(to, raw, superseded, hasCurrent))) {
       return;
     }
     if (localStorage.getItem(from) === raw) localStorage.removeItem(from);

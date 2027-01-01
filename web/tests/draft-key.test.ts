@@ -141,6 +141,48 @@ describe("migrateLegacyDraft", () => {
     expect((await readDraft(key)).raw).toBeUndefined();
   });
 
+  it.each(["save", "discard"])("keeps an old draft superseded when a pending %s has no checkpoint", async (action) => {
+    vi.stubGlobal("indexedDB", new IDBFactory());
+    const identity = { kind: "new", scope: "home" } as const;
+    const key = cacheService.key("users/1", draftKeyFor(identity));
+    localStorage.setItem(cacheService.key("users/1", "home-memo-editor"), "Older");
+    vi.mocked(localStorage.setItem).mockImplementationOnce(() => {
+      throw new DOMException("Full", "QuotaExceededError");
+    });
+
+    if (action === "save") cacheService.saveNow(key, { content: "Typing", attachments: [] });
+    else cacheService.clear(key);
+    expect(localStorage.getItem(key)).toBeNull();
+    await migrateLegacyDraft("users/1", identity);
+    expect((await cacheService.restore(key, () => ""))?.content).toBe(action === "save" ? "Typing" : undefined);
+
+    cacheService.clear(key);
+    await cacheService.restore(key, () => "");
+    closeOfflineDatabaseForTests();
+    await migrateLegacyDraft("users/1", identity);
+    expect(await cacheService.restore(key, () => "")).toBeUndefined();
+  });
+
+  it("can still import the only draft if both the checkpoint and pending write fail", async () => {
+    vi.stubGlobal("indexedDB", new IDBFactory());
+    const identity = { kind: "new", scope: "home" } as const;
+    const key = cacheService.key("users/retry", draftKeyFor(identity));
+    localStorage.setItem(cacheService.key("users/retry", "home-memo-editor"), "Only copy");
+    vi.mocked(localStorage.setItem).mockImplementationOnce(() => {
+      throw new DOMException("Full", "QuotaExceededError");
+    });
+    vi.spyOn(indexedDB, "open").mockImplementationOnce(() => {
+      throw new DOMException("Unavailable", "InvalidStateError");
+    });
+
+    cacheService.saveNow(key, { content: "Typing", attachments: [] });
+    await migrateLegacyDraft("users/retry", identity);
+    await cacheService.restore(key, () => "");
+    expect(showErrorToast).toHaveBeenCalledWith("offline.draft-incomplete");
+    await migrateLegacyDraft("users/retry", identity);
+    expect((await cacheService.restore(key, () => ""))?.content).toBe("Only copy");
+  });
+
   it("cleans up migration markers for the signed-out user only", async () => {
     vi.stubGlobal("indexedDB", new IDBFactory());
     vi.stubGlobal("IDBKeyRange", IDBKeyRange);
