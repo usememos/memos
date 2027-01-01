@@ -253,6 +253,7 @@
     "invalid-time": "請輸入有效的當地時間。",
     "focus-mode": "專注模式",
     "markdown-mode": "Markdown 模式",
+    "text-count": "詞數：{{words}} · 字元數：{{characters}}",
     "format": {
       "paragraph": "段落",
       "heading-1": "標題 1",

@@ -211,6 +211,7 @@
     "invalid-time": "请输入有效的本地时间。",
     "focus-mode": "聚焦模式",
     "markdown-mode": "Markdown 模式",
+    "text-count": "词数：{{words}} · 字符数：{{characters}}",
     "format": {
       "paragraph": "正文",
       "heading-1": "一级标题",

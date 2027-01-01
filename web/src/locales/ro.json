@@ -212,6 +212,7 @@
     "invalid-time": "Introdu o oră validă.",
     "focus-mode": "Modul de focalizare",
     "markdown-mode": "Modul Markdown",
+    "text-count": "Cuvinte: {{words}} · Caractere: {{characters}}",
     "insert-menu": {
       "add-location": "Adăugați locația",
       "link-memo": "Memo de legături",

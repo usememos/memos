@@ -174,6 +174,7 @@
     "invalid-time": "Adj meg érvényes időpontot.",
     "focus-mode": "Fókusz mód",
     "markdown-mode": "Markdown mód",
+    "text-count": "Szavak: {{words}} · Karakterek: {{characters}}",
     "insert-menu": {
       "add-location": "Hely hozzáadása",
       "link-memo": "Memo hivatkozása",

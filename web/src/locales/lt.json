@@ -212,6 +212,7 @@
     "invalid-time": "Įveskite tinkamą laiką.",
     "focus-mode": "Fokusavimo režimas",
     "markdown-mode": "Markdown režimas",
+    "text-count": "Žodžiai: {{words}} · Simboliai: {{characters}}",
     "insert-menu": {
       "add-location": "Pridėti vietą",
       "link-memo": "Nuorodos Memo",

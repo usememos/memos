@@ -212,6 +212,7 @@
     "invalid-time": "Angiv et gyldigt tidspunkt.",
     "focus-mode": "Fokustilstand",
     "markdown-mode": "Markdown-tilstand",
+    "text-count": "Ord: {{words}} · Tegn: {{characters}}",
     "insert-menu": {
       "add-location": "Tilføj placering",
       "link-memo": "Link Memo",
