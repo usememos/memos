@@ -53,8 +53,8 @@ func checkDataDir(dataDir string) (string, error) {
 		dataDir = absDir
 	}
 
-	// Trim trailing \ or / in case user supplies
-	dataDir = strings.TrimRight(dataDir, "\\/")
+	// Normalize the path and drop trailing separators while keeping root intact.
+	dataDir = filepath.Clean(dataDir)
 	if _, err := os.Stat(dataDir); err != nil {
 		return "", errors.Wrapf(err, "unable to access data folder %s", dataDir)
 	}

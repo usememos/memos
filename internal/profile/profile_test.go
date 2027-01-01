@@ -1,6 +1,8 @@
 package profile
 
 import (
+	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -41,4 +43,21 @@ func TestValidateInstanceURL(t *testing.T) {
 func TestValidateRejectsDemoWithNonSQLiteDriver(t *testing.T) {
 	p := &Profile{Demo: true, Driver: "postgres", Data: t.TempDir()}
 	require.ErrorContains(t, p.Validate(), "demo mode requires the sqlite database driver")
+}
+
+func TestCheckDataDirPreservesRootAndTrimsTrailingSlash(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		root, err := checkDataDir("/")
+		require.NoError(t, err)
+		require.Equal(t, "/", root)
+
+		multiRoot, err := checkDataDir("///")
+		require.NoError(t, err)
+		require.Equal(t, "/", multiRoot)
+	}
+
+	dir := t.TempDir()
+	got, err := checkDataDir(dir + string(filepath.Separator))
+	require.NoError(t, err)
+	require.Equal(t, dir, got)
 }
