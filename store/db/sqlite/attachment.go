@@ -61,7 +61,8 @@ func insertSQLiteAttachment(ctx context.Context, executor dbExecutor, create *st
 	return create, nil
 }
 
-func (d *DB) ListAttachments(ctx context.Context, find *store.FindAttachment) ([]*store.Attachment, error) {
+// listAttachmentsQuery builds the statement and arguments of ListAttachments.
+func listAttachmentsQuery(ctx context.Context, find *store.FindAttachment) (string, []any, error) {
 	where, args := []string{"1 = 1"}, []any{}
 
 	if v := find.ID; v != nil {
@@ -98,10 +99,10 @@ func (d *DB) ListAttachments(ctx context.Context, find *store.FindAttachment) ([
 	if len(find.Filters) > 0 {
 		engine, err := filter.DefaultAttachmentEngine()
 		if err != nil {
-			return nil, errors.Wrap(err, "failed to get filter engine")
+			return "", nil, errors.Wrap(err, "failed to get filter engine")
 		}
 		if err := filter.AppendConditions(ctx, engine, find.Filters, filter.DialectSQLite, &where, &args); err != nil {
-			return nil, errors.Wrap(err, "failed to append filter conditions")
+			return "", nil, errors.Wrap(err, "failed to append filter conditions")
 		}
 	}
 	if access := find.Access; access != nil {
@@ -151,6 +152,14 @@ func (d *DB) ListAttachments(ctx context.Context, find *store.FindAttachment) ([
 		}
 	}
 
+	return query, args, nil
+}
+
+func (d *DB) ListAttachments(ctx context.Context, find *store.FindAttachment) ([]*store.Attachment, error) {
+	query, args, err := listAttachmentsQuery(ctx, find)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := d.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
@@ -309,10 +318,12 @@ func (d *DB) DeleteAttachments(ctx context.Context, deletes []*store.DeleteAttac
 	return tx.Commit()
 }
 
+const attachmentStorageUsageQuery = "SELECT COALESCE(SUM(size), 0) FROM attachment WHERE creator_id = ? AND storage_type <> 'EXTERNAL'"
+
 // GetAttachmentStorageUsage returns the total persisted attachment size for a creator in bytes.
 func (d *DB) GetAttachmentStorageUsage(ctx context.Context, creatorID int32) (int64, error) {
 	var size int64
-	if err := d.db.QueryRowContext(ctx, "SELECT COALESCE(SUM(size), 0) FROM attachment WHERE creator_id = ? AND storage_type <> 'EXTERNAL'", creatorID).Scan(&size); err != nil {
+	if err := d.db.QueryRowContext(ctx, attachmentStorageUsageQuery, creatorID).Scan(&size); err != nil {
 		return 0, errors.Wrap(err, "failed to sum attachment sizes")
 	}
 	return size, nil

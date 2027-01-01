@@ -37,12 +37,23 @@ func TestMigrationAttachmentIndex(t *testing.T) {
 	})
 	require.NoError(t, err)
 
+	freshIndexes := sqliteAttachmentIndexes(ctx, t, ts, driver)
 	query := "DROP INDEX " + attachmentLookupIndex(driver)
 	if driver == "mysql" {
 		query += " ON attachment"
 	}
 	_, err = ts.GetDriver().GetDB().ExecContext(ctx, query)
 	require.NoError(t, err)
+	if driver == "sqlite" {
+		for _, statement := range []string{
+			"DROP INDEX idx_attachment_creator_id_size",
+			"DROP INDEX idx_attachment_metadata",
+			"CREATE INDEX idx_attachment_creator_id ON attachment(creator_id)",
+		} {
+			_, err = ts.GetDriver().GetDB().ExecContext(ctx, statement)
+			require.NoError(t, err)
+		}
+	}
 	// Schema 26.10.1 also predates the memo_embedding table.
 	_, err = ts.GetDriver().GetDB().ExecContext(ctx, "DROP TABLE memo_embedding")
 	require.NoError(t, err)
@@ -51,14 +62,35 @@ func TestMigrationAttachmentIndex(t *testing.T) {
 	setSchemaVersion(ctx, t, ts, "26.10.1")
 	require.NoError(t, ts.Migrate(ctx))
 	requireLookupIndexes(ctx, t, ts, driver)
+	require.Equal(t, freshIndexes, sqliteAttachmentIndexes(ctx, t, ts, driver), "an upgrade must end with the indexes of a fresh install")
 	require.NoError(t, ts.Migrate(ctx), "a completed upgrade can restart")
 	setting, err := ts.GetUncachedInstanceSetting(ctx, &store.FindInstanceSetting{Name: "BASIC"})
 	require.NoError(t, err)
-	require.Equal(t, "26.12.2", setting.GetBasicSetting().SchemaVersion)
+	require.Equal(t, "27.1.1", setting.GetBasicSetting().SchemaVersion)
 	stored, err := ts.GetAttachment(ctx, &store.FindAttachment{ID: &attachment.ID, GetBlob: true})
 	require.NoError(t, err)
 	require.Equal(t, []byte("preserved blob"), stored.Blob)
 	require.Equal(t, attachment.MemoID, stored.MemoID)
+}
+
+// sqliteAttachmentIndexes returns the attachment index definitions, or nothing
+// for other drivers.
+func sqliteAttachmentIndexes(ctx context.Context, t *testing.T, ts *store.Store, driver string) []string {
+	t.Helper()
+	if driver != "sqlite" {
+		return nil
+	}
+	rows, err := ts.GetDriver().GetDB().QueryContext(ctx, "SELECT sql FROM sqlite_master WHERE type = 'index' AND tbl_name = 'attachment' AND sql IS NOT NULL ORDER BY name")
+	require.NoError(t, err)
+	defer rows.Close()
+	var indexes []string
+	for rows.Next() {
+		var index string
+		require.NoError(t, rows.Scan(&index))
+		indexes = append(indexes, index)
+	}
+	require.NoError(t, rows.Err())
+	return indexes
 }
 
 // TestMigrationAttachmentLongType preserves PostgreSQL's unbounded MIME field
