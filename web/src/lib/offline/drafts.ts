@@ -105,6 +105,23 @@ export async function writeDraft(key: string, raw: string | undefined, files = n
   });
 }
 
+/** A conflicting legacy draft must not reappear after the newer draft is published or discarded. */
+export function addLegacyDraft(key: string, raw: string, marker: string, hasCheckpoint: boolean) {
+  return withTransaction<boolean>(DRAFTS_STORE, "readwrite", (transaction, done) => {
+    const drafts = transaction.objectStore(DRAFTS_STORE);
+    const superseded = drafts.getKey(marker);
+    superseded.onsuccess = () => {
+      if (superseded.result !== undefined) return;
+      const current = drafts.getKey(key);
+      current.onsuccess = () => {
+        const conflict = hasCheckpoint || current.result !== undefined;
+        drafts.add({ key: conflict ? marker : key, raw: conflict ? "" : raw, fileIds: [] } satisfies StoredDraft);
+        done(!conflict);
+      };
+    };
+  });
+}
+
 export async function readDraft(key: string) {
   const files = new Map<string, StoredFileBytes>();
   const raw = await withTransaction<string>([DRAFTS_STORE, OUTBOX_FILES_STORE], "readonly", (transaction, done) => {
@@ -139,7 +156,9 @@ export async function clearDrafts(user: string) {
     const drafts = transaction.objectStore(DRAFTS_STORE);
     const request = drafts.getAll(IDBKeyRange.bound(`${user}-`, `${user}-\uffff`));
     request.onsuccess = () => {
-      const owned = (request.result as StoredDraft[]).filter((draft) => isDraftKeyForUser(draft.key, user));
+      const owned = (request.result as StoredDraft[]).filter(
+        (draft) => isDraftKeyForUser(draft.key, user) || draft.key.startsWith(`${user}-superseded:`),
+      );
       for (const draft of owned) drafts.delete(draft.key);
       removeUnusedFiles(
         transaction,

@@ -319,6 +319,16 @@ export const cacheService = {
     return Boolean(fallback(key));
   },
 
+  isSigningOut(): boolean {
+    return signingOut;
+  },
+
+  warnIncomplete: warn,
+
+  hasPendingWrite(key: string): boolean {
+    return pendingSaves.has(key) || writes.has(key);
+  },
+
   loadDraft(key: string): EditorDraft {
     const raw = fallback(key);
     return raw ? deserializeDraft(raw) : { content: "", attachments: [] };
