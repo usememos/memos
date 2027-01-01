@@ -371,6 +371,7 @@
     "no-text-memo": "لا يوجد نص في هذا Memo"
   },
   "memo": {
+    "context-confirm": "هل تريد إرسال عنوان URL العام هذا إلى Context.dev لاقتراح وصف؟ قد يستهلك ذلك أرصدة مدفوعة.",
     "batch": {
       "move": "نقل إلى مساحة",
       "move-confirm": "نقل",

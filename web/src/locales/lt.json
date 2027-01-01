@@ -453,6 +453,7 @@
     "use-current": "Naudoti dabartinį Memo"
   },
   "memo": {
+    "context-confirm": "Siųsti šį viešą URL į Context.dev, kad gautumėte siūlomą aprašą? Tam gali būti panaudoti mokami kreditai.",
     "batch": {
       "move": "Perkelti į erdvę",
       "move-confirm": "Perkelti",

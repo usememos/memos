@@ -453,6 +453,7 @@
     "use-current": "Kasuta praegust Memo"
   },
   "memo": {
+    "context-confirm": "Kas saata see avalik URL teenusele Context.dev, et saada kirjelduse soovitus? See võib kulutada tasulisi krediite.",
     "batch": {
       "move": "Teisalda ruumi",
       "move-confirm": "Teisalda",

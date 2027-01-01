@@ -415,6 +415,7 @@
     "use-current": "Use the current memo"
   },
   "memo": {
+    "context-confirm": "Send this public URL to Context.dev for a suggested description? This may use paid credits.",
     "batch": {
       "move": "Move to space",
       "move-confirm": "Move",

@@ -494,6 +494,7 @@
     "use-current": "使用目前的 Memo"
   },
   "memo": {
+    "context-confirm": "要將這個公開網址傳送至 Context.dev 以取得描述建議嗎？這可能會消耗付費額度。",
     "batch": {
       "move": "移動到空間",
       "move-confirm": "移動",

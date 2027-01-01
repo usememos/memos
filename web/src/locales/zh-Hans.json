@@ -408,6 +408,7 @@
     "no-text-memo": "此 Memo 没有文字"
   },
   "memo": {
+    "context-confirm": "是否将此公开网址发送至 Context.dev 以获取描述建议？这可能会消耗付费额度。",
     "batch": {
       "move": "移动到空间",
       "move-confirm": "移动",

@@ -453,6 +453,7 @@
     "use-current": "Izmantot pašreizējo Memo"
   },
   "memo": {
+    "context-confirm": "Vai nosūtīt šo publisko URL pakalpojumam Context.dev, lai saņemtu apraksta ieteikumu? Tas var patērēt maksas kredītus.",
     "batch": {
       "move": "Pārvietot uz telpu",
       "move-confirm": "Pārvietot",

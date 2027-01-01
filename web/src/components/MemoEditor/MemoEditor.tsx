@@ -148,6 +148,7 @@ const MemoEditorView = ({ name, compact, parentPage, className, contentClassName
   return (
     <MemoContentView
       memoName={name}
+      allowExcerpt={canManage && memo.creator === currentUser?.name && memo.state === State.NORMAL}
       content={memo.content}
       attachments={memo.attachments}
       parentPage={parentPage}

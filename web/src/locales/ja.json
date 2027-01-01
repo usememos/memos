@@ -415,6 +415,7 @@
     "use-current": "現在のMemoを使用"
   },
   "memo": {
+    "context-confirm": "説明文の候補を取得するために、この公開 URL を Context.dev に送信しますか？有料クレジットを消費する場合があります。",
     "batch": {
       "move": "スペースに移動",
       "move-confirm": "移動",

@@ -415,6 +415,7 @@
     "use-current": "Upotrijebi trenutačnu Memo"
   },
   "memo": {
+    "context-confirm": "Poslati ovaj javni URL servisu Context.dev za prijedlog opisa? To može potrošiti plaćene kredite.",
     "batch": {
       "move": "Premjesti u prostor",
       "move-confirm": "Premjesti",

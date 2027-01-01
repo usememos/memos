@@ -415,6 +415,7 @@
     "use-current": "Jelenlegi Memo használata"
   },
   "memo": {
+    "context-confirm": "Elküldöd ezt a nyilvános URL-t a Context.dev szolgáltatásnak leírásjavaslatért? Ez fizetős krediteket használhat fel.",
     "batch": {
       "move": "Áthelyezés térbe",
       "move-confirm": "Áthelyezés",

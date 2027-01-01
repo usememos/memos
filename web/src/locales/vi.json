@@ -371,6 +371,7 @@
     "no-text-memo": "Memo này không có văn bản"
   },
   "memo": {
+    "context-confirm": "Gửi URL công khai này đến Context.dev để nhận gợi ý mô tả? Thao tác này có thể tiêu tốn tín dụng trả phí.",
     "batch": {
       "move": "Chuyển đến không gian",
       "move-confirm": "Chuyển",

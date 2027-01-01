@@ -371,6 +371,7 @@
     "no-text-memo": "이 Memo에는 텍스트가 없습니다"
   },
   "memo": {
+    "context-confirm": "설명을 제안받기 위해 이 공개 URL을 Context.dev로 보낼까요? 유료 크레딧이 사용될 수 있습니다.",
     "batch": {
       "move": "공간으로 이동",
       "move-confirm": "이동",

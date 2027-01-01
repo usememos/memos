@@ -371,6 +371,7 @@
     "no-text-memo": "Este Memo não tem texto"
   },
   "memo": {
+    "context-confirm": "Enviar esta URL pública ao Context.dev para obter uma sugestão de descrição? Isso pode consumir créditos pagos.",
     "batch": {
       "move": "Mover para um espaço",
       "move-confirm": "Mover",

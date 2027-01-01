@@ -518,6 +518,7 @@
     "use-current": "Cari Memo istifadə et"
   },
   "memo": {
+    "context-confirm": "Təsvir təklifi almaq üçün bu açıq URL ünvanı Context.dev xidmətinə göndərilsin? Bunun üçün ödənişli kreditlər sərf oluna bilər.",
     "batch": {
       "move": "Sahəyə köçür",
       "move-confirm": "Köçür",

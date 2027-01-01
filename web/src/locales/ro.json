@@ -453,6 +453,7 @@
     "use-current": "Folosește Memo actual"
   },
   "memo": {
+    "context-confirm": "Trimiți această adresă URL publică la Context.dev pentru a primi o sugestie de descriere? Această acțiune poate consuma credite plătite.",
     "batch": {
       "move": "Mută într-un spațiu",
       "move-confirm": "Mută",

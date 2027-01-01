@@ -371,6 +371,7 @@
     "no-text-memo": "Tidak ada teks dalam Memo ini"
   },
   "memo": {
+    "context-confirm": "Kirim URL publik ini ke Context.dev untuk mendapatkan saran deskripsi? Tindakan ini dapat menggunakan kredit berbayar.",
     "batch": {
       "move": "Pindahkan ke ruang",
       "move-confirm": "Pindahkan",
