@@ -377,8 +377,18 @@ func resolveHTTPURL(baseURL *url.URL, candidate string) string {
 	return parsed.String()
 }
 
+// x/net/html stores inert template content as children. Keep declarative
+// shadow roots, whose contents can be visible on the page.
+func isInertTemplate(node *html.Node) bool {
+	if node.Type != html.ElementNode || node.Namespace != "" || node.Data != "template" {
+		return false
+	}
+	mode := firstAttribute(node, "shadowrootmode")
+	return !strings.EqualFold(mode, "open") && !strings.EqualFold(mode, "closed")
+}
+
 func walkNodes(node *html.Node, visit func(*html.Node)) {
-	if node == nil {
+	if node == nil || isInertTemplate(node) {
 		return
 	}
 	visit(node)
@@ -437,8 +447,8 @@ func firstAttribute(node *html.Node, names ...string) string {
 	return ""
 }
 
-// isUnrenderedElement reports whether an element's text is code, fallback
-// markup or an SVG label that a page does not show. Wikipedia, for example, puts
+// isUnrenderedElement reports whether an element's subtree should be skipped
+// when reading visible page content. Wikipedia, for example, puts
 // style elements inside its paragraphs.
 func isUnrenderedElement(node *html.Node) bool {
 	if node == nil || node.Type != html.ElementNode {
@@ -447,6 +457,8 @@ func isUnrenderedElement(node *html.Node) bool {
 	switch strings.ToLower(node.Data) {
 	case "style", "script", "noscript":
 		return true
+	case "template":
+		return isInertTemplate(node)
 	case "title", "desc":
 		return node.Namespace == "svg"
 	default:
