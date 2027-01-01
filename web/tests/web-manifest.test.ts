@@ -15,7 +15,7 @@ const manifest = JSON.parse(readFileSync(resolve(root, "public/site.webmanifest"
   start_url: string;
   scope: string;
   display: string;
-  theme_color: string;
+  theme_color?: string;
   background_color: string;
   icons: ManifestIcon[];
 };
@@ -44,11 +44,16 @@ describe("the web app manifest", () => {
     expect(srcFor("any")).not.toContain(srcFor("maskable")[0]);
   });
 
-  it("uses the page's own light background, so the splash screen and title bar match the app", () => {
+  it("uses the page's own light background for the splash screen", () => {
     const light = /<meta name="theme-color" media="\(prefers-color-scheme: light\)" content="([^"]+)"/.exec(page)?.[1];
     expect(light).toBeDefined();
-    expect(manifest.theme_color).toBe(light);
     expect(manifest.background_color).toBe(light);
+  });
+
+  it("sets no theme color, so Android's navigation bar can follow the system's dark mode", () => {
+    // Chrome paints an installed app's navigation bar with this single color in light and dark alike.
+    // The page's theme-color meta tags color the status bar instead.
+    expect(manifest.theme_color).toBeUndefined();
   });
 
   it("is linked from the page under the address the server keeps fresh", () => {
