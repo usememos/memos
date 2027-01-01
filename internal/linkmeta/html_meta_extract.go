@@ -321,7 +321,7 @@ func extractSemanticMetadata(document *html.Node) metadataSource {
 	}
 
 	var source metadataSource
-	walkNodes(root, func(node *html.Node) {
+	walkRenderedNodes(root, func(node *html.Node) {
 		if node.Type != html.ElementNode {
 			return
 		}
@@ -387,6 +387,25 @@ func walkNodes(node *html.Node, visit func(*html.Node)) {
 	}
 }
 
+// walkRenderedNodes visits root and its descendants, skipping the subtree of
+// any unrendered element below root.
+func walkRenderedNodes(root *html.Node, visit func(*html.Node)) {
+	if root == nil {
+		return
+	}
+	var walk func(*html.Node)
+	walk = func(node *html.Node) {
+		if node != root && isUnrenderedElement(node) {
+			return
+		}
+		visit(node)
+		for child := node.FirstChild; child != nil; child = child.NextSibling {
+			walk(child)
+		}
+	}
+	walk(root)
+}
+
 // firstElement prefers earlier names over document order: all matches for
 // names[0] outrank any match for names[1].
 func firstElement(node *html.Node, names ...string) *html.Node {
@@ -439,11 +458,9 @@ func isUnrenderedElement(node *html.Node) bool {
 // skipped, but node itself may be one, such as a JSON-LD script.
 func rawNodeText(node *html.Node) string {
 	var builder strings.Builder
-	walkNodes(node, func(candidate *html.Node) {
+	walkRenderedNodes(node, func(candidate *html.Node) {
 		if candidate.Type == html.TextNode {
-			if candidate.Parent == node || !isUnrenderedElement(candidate.Parent) {
-				builder.WriteString(candidate.Data)
-			}
+			builder.WriteString(candidate.Data)
 		} else if candidate.Type == html.ElementNode && candidate.Data == "br" {
 			builder.WriteByte('\n')
 		}
