@@ -108,10 +108,22 @@ func TestASRInputErrors(t *testing.T) {
 
 func TestRetriesTransientFailure(t *testing.T) {
 	var calls int
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
+		require.Equal(t, "/gateway/v1/tools/asr", r.URL.Path)
+		require.Equal(t, "Bearer test", r.Header.Get("Authorization"))
+		file, header, err := r.FormFile("file")
+		require.NoError(t, err)
+		defer file.Close()
+		require.Empty(t, r.MultipartForm.Value)
+		require.Equal(t, "audio.wav", header.Filename)
+		require.Equal(t, "application/octet-stream", header.Header.Get("Content-Type"))
+		data, err := io.ReadAll(file)
+		require.NoError(t, err)
+		require.Equal(t, "RIFF", string(data))
 		w.Header().Set("Content-Type", "application/json")
 		if calls == 1 {
+			w.Header().Set("Retry-After-Ms", "1")
 			w.WriteHeader(http.StatusServiceUnavailable)
 			_, _ = w.Write([]byte(`{"error":{"message":"busy"}}`))
 			return
@@ -119,7 +131,7 @@ func TestRetriesTransientFailure(t *testing.T) {
 		_, _ = w.Write([]byte(`{"text":"ok"}`))
 	}))
 	defer server.Close()
-	text, err := Transcribe(t.Context(), ai.ProviderConfig{Endpoint: server.URL, APIKey: "test"}, []byte("RIFF"), "audio/wav")
+	text, err := Transcribe(t.Context(), ai.ProviderConfig{Endpoint: server.URL + "/gateway/v1/", APIKey: "test"}, []byte("RIFF"), "audio/wav")
 	require.NoError(t, err)
 	require.Equal(t, "ok", text)
 	require.Equal(t, 2, calls)

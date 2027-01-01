@@ -7,9 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2"
-	"github.com/openai/openai-go/v3"
-	"github.com/openai/openai-go/v3/shared"
 	"github.com/pkg/errors"
 	"google.golang.org/genai"
 )
@@ -72,19 +69,25 @@ func generateJSON(ctx context.Context, cfg ProviderConfig, model, instruction, i
 }
 
 func generateOpenAIJSON(ctx context.Context, cfg ProviderConfig, client *http.Client, model, instruction, input string, jsonMode bool) (string, error) {
-	sdk, err := NewOpenAIClient(cfg, client)
-	if err != nil {
-		return "", err
-	}
-	params := openai.ChatCompletionNewParams{
-		Model:    model,
-		Messages: []openai.ChatCompletionMessageParamUnion{openai.SystemMessage(instruction), openai.UserMessage(input)},
+	params := map[string]any{
+		"model": model,
+		"messages": []map[string]string{
+			{"role": "system", "content": instruction},
+			{"role": "user", "content": input},
+		},
 	}
 	if jsonMode {
-		params.ResponseFormat = openai.ChatCompletionNewParamsResponseFormatUnion{OfJSONObject: &shared.ResponseFormatJSONObjectParam{}}
+		params["response_format"] = map[string]string{"type": "json_object"}
 	}
-	resp, err := sdk.Chat.Completions.New(ctx, params, RequestOptions(ctx)...)
-	if err != nil {
+	var resp struct {
+		Choices []struct {
+			FinishReason string `json:"finish_reason"`
+			Message      struct {
+				Content string `json:"content"`
+			} `json:"message"`
+		} `json:"choices"`
+	}
+	if err := postJSON(ctx, client, cfg, "chat/completions", params, &resp); err != nil {
 		return "", err
 	}
 	if len(resp.Choices) == 0 || resp.Choices[0].FinishReason != "stop" {
@@ -114,24 +117,27 @@ func generateGeminiJSON(ctx context.Context, cfg ProviderConfig, client *http.Cl
 // generateAnthropicJSON calls the Messages API. A schema turns on structured
 // outputs, which constrain the reply to it.
 func generateAnthropicJSON(ctx context.Context, cfg ProviderConfig, client *http.Client, model, instruction, input string, schema map[string]any) (string, error) {
-	sdk, err := NewAnthropicClient(cfg, client)
-	if err != nil {
-		return "", err
+	type textBlock struct {
+		Type string `json:"type"`
+		Text string `json:"text"`
 	}
-	params := anthropic.MessageNewParams{
-		Model:     anthropic.Model(model),
-		MaxTokens: anthropicMaxTokens,
-		System:    []anthropic.TextBlockParam{{Text: instruction}},
-		Messages:  []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock(input))},
+	params := map[string]any{
+		"model":      model,
+		"max_tokens": anthropicMaxTokens,
+		"system":     []textBlock{{Type: "text", Text: instruction}},
+		"messages":   []map[string]any{{"role": "user", "content": []textBlock{{Type: "text", Text: input}}}},
 	}
 	if schema != nil {
-		params.OutputConfig = anthropic.OutputConfigParam{Format: anthropic.JSONOutputFormatParam{Schema: schema}}
+		params["output_config"] = map[string]any{"format": map[string]any{"type": "json_schema", "schema": schema}}
 	}
-	resp, err := sdk.Messages.New(ctx, params, anthropicRequestOptions(ctx)...)
-	if err != nil {
+	var resp struct {
+		StopReason string      `json:"stop_reason"`
+		Content    []textBlock `json:"content"`
+	}
+	if err := postJSON(ctx, client, cfg, "v1/messages", params, &resp); err != nil {
 		return "", err
 	}
-	if resp.StopReason != anthropic.StopReasonEndTurn {
+	if resp.StopReason != "end_turn" {
 		return "", errors.Wrap(ErrUnusableResponse, "incomplete text generation")
 	}
 	var text strings.Builder
@@ -146,11 +152,8 @@ func generateAnthropicJSON(ctx context.Context, cfg ProviderConfig, client *http
 // refusedRequest reports whether a provider refused the request itself, which
 // is what a server that does not support a structured-output parameter answers.
 func refusedRequest(err error) bool {
-	if e, ok := stderrors.AsType[*openai.Error](err); ok {
-		return e.StatusCode == http.StatusBadRequest || e.StatusCode == http.StatusUnprocessableEntity
-	}
-	if e, ok := stderrors.AsType[*anthropic.Error](err); ok {
-		return e.StatusCode == http.StatusBadRequest || e.StatusCode == http.StatusUnprocessableEntity
+	if e, ok := stderrors.AsType[*Failure](err); ok {
+		return e.Status == http.StatusBadRequest || e.Status == http.StatusUnprocessableEntity
 	}
 	return false
 }
