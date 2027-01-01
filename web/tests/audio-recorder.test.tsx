@@ -55,6 +55,29 @@ describe("useAudioRecorder", () => {
     expect(track.stop).not.toHaveBeenCalled();
   });
 
+  it("releases the microphone if the recorder cannot be constructed", async () => {
+    vi.stubGlobal(
+      "MediaRecorder",
+      class {
+        static isTypeSupported = () => true;
+        constructor() {
+          throw new DOMException("Recorder unavailable", "NotSupportedError");
+        }
+      },
+    );
+    const { result } = renderHook(() => useAudioRecorder({ onRecordingComplete: vi.fn() }));
+    const { stream, track } = createStream();
+
+    await act(async () => {
+      const started = result.current.startRecording();
+      allowMicrophone(stream);
+      await started;
+    });
+
+    expect(result.current.status).toBe("error");
+    expect(track.stop).toHaveBeenCalledOnce();
+  });
+
   it("turns the microphone off when it is allowed after the editor closed", async () => {
     const { result, unmount } = renderHook(() => useAudioRecorder({ onRecordingComplete: vi.fn() }));
     const { stream, track } = createStream();
