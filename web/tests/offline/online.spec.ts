@@ -9,6 +9,47 @@ test.beforeEach(async ({ page }) => {
   await signIn(page);
 });
 
+test.describe("narrow editor toolbar", () => {
+  test.use({ hasTouch: true, viewport: { width: 320, height: 800 } });
+
+  test("tapping the add and audience icons keeps the Space memo draft", async ({ page }) => {
+    const headers = await apiHeaders(page);
+    const space = await page.request.post("/api/spaces", { headers, data: { title: "Design team" } });
+    expect(space.ok()).toBe(true);
+    const content = "Team meeting notes";
+    const memo = await page.request.post("/api/memos", {
+      headers,
+      data: { content, space: (await space.json()).name, visibility: "SPACE" },
+    });
+    expect(memo.ok()).toBe(true);
+    await page.reload();
+    const card = page.locator("article", { hasText: content });
+    await card.getByRole("button", { name: "More" }).click();
+    await page.getByRole("menuitem", { name: "Edit" }).click();
+    const editor = card.locator(".memo-editor-root");
+    await editor.press("Control+End");
+    await page.keyboard.type(" Bring copies.");
+
+    // Leave as little room as long translations do without changing the shared account's language.
+    await page.addStyleTag({ content: "article button { font-size: 22px }" });
+    for (const [trigger, menu] of [
+      ["Add", "Add"],
+      ["Design team · Space members", "Visibility"],
+    ]) {
+      // Tap the visible glyph, which can extend beyond its button into a neighboring action.
+      const icon = card.getByRole("button", { name: trigger, exact: true }).locator("svg").last();
+      const { x, y } = await icon.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      });
+      await page.touchscreen.tap(x, y);
+      await expect(page.getByRole("menu", { name: menu, exact: true })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(editor).toContainText("Bring copies.");
+    }
+  });
+});
+
 test("changes the audience only for unshared memos and explains how to retry the others", async ({ page }) => {
   const headers = await apiHeaders(page);
   const space = await page.request.post("/api/spaces", { headers, data: { title: "Design" } });

@@ -159,6 +159,7 @@ const InsertMenu = (props: InsertMenuProps) => {
                   <Button
                     variant="neutral"
                     size="md"
+                    className="shrink-0"
                     disabled={insertionDisabled}
                     aria-label={t("common.add")}
                     icon={isUploading ? <Spinner label={t("editor.blocks.loading")} /> : <PlusIcon />}
