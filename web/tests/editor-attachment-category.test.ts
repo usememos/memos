@@ -37,6 +37,10 @@ describe("toAttachmentItems", () => {
     },
   );
 
+  it("lists a saved TIFF as a document", () => {
+    expect(categories(toAttachmentItems([attachment("scan.tif", "image/tiff")]))).toEqual([["scan.tif", "document"]]);
+  });
+
   it.each([["audio/midi"], ["audio/mid"], ["audio/x-midi"]])("lists a saved MIDI file (%s) as a document", (type) => {
     expect(categories(toAttachmentItems([attachment("song.mid", type)]))).toEqual([["song.mid", "document"]]);
   });

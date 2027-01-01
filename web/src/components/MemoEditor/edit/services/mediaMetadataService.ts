@@ -7,7 +7,7 @@ import {
   PhotoMetadataSchema,
   VideoMetadataSchema,
 } from "@/types/proto/api/attachment_service_pb";
-import { isImage } from "@/utils/attachment";
+import { isImage, isTIFF } from "@/utils/attachment";
 
 const EXTRACTION_TIMEOUT_MS = 5_000;
 const MAX_METADATA_STRING_BYTES = 256;
@@ -59,7 +59,7 @@ type Dimensions = { width: number; height: number };
 export const mediaMetadataService = {
   async extract(file: File): Promise<MediaMetadata | undefined> {
     try {
-      if (isImage(file.type)) {
+      if (isImage(file.type) || isTIFF(file.type)) {
         return await extractImageMetadata(file);
       }
       if (file.type.startsWith("video/")) {

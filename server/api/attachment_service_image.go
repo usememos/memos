@@ -3,8 +3,10 @@ package api
 import (
 	"bytes"
 	"context"
+	"encoding/binary"
 	"io"
 	"net/http"
+	"slices"
 
 	"github.com/disintegration/imaging"
 	"github.com/pkg/errors"
@@ -67,6 +69,82 @@ func shouldStripExifContent(source io.ReadSeeker, declaredType string) (bool, er
 	}
 	sniffed, ok := normalizeMimeType(http.DetectContentType(header[:n]))
 	return ok && shouldStripExif(sniffed), nil
+}
+
+// hasMoreTIFFPages reports whether source is a TIFF with a page that
+// stripImageExif would drop: the decoder reads only the first image. Thumbnails
+// and transparency masks are images of their own too, but not pages.
+func hasMoreTIFFPages(source io.ReaderAt) bool {
+	// maxImages bounds the walk, since the links between images can form a loop.
+	// A longer list may still have a page, so it counts as having one.
+	const maxImages = 64
+
+	header := make([]byte, 8)
+	if _, err := source.ReadAt(header, 0); err != nil {
+		return false
+	}
+	var order binary.ByteOrder
+	switch string(header[:4]) {
+	case "II*\x00":
+		order = binary.LittleEndian
+	case "MM\x00*":
+		order = binary.BigEndian
+	default:
+		return false
+	}
+
+	first := int64(order.Uint32(header[4:]))
+	offset := first
+	for i := range maxImages {
+		// An image is its tag count, the tags and the offset of the next image.
+		count := make([]byte, 2)
+		if _, err := source.ReadAt(count, offset); err != nil {
+			return false
+		}
+		tags := make([]byte, 12*int(order.Uint16(count)))
+		if _, err := source.ReadAt(tags, offset+2); err != nil {
+			return false
+		}
+		if i > 0 && isTIFFPage(order, tags) {
+			return true
+		}
+		next := make([]byte, 4)
+		if _, err := source.ReadAt(next, offset+2+int64(len(tags))); err != nil {
+			return false
+		}
+		if offset = int64(order.Uint32(next)); offset == 0 || offset == first {
+			return false
+		}
+	}
+	return true
+}
+
+// isTIFFPage reports whether the image with the given tags is a page rather
+// than a thumbnail or a transparency mask.
+func isTIFFPage(order binary.ByteOrder, tags []byte) bool {
+	const (
+		newSubfileType = 254 // Bit 0 is a reduced-resolution copy, bit 2 a mask.
+		subfileType    = 255 // The older form: 2 is a reduced-resolution copy.
+		typeShort      = 3
+	)
+	for tag := range slices.Chunk(tags, 12) {
+		value := order.Uint32(tag[8:])
+		if order.Uint16(tag[2:]) == typeShort {
+			value = uint32(order.Uint16(tag[8:]))
+		}
+		switch order.Uint16(tag) {
+		case newSubfileType:
+			if value&(1<<0|1<<2) != 0 {
+				return false
+			}
+		case subfileType:
+			if value == 2 {
+				return false
+			}
+		default:
+		}
+	}
+	return true
 }
 
 func (s *APIService) acquireImageProcessingSlot(ctx context.Context) (func(), error) {

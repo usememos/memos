@@ -5,7 +5,7 @@ import { draftFileId } from "@/lib/offline/drafts";
 import { isTransportFailure } from "@/lib/offline/reachability";
 import { showErrorToast } from "@/lib/toast";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
-import { isImage } from "@/utils/attachment";
+import { isImage, isTIFF } from "@/utils/attachment";
 import { useTranslate } from "@/utils/i18n";
 import { buildManagedAttachmentMarkdown, canInlineAttachment } from "@/utils/managed-attachment";
 import { errorService, uploadService } from "../services";
@@ -34,6 +34,9 @@ interface InlineLocalFileSplit {
   attachments: LocalFile[];
 }
 
+/** A TIFF may come back from the upload as a JPEG, so whether it can be inlined is known only then. */
+const mayInline = (localFile: LocalFile): boolean => isImage(localFile.file.type) || isTIFF(localFile.file.type);
+
 /** Single source of truth for which picked files can be inlined and which file represents a motion group. */
 export const splitInlineLocalFiles = (localFiles: LocalFile[]): InlineLocalFileSplit => {
   const inline: LocalFile[] = [];
@@ -44,7 +47,7 @@ export const splitInlineLocalFiles = (localFiles: LocalFile[]): InlineLocalFileS
   for (const localFile of localFiles) {
     const groupID = localFile.motionMedia?.groupId;
     if (!groupID) {
-      if (isImage(localFile.file.type)) {
+      if (mayInline(localFile)) {
         representativeIndexes.push(inline.length);
         inline.push(localFile);
       } else {
@@ -56,7 +59,7 @@ export const splitInlineLocalFiles = (localFiles: LocalFile[]): InlineLocalFileS
     if (consumedGroups.has(groupID)) continue;
     consumedGroups.add(groupID);
     const group = localFiles.filter((candidate) => candidate.motionMedia?.groupId === groupID);
-    const representative = group.find((candidate) => isImage(candidate.file.type));
+    const representative = group.find(mayInline);
     if (!representative) {
       attachments.push(...group);
       continue;
@@ -223,8 +226,11 @@ export const useInlineImageUpload = (editorRef: RefObject<EditorController | nul
         return;
       }
 
+      // A file that is not an image once uploaded stays in the attachment list.
       const markdown = job.representativeIndexes
-        .map((index) => buildManagedAttachmentMarkdown(job.entries[index]!.attachment!))
+        .map((index) => job.entries[index]!.attachment!)
+        .filter((attachment) => isImage(attachment.type))
+        .map(buildManagedAttachmentMarkdown)
         .join("\n\n");
       editorRef.current?.resolveUploadAnchor(job.id, markdown);
       finishJob(job);

@@ -418,3 +418,9 @@ content it stores. A link reference definition is updated when an image uses it,
 follows it to the copy of the file. Images on other hosts, other links, and text and code that contain the same URL are
 kept. The archive is unchanged, and content is still stored byte for byte when no attachment changes UID. A reference to
 an attachment that the record does not carry still fails the record.
+
+### 2027-01-01 (Unreleased): multi-page TIFF attachments
+
+Import semantics step 5 strips EXIF by re-encoding an image as a JPEG, which holds only the first page of a TIFF. A TIFF
+with more pages that would be re-encoded is now stored as the archive holds it, metadata included, under the type
+`image/tiff`. Uploads do the same.
