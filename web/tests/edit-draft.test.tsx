@@ -9,7 +9,15 @@ import { initialEditorState, memoUpdateTimeKey } from "@/components/MemoEditor/e
 import { memoService } from "@/components/MemoEditor/edit/services";
 import { cacheService } from "@/components/MemoEditor/edit/services/cacheService";
 import { EditorProvider, useEditorContext } from "@/components/MemoEditor/edit/state";
-import { type Memo, MemoSchema, Visibility } from "@/types/proto/api/memo_service_pb";
+import { AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
+import {
+  LocationSchema,
+  type Memo,
+  MemoRelation_Type,
+  MemoRelationSchema,
+  MemoSchema,
+  Visibility,
+} from "@/types/proto/api/memo_service_pb";
 
 const KEY = cacheService.key("users/alice", "edit:memos/abc");
 const SAVED_AT = new Date("2026-11-29T08:00:00Z");
@@ -157,6 +165,59 @@ describe("the draft of an edit", () => {
       const state = initialEditorState({ memo: movedElsewhere, draftKey: KEY });
 
       expect(state.metadata).toMatchObject({ visibility: Visibility.PROTECTED, space: undefined });
+    });
+
+    it("follows files, links and a location changed elsewhere when only the text was edited", () => {
+      const view = open(memoOf());
+      act(() => api.dispatch(api.actions.updateContent("typed before the reload")));
+      view.unmount();
+
+      const changedElsewhere = memoOf({
+        attachments: [create(AttachmentSchema, { name: "attachments/ticket" })],
+        relations: [
+          create(MemoRelationSchema, {
+            memo: { name: "memos/abc" },
+            relatedMemo: { name: "memos/other" },
+            type: MemoRelation_Type.REFERENCE,
+          }),
+        ],
+        location: create(LocationSchema, { placeholder: "Rome", latitude: 41.9, longitude: 12.5 }),
+      });
+      const state = initialEditorState({ memo: changedElsewhere, draftKey: KEY });
+
+      expect(state.content).toBe("typed before the reload");
+      expect(state.metadata.attachments).toEqual(changedElsewhere.attachments);
+      expect(state.metadata.relations).toEqual(changedElsewhere.relations);
+      expect(state.metadata.location).toEqual(changedElsewhere.location);
+    });
+
+    it("follows a file added elsewhere after the edit saved one of its own", () => {
+      const uploaded = create(AttachmentSchema, { name: "attachments/ticket" });
+      const view = open(memoOf({ attachments: [{ ...uploaded, memo: "memos/abc" }] }));
+      // The editor still holds the file as the upload answered it, without the memo's name.
+      act(() => api.dispatch(api.actions.setMetadata({ attachments: [uploaded] })));
+      act(() => api.dispatch(api.actions.updateContent("typed after the save")));
+      view.unmount();
+
+      const added = create(AttachmentSchema, { name: "attachments/map" });
+      const state = initialEditorState({ memo: memoOf({ attachments: [uploaded, added] }), draftKey: KEY });
+
+      expect(state.metadata.attachments).toEqual([uploaded, added]);
+    });
+
+    it("keeps a file and a location removed in the edit", () => {
+      const memo = memoOf({
+        attachments: [create(AttachmentSchema, { name: "attachments/ticket" })],
+        location: create(LocationSchema, { placeholder: "Rome", latitude: 41.9, longitude: 12.5 }),
+      });
+      const view = open(memo);
+      act(() => api.dispatch(api.actions.setMetadata({ attachments: [], location: undefined })));
+      view.unmount();
+
+      const state = initialEditorState({ memo, draftKey: KEY });
+
+      expect(state.metadata.attachments).toEqual([]);
+      expect(state.metadata.location).toBeUndefined();
     });
 
     it("drops the draft again when the text is put back as it was", () => {

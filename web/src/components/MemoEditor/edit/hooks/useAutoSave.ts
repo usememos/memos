@@ -1,4 +1,5 @@
 import { equals } from "@bufbuild/protobuf";
+import { isEqual } from "lodash-es";
 import { useCallback, useEffect, useRef } from "react";
 import { AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
 import { LocationSchema, type Memo, MemoRelationSchema } from "@/types/proto/api/memo_service_pb";
@@ -72,6 +73,16 @@ const sameDraft = (left: EditorDraft, right: EditorDraft): boolean =>
     return other !== undefined && equals(AttachmentSchema, attachment, other);
   });
 
+const sameNames = <T>(left: readonly T[] = [], right: readonly T[] = [], nameOf: (item: T) => string | undefined) =>
+  isEqual(left.map(nameOf).sort(), right.map(nameOf).sort());
+
+/** The lists and the location an edit left as the memo has them. The order of files is kept apart, in `attachmentOrder`. */
+const untouchedFields = (draft: EditorDraft, pristine: EditorDraft): EditorDraft["untouched"] => [
+  ...(sameNames(draft.attachments, pristine.attachments, (attachment) => attachment.name) ? (["attachments"] as const) : []),
+  ...(sameNames(draft.relations, pristine.relations, (relation) => relation.relatedMemo?.name) ? (["relations"] as const) : []),
+  ...(isEqual(draft.location, pristine.location) ? (["location"] as const) : []),
+];
+
 /**
  * Stores a draft, soon (`cacheService.save`) or at once (`saveNow`). The draft of an edit is
  * stamped with the version it was written against, and is dropped while nothing differs from
@@ -86,6 +97,7 @@ function writeDraft(key: string, draft: EditorDraft, base: EditDraftBase | undef
     const audienceChanged = draft.visibility !== base.pristine.visibility || draft.space !== base.pristine.space;
     store(key, {
       ...draft,
+      untouched: untouchedFields(draft, base.pristine),
       visibility: audienceChanged ? draft.visibility : undefined,
       space: audienceChanged ? (draft.space ?? null) : undefined,
       baseUpdateTime: base.baseUpdateTime,
