@@ -858,3 +858,19 @@ provider or binding, or set `disallowPasswordAuth` to false and ensure the admin
 
 The server reads `GENERAL` directly from the database. Refresh the sign-in page after applying a change to see the
 updated sign-in options without restarting the server.
+
+### 2026-12-26 (Unreleased) — Public OAuth2 clients
+
+The shared provider rules already allowed an empty `clientSecret` and empty `scopes`, but sign-in still required a
+secret and the web form required both on create. Public OAuth2 clients now send `client_id` in the token form and
+require a PKCE `code_verifier` at the shared sign-in and account-linking entry point; a public-client request without
+one fails before the token endpoint is called. The web form treats `clientSecret` and `scopes` as optional when
+creating a provider, while an empty secret while editing still keeps the stored secret. Configured scopes are sent as
+before; an empty scope list removes any `scope` parameter from the authorization URL, while keeping other query
+parameters.
+
+Public clients require PKCE. The web app generates the S256 `code_challenge` only when the browser exposes Web Crypto
+(`crypto.subtle`), which requires a secure context (HTTPS or localhost). A public-client deployment over plain HTTP
+cannot generate PKCE, so sign-in fails either at the identity provider's authorization step or when Memos receives a
+callback without `code_verifier`; use HTTPS (or localhost for local testing) and configure the identity provider
+registration to require PKCE with the S256 challenge method.
