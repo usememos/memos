@@ -110,6 +110,78 @@ func TestGenerateFromAudioRejectsUnsupportedContentType(t *testing.T) {
 	require.Contains(t, err.Error(), "not supported by Gemini")
 }
 
+func TestGenerateFromAudioTranscodesVideoWebM(t *testing.T) {
+	t.Parallel()
+
+	head := make([]byte, 19)
+	copy(head, "OpusHead")
+	head[8], head[9] = 1, 1
+	doc := struct{ Segment webm.Segment }{}
+	doc.Segment.Tracks.TrackEntry = []webm.TrackEntry{{
+		TrackNumber:  1,
+		TrackType:    2,
+		CodecID:      "A_OPUS",
+		CodecPrivate: head,
+		Audio:        &webm.Audio{Channels: 1, SamplingFrequency: 48000},
+	}}
+	doc.Segment.Cluster = []webm.Cluster{{
+		SimpleBlock: []ebml.Block{{TrackNumber: 1, Data: [][]byte{{0xf8, 0xff, 0xfe}}}},
+	}}
+	var webmBytes bytes.Buffer
+	require.NoError(t, ebml.Marshal(&doc, &webmBytes))
+
+	for _, contentType := range []string{"video/webm", "VIDEO/WEBM; codecs=opus"} {
+		t.Run(contentType, func(t *testing.T) {
+			t.Parallel()
+
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				var request struct {
+					Contents []struct {
+						Parts []struct {
+							InlineData *struct {
+								MIMEType string `json:"mimeType"`
+								Data     string `json:"data"`
+							} `json:"inlineData"`
+						} `json:"parts"`
+					} `json:"contents"`
+				}
+				require.NoError(t, json.NewDecoder(r.Body).Decode(&request))
+				inline := request.Contents[0].Parts[0].InlineData
+				require.NotNil(t, inline)
+				require.Equal(t, "audio/wav", inline.MIMEType)
+				wav, err := base64.StdEncoding.DecodeString(inline.Data)
+				require.NoError(t, err)
+				require.True(t, bytes.HasPrefix(wav, []byte("RIFF")))
+
+				w.Header().Set("Content-Type", "application/json")
+				require.NoError(t, json.NewEncoder(w).Encode(map[string]any{
+					"candidates": []map[string]any{{
+						"finishReason": "STOP",
+						"content":      map[string]any{"parts": []map[string]string{{"text": "ok"}}},
+					}},
+				}))
+			}))
+			defer server.Close()
+
+			model, err := audiollmgemini.New(ai.ProviderConfig{
+				Type:     ai.ProviderGemini,
+				Endpoint: server.URL + "/v1beta",
+				APIKey:   "test-key",
+			}, audiollm.ApplyOptions(nil))
+			require.NoError(t, err)
+
+			resp, err := model.GenerateFromAudio(context.Background(), audiollm.Request{
+				Model:        "gemini-2.5-flash",
+				ContentType:  contentType,
+				Audio:        bytes.NewReader(webmBytes.Bytes()),
+				Instructions: "transcribe please",
+			})
+			require.NoError(t, err)
+			require.Equal(t, "ok", resp.Text)
+		})
+	}
+}
+
 type countingZeroReader struct {
 	remaining int
 	readBytes int
