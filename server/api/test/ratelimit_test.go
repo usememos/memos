@@ -455,6 +455,143 @@ func TestBatchGetInstanceSettingsCostsItsItemCount(t *testing.T) {
 	require.Equal(t, len(names)-1, before-after, "the authorizer counts one; the handler adds the other three")
 }
 
+func TestBatchGetUsersRefusesOverBudgetBatch(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		limit   int
+		items   int
+		wantErr bool
+	}{
+		{name: "insufficient", limit: 2, items: 3, wantErr: true},
+		{name: "exact", limit: 3, items: 3},
+		{name: "single", limit: 1, items: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := withClientIP(context.Background(), "203.0.113.101")
+			ts := NewTestService(t)
+			defer ts.Cleanup()
+			now := time.Now()
+			limiter := ratelimit.NewMemoryLimiter(limitedPolicy(ratelimit.ScopeAuthenticated, tc.limit), ratelimit.WithClock(func() time.Time { return now }))
+			ts.Service.RateLimiter = limiter
+
+			user, err := ts.CreateRegularUser(ctx, "batch-user")
+			require.NoError(t, err)
+			userCtx := ts.CreateUserContext(ctx, user.ID)
+			key := strconv.Itoa(int(user.ID))
+			require.True(t, limiter.Consume(ratelimit.ScopeAuthenticated, key, 1).Allowed, "the authorizer consumes the first unit")
+
+			names := make([]string, tc.items)
+			for i := range names {
+				names[i] = "users/user-" + strconv.Itoa(i)
+			}
+			if tc.wantErr {
+				// A malformed name would fail validation. Refusing with the rate
+				// limit proves no per-name work ran before the budget check.
+				names[0] = "bare-name"
+			}
+			_, err = ts.Service.BatchGetUsers(userCtx, &apipb.BatchGetUsersRequest{Names: names})
+			if tc.wantErr {
+				requireRateLimited(t, err, ratelimit.ScopeAuthenticated)
+				require.Equal(t, tc.limit-1, limiter.Allowed(ratelimit.ScopeAuthenticated, key, 1).Remaining, "the refused extra cost must not be charged")
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
+}
+
+func TestBatchDeleteAttachmentsRefusesOverBudgetBatch(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		limit   int
+		items   int
+		wantErr bool
+	}{
+		{name: "insufficient", limit: 2, items: 3, wantErr: true},
+		{name: "exact", limit: 3, items: 3},
+		{name: "single", limit: 1, items: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := withClientIP(context.Background(), "203.0.113.102")
+			ts := NewTestService(t)
+			defer ts.Cleanup()
+			user, err := ts.CreateRegularUser(ctx, "batch-delete-user")
+			require.NoError(t, err)
+			userCtx := ts.CreateUserContext(ctx, user.ID)
+
+			names := make([]string, tc.items)
+			for i := range names {
+				attachment, err := ts.Service.CreateAttachment(userCtx, &apipb.CreateAttachmentRequest{Attachment: &apipb.Attachment{
+					Filename: "file-" + strconv.Itoa(i) + ".txt",
+					Type:     "text/plain",
+					Content:  []byte("content"),
+				}})
+				require.NoError(t, err)
+				names[i] = attachment.Name
+			}
+
+			now := time.Now()
+			limiter := ratelimit.NewMemoryLimiter(limitedPolicy(ratelimit.ScopeAuthenticated, tc.limit), ratelimit.WithClock(func() time.Time { return now }))
+			ts.Service.RateLimiter = limiter
+			key := strconv.Itoa(int(user.ID))
+			require.True(t, limiter.Consume(ratelimit.ScopeAuthenticated, key, 1).Allowed, "the authorizer consumes the first unit")
+
+			_, err = ts.Service.BatchDeleteAttachments(userCtx, &apipb.BatchDeleteAttachmentsRequest{Names: names})
+			attachments, listErr := ts.Store.ListAttachments(ctx, &store.FindAttachment{CreatorID: &user.ID})
+			require.NoError(t, listErr)
+			if tc.wantErr {
+				requireRateLimited(t, err, ratelimit.ScopeAuthenticated)
+				require.Len(t, attachments, tc.items, "a refused batch must not delete any attachment")
+				require.Equal(t, tc.limit-1, limiter.Allowed(ratelimit.ScopeAuthenticated, key, 1).Remaining, "the refused extra cost must not be charged")
+				return
+			}
+			require.NoError(t, err)
+			require.Empty(t, attachments)
+		})
+	}
+}
+
+func TestBatchGetInstanceSettingsRefusesOverBudgetBatch(t *testing.T) {
+	const ip = "203.0.113.103"
+	for _, tc := range []struct {
+		name    string
+		limit   int
+		items   int
+		wantErr bool
+	}{
+		{name: "insufficient", limit: 2, items: 3, wantErr: true},
+		{name: "exact", limit: 3, items: 3},
+		{name: "single", limit: 1, items: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := withClientIP(context.Background(), ip)
+			ts := NewTestService(t)
+			defer ts.Cleanup()
+			now := time.Now()
+			limiter := ratelimit.NewMemoryLimiter(limitedPolicy(ratelimit.ScopeAnonymous, tc.limit), ratelimit.WithClock(func() time.Time { return now }))
+			ts.Service.RateLimiter = limiter
+			require.True(t, limiter.Consume(ratelimit.ScopeAnonymous, ip, 1).Allowed, "the authorizer consumes the first unit")
+
+			names := make([]string, tc.items)
+			for i := range names {
+				names[i] = "instance/settings/BASIC"
+			}
+			if tc.wantErr {
+				// An invalid name would fail in the per-setting loop. The rate
+				// limit must refuse before any setting lookup runs.
+				names[0] = "invalid-setting"
+			}
+			_, err := ts.Service.BatchGetInstanceSettings(ctx, &apipb.BatchGetInstanceSettingsRequest{Names: names})
+			if tc.wantErr {
+				requireRateLimited(t, err, ratelimit.ScopeAnonymous)
+				require.Equal(t, tc.limit-1, limiter.Allowed(ratelimit.ScopeAnonymous, ip, 1).Remaining, "the refused extra cost must not be charged")
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
+}
+
 // createPasswordUser creates a user who can sign in with the given password.
 func createPasswordUser(ctx context.Context, t *testing.T, ts *TestService, username, password string) *store.User {
 	t.Helper()

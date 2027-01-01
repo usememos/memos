@@ -233,3 +233,13 @@ not charged.
 After reserving the sign-in budgets, the server checks the instance policy before the challenge, user lookup and bcrypt.
 When password sign-in is disabled, it rejects all password attempts with the same permission error and refunds both
 reservations because it checked no credential. SSO continues to use the existing sign-in budget.
+
+### 2026-12-25 (Unreleased) — Batch handlers enforce their item cost
+
+Batch handlers check and consume the extra `items - 1` catch-all units before processing batch items, so the first
+refusal wins and an over-budget batch does not process its items. Handlers may still resolve request context first,
+such as `BatchDeleteAttachments` looking up the current user through `fetchCurrentUser`. Link metadata checks that
+catch-all cost before the dedicated `link_metadata` scope: a catch-all refusal does not spend `link_metadata`, and a
+later `link_metadata` refusal refunds the catch-all cost, so a refused batch costs only the unit the authorizer counted.
+A batch refusal advertises a retry delay for the full batch cost, because a retry also spends one unit in the
+authorizer; a zero or sub-second delay is presented as one second in both the error metadata and `RetryInfo`.
