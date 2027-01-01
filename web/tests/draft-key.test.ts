@@ -1,4 +1,4 @@
-import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
+import { IDBFactory, IDBKeyRange, IDBObjectStore } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { draftKeyFor, legacyDraftKeyFor, migrateLegacyDraft } from "@/components/MemoEditor/edit/draftKey";
 import { cacheService } from "@/components/MemoEditor/edit/services/cacheService";
@@ -181,6 +181,35 @@ describe("migrateLegacyDraft", () => {
     expect(showErrorToast).toHaveBeenCalledWith("offline.draft-incomplete");
     await migrateLegacyDraft("users/retry", identity);
     expect((await cacheService.restore(key, () => ""))?.content).toBe("Only copy");
+  });
+
+  it.each([false, true])("retries an aborted migration only if there was no conflict (current draft: %s)", async (current) => {
+    vi.stubGlobal("indexedDB", new IDBFactory());
+    const identity = { kind: "new", scope: "home" } as const;
+    const user = "users/abort";
+    const key = cacheService.key(user, draftKeyFor(identity));
+    const legacy = cacheService.key(user, "home-memo-editor");
+    localStorage.setItem(legacy, "Older");
+    if (current) await writeDraft(key, "Current");
+    const add = IDBObjectStore.prototype.add;
+    const aborted = vi.spyOn(IDBObjectStore.prototype, "add").mockImplementationOnce(function (this: IDBObjectStore, value) {
+      const request = add.call(this, value);
+      this.transaction.abort();
+      return request;
+    });
+    try {
+      await migrateLegacyDraft(user, identity);
+      expect(aborted).toHaveBeenCalledOnce();
+    } finally {
+      aborted.mockRestore();
+    }
+
+    expect(localStorage.getItem(legacy)).toBe("Older");
+    expect((await readDraft(key)).raw).toBe(current ? "Current" : undefined);
+    if (current) await writeDraft(key, undefined);
+    closeOfflineDatabaseForTests();
+    await migrateLegacyDraft(user, identity);
+    expect((await readDraft(key)).raw).toBe(current ? undefined : "Older");
   });
 
   it("cleans up migration markers for the signed-out user only", async () => {
