@@ -14,6 +14,7 @@ import {
   getCreatorSwitchPath,
   getPlaceSwitchPath,
   getSpaceSwitchPath,
+  normalizeExploreRouteSearch,
   resolveCollectionRoute,
 } from "@/router/routes";
 import { SpaceRoute } from "@/router/SpaceRoute";
@@ -58,6 +59,13 @@ describe("Space route contract", () => {
     );
     expect(getSpaceSwitchPath({ pathname: "/setting", search: "?section=spaces" }, "spaces/b")).toBe("/spaces/b");
   });
+  it("normalizes Explore route search: global Explore drops creator, Space timelines keep it", () => {
+    expect(normalizeExploreRouteSearch("/explore", "?creator=alice&filter=tagSearch%3Awork")).toBe("?filter=tagSearch%3Awork");
+    expect(normalizeExploreRouteSearch("/spaces/a", "?creator=alice&filter=tagSearch%3Awork")).toBe(
+      "?creator=alice&filter=tagSearch%3Awork",
+    );
+    expect(normalizeExploreRouteSearch("/spaces/a", "")).toBe("");
+  });
   it("gives a Space one timeline for every member", () => {
     expect(resolveCollectionRoute("/spaces/a")).toEqual({ spaceName: "spaces/a", pathname: "/explore", isCollection: true });
     expect(resolveCollectionRoute("/spaces/a/explore").isCollection).toBe(false);
@@ -74,6 +82,10 @@ describe("Space route contract", () => {
     );
     // No creator is carried out of or back into the timeline.
     expect(collectionNavigationPath("/calendar", { pathname: "/spaces/a", search: "" }, "alice")).toBe("/spaces/a/calendar");
+    expect(collectionNavigationPath("/calendar", { pathname: "/spaces/a", search: "?creator=bob" }, "alice")).toBe(
+      "/spaces/a/calendar?creator=bob",
+    );
+    expect(collectionNavigationPath("/", { pathname: "/spaces/a", search: "?creator=bob" }, "alice")).toBe("/spaces/a?creator=bob");
     expect(collectionNavigationPath("/", { pathname: "/spaces/a/calendar", search: "" }, "alice")).toBe("/spaces/a");
   });
   it("combines creator and Space independently across collection views", () => {

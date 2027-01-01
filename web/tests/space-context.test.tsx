@@ -69,10 +69,16 @@ describe("URL-owned Space context", () => {
     setup("/");
     expect(screen.getByTestId("filter")).toHaveTextContent('creator == "users/alice"');
   });
-  it.each(["/spaces/a", "/spaces/a?creator=bob"])("shows every member's memos on a Space's timeline: %s", (path) => {
-    setup(path);
+  it("shows every member's memos on a Space timeline without an explicit creator", () => {
+    setup("/spaces/a");
     expect(screen.getByTestId("filter")).toHaveTextContent('space == "spaces/a"');
     expect(screen.getByTestId("filter")).not.toHaveTextContent("creator ==");
+  });
+  it("honors an explicit creator on a Space timeline", () => {
+    setup("/spaces/a?creator=bob");
+    expect(screen.getByTestId("filter")).toHaveTextContent('space == "spaces/a"');
+    expect(screen.getByTestId("filter")).toHaveTextContent('creator == "users/bob"');
+    expect(screen.getByTestId("path")).toHaveTextContent("/spaces/a?creator=bob");
   });
   it("has no Explore page inside a Space", () => {
     setup("/spaces/a/explore");

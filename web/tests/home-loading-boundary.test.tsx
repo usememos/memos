@@ -9,6 +9,7 @@ vi.mock("@/hooks/useMemoSuggestions", () => ({
 const state = vi.hoisted(() => ({
   selectedSpaceName: undefined as string | undefined,
   creatorUsername: undefined as string | undefined,
+  welcomeOnOwnHome: undefined as boolean | undefined,
   editorProps: undefined as Record<string, unknown> | undefined,
   listProps: undefined as Record<string, unknown> | undefined,
   memoViewProps: undefined as Record<string, unknown> | undefined,
@@ -52,7 +53,10 @@ vi.mock("@/components/PagedMemoList", () => ({
 
 vi.mock("@/components/WelcomeGuide", () => ({
   WelcomeGuideDialog: () => null,
-  useWelcomeGuide: () => ({ open: false, onOpenChange: () => {} }),
+  useWelcomeGuide: (onOwnHome: boolean) => {
+    state.welcomeOnOwnHome = onOwnHome;
+    return { open: false, onOpenChange: () => {} };
+  },
 }));
 
 vi.mock("@/contexts/AuthContext", () => ({
@@ -109,6 +113,7 @@ describe("<Home>", () => {
     state.listProps = undefined;
     state.memoViewProps = undefined;
     state.filterOptions = undefined;
+    state.welcomeOnOwnHome = undefined;
   });
   it("renders the editor and memo cards synchronously without blank placeholders", () => {
     render(<Home />);
@@ -139,5 +144,18 @@ describe("<Home>", () => {
     expect(state.editorProps).toMatchObject({
       draft: { scope: "home", space: "spaces/product" },
     });
+  });
+
+  it("does not treat a Space timeline filtered to the signed-in user as their personal Home", () => {
+    state.selectedSpaceName = "spaces/product";
+    state.creatorUsername = "steven";
+    render(<Home />);
+    expect(state.welcomeOnOwnHome).toBe(false);
+  });
+
+  it("enables the welcome guide only on the signed-in user's personal Home", () => {
+    state.creatorUsername = "steven";
+    render(<Home />);
+    expect(state.welcomeOnOwnHome).toBe(true);
   });
 });

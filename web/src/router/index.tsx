@@ -9,7 +9,7 @@ import RootLayout from "@/layouts/RootLayout";
 import { lazyWithReload } from "@/utils/lazy";
 import { RequireAuthRoute, RequireFullInitializationRoute, RequireGuestRoute, RequireInstanceInitializationRoute } from "./guards";
 import { LegacyProfileRedirect } from "./LegacyProfileRedirect";
-import { CALENDAR_ROUTE_PATTERN, getCollectionCreator, ROUTES, SPACE_ROUTE_PATTERN, withCollectionCreator } from "./routes";
+import { CALENDAR_ROUTE_PATTERN, getCollectionCreator, normalizeExploreRouteSearch, ROUTES, SPACE_ROUTE_PATTERN } from "./routes";
 import { SpaceRoute } from "./SpaceRoute";
 
 const About = lazyWithReload(() => import("@/pages/About"));
@@ -45,7 +45,7 @@ const HomeRoute = () => {
 const ExploreRoute = () => {
   const currentUser = useCurrentUser();
   const location = useLocation();
-  const search = withCollectionCreator(location.search);
+  const search = normalizeExploreRouteSearch(location.pathname, location.search);
   if (search !== location.search) return <Navigate to={{ pathname: location.pathname, search, hash: location.hash }} replace />;
   return currentUser ? <ComposingHome /> : <Home />;
 };
