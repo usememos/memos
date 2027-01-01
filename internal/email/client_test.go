@@ -232,6 +232,51 @@ func TestSendBracketedIPv6LoopbackPlainAuth(t *testing.T) {
 	}
 }
 
+// Relays such as smtp-relay.gmail.com close the connection on "EHLO localhost".
+func TestSendGreetsWithAddressLiteral(t *testing.T) {
+	tests := []struct {
+		network, host, want string
+	}{
+		{network: "tcp4", host: "127.0.0.1", want: "EHLO [127.0.0.1]"},
+		{network: "tcp6", host: "::1", want: "EHLO [IPv6:::1]"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.network, func(t *testing.T) {
+			listener, err := net.Listen(tt.network, net.JoinHostPort(tt.host, "0"))
+			if err != nil {
+				t.Skipf("%s loopback unavailable: %v", tt.network, err)
+			}
+
+			greeting := make(chan string, 1)
+			go func() {
+				defer close(greeting)
+				conn, err := listener.Accept()
+				if err != nil {
+					return
+				}
+				defer conn.Close()
+				tp := textproto.NewConn(conn)
+				if err := tp.PrintfLine("220 localhost ESMTP"); err != nil {
+					return
+				}
+				if line, err := tp.ReadLine(); err == nil {
+					greeting <- line
+				}
+			}()
+
+			// The server hangs up after the greeting, so sending fails.
+			require.Error(t, Send(&Config{
+				SMTPHost:  tt.host,
+				SMTPPort:  listener.Addr().(*net.TCPAddr).Port,
+				FromEmail: "sender@example.com",
+			}, &Message{To: []string{"recipient@example.com"}, Subject: "Greeting", Body: "Hello"}))
+			// Ends a pending Accept, so a client that never connected fails the test instead of blocking it.
+			require.NoError(t, listener.Close())
+			assert.Equal(t, tt.want, <-greeting)
+		})
+	}
+}
+
 func serveMinimalPlainAuthSMTP(listener net.Listener, username, password string) ([]byte, error) {
 	conn, err := listener.Accept()
 	if err != nil {
