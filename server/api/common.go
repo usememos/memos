@@ -39,6 +39,17 @@ func convertStateToStore(state apipb.State) store.RowStatus {
 	}
 }
 
+// validateUpdateState converts the state named by an update. An unspecified or
+// unknown state is refused, so a misspelled value never restores a resource.
+func validateUpdateState(state apipb.State) (store.RowStatus, error) {
+	switch state {
+	case apipb.State_NORMAL, apipb.State_ARCHIVED:
+		return convertStateToStore(state), nil
+	default:
+		return "", status.Error(codes.InvalidArgument, "state must be NORMAL or ARCHIVED")
+	}
+}
+
 // requireIconField checks that an icon holds the field that a nested update
 // path, such as icon.emoji, names. Only the plain path icon may clear an icon.
 func requireIconField(path string, icon interface {
