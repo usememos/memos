@@ -210,6 +210,15 @@ describe("UpdateAccountDialog", () => {
     expect(state.updateUser.mock.calls[0][0].updateMask).toEqual(["description"]);
   });
 
+  it("closes without asking the server when nothing was changed", () => {
+    const onOpenChange = vi.fn();
+    render(<UpdateAccountDialog open onOpenChange={onOpenChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "common.save" }));
+
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(state.updateUser).not.toHaveBeenCalled();
+  });
+
   it("clears a server email error when reopened", async () => {
     state.updateUser.mockRejectedValueOnce(new ConnectError("email is already in use", Code.AlreadyExists));
     const onOpenChange = vi.fn();
