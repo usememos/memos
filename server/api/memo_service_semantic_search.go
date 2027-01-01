@@ -123,7 +123,7 @@ func (s *APIService) SemanticSearchMemos(ctx context.Context, request *apipb.Sem
 		order[memoID] = i
 	}
 	slices.SortFunc(memos, func(a, b *store.Memo) int { return order[a.ID] - order[b.ID] })
-	if response.Memos, err = s.convertMemosFromStore(ctx, memos); err != nil {
+	if response.Memos, err = s.convertMemosFromStore(ctx, memos, request.View); err != nil {
 		return nil, err
 	}
 	return response, nil

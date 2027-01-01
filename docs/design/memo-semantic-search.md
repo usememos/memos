@@ -297,6 +297,12 @@ message SemanticSearchMemosRequest {
   // Optional. The state of the memos to search. Defaults to NORMAL. Set to
   // ARCHIVED to search the caller's own archived memos.
   State state = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. How much of each memo to return. Defaults to
+  // MEMO_RESPONSE_VIEW_FULL. Set to MEMO_RESPONSE_VIEW_SUMMARY to browse many
+  // memos cheaply: content, attachments, relations, and reactions are returned
+  // empty, and snippet carries the start of the content.
+  MemoResponseView view = 6 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // Response message for MemoService.SemanticSearchMemos.
@@ -317,6 +323,7 @@ How the request follows the rules it is held to:
 | `page_size`, `page_token` | AIP-158 names and types; neither is required | The wording, default and maximum of `ListMemosRequest` |
 | `filter` | AIP-160 allows it on search methods as well as lists | The `ListMemos` grammar, so one filter works in both calls |
 | `state` | Not an AIP field | Copied from `ListMemosRequest`, with the same meaning |
+| `view` | AIP-157 name for a partial response | Shared with `ListMemosRequest`, with the same meaning |
 | Order | Search text first, then paging | `proto/api/README.md`: payload, then `page_size`, `page_token`, `filter`, other options |
 
 Left out on purpose: `order_by`, because the results have one meaningful order; `show_deleted`, which `ListMemosRequest` carries but

@@ -76,6 +76,26 @@ func TestBuildToolFromOperationIncludesSchemasAndMetadata(t *testing.T) {
 	require.Contains(t, string(outputBytes), `"memos"`)
 }
 
+func TestMemoListToolsOfferSummaryView(t *testing.T) {
+	spec, err := loadOpenAPISpec("../../proto/gen/openapi.yaml")
+	require.NoError(t, err)
+	registry, err := buildOperationRegistry(spec)
+	require.NoError(t, err)
+
+	for operationID, arguments := range map[string]map[string]any{
+		"MemoService_ListMemos":           {},
+		"MemoService_SemanticSearchMemos": {"query": "kyoto"},
+	} {
+		tool, _ := buildToolFromOperation(registry[operationID])
+		input, ok := tool.InputSchema.(jsonSchema)
+		require.True(t, ok)
+		arguments["view"] = "MEMO_RESPONSE_VIEW_SUMMARY"
+		require.NoError(t, validateToolArguments(input, arguments), operationID)
+		arguments["view"] = "SHORT"
+		require.Error(t, validateToolArguments(input, arguments), operationID)
+	}
+}
+
 func TestBuildToolFromOperationIncludesRequestBodySchema(t *testing.T) {
 	spec, err := loadOpenAPISpec("../../proto/gen/openapi.yaml")
 	require.NoError(t, err)

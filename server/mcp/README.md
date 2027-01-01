@@ -172,7 +172,10 @@ administer spaces and answer invitations) and two read-only orientation tools:
 resolve its own user — the single allowed auth/identity operation).
 `memo_semantic_search_memos` finds memos by meaning and works only when the
 instance has an embedding model; `memo_list_memos` with `content.contains`
-matches words:
+matches words. Both take `view: MEMO_RESPONSE_VIEW_SUMMARY`, which returns each
+memo with a snippet instead of its content, attachments, relations, and
+reactions, so an agent can browse many memos and read the ones it needs with
+`memo_get_memo`:
 
 | OpenAPI operation | MCP tool |
 | --- | --- |
