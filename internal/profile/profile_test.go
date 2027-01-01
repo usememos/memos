@@ -1,6 +1,7 @@
 package profile
 
 import (
+	"os"
 	"path/filepath"
 	"runtime"
 	"testing"
@@ -60,4 +61,20 @@ func TestCheckDataDirPreservesRootAndTrimsTrailingSlash(t *testing.T) {
 	got, err := checkDataDir(dir + string(filepath.Separator))
 	require.NoError(t, err)
 	require.Equal(t, dir, got)
+
+	if runtime.GOOS != "windows" {
+		base := t.TempDir()
+		realParent := filepath.Join(base, "real")
+		linkTarget := filepath.Join(realParent, "current")
+		realData := filepath.Join(realParent, "data")
+		require.NoError(t, os.MkdirAll(linkTarget, 0o750))
+		require.NoError(t, os.MkdirAll(realData, 0o750))
+		link := filepath.Join(base, "link")
+		require.NoError(t, os.Symlink(linkTarget, link))
+
+		symlinkPath := link + "/../data"
+		got, err := checkDataDir(symlinkPath + "/")
+		require.NoError(t, err)
+		require.Equal(t, symlinkPath, got)
+	}
 }
