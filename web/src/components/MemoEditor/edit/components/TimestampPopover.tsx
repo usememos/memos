@@ -1,5 +1,5 @@
 import { Field, Input, Popover } from "@usememos/ui";
-import { type FC, useRef, useState } from "react";
+import { type FC, useState } from "react";
 import { MEMO_TIME_CONTROL_CLASSES } from "@/components/MemoView/constants";
 import { useTranslate } from "@/utils/i18n";
 import { useEditorContext, useEditorSelector } from "../state";
@@ -31,28 +31,27 @@ function parseDate(input: string): Date | undefined {
 const TimestampInput: FC<{
   label: string;
   date: Date | undefined;
-  onChange: (date: Date) => void;
+  onChange: (date: Date | undefined) => void;
 }> = ({ label, date, onChange }) => {
-  const initialValue = useRef(date ? formatDate(date) : "");
-  const [value, setValue] = useState(initialValue.current);
+  const [initialDate] = useState(date);
+  const initialValue = initialDate ? formatDate(initialDate) : "";
+  const [value, setValue] = useState(initialValue);
   const [invalid, setInvalid] = useState(false);
 
   const handleChange = (nextValue: string) => {
     setValue(nextValue);
-    const parsed = parseDate(nextValue);
     setInvalid(false);
-    if (parsed) {
-      // Closing the popover can unmount the input without firing blur.
-      // Keep valid edits in the editor store as soon as they are entered.
-      onChange(parsed);
-    }
+    // Closing the popover can skip blur. Restore this field's original date
+    // if an invalid edit would otherwise leave an intermediate value in the draft.
+    const nextDate = parseDate(nextValue) ?? initialDate;
+    if (nextDate !== date) onChange(nextDate);
   };
 
   return (
     <Field.Root invalid={invalid}>
       <Field.Label>
         {label}
-        {value !== initialValue.current && <span className="text-mu-primary ml-0.5">*</span>}
+        {value !== initialValue && <span className="text-mu-primary ml-0.5">*</span>}
       </Field.Label>
       <Input
         type="text"
