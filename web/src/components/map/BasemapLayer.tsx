@@ -42,7 +42,10 @@ export function BasemapLayer({ onTileError }: Props) {
       if (!ready && !(event as { tile?: unknown } | undefined)?.tile) fail();
     };
 
-    positronModule ??= import("./positron");
+    positronModule ??= import("./positron").catch((error) => {
+      positronModule = undefined;
+      throw error;
+    });
     void positronModule
       .then(({ createPositronLayer }) => {
         if (cancelled) return;

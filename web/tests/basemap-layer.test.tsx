@@ -103,4 +103,26 @@ describe("BasemapLayer", () => {
     );
     await waitFor(() => expect(layer.addTo).toHaveBeenCalledOnce());
   });
+
+  it("retries loading the vector basemap on remount after a failed dynamic import", async () => {
+    vi.resetModules();
+    try {
+      vi.doMock("@/components/map/positron", () => {
+        throw new Error("Failed to fetch dynamically imported module");
+      });
+      const { BasemapLayer: FreshBasemapLayer } = await import("@/components/map/BasemapLayer");
+
+      const first = render(<FreshBasemapLayer />);
+      expect(await screen.findByText("OSM fallback")).toBeInTheDocument();
+      first.unmount();
+
+      vi.doMock("@/components/map/positron", () => ({ createPositronLayer: mocks.create }));
+      const second = render(<FreshBasemapLayer />);
+      await waitFor(() => expect(layer.addTo).toHaveBeenCalledWith(mocks.map));
+      expect(screen.queryByText("OSM fallback")).not.toBeInTheDocument();
+      second.unmount();
+    } finally {
+      vi.doMock("@/components/map/positron", () => ({ createPositronLayer: mocks.create }));
+    }
+  });
 });

@@ -11,9 +11,10 @@ import {
   type Theme,
   tags,
 } from "@usememos/editor";
-import { highlightLoadedCode, loadHighlighter } from "@/lib/code-highlight";
+import { highlightLoadedCode, loadHighlighter, onHighlighterRecovery } from "@/lib/code-highlight";
 import { colorToHex } from "@/lib/color";
 import { headingClasses, markdownStyles, mentionStyles, tagStyles } from "@/lib/markdownStyles";
+import { checkReachability, getReachability, onReachable } from "@/lib/offline/reachability";
 import { findTagMetadata } from "@/lib/tag";
 import { isAllowedLinkUrl } from "@/lib/url-policy";
 import { cn } from "@/lib/utils";
@@ -29,10 +30,23 @@ let katexPromise: Promise<KatexModule> | null = null;
 
 /** Loads KaTeX and its stylesheet once. */
 const loadKatex = (): Promise<KatexModule> => {
-  katexPromise ??= Promise.all([import("katex"), import("katex/dist/katex.min.css")]).then(([module]) => {
-    katexModule = module.default;
-    return katexModule;
-  });
+  katexPromise ??= Promise.all([import("katex"), import("katex/dist/katex.min.css")])
+    .then(([module]) => {
+      katexModule = module.default;
+      refreshFailedViews("math");
+      return katexModule;
+    })
+    .catch((error) => {
+      // Vite's CSS preload helper leaves failed stylesheet links in <head> and skips them on retry.
+      if (typeof document !== "undefined") {
+        for (const link of document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')) {
+          if (!link.sheet && /(?:^|\/)katex[^/]*\.css(?:[?#]|$)/i.test(link.href)) link.remove();
+        }
+      }
+      katexPromise = null;
+      noteViewFailure("math");
+      throw error;
+    });
   return katexPromise;
 };
 
@@ -43,10 +57,25 @@ const renderMath = (tex: string, element: HTMLElement, { displayMode }: { readon
   return loadKatex().then(render);
 };
 
-/** Editors whose code needs highlighting again once a language finishes loading. */
+/** Editors whose code or on-demand views need refreshing once a renderer recovers. */
 const highlightedEditors = new Set<import("@usememos/editor").Editor>();
+const failedViewSyntaxes = new Set<"html" | "math">();
+const refreshFailedViews = (syntax?: "html" | "math") => {
+  const syntaxes = syntax ? (failedViewSyntaxes.delete(syntax) ? [syntax] : []) : [...failedViewSyntaxes];
+  if (!syntax) failedViewSyntaxes.clear();
+  for (const target of syntaxes) highlightedEditors.forEach((editor) => editor.refreshViews(target));
+};
+const noteViewFailure = (syntax: "html" | "math") => {
+  failedViewSyntaxes.add(syntax);
+  if (getReachability() === "online") void checkReachability();
+};
 /** Languages loading now, so each load redecorates the editors once, however many blocks wait for it. */
-const loadingLanguages = new Set<string>();
+const loadingLanguages = new Map<string, Promise<unknown>>();
+onHighlighterRecovery(() => {
+  loadingLanguages.clear();
+  highlightedEditors.forEach((editor) => editor.redecorate());
+});
+onReachable(() => refreshFailedViews());
 
 /**
  * Token-based syntax highlighting for code blocks, while editing and when read-only.
@@ -64,13 +93,16 @@ const codeHighlight = (): Extension => ({
     if (ranges === undefined) {
       const key = language.trim().toLowerCase();
       if (!loadingLanguages.has(key)) {
-        loadingLanguages.add(key);
-        void loadHighlighter(language)
-          .then(
-            () => highlightedEditors.forEach((editor) => editor.redecorate()),
-            () => undefined,
-          )
-          .finally(() => loadingLanguages.delete(key));
+        const pending = loadHighlighter(language).then(
+          (loaded) => {
+            if (loadingLanguages.get(key) === pending) loadingLanguages.delete(key);
+            if (loaded) highlightedEditors.forEach((editor) => editor.redecorate());
+          },
+          () => {
+            if (loadingLanguages.get(key) === pending) loadingLanguages.delete(key);
+          },
+        );
+        loadingLanguages.set(key, pending);
       }
       return [];
     }
@@ -117,10 +149,17 @@ let htmlSanitizerPromise: Promise<HtmlSanitizer> | null = null;
 /** Raw HTML (`<details>`, `<kbd>`, trusted embeds) through memos' sanitizer, loaded the first time it is needed. */
 export const memoSanitizeHtml: SanitizeHtml = (tree) => {
   if (htmlSanitizer) return htmlSanitizer(tree);
-  htmlSanitizerPromise ??= import("@/lib/sanitized-html").then((module) => {
-    htmlSanitizer = module.sanitizeMemoHtml;
-    return htmlSanitizer;
-  });
+  htmlSanitizerPromise ??= import("@/lib/sanitized-html")
+    .then((module) => {
+      htmlSanitizer = module.sanitizeMemoHtml;
+      refreshFailedViews("html");
+      return htmlSanitizer;
+    })
+    .catch((error) => {
+      htmlSanitizerPromise = null;
+      noteViewFailure("html");
+      throw error;
+    });
   return htmlSanitizerPromise.then((sanitize) => sanitize(tree));
 };
 
