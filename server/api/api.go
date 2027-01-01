@@ -187,6 +187,12 @@ func (s *APIService) NewHandler(ctx context.Context) (http.Handler, error) {
 				r = r.WithContext(auth.ApplyToContext(ctx, result))
 			}
 			r.Body = http.MaxBytesReader(w, r.Body, requestBodyLimit(procedure))
+			if procedure == createMemoProcedure {
+				if err := validateCreateMemoBody(r); err != nil {
+					writeGatewayStatusError(w, err)
+					return
+				}
+			}
 
 			next(w, r, pathParams)
 		}
