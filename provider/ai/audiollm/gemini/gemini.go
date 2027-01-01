@@ -57,15 +57,17 @@ func (m *Model) GenerateFromAudio(ctx context.Context, req audiollm.Request) (*a
 		return nil, errors.New("instructions are required")
 	}
 
-	isWebM := audio.IsWebMContentType(req.ContentType)
-	var contentType string
-	var err error
-	if isWebM {
-		contentType = "audio/wav"
-	} else {
-		contentType, err = normalizeContentType(req.ContentType)
-		if err != nil {
-			return nil, err
+	mediaType, _, err := mime.ParseMediaType(strings.TrimSpace(req.ContentType))
+	if err != nil {
+		return nil, errors.Wrap(err, "invalid audio content type")
+	}
+	isWebM := mediaType == "audio/webm" || mediaType == "video/webm"
+	contentType := "audio/wav"
+	if !isWebM {
+		var ok bool
+		contentType, ok = supportedContentTypes[mediaType]
+		if !ok {
+			return nil, errors.Wrapf(audiollm.ErrUnsupportedAudio, "audio content type %q is not supported by Gemini", mediaType)
 		}
 	}
 
@@ -134,19 +136,6 @@ func mapFinishReason(resp *genai.GenerateContentResponse) audiollm.FinishReason 
 	default:
 		return audiollm.FinishOther
 	}
-}
-
-func normalizeContentType(contentType string) (string, error) {
-	mediaType, _, err := mime.ParseMediaType(strings.TrimSpace(contentType))
-	if err != nil {
-		return "", errors.Wrap(err, "invalid audio content type")
-	}
-	mediaType = strings.ToLower(mediaType)
-	normalized, ok := supportedContentTypes[mediaType]
-	if !ok {
-		return "", errors.Wrapf(audiollm.ErrUnsupportedAudio, "audio content type %q is not supported by Gemini", mediaType)
-	}
-	return normalized, nil
 }
 
 func normalizeModelName(model string) string {
