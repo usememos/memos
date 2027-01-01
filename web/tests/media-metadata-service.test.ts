@@ -153,6 +153,14 @@ describe("mediaMetadataService", () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:test-media");
   });
 
+  it("reads a TIFF, which is stored as a JPEG when it has one page", async () => {
+    mocks.parseExif.mockResolvedValue({ Make: "Canon", ImageWidth: 800, ImageHeight: 600 });
+
+    const metadata = await mediaMetadataService.extract(new File(["tiff"], "photo.tif", { type: "image/tiff" }));
+
+    expect(metadata).toMatchObject({ width: 800, height: 600, details: { case: "photo", value: { cameraMake: "Canon" } } });
+  });
+
   it("ignores non-media files", async () => {
     const metadata = await mediaMetadataService.extract(new File(["hello"], "notes.txt", { type: "text/plain" }));
 

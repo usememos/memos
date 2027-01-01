@@ -38,4 +38,9 @@ describe("inline image file routing", () => {
     const psd = localFile("design.psd", "image/vnd.adobe.photoshop");
     expect(splitInlineLocalFiles([psd])).toMatchObject({ inline: [], representativeIndexes: [], attachments: [psd] });
   });
+
+  it("uploads a TIFF inline, since the server may store it as a JPEG", () => {
+    const tiff = localFile("scan.tif", "image/tiff");
+    expect(splitInlineLocalFiles([tiff])).toMatchObject({ inline: [tiff], representativeIndexes: [0], attachments: [] });
+  });
 });

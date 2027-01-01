@@ -1,4 +1,5 @@
 import { create } from "@bufbuild/protobuf";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { PropsWithChildren, RefObject } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
@@ -66,6 +67,37 @@ describe("useInlineImageUpload", () => {
       expect.any(String),
       "![first](/file/attachments/first)\n\n![second](/file/attachments/second)",
     );
+  });
+
+  test("inserts a TIFF stored as a JPEG and keeps one stored as a TIFF in the attachment list", async () => {
+    const photo = create(AttachmentSchema, { name: "attachments/photo", filename: "photo.tif", type: "image/jpeg" });
+    const scan = create(AttachmentSchema, { name: "attachments/scan", filename: "scan.tif", type: "image/tiff" });
+    vi.spyOn(uploadService, "uploadFile").mockResolvedValueOnce(photo).mockResolvedValueOnce(scan);
+    const { controller } = makeController();
+    const editorRef = { current: controller } as RefObject<EditorController>;
+    const { result } = renderHook(() => ({ upload: useInlineImageUpload(editorRef), editor: useEditorContext() }), { wrapper });
+    const localTIFF = (name: string): LocalFile => ({ ...localImage(name), file: new File([name], name, { type: "image/tiff" }) });
+
+    act(() => result.current.upload.insertLocalImages([localTIFF("photo.tif"), localTIFF("scan.tif")]));
+
+    await waitFor(() => expect(controller.resolveUploadAnchor).toHaveBeenCalledTimes(1));
+    expect(controller.resolveUploadAnchor).toHaveBeenCalledWith(expect.any(String), "![photo](/file/attachments/photo)");
+    expect(result.current.editor.getState().metadata.attachments).toEqual([photo, scan]);
+  });
+
+  test("places an image that waits for the server, but not a TIFF", async () => {
+    vi.spyOn(uploadService, "uploadFile").mockRejectedValue(new ConnectError("offline", Code.Unavailable));
+    const { controller } = makeController();
+    const editorRef = { current: controller } as RefObject<EditorController>;
+    const { result } = renderHook(() => ({ upload: useInlineImageUpload(editorRef), editor: useEditorContext() }), { wrapper });
+    const tiff: LocalFile = { ...localImage("scan.tif"), file: new File(["scan"], "scan.tif", { type: "image/tiff" }) };
+
+    act(() => result.current.upload.insertLocalImages([localImage("photo.png"), tiff]));
+
+    await waitFor(() => expect(controller.resolveUploadAnchor).toHaveBeenCalledTimes(1));
+    const [photo, scan] = result.current.editor.getState().localFiles;
+    expect(scan?.file.name).toBe("scan.tif");
+    expect(controller.resolveUploadAnchor).toHaveBeenCalledWith(expect.any(String), `![photo](/file/attachments/${photo?.attachmentId})`);
   });
 
   test("passes the ingested local file, with its media metadata, straight to uploads", async () => {

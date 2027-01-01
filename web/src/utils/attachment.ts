@@ -103,9 +103,13 @@ export const getAttachmentType = (attachment: Attachment) => {
 
 // isImage returns true if the given mime type is an image.
 export const isImage = (t: string) => {
-  // Don't show PSDs as images.
-  return t.startsWith("image/") && !isPSD(t);
+  // Don't show PSDs and TIFFs as images.
+  return t.startsWith("image/") && !isPSD(t) && !isTIFF(t);
 };
+
+// isTIFF returns true for a type most browsers cannot show. The server stores a one-page TIFF as
+// a JPEG, so an attachment of this type has more pages or could not be converted.
+export const isTIFF = (t: string) => t === "image/tiff";
 
 // isMidiFile returns true if the given mime type is a MIDI file.
 export const isMidiFile = (mimeType: string): boolean => {

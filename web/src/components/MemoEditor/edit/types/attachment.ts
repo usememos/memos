@@ -86,7 +86,7 @@ export const getAudioRecordingTimeLabel = (filename: string): string | undefined
 };
 
 // Follows getAttachmentType, which the memo view reads: a file the browser cannot show or play
-// (a Photoshop document, a MIDI file) is a document here too, so it gets a row rather than a
+// (a Photoshop document, a TIFF, a MIDI file) is a document here too, so it gets a row rather than a
 // broken picture or player.
 function categorizeFile(mimeType: string, motionMedia?: MotionMedia): FileCategory {
   if (motionMedia) return "motion";

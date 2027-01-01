@@ -229,6 +229,11 @@ func (s *APIService) processAndStoreContent(ctx context.Context, create *store.A
 	if err != nil {
 		return status.Errorf(codes.Internal, "failed to inspect attachment content: %v", err)
 	}
+	if needsExifStrip && hasMoreTIFFPages(source) {
+		// Kept intact as well: re-encoding would drop every page after the first.
+		needsExifStrip = false
+		create.Type = "image/tiff"
+	}
 	if needsExifStrip && !isAndroidMotionContainer(create.Payload.GetMotionMedia()) {
 		release, err := s.acquireImageProcessingSlot(ctx)
 		if err != nil {
