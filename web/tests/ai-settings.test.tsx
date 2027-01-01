@@ -446,6 +446,20 @@ it("asks a local server for its address first and needs no key", async () => {
   await waitFor(() => expect(lastSavedAISetting().providers[0]).toMatchObject({ type: ProviderType.OLLAMA, title: "Ollama", apiKey: "" }));
 });
 
+it("titles the dialog of a saved provider without a key as an edit and shows its ID", async () => {
+  aiSetting = create(InstanceSetting_AISettingSchema, {
+    providers: [{ id: "ollama-id", title: "Home server", type: ProviderType.OLLAMA, endpoint: "http://localhost:11434/v1" }],
+  });
+  render(<AISection />);
+  fireEvent.click(screen.getByRole("button", { name: /More: Home server/ }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Edit" }));
+
+  const dialog = within(await screen.findByRole("dialog", { name: "Edit provider" }));
+  expect(dialog.getByText("ID ollama-id")).toBeVisible();
+  // There is no stored key to enter again.
+  expect(dialog.queryByText(/Enter the API key again/)).toBeNull();
+});
+
 it("requires the address of a compatible API and shows where requests go", async () => {
   render(<AISection />);
   fireEvent.click(screen.getByRole("button", { name: "Add provider" }));
