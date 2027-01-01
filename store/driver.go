@@ -154,4 +154,12 @@ type Driver interface {
 	CreateUserIdentityTx(ctx context.Context, tx *sql.Tx, create *UserIdentity) (*UserIdentity, error)
 	ListUserIdentitiesTx(ctx context.Context, tx *sql.Tx, find *FindUserIdentity) ([]*UserIdentity, error)
 	DeleteUserIdentitiesTx(ctx context.Context, tx *sql.Tx, delete *DeleteUserIdentity) error
+
+	// Goal model related methods.
+	CreateGoal(ctx context.Context, create *Goal) (*Goal, error)
+	ListGoals(ctx context.Context, find *FindGoal) ([]*Goal, error)
+	UpdateGoal(ctx context.Context, update *UpdateGoal) (*Goal, error)
+	DeleteGoal(ctx context.Context, delete *DeleteGoal) error
+	SetGoalCompletion(ctx context.Context, goalID int32, completedDate string, completed bool, completedTs int64) error
+	ListGoalCompletions(ctx context.Context, find *FindGoalCompletion) ([]*GoalCompletion, error)
 }

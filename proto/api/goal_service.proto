@@ -1,0 +1,188 @@
+syntax = "proto3";
+
+package memos.api;
+
+import "api/common.proto";
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "gen/api";
+
+// GoalService manages recurring daily goals and their daily completion history.
+// Goals are private to their creator.
+service GoalService {
+  // ListGoals lists the authenticated caller's daily goals along with computed
+  // streak statistics.
+  rpc ListGoals(ListGoalsRequest) returns (ListGoalsResponse) {
+    option (google.api.http) = {get: "/api/goals"};
+    option (google.api.method_signature) = "";
+  }
+
+  // CreateGoal creates a new recurring daily goal for the authenticated caller.
+  rpc CreateGoal(CreateGoalRequest) returns (Goal) {
+    option (google.api.http) = {
+      post: "/api/goals"
+      body: "goal"
+    };
+    option (google.api.method_signature) = "goal";
+  }
+
+  // UpdateGoal updates a daily goal's title, sort order, or state.
+  rpc UpdateGoal(UpdateGoalRequest) returns (Goal) {
+    option (google.api.http) = {
+      patch: "/api/{goal.name=goals/*}"
+      body: "goal"
+    };
+    option (google.api.method_signature) = "goal,update_mask";
+  }
+
+  // DeleteGoal permanently deletes a daily goal and its completion history.
+  rpc DeleteGoal(DeleteGoalRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {delete: "/api/{name=goals/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // SetGoalCompletion marks or unmarks a daily goal as completed for a local
+  // calendar date (YYYY-MM-DD). The operation is idempotent.
+  rpc SetGoalCompletion(SetGoalCompletionRequest) returns (SetGoalCompletionResponse) {
+    option (google.api.http) = {
+      post: "/api/{name=goals/*}:setCompletion"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name,date,completed";
+  }
+
+  // ListGoalCompletions lists completion records for the authenticated caller's
+  // goals within an inclusive date range (YYYY-MM-DD).
+  rpc ListGoalCompletions(ListGoalCompletionsRequest) returns (ListGoalCompletionsResponse) {
+    option (google.api.http) = {get: "/api/goals/completions"};
+    option (google.api.method_signature) = "start_date,end_date";
+  }
+}
+
+// Goal represents a recurring daily goal belonging to one user.
+message Goal {
+  option (google.api.resource) = {
+    type: "memos.api/Goal"
+    pattern: "goals/{goal}"
+  };
+
+  // The resource name of the goal.
+  // Format: goals/{uid}
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The short display title of the goal.
+  string title = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Sort order within the user's goal checklist (ascending).
+  int32 sort_order = 3;
+
+  // The lifecycle state of the goal.
+  State state = 4;
+
+  // The timestamp when the goal was created.
+  google.protobuf.Timestamp create_time = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The timestamp when the goal was last updated.
+  google.protobuf.Timestamp update_time = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The number of consecutive days ending on the reference date (or the day
+  // before it if not yet completed on the reference date).
+  int32 current_streak = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The longest consecutive-day completion streak recorded for this goal.
+  int32 longest_streak = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The total number of days this goal has been completed.
+  int32 total_completions = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// GoalCompletion records that a goal was completed on a local calendar date.
+message GoalCompletion {
+  // The resource name of the goal.
+  // Format: goals/{uid}
+  string goal = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The local calendar date of the completion in YYYY-MM-DD format.
+  string date = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The timestamp when the completion was recorded.
+  google.protobuf.Timestamp complete_time = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+message ListGoalsRequest {
+  // Optional filter by lifecycle state. Defaults to NORMAL when unspecified.
+  State state = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional local calendar date (YYYY-MM-DD) used as "today" when computing
+  // current_streak. Defaults to the current UTC date when omitted.
+  string date = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ListGoalsResponse {
+  // The matching daily goals ordered by sort_order ascending, then creation order.
+  repeated Goal goals = 1;
+}
+
+message CreateGoalRequest {
+  // The goal to create.
+  Goal goal = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message UpdateGoalRequest {
+  // The goal with updated fields. goal.name is required.
+  Goal goal = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The list of fields to update. Supported fields: title, sort_order, state.
+  google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message DeleteGoalRequest {
+  // The resource name of the goal to delete.
+  // Format: goals/{uid}
+  string name = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message SetGoalCompletionRequest {
+  // The resource name of the goal.
+  // Format: goals/{uid}
+  string name = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The local calendar date (YYYY-MM-DD) to mark or unmark.
+  string date = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // True to mark the goal completed on date; false to remove the completion.
+  bool completed = 3;
+}
+
+message SetGoalCompletionResponse {
+  // The updated goal with recomputed streak metrics.
+  Goal goal = 1;
+
+  // The date that was updated (YYYY-MM-DD).
+  string date = 2;
+
+  // Whether the goal is now completed on date.
+  bool completed = 3;
+}
+
+message ListGoalCompletionsRequest {
+  // Inclusive start date in YYYY-MM-DD format.
+  string start_date = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Inclusive end date in YYYY-MM-DD format.
+  string end_date = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Optional goal resource name (goals/{uid}) to filter completions to one goal.
+  string goal = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ListGoalCompletionsResponse {
+  // Completion records matching the query, ordered by date ascending.
+  repeated GoalCompletion completions = 1;
+}

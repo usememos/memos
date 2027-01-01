@@ -1611,5 +1611,31 @@
     "back": "{{seconds}} সেকেন্ড পিছিয়ে যান",
     "forward": "{{seconds}} সেকেন্ড এগিয়ে যান",
     "speed": "প্লেব্যাক স্পিড {{rate}}x"
+  },
+  "goals": {
+    "title": "Goals",
+    "today": "Today",
+    "previous-day": "Previous day",
+    "next-day": "Next day",
+    "progress": "{{completed}} of {{total}} completed",
+    "new-placeholder": "Add a daily goal…",
+    "add": "Add",
+    "active": "Active",
+    "empty": "No daily goals yet. Add one above to start tracking.",
+    "empty-archived": "No archived goals",
+    "streak_one": "{{count}} day",
+    "streak_other": "{{count}} days",
+    "best-streak": "Best: {{count}}",
+    "total-completions": "Total: {{count}}",
+    "history": "Completion history",
+    "history-window": "Last 12 weeks",
+    "error-title-required": "Enter a goal title",
+    "error-create": "Failed to create goal",
+    "error-toggle": "Failed to update completion",
+    "error-update": "Failed to update goal",
+    "error-delete": "Failed to delete goal",
+    "delete-title": "Delete goal?",
+    "delete-description": "Deleting \"{{title}}\" will permanently remove it and all of its completion history.",
+    "error-load": "Failed to load goals"
   }
 }
