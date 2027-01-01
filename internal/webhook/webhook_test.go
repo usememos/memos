@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -129,7 +130,7 @@ func TestPostChecksRedirectDestinationAtDialTime(t *testing.T) {
 
 	redirectSource := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Location", redirectTarget.URL)
-		w.WriteHeader(http.StatusFound)
+		w.WriteHeader(http.StatusTemporaryRedirect)
 	}))
 	defer redirectSource.Close()
 
@@ -137,6 +138,43 @@ func TestPostChecksRedirectDestinationAtDialTime(t *testing.T) {
 	err := Post(&Request{URL: sourceURL})
 	require.ErrorContains(t, err, "connection to reserved/private IP address is not allowed")
 	require.False(t, redirectedRequestReceived.Load())
+}
+
+func TestPostRedirectKeepsPayload(t *testing.T) {
+	resetPrivateDestinationPolicy(t)
+	AllowPrivateIPs = true
+
+	tests := []struct {
+		status    int
+		delivered bool
+	}{
+		{status: http.StatusMovedPermanently},
+		{status: http.StatusFound},
+		{status: http.StatusSeeOther},
+		{status: http.StatusTemporaryRedirect, delivered: true},
+		{status: http.StatusPermanentRedirect, delivered: true},
+	}
+	for _, tt := range tests {
+		t.Run(http.StatusText(tt.status), func(t *testing.T) {
+			var received []string
+			target := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+				body, _ := io.ReadAll(r.Body)
+				received = append(received, r.Method+" "+string(body))
+			}))
+			defer target.Close()
+			source := httptest.NewServer(http.RedirectHandler(target.URL, tt.status))
+			defer source.Close()
+
+			err := Post(&Request{URL: source.URL, Payload: "memo"})
+			if tt.delivered {
+				require.NoError(t, err)
+				require.Equal(t, []string{`POST "memo"`}, received)
+				return
+			}
+			require.ErrorContains(t, err, strconv.Itoa(tt.status))
+			require.Empty(t, received)
+		})
+	}
 }
 
 func TestPostAllowsExplicitPrivateIPPolicyAtDialTime(t *testing.T) {
