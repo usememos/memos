@@ -3,6 +3,7 @@ package fileserver
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -845,22 +846,13 @@ func (s *FileServerService) getCurrentUser(ctx context.Context, r *http.Request)
 // without a lock and never checked again, so a partial file there, from a write
 // still in progress or one that failed on a full disk, would be served as is.
 func writeCacheFile(path string, content []byte) error {
-	file, err := os.CreateTemp(filepath.Dir(path), ".memos-cache-*")
-	if err != nil {
-		return errors.Wrap(err, "failed to create cache file")
-	}
-	defer os.Remove(file.Name())
-	defer file.Close()
-	if _, err := file.Write(content); err != nil {
+	tempPath := path + "." + rand.Text() + ".tmp"
+	defer os.Remove(tempPath)
+	// Not os.CreateTemp: its fixed 0600 mode would ignore the umask.
+	if err := os.WriteFile(tempPath, content, 0644); err != nil {
 		return errors.Wrap(err, "failed to write cache file")
 	}
-	if err := file.Chmod(0644); err != nil {
-		return errors.Wrap(err, "failed to set cache file permissions")
-	}
-	if err := file.Close(); err != nil {
-		return errors.Wrap(err, "failed to close cache file")
-	}
-	return errors.Wrap(os.Rename(file.Name(), path), "failed to finalize cache file")
+	return errors.Wrap(os.Rename(tempPath, path), "failed to finalize cache file")
 }
 
 // identifierPathValue returns the decoded {identifier}. RoutingRequest leaves

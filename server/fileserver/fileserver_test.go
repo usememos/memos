@@ -645,6 +645,14 @@ func TestWriteCacheFile_AppearsComplete(t *testing.T) {
 	entries, err := os.ReadDir(dir)
 	require.NoError(t, err)
 	require.Len(t, entries, 20, "no temp file stays behind")
+
+	plain := filepath.Join(dir, "plain")
+	require.NoError(t, os.WriteFile(plain, content, 0644))
+	want, err := os.Stat(plain)
+	require.NoError(t, err)
+	got, err := os.Stat(filepath.Join(dir, "clip0.mp4"))
+	require.NoError(t, err)
+	require.Equal(t, want.Mode(), got.Mode(), "the umask applies")
 }
 
 func TestServeAttachmentFile_SVGThumbnailServedAsImageWithSecurityHeaders(t *testing.T) {
