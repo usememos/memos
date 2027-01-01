@@ -762,9 +762,11 @@ export type UpdateUserSettingRequest = Message<"memos.api.UpdateUserSettingReque
   userSetting?: UserSetting | undefined;
 
   /**
-   * Required. The fields to update, relative to the setting value. GENERAL
-   * supports locale, memo_visibility, theme and save_media_metadata; TAGS
-   * supports tags.
+   * Required. REST supplies this mask from the body if updateMask is omitted.
+   * GENERAL accepts locale, memo_visibility, theme and save_media_metadata.
+   * TAGS accepts tags (replaces the entire map). EDITOR accepts source_mode.
+   * Each path may include the matching prefix, as in general_setting.locale,
+   * tags_setting.tags or editor_setting.source_mode.
    *
    * @generated from field: google.protobuf.FieldMask update_mask = 2;
    */
@@ -2974,8 +2976,9 @@ export const UserService: GenService<{
     output: typeof UserSettingSchema;
   },
   /**
-   * UpdateUserSetting updates a user setting. Only the user may call it, and
-   * only the GENERAL and TAGS settings can be updated.
+   * UpdateUserSetting updates the caller's GENERAL, TAGS or EDITOR setting.
+   * REST PATCH infers updateMask from the request body when omitted.
+   * gRPC and Connect callers must supply a nonempty mask.
    *
    * @generated from rpc memos.api.UserService.UpdateUserSetting
    */

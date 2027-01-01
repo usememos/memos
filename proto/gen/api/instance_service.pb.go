@@ -831,8 +831,9 @@ type UpdateInstanceSettingRequest struct {
 	InstanceSetting *InstanceSetting `protobuf:"bytes,1,opt,name=instance_setting,json=instanceSetting,proto3" json:"instance_setting,omitempty"`
 	// Optional. The fields to update, relative to the setting, such as general_setting.custom_profile.title. Fields the
 	// mask does not name keep their stored values, and a named field the request leaves out is cleared. A list or a map
-	// is replaced whole. The path of the value itself, such as general_setting, replaces the whole setting. Without a
-	// mask the whole setting is replaced, except over REST, where the mask is then the fields in the request body.
+	// is replaced whole. The path of the value itself, such as general_setting, replaces the whole setting.
+	// REST infers an omitted mask from the body and rejects an empty query parameter. Over gRPC and Connect,
+	// a missing or empty mask replaces the whole setting.
 	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1729,7 +1730,7 @@ func (x *InstanceSetting_NotificationSetting) GetEmail() *InstanceSetting_Notifi
 }
 
 // AISetting is the instance's AI configuration: the provider connections, and the provider and model that
-// serve each capability. Admin only. The setting is read and replaced whole.
+// serve each capability. Admin only. Updating providers replaces the entire list.
 type InstanceSetting_AISetting struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The provider connections the capabilities below can use.

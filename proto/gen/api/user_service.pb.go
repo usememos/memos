@@ -1284,9 +1284,11 @@ type UpdateUserSettingRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Required. The user setting to update. Its name identifies the setting.
 	UserSetting *UserSetting `protobuf:"bytes,1,opt,name=user_setting,json=userSetting,proto3" json:"user_setting,omitempty"`
-	// Required. The fields to update, relative to the setting value. GENERAL
-	// supports locale, memo_visibility, theme and save_media_metadata; TAGS
-	// supports tags.
+	// Required. REST supplies this mask from the body if updateMask is omitted.
+	// GENERAL accepts locale, memo_visibility, theme and save_media_metadata.
+	// TAGS accepts tags (replaces the entire map). EDITOR accepts source_mode.
+	// Each path may include the matching prefix, as in general_setting.locale,
+	// tags_setting.tags or editor_setting.source_mode.
 	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

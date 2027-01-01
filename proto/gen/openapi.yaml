@@ -743,9 +743,10 @@ paths:
             tags:
                 - InstanceService
             description: |-
-                UpdateInstanceSetting updates an instance setting. Admin only. Without an update mask the request replaces the whole
-                 setting; with one, only the fields it names change. Fields declarative configuration manages cannot be changed. Empty
-                 write-only credentials keep the stored values.
+                UpdateInstanceSetting updates an instance setting. Admin only. REST PATCH infers updateMask from the request
+                 body when omitted and rejects an empty updateMask. Over gRPC and Connect, a missing or empty mask replaces the
+                 whole setting. Fields managed by declarative configuration cannot be changed. Empty write-only credentials
+                 keep the stored values.
 
                  Saving the AI setting lists the models of each provider that is new or whose type, endpoint or key changed. A
                  rejected key, an unreachable or redirecting endpoint, or no answer in time refuses the save with a
@@ -766,8 +767,9 @@ paths:
                   description: |-
                     Optional. The fields to update, relative to the setting, such as general_setting.custom_profile.title. Fields the
                      mask does not name keep their stored values, and a named field the request leaves out is cleared. A list or a map
-                     is replaced whole. The path of the value itself, such as general_setting, replaces the whole setting. Without a
-                     mask the whole setting is replaced, except over REST, where the mask is then the fields in the request body.
+                     is replaced whole. The path of the value itself, such as general_setting, replaces the whole setting.
+                     REST infers an omitted mask from the body and rejects an empty query parameter. Over gRPC and Connect,
+                     a missing or empty mask replaces the whole setting.
                   schema:
                     type: string
                     format: field-mask
@@ -2690,8 +2692,9 @@ paths:
             tags:
                 - UserService
             description: |-
-                UpdateUserSetting updates a user setting. Only the user may call it, and
-                 only the GENERAL and TAGS settings can be updated.
+                UpdateUserSetting updates the caller's GENERAL, TAGS or EDITOR setting.
+                 REST PATCH infers updateMask from the request body when omitted.
+                 gRPC and Connect callers must supply a nonempty mask.
             operationId: UserService_UpdateUserSetting
             parameters:
                 - name: user
@@ -2709,9 +2712,11 @@ paths:
                 - name: updateMask
                   in: query
                   description: |-
-                    Required. The fields to update, relative to the setting value. GENERAL
-                     supports locale, memo_visibility, theme and save_media_metadata; TAGS
-                     supports tags.
+                    Required. REST supplies this mask from the body if updateMask is omitted.
+                     GENERAL accepts locale, memo_visibility, theme and save_media_metadata.
+                     TAGS accepts tags (replaces the entire map). EDITOR accepts source_mode.
+                     Each path may include the matching prefix, as in general_setting.locale,
+                     tags_setting.tags or editor_setting.source_mode.
                   schema:
                     type: string
                     format: field-mask
@@ -4296,7 +4301,7 @@ components:
                          the stored embeddings; setting it indexes every memo in the background.
             description: |-
                 AISetting is the instance's AI configuration: the provider connections, and the provider and model that
-                 serve each capability. Admin only. The setting is read and replaced whole.
+                 serve each capability. Admin only. Updating providers replaces the entire list.
         InstanceSetting_AccessSetting:
             type: object
             properties:
