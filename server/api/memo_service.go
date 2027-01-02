@@ -212,7 +212,7 @@ func (s *APIService) ListMemos(ctx context.Context, request *apipb.ListMemosRequ
 		return response, nil
 	}
 
-	memoMessages, err = s.convertMemosFromStore(ctx, memos)
+	memoMessages, err = s.convertMemosFromStore(ctx, memos, request.View)
 	if err != nil {
 		return nil, err
 	}
@@ -226,8 +226,9 @@ func (s *APIService) ListMemos(ctx context.Context, request *apipb.ListMemosRequ
 
 // convertMemosFromStore converts memos for a list response, loading their
 // reactions, attachments, relations, comment counts and creators in batches.
-// A memo whose creator no longer exists is left out.
-func (s *APIService) convertMemosFromStore(ctx context.Context, memos []*store.Memo) ([]*apipb.Memo, error) {
+// A memo whose creator no longer exists is left out. The summary view leaves the
+// content, reactions, attachments and relations empty and does not load the last three.
+func (s *APIService) convertMemosFromStore(ctx context.Context, memos []*store.Memo, view apipb.MemoResponseView) ([]*apipb.Memo, error) {
 	memoMessages := []*apipb.Memo{}
 	reactionMap := make(map[int32][]*store.Reaction)
 
@@ -238,28 +239,34 @@ func (s *APIService) convertMemosFromStore(ctx context.Context, memos []*store.M
 		memoIDs = append(memoIDs, m.ID)
 	}
 
-	// REACTIONS
-	reactions, err := s.Store.ListReactions(ctx, &store.FindReaction{MemoIDList: memoIDs})
-	if err != nil {
-		return nil, status.Errorf(codes.Internal, "failed to list reactions")
-	}
-	for _, reaction := range reactions {
-		reactionMap[reaction.MemoID] = append(reactionMap[reaction.MemoID], reaction)
-	}
+	var reactions []*store.Reaction
+	var relationMap map[int32][]*apipb.MemoRelation
+	summary := view == apipb.MemoResponseView_MEMO_RESPONSE_VIEW_SUMMARY
+	if !summary {
+		var err error
+		// REACTIONS
+		reactions, err = s.Store.ListReactions(ctx, &store.FindReaction{MemoIDList: memoIDs})
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "failed to list reactions")
+		}
+		for _, reaction := range reactions {
+			reactionMap[reaction.MemoID] = append(reactionMap[reaction.MemoID], reaction)
+		}
 
-	// ATTACHMENTS
-	attachments, err := s.Store.ListAttachments(ctx, &store.FindAttachment{MemoIDList: memoIDs})
-	if err != nil {
-		return nil, status.Errorf(codes.Internal, "failed to list attachments")
-	}
-	for _, attachment := range attachments {
-		attachmentMap[*attachment.MemoID] = append(attachmentMap[*attachment.MemoID], attachment)
-	}
+		// ATTACHMENTS
+		attachments, err := s.Store.ListAttachments(ctx, &store.FindAttachment{MemoIDList: memoIDs})
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "failed to list attachments")
+		}
+		for _, attachment := range attachments {
+			attachmentMap[*attachment.MemoID] = append(attachmentMap[*attachment.MemoID], attachment)
+		}
 
-	// RELATIONS (batch load to avoid N+1)
-	relationMap, err := s.batchConvertMemoRelations(ctx, memos, false)
-	if err != nil {
-		return nil, status.Errorf(codes.Internal, "failed to batch load memo relations")
+		// RELATIONS (batch load to avoid N+1)
+		relationMap, err = s.batchConvertMemoRelations(ctx, memos, false)
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "failed to batch load memo relations")
+		}
 	}
 	commentCounts, err := s.batchCountMemoComments(ctx, memos)
 	if err != nil {
@@ -294,6 +301,9 @@ func (s *APIService) convertMemosFromStore(ctx context.Context, memos []*store.M
 			return nil, errors.Wrap(err, "failed to convert memo")
 		}
 		memoMessage.CommentCount = commentCounts[memo.ID]
+		if summary {
+			memoMessage.Content = ""
+		}
 
 		memoMessages = append(memoMessages, memoMessage)
 	}

@@ -881,6 +881,20 @@ paths:
                         - ARCHIVED
                     type: string
                     format: enum
+                - name: view
+                  in: query
+                  description: |-
+                    Optional. How much of each memo to return. Defaults to
+                     MEMO_RESPONSE_VIEW_FULL. Set to MEMO_RESPONSE_VIEW_SUMMARY to browse many
+                     memos cheaply: content, attachments, relations, and reactions are returned
+                     empty, and snippet carries the start of the content.
+                  schema:
+                    enum:
+                        - MEMO_RESPONSE_VIEW_UNSPECIFIED
+                        - MEMO_RESPONSE_VIEW_FULL
+                        - MEMO_RESPONSE_VIEW_SUMMARY
+                    type: string
+                    format: enum
             responses:
                 "200":
                     description: OK
@@ -1476,6 +1490,20 @@ paths:
                         - STATE_UNSPECIFIED
                         - NORMAL
                         - ARCHIVED
+                    type: string
+                    format: enum
+                - name: view
+                  in: query
+                  description: |-
+                    Optional. How much of each memo to return. Defaults to
+                     MEMO_RESPONSE_VIEW_FULL. Set to MEMO_RESPONSE_VIEW_SUMMARY to browse many
+                     memos cheaply: content, attachments, relations, and reactions are returned
+                     empty, and snippet carries the start of the content.
+                  schema:
+                    enum:
+                        - MEMO_RESPONSE_VIEW_UNSPECIFIED
+                        - MEMO_RESPONSE_VIEW_FULL
+                        - MEMO_RESPONSE_VIEW_SUMMARY
                     type: string
                     format: enum
             responses:

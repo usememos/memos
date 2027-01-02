@@ -165,6 +165,17 @@ func TestSemanticSearchMemos(t *testing.T) {
 		require.Empty(t, second.NextPageToken)
 	})
 
+	t.Run("the summary view keeps the ranking and leaves the content out", func(t *testing.T) {
+		resp, err := search(aliceCtx, &apipb.SemanticSearchMemosRequest{Query: "kyoto", View: apipb.MemoResponseView_MEMO_RESPONSE_VIEW_SUMMARY})
+		require.NoError(t, err)
+		snippets := []string{}
+		for _, memo := range resp.Memos {
+			require.Empty(t, memo.Content)
+			snippets = append(snippets, memo.Snippet)
+		}
+		require.Equal(t, []string{"kyoto kyoto kyoto", "kyoto kyoto bob public", "kyoto temples"}, snippets)
+	})
+
 	t.Run("filters and states narrow the memos searched", func(t *testing.T) {
 		resp, err := search(aliceCtx, &apipb.SemanticSearchMemosRequest{Query: "kyoto", Filter: `visibility == "PUBLIC"`})
 		require.NoError(t, err)

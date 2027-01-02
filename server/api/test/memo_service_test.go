@@ -12,6 +12,7 @@ import (
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -656,6 +657,75 @@ func TestListMemos(t *testing.T) {
 	userTwoReaction := memoThreeRes.Reactions[userTwoReactionIdx]
 	require.NotNil(t, userTwoReaction)
 	require.Equal(t, "👍", userTwoReaction.ReactionType)
+}
+
+func TestListMemosSummaryView(t *testing.T) {
+	ctx := context.Background()
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+
+	user, err := ts.CreateRegularUser(ctx, "user")
+	require.NoError(t, err)
+	userCtx := ts.CreateUserContext(ctx, user.ID)
+
+	attachment, err := ts.Service.CreateAttachment(userCtx, &apipb.CreateAttachmentRequest{
+		Attachment: &apipb.Attachment{Filename: "hello.txt", Type: "text/plain", Content: []byte("hello")},
+	})
+	require.NoError(t, err)
+	target, err := ts.Service.CreateMemo(userCtx, &apipb.CreateMemoRequest{
+		Memo: &apipb.Memo{Content: "target", Visibility: apipb.Visibility_PRIVATE},
+	})
+	require.NoError(t, err)
+	memo, err := ts.Service.CreateMemo(userCtx, &apipb.CreateMemoRequest{
+		Memo: &apipb.Memo{
+			Content:     "# Trip\n\nPack the bags #travel\n\n- [ ] passport",
+			Visibility:  apipb.Visibility_PROTECTED,
+			Pinned:      true,
+			Location:    &apipb.Location{Placeholder: "Kyoto", Latitude: 35, Longitude: 135},
+			Attachments: []*apipb.Attachment{{Name: attachment.Name}},
+			Relations: []*apipb.MemoRelation{{
+				RelatedMemo: &apipb.MemoRelation_MemoRef{Name: target.Name},
+				Type:        apipb.MemoRelation_REFERENCE,
+			}},
+		},
+	})
+	require.NoError(t, err)
+	_, err = ts.Service.UpsertMemoReaction(userCtx, &apipb.UpsertMemoReactionRequest{
+		Parent:   memo.Name,
+		Reaction: &apipb.Reaction{ReactionType: "👍"},
+	})
+	require.NoError(t, err)
+	_, err = ts.Service.CreateMemo(userCtx, &apipb.CreateMemoRequest{
+		Memo: &apipb.Memo{Content: "a comment", Visibility: apipb.Visibility_PRIVATE, Parent: &memo.Name},
+	})
+	require.NoError(t, err)
+
+	list := func(view apipb.MemoResponseView) *apipb.Memo {
+		response, err := ts.Service.ListMemos(userCtx, &apipb.ListMemosRequest{
+			Filter: fmt.Sprintf("name == %q", memo.Name),
+			View:   view,
+		})
+		require.NoError(t, err)
+		require.Len(t, response.Memos, 1)
+		return response.Memos[0]
+	}
+
+	full := list(apipb.MemoResponseView_MEMO_RESPONSE_VIEW_FULL)
+	require.Equal(t, memo.Content, full.Content)
+	require.Len(t, full.Attachments, 1)
+	require.Len(t, full.Relations, 1)
+	require.Len(t, full.Reactions, 1)
+	require.True(t, proto.Equal(full, list(apipb.MemoResponseView_MEMO_RESPONSE_VIEW_UNSPECIFIED)), "the full view is the default")
+
+	want := proto.CloneOf(full)
+	want.Content = ""
+	want.Attachments = nil
+	want.Relations = nil
+	want.Reactions = nil
+	summary := list(apipb.MemoResponseView_MEMO_RESPONSE_VIEW_SUMMARY)
+	require.True(t, proto.Equal(want, summary), "want %v, got %v", want, summary)
+	require.Contains(t, summary.Snippet, "Pack the bags")
+	require.Equal(t, int32(1), summary.CommentCount)
 }
 
 func TestListMemosTimeOrderBy(t *testing.T) {
