@@ -565,6 +565,11 @@ func TestExtractProperties(t *testing.T) {
 			hasLink: true,
 		},
 		{
+			name:    "with URL of a host without a period",
+			content: "Router page: http://nas:5000/docs",
+			hasLink: true,
+		},
+		{
 			name:     "with inline code",
 			content:  "Use `console.log()` to debug",
 			hasLink:  false,
@@ -927,7 +932,7 @@ func TestExtractAllMentionSyntaxAndContexts(t *testing.T) {
 		{name: "non-username right boundaries", content: "@alice_smith @bob@carol", expected: []string{"alice", "bob"}},
 		{name: "accented letter after the name", content: "@josé and @bob中文", expected: []string{"bob"}},
 		{name: "formatted text", content: "**@Alice** ~~@bob~~ _@carol_", expected: []string{"Alice", "bob", "carol"}},
-		{name: "opaque Markdown", content: "`@code` [@link](/x) ![@image](/x) https://example.com/@url 见https://example.com/@url $@math$ @ok", expected: []string{"ok"}},
+		{name: "opaque Markdown", content: "`@code` [@link](/x) ![@image](/x) https://example.com/@url 见https://example.com/@url http://nas/@url $@math$ @ok", expected: []string{"ok"}},
 		{name: "escapes and references", content: `\@escaped &#64;entity @ok`, expected: []string{"ok"}},
 		{name: "GFM email precedence", content: "@alice@example.com foo@bar.com@bob @ok", expected: []string{"ok"}},
 		{name: "padded blockquote", content: ">\t@alice", expected: []string{"alice"}},
@@ -1166,8 +1171,14 @@ func TestExtractTagsMemosTagV1(t *testing.T) {
 		{name: "literal URL context", content: "https://example.com/path#url /path#plain", expected: []string{"plain"}},
 		{
 			name:     "non GFM URL schemes and forms stay text",
-			content:  "ftp://example.com/#ftp HTTP://example.com/#upper https://localhost/#local",
-			expected: []string{"ftp", "upper", "local"},
+			content:  "ftp://example.com/#ftp HTTP://example.com/#upper http://-host/#hyphen http://[::1]/#ip",
+			expected: []string{"ftp", "upper", "hyphen", "ip"},
+		},
+		{
+			name: "written URL hosts without a period",
+			content: "http://localhost:3000/#hidden (https://intranet/wiki#also-hidden) 見http://nas/#still-hidden http://主機/#unicode-hidden " +
+				"http://my_nas/#visible www.localhost/#www",
+			expected: []string{"visible", "www"},
 		},
 		{
 			name:     "written GFM URL domains and paths",
