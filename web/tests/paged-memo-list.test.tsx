@@ -23,7 +23,13 @@ const filterContext = vi.hoisted(() => ({
   setMemoView: vi.fn(),
 }));
 const readiness = vi.hoisted(() => ({ userSettings: true }));
+const outbox = vi.hoisted(() => ({ items: [] as { memo: unknown }[] }));
 const memoQuery = vi.hoisted(() => ({ request: undefined as Record<string, unknown> | undefined }));
+
+vi.mock("@/hooks/useOutbox", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/useOutbox")>()),
+  useOutboxItems: () => outbox.items,
+}));
 
 vi.mock("@/hooks/useMemoQueries", () => ({
   useInfiniteMemos: (request: Record<string, unknown>) => {
@@ -127,6 +133,22 @@ describe("<PagedMemoList>", () => {
     filterContext.filters = [{ factor: "celSearch", value: "pinned" }];
     readiness.userSettings = true;
     memoQuery.request = undefined;
+    outbox.items = [];
+  });
+
+  it("keeps unsent memos of a hidden Space out of the list", () => {
+    filterContext.filters = [];
+    outbox.items = [
+      { memo: { name: "memos/bread", content: "bread", space: "" } },
+      { memo: { name: "memos/dream", content: "dream", space: "spaces/dreams" } },
+    ];
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PagedMemoList renderer={(item) => <div>{item.content}</div>} showPending pendingHiddenSpaces={["spaces/dreams"]} />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText("bread")).toBeInTheDocument();
+    expect(screen.queryByText("dream")).not.toBeInTheDocument();
   });
 
   it.each([false, true])("keeps the single column at reading width unless Full width is on (%s)", (fullWidth) => {

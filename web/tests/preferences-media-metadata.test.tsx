@@ -85,6 +85,7 @@ describe("PreferencesSection", () => {
       includeComments: true,
       // Not toggled here: it stays on, its default.
       keepOnDevice: true,
+      spacesHiddenFromHome: [],
     });
     expect(mocks.mutate).not.toHaveBeenCalled();
 

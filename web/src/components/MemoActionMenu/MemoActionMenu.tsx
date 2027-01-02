@@ -12,6 +12,8 @@ import {
   CopyIcon,
   Edit3Icon,
   EllipsisIcon,
+  EyeIcon,
+  EyeOffIcon,
   FileTextIcon,
   LinkIcon,
   ListRestartIcon,
@@ -20,6 +22,7 @@ import {
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { useSpaceHomeAction } from "@/contexts/SpaceContext";
 import { useReachability } from "@/hooks/useReachability";
 import { State } from "@/types/proto/api/common_pb";
 import { useTranslate } from "@/utils/i18n";
@@ -31,7 +34,8 @@ import { useMemoContextMenu } from "./useMemoContextMenu";
 /**
  * Group editing and task actions first, then Pin and Archive. Select, Open and
  * Copy leave the memo unchanged. Delete stays last in its own group.
- * A memo's Space is changed in the editor, not here. An archived memo offers
+ * A memo's Space is changed in the editor, not here; the whole Space can be hidden
+ * from Home, and shown again from inside it. An archived memo offers
  * Select, Restore and Delete, and a viewer only Open and Copy.
  */
 /** The open link is a real link, so its row takes the package's menu row classes. */
@@ -55,6 +59,8 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
   ) : null;
   const { open, onOpenChange, anchor } = useMemoContextMenu(props.cardRef);
 
+  const spaceHomeAction = useSpaceHomeAction(memo.space);
+
   // Dialog state
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
@@ -70,6 +76,7 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
     handleTogglePinMemoBtnClick,
     handleEditMemoClick,
     handleToggleMemoStatusClick,
+    handleSpaceHomeAction,
     handleCopyLink,
     handleCopyContent,
     handleCheckAllTaskListItemsClick,
@@ -178,6 +185,15 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
             <Menu.Item onClick={handleToggleMemoStatusClick} icon={<ArchiveIcon />} disabled={unreachable}>
               {t("common.archive")}
             </Menu.Item>
+            {/* Kept in this browser, so it works offline too. */}
+            {spaceHomeAction && (
+              <Menu.Item
+                onClick={() => handleSpaceHomeAction(spaceHomeAction.space, spaceHomeAction.hide)}
+                icon={spaceHomeAction.hide ? <EyeOffIcon /> : <EyeIcon />}
+              >
+                {t(spaceHomeAction.hide ? "memo.hide-space-from-home" : "memo.show-space-on-home", { space: spaceHomeAction.space.title })}
+              </Menu.Item>
+            )}
           </>
         )}
 
