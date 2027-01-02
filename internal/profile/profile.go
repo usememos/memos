@@ -63,8 +63,12 @@ func checkDataDir(dataDir string) (string, error) {
 	} else {
 		dataDir = volume + rest
 	}
-	if _, err := os.Stat(dataDir); err != nil {
+	info, err := os.Stat(dataDir)
+	if err != nil {
 		return "", errors.Wrapf(err, "unable to access data folder %s", dataDir)
+	}
+	if !info.IsDir() {
+		return "", errors.Errorf("data path %s is not a directory", dataDir)
 	}
 	return dataDir, nil
 }

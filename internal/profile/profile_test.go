@@ -78,3 +78,12 @@ func TestCheckDataDirPreservesRootAndTrimsTrailingSlash(t *testing.T) {
 		require.Equal(t, symlinkPath, got)
 	}
 }
+
+func TestValidateRejectsDataFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "not-a-directory")
+	require.NoError(t, os.WriteFile(path, []byte("not data"), 0o600))
+
+	p := &Profile{Data: path, Driver: "sqlite"}
+	require.ErrorContains(t, p.Validate(), "not a directory")
+	require.Empty(t, p.DSN)
+}
