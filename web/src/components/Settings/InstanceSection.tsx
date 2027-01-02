@@ -12,7 +12,6 @@ import {
   InstanceSetting_AccessSetting,
   InstanceSetting_AccessSettingSchema,
   InstanceSetting_GeneralSetting,
-  InstanceSetting_GeneralSettingSchema,
   InstanceSetting_Key,
   InstanceSettingSchema,
 } from "@/types/proto/api/instance_service_pb";
@@ -32,7 +31,9 @@ const InstanceSection = () => {
   const saveInstanceSetting = useInstanceSettingUpdater();
   const { accessSetting: originalAccessSetting, generalSetting: originalGeneralSetting, profile } = useInstance();
   const [instanceAccessSetting, setInstanceAccessSetting] = useState<InstanceSetting_AccessSetting>(originalAccessSetting);
-  const [instanceGeneralSetting, setInstanceGeneralSetting] = useState<InstanceSetting_GeneralSetting>(originalGeneralSetting);
+  // Only the edits are kept: the customize dialog saves on its own, and that must not discard them.
+  const [generalEdits, setGeneralEdits] = useState<Partial<InstanceSetting_GeneralSetting>>({});
+  const instanceGeneralSetting: InstanceSetting_GeneralSetting = { ...originalGeneralSetting, ...generalEdits };
   const [identityProviderList, setIdentityProviderList] = useState<IdentityProvider[]>([]);
   const managedGeneral = useManagedResource(buildInstanceSettingName(InstanceSetting_Key.GENERAL));
   const managedAccess = useManagedResource(buildInstanceSettingName(InstanceSetting_Key.ACCESS));
@@ -45,10 +46,6 @@ const InstanceSection = () => {
   useEffect(() => {
     setInstanceAccessSetting(originalAccessSetting);
   }, [originalAccessSetting]);
-
-  useEffect(() => {
-    setInstanceGeneralSetting(originalGeneralSetting);
-  }, [originalGeneralSetting]);
 
   const fetchIdentityProviderList = async () => {
     const { identityProviders } = await identityProviderServiceClient.listIdentityProviders({});
@@ -69,12 +66,7 @@ const InstanceSection = () => {
   );
 
   const updatePartialSetting = (partial: Partial<InstanceSetting_GeneralSetting>) => {
-    setInstanceGeneralSetting(
-      create(InstanceSetting_GeneralSettingSchema, {
-        ...instanceGeneralSetting,
-        ...partial,
-      }),
-    );
+    setGeneralEdits((edits) => ({ ...edits, ...partial }));
   };
 
   const updateAccessMode = (accessMode: InstanceAccessMode) => {
