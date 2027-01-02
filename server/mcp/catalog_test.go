@@ -185,13 +185,13 @@ func TestBuildToolFromOperationRejectsEmptyMemoUpdateBody(t *testing.T) {
 	registry, err := buildOperationRegistry(spec)
 	require.NoError(t, err)
 
-	tool, _ := buildToolFromOperation(registry["MemoService_UpdateMemo"])
+	tool, operation := buildToolFromOperation(registry["MemoService_UpdateMemo"])
 	input, ok := tool.InputSchema.(jsonSchema)
 	require.True(t, ok)
 
-	// An empty body carries no fields to update; reject it at the schema instead of
+	// An empty body carries no fields to update; reject it up front instead of
 	// letting the gateway infer an empty field mask and fail late.
-	require.Error(t, validateToolArguments(input, map[string]any{
+	require.Error(t, validatePartialUpdate(operation.OperationID, map[string]any{
 		"memo": "memos/abc123",
 		"body": map[string]any{},
 	}))
@@ -514,7 +514,7 @@ func TestBuildToolFromOperationTailorsSpaceUpdateBodies(t *testing.T) {
 		"space": "spaces/team",
 		"body":  map[string]any{"description": "renamed"},
 	}))
-	require.Error(t, validateToolArguments(input, map[string]any{
+	require.Error(t, validatePartialUpdate(operation.OperationID, map[string]any{
 		"space": "spaces/team",
 		"body":  map[string]any{},
 	}))

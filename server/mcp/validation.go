@@ -19,6 +19,20 @@ func validateToolArguments(schema jsonSchema, arguments map[string]any) error {
 	return validateArgumentsWithJSONSchema(schema, arguments)
 }
 
+// validatePartialUpdate rejects an update that neither sets nor clears a field.
+func validatePartialUpdate(operationID string, arguments map[string]any) error {
+	if !requestBodySchemaOverrides[operationID].partialUpdate {
+		return nil
+	}
+	if body, ok := arguments["body"].(map[string]any); ok && len(body) > 0 {
+		return nil
+	}
+	if updateMask, ok := arguments["updateMask"].(string); ok && strings.TrimSpace(updateMask) != "" {
+		return nil
+	}
+	return errors.New(`argument "body" must set at least one field, or "updateMask" must name the fields to clear`)
+}
+
 func validateArgumentsWithJSONSchema(schema jsonSchema, arguments map[string]any) error {
 	data, err := json.Marshal(schema)
 	if err != nil {

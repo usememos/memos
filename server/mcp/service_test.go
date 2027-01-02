@@ -411,6 +411,58 @@ func TestMCPToolCallReturnsObjectStructuredContent(t *testing.T) {
 	}, result["structuredContent"])
 }
 
+func TestMCPToolCallClearsFieldNamedInUpdateMask(t *testing.T) {
+	for _, test := range []struct {
+		toolName string
+		key      string
+		resource string
+		field    string
+	}{
+		{"memo_update_memo", "memo", "memos/abc123", "location"},
+		{"space_update_space", "space", "spaces/team", "icon"},
+	} {
+		t.Run(test.toolName, func(t *testing.T) {
+			mux := http.NewServeMux()
+			routeHits := 0
+			mux.Handle("PATCH /api/"+test.resource, httphandler.Func(func(w http.ResponseWriter, r *http.Request) error {
+				routeHits++
+				require.Equal(t, test.field, r.URL.Query().Get("updateMask"))
+
+				body := map[string]any{}
+				require.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+				require.Empty(t, body)
+				return httphandler.JSON(w, http.StatusOK, map[string]any{"name": test.resource})
+			}))
+
+			service, err := NewMCPService(&profile.Profile{Version: "test-version"}, mux)
+			require.NoError(t, err)
+			service.RegisterRoutes(mux)
+			initializeMCP(t, mux)
+
+			call := func(arguments map[string]any) map[string]any {
+				response := postMCP(t, mux, map[string]any{
+					"jsonrpc": "2.0",
+					"id":      2,
+					"method":  "tools/call",
+					"params":  map[string]any{"name": test.toolName, "arguments": arguments},
+				})
+				result, ok := response["result"].(map[string]any)
+				require.True(t, ok)
+				return result
+			}
+
+			result := call(map[string]any{test.key: test.resource, "updateMask": test.field, "body": map[string]any{}})
+			require.NotEqual(t, true, result["isError"], result["content"])
+			require.Equal(t, 1, routeHits)
+
+			// Without a mask there is nothing to change, so the API is not called.
+			result = call(map[string]any{test.key: test.resource, "body": map[string]any{}})
+			require.Equal(t, true, result["isError"])
+			require.Equal(t, 1, routeHits)
+		})
+	}
+}
+
 func TestMCPToolCallAllowsGatewayToInferMemoUpdateMask(t *testing.T) {
 	mux := http.NewServeMux()
 	routeHits := 0
