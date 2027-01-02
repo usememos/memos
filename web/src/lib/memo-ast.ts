@@ -46,7 +46,7 @@ export const parseMemoAst = (markdown: string): Root => parseAst(markdown, { ...
  * node the content source its `pos` counts from (its paragraph's or heading's, or its
  * table cell's), for `sourceRange`.
  */
-export const visitWithSource = (root: Root, visitor: (node: TreeNode, source?: ContentSource) => void): void => {
+export const visitWithSource = (root: Root, visitor: (node: TreeNode, source?: ContentSource) => void | false): void => {
   const walk = (nodes: readonly InlineNode[], source: ContentSource | undefined) => {
     for (const inline of nodes) visit(inline, (node) => visitor(node, source));
   };
