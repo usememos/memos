@@ -32,10 +32,16 @@ const countCharacters = (text: string): number => {
   return characters;
 };
 
+const LINE_BREAK_TAG = /<br[\s/>]/i;
+
 const readableText = (inline: Inline): string =>
   inline
-    .filter((span) => !span.image && !span.token && !span.marks.includes("html"))
-    .map((span) => span.text)
+    .map((span) => {
+      if (span.marks.includes("html")) return LINE_BREAK_TAG.test(span.text) ? "\n" : "";
+      // The memo shows an escaped `\#` or `\@` as written; the other tokens are formulas and footnote references.
+      if (span.image || (span.token && span.token !== "escape")) return "";
+      return span.text;
+    })
     .join("");
 
 function* blockTexts(block: Block): Generator<string> {

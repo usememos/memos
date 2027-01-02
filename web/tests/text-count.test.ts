@@ -14,7 +14,14 @@ describe("countMemoText", () => {
     ["code blocks", "```js\nlet a\n```", 2, 5],
     ["no raw HTML", "<div>\nhidden\n</div>", 0, 0],
     ["no formula", "the $x^2$ formula", 2, 12],
+    ["no footnote reference or note", "Fact[^1]\n\n[^1]: The **source**.", 1, 4],
     ["line breaks as word separators only", "one\ntwo", 2, 6],
+    ["an inline <br> as a line break", "one<br>two", 2, 6],
+    ["a <br> right after another tag", "<b>one</b><br/>two", 2, 6],
+    ["a <br> in a table cell", "| a |\n| - |\n| one<br>two |", 3, 7],
+    ["other inline HTML without splitting the word", "H<sub>2</sub>O", 1, 3],
+    ["an escaped tag or mention as the memo shows it", "\\#one \\@two", 2, 11],
+    ["a lone escaped trigger", "\\#", 0, 2],
     ["an emoji sequence as one character", "👨‍👩‍👧 ok", 1, 4],
   ])("counts %s", (_, markdown, words, characters) => {
     expect(countMemoText(markdown)).toEqual({ words, characters });
