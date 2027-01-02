@@ -125,6 +125,8 @@ instead, and update `core/configuration/testdata/compat/` in the same change. Af
   still replaces the whole setting.
 - `MemoService.CreateMemo` keeps `Memo.pinned`. It was ignored before, so a memo created with `pinned: true` was not
   pinned.
+- `MemoService.ListMemos` sorts by the memo's UID when `order_by` names `name`, ascending unless `desc` is given. It sorted
+  by creation time before, newest first for `name` and `name desc`. Use `create_time desc` to list the newest memos first.
 
 ## 26.10.0
 
