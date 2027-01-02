@@ -7,6 +7,7 @@ import (
 
 	gast "github.com/yuin/goldmark/ast"
 	east "github.com/yuin/goldmark/extension/ast"
+	gutil "github.com/yuin/goldmark/util"
 
 	mast "github.com/usememos/memos/markdown/ast"
 )
@@ -140,12 +141,7 @@ func (r *MarkdownRenderer) renderNode(node gast.Node, source []byte, depth int) 
 		r.buf.WriteString("[")
 		r.renderChildren(n, source, depth)
 		r.buf.WriteString("](")
-		r.buf.Write(n.Destination)
-		if len(n.Title) > 0 {
-			r.buf.WriteString(` "`)
-			r.buf.Write(n.Title)
-			r.buf.WriteString(`"`)
-		}
+		r.renderLinkTarget(n.Destination, n.Title)
 		r.buf.WriteString(")")
 
 	case *gast.AutoLink:
@@ -170,12 +166,7 @@ func (r *MarkdownRenderer) renderNode(node gast.Node, source []byte, depth int) 
 		r.buf.WriteString("![")
 		r.renderChildren(n, source, depth)
 		r.buf.WriteString("](")
-		r.buf.Write(n.Destination)
-		if len(n.Title) > 0 {
-			r.buf.WriteString(` "`)
-			r.buf.Write(n.Title)
-			r.buf.WriteString(`"`)
-		}
+		r.renderLinkTarget(n.Destination, n.Title)
 		r.buf.WriteString(")")
 
 	case *gast.Heading:
@@ -283,6 +274,107 @@ func autoLinkLabelRange(node *gast.AutoLink, source []byte) (int, int, bool) {
 		}
 	}
 	return 0, 0, false
+}
+
+// renderLinkTarget writes a CommonMark inline link or image target (destination
+// and optional title) so destinations with spaces, unbalanced parentheses, or
+// empty destinations accompanied by a title, and titles containing unescaped
+// double quotes, survive Markdown round-trips.
+func (r *MarkdownRenderer) renderLinkTarget(destination, title []byte) {
+	hasTitle := len(title) > 0
+	r.writeLinkDestination(destination, hasTitle)
+	if hasTitle {
+		r.buf.WriteByte(' ')
+		r.writeLinkTitle(title)
+	}
+}
+
+func (r *MarkdownRenderer) writeLinkDestination(destination []byte, hasTitle bool) {
+	if !needsAngleBracketDestination(destination, hasTitle) {
+		r.buf.Write(destination)
+		return
+	}
+	r.buf.WriteByte('<')
+	for i := 0; i < len(destination); i++ {
+		b := destination[i]
+		if b == '\\' {
+			if i+1 < len(destination) && gutil.IsPunct(destination[i+1]) {
+				r.buf.WriteByte(b)
+				r.buf.WriteByte(destination[i+1])
+				i++
+				continue
+			}
+			if i == len(destination)-1 {
+				r.buf.WriteString(`\\`)
+				continue
+			}
+		}
+		if b == '<' || b == '>' {
+			r.buf.WriteByte('\\')
+		}
+		r.buf.WriteByte(b)
+	}
+	r.buf.WriteByte('>')
+}
+
+func needsAngleBracketDestination(destination []byte, hasTitle bool) bool {
+	if len(destination) == 0 {
+		return hasTitle
+	}
+	if destination[0] == '<' {
+		return true
+	}
+	parenDepth := 0
+	for i := 0; i < len(destination); i++ {
+		b := destination[i]
+		if b == '\\' {
+			if i+1 < len(destination) && gutil.IsPunct(destination[i+1]) {
+				i++
+				continue
+			}
+			if i == len(destination)-1 {
+				return true
+			}
+		}
+		if b <= 0x20 || b == 0x7f {
+			return true
+		}
+		switch b {
+		case '(':
+			parenDepth++
+		case ')':
+			parenDepth--
+			if parenDepth < 0 {
+				return true
+			}
+		default:
+		}
+	}
+	return parenDepth != 0
+}
+
+func (r *MarkdownRenderer) writeLinkTitle(title []byte) {
+	r.buf.WriteByte('"')
+	for i := 0; i < len(title); i++ {
+		b := title[i]
+		if b == '\\' {
+			if i+1 < len(title) && gutil.IsPunct(title[i+1]) {
+				r.buf.WriteByte(b)
+				r.buf.WriteByte(title[i+1])
+				i++
+				continue
+			}
+			if i == len(title)-1 {
+				r.buf.WriteString(`\\`)
+				continue
+			}
+		}
+		if b == '"' {
+			r.buf.WriteByte('\\')
+		}
+		r.buf.WriteByte(b)
+	}
+	r.buf.WriteByte('"')
 }
 
 // renderChildren renders all children of a node.

@@ -1,11 +1,13 @@
 package renderer
 
 import (
+	"bytes"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/yuin/goldmark"
+	gast "github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/extension"
 	"github.com/yuin/goldmark/parser"
 	"github.com/yuin/goldmark/text"
@@ -244,4 +246,133 @@ func TestMarkdownRendererDoesNotMutateOrderedListStart(t *testing.T) {
 	renderer := NewMarkdownRenderer()
 	assert.Equal(t, "3. Third\n4. Fourth\n5. Fifth", renderer.Render(doc, source))
 	assert.Equal(t, "3. Third\n4. Fourth\n5. Fifth", renderer.Render(doc, source))
+}
+
+func TestMarkdownRendererLinkAndImageTargets(t *testing.T) {
+	md := goldmark.New(goldmark.WithExtensions(extension.GFM))
+	renderHTML := func(src string) string {
+		var buf bytes.Buffer
+		require.NoError(t, md.Convert([]byte(src), &buf))
+		return buf.String()
+	}
+
+	tests := []struct {
+		name     string
+		input    string
+		expected string
+	}{
+		{
+			name:     "link destination with spaces",
+			input:    `[doc](<https://example.com/my file.pdf>)`,
+			expected: `[doc](<https://example.com/my file.pdf>)`,
+		},
+		{
+			name:     "image destination with spaces",
+			input:    `![pic](</file/attachments/uid1/my photo.png>)`,
+			expected: `![pic](</file/attachments/uid1/my photo.png>)`,
+		},
+		{
+			name:     "link destination with unbalanced closing paren",
+			input:    `[doc](<https://example.com/a)b>)`,
+			expected: `[doc](<https://example.com/a)b>)`,
+		},
+		{
+			name:     "link destination with unbalanced opening paren",
+			input:    `[doc](<https://example.com/a(b>)`,
+			expected: `[doc](<https://example.com/a(b>)`,
+		},
+		{
+			name:     "link destination with balanced parens stays bare",
+			input:    `[wiki](https://en.wikipedia.org/wiki/Foo_(bar))`,
+			expected: `[wiki](https://en.wikipedia.org/wiki/Foo_(bar))`,
+		},
+		{
+			name:     "empty destination with title keeps angle brackets",
+			input:    `[doc](<> "empty target")`,
+			expected: `[doc](<> "empty target")`,
+		},
+		{
+			name:     "empty destination without title stays empty",
+			input:    `[doc]()`,
+			expected: `[doc]()`,
+		},
+		{
+			name:     "single-quoted title containing double quotes",
+			input:    `[doc](/path 'say "hi"')`,
+			expected: `[doc](/path "say \"hi\"")`,
+		},
+		{
+			name:     "parenthesized title containing double and single quotes",
+			input:    `[doc](/path (say "hi" & 'bye'))`,
+			expected: `[doc](/path "say \"hi\" & 'bye'")`,
+		},
+		{
+			name:     "double-quoted title with escaped quotes is not double-escaped",
+			input:    `[doc](/path "say \"hi\"")`,
+			expected: `[doc](/path "say \"hi\"")`,
+		},
+		{
+			name:     "single-quoted title with escaped backslash before quote",
+			input:    `[doc](/path 'a\\"b')`,
+			expected: `[doc](/path "a\\\"b")`,
+		},
+		{
+			name:     "image with unbalanced paren and quoted title",
+			input:    `![pic](</file/attachments/uid1/a)b.png> 'my "photo"')`,
+			expected: `![pic](</file/attachments/uid1/a)b.png> "my \"photo\"")`,
+		},
+		{
+			name:     "reference link with spaces and quotes in title",
+			input:    "[doc][ref]\n\n[ref]: </my file.pdf> 'say \"hi\"'",
+			expected: "[doc](</my file.pdf> \"say \\\"hi\\\"\")\n\n",
+		},
+		{
+			name:     "escaped paren in bare destination stays bare",
+			input:    `[doc](/path/a\(1\).pdf)`,
+			expected: `[doc](/path/a\(1\).pdf)`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			source := []byte(tt.input)
+			doc := md.Parser().Parse(text.NewReader(source))
+			require.NotNil(t, doc)
+
+			rendered := NewMarkdownRenderer().Render(doc, source)
+			assert.Equal(t, tt.expected, rendered)
+			assert.Equal(t, renderHTML(tt.input), renderHTML(rendered))
+		})
+	}
+}
+
+func TestMarkdownRendererLinkTargetProgrammaticAST(t *testing.T) {
+	md := goldmark.New(goldmark.WithExtensions(extension.GFM))
+
+	source := []byte("label")
+	doc := gast.NewDocument()
+	p := gast.NewParagraph()
+	link := gast.NewLink()
+	link.Destination = []byte("a <b > c\\")
+	link.Title = []byte(`ends with \`)
+	link.AppendChild(link, gast.NewTextSegment(text.NewSegment(0, len(source))))
+	p.AppendChild(p, link)
+	doc.AppendChild(doc, p)
+
+	rendered := NewMarkdownRenderer().Render(doc, source)
+	assert.Equal(t, `[label](<a \<b \> c\\> "ends with \\")`, rendered)
+
+	reparsed := md.Parser().Parse(text.NewReader([]byte(rendered)))
+	var gotLink *gast.Link
+	_ = gast.Walk(reparsed, func(n gast.Node, entering bool) (gast.WalkStatus, error) {
+		if entering && gotLink == nil {
+			if l, ok := n.(*gast.Link); ok {
+				gotLink = l
+			}
+		}
+		return gast.WalkContinue, nil
+	})
+	require.NotNil(t, gotLink)
+	assert.Equal(t, `a \<b \> c\\`, string(gotLink.Destination))
+	assert.Equal(t, `ends with \\`, string(gotLink.Title))
 }
