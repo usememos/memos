@@ -20,7 +20,8 @@ import (
 const gfmDomainPattern = `(?:[\p{L}\p{N}_-]+\.)*[\p{L}\p{N}-]+\.[\p{L}\p{N}-]+`
 
 var (
-	gfmURLPattern = regexp.MustCompile(`^https?://` + gfmDomainPattern + `[^<\x09-\x0d\p{Z}]*`)
+	// As in the web editor, a host without a period makes a URL too: http://nas:5000/docs.
+	gfmURLPattern = regexp.MustCompile(`^https?://(?:` + gfmDomainPattern + `|[\p{L}\p{N}][\p{L}\p{N}-]*)[^<\x09-\x0d\p{Z}]*`)
 	gfmWWWPattern = regexp.MustCompile(`^www\.` + gfmDomainPattern + `[^<\x09-\x0d\p{Z}]*`)
 	// Extended emails are resolved after emphasis instead of by the linkify parser.
 	// The pattern never matches; anchoring it makes the parser give up at the first
@@ -271,7 +272,8 @@ func hasValidGFMDomain(label []byte) bool {
 	}
 	segments := bytes.Split(label[domainStart:domainEnd], []byte{'.'})
 	if len(segments) < 2 {
-		return false
+		// Only a www. domain needs a period.
+		return !bytes.HasPrefix(label, []byte("www.")) && !bytes.ContainsRune(segments[0], '_')
 	}
 	return !bytes.ContainsRune(segments[len(segments)-2], '_') && !bytes.ContainsRune(segments[len(segments)-1], '_')
 }

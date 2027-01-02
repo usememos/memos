@@ -23,7 +23,8 @@ import (
 // 2: Property.title decodes backslash escapes and entity references.
 // 3: Property.title shows a line ending inside a code span as a space.
 // 4: Property.title omits inline highlight delimiters.
-const Version = 4
+// 5: tags and Property.has_link read a URL whose host has no period.
+const Version = 5
 
 // batchSize is how many memos the rebuild loads at a time.
 const batchSize = 100
