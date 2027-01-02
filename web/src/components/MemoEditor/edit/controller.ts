@@ -30,7 +30,7 @@ const isEmptyParagraph = (block: Block): boolean => block.type === "paragraph" &
  */
 export function createController(getEditor: EditorGetter, onReplace: (markdown: string) => void): EditorController {
   const anchors = new Map<string, Widget>();
-  const currentTags = (editor: Editor) => collectTags(memoBlocks(editor));
+  const currentTags = (editor: Editor) => collectTags(editor.getMarkdown());
 
   const takeAnchor = (id: string): Widget | undefined => {
     const widget = anchors.get(id);
