@@ -76,6 +76,25 @@ describe("User menu panel", () => {
     }
   });
 
+  it("keeps draft revision tombstones when signing out", async () => {
+    const originalLocation = window.location;
+    const replace = vi.fn();
+    Object.defineProperty(window, "location", { configurable: true, value: { ...originalLocation, replace } });
+    const revisionKey = "memos-draft-revision:users/steven-new:home";
+    localStorage.setItem(revisionKey, "12345");
+    localStorage.setItem("unrelated-key", "remove-me");
+    try {
+      renderMenu();
+      fireEvent.click(screen.getByRole("button", { name: "common.sign-out" }));
+      await waitFor(() => expect(replace).toHaveBeenCalledWith("/auth?auto_sign_in=false"));
+      expect(localStorage.getItem(revisionKey)).not.toBeNull();
+      expect(localStorage.getItem("unrelated-key")).toBeNull();
+      expect(localStorage.getItem("memos-theme")).toBe("system");
+    } finally {
+      Object.defineProperty(window, "location", { configurable: true, value: originalLocation });
+    }
+  });
+
   it("opens with the user's own pages: Inbox, then Archived, then Settings", () => {
     renderMenu("/archived");
     const pages = within(screen.getByRole("navigation", { name: "setting.sso.account" })).getAllByRole("link");

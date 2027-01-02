@@ -1,6 +1,18 @@
 import { fromJson, type JsonValue, toJson } from "@bufbuild/protobuf";
 import type { EditorMode } from "@usememos/editor";
-import { clearDrafts, draftFileId, draftKeys, isDraftKeyForUser, readDraft, type StoredFileBytes, writeDraft } from "@/lib/offline/drafts";
+import {
+  claimDraftRevision,
+  clearDrafts,
+  type DraftRevisionClaim,
+  draftFileId,
+  draftKeys,
+  invalidateDraftRevisions,
+  isDraftKeyForUser,
+  latestDraftRevision,
+  readDraft,
+  type StoredFileBytes,
+  writeDraft,
+} from "@/lib/offline/drafts";
 import { showErrorToast } from "@/lib/toast";
 import { type Attachment, AttachmentSchema, MotionMediaSchema } from "@/types/proto/api/attachment_service_pb";
 
@@ -12,7 +24,7 @@ import { mediaMetadataService } from "./mediaMetadataService";
 
 export const CACHE_DEBOUNCE_DELAY = 500;
 
-const pendingSaves = new Map<string, { timer: number; draft: EditorDraft }>();
+const pendingSaves = new Map<string, { timer: number; draft: EditorDraft; revision: number }>();
 // A selection's shape depends on the editor mode it was taken in, so each one keeps its mode.
 const cursors = new Map<string, { selection: EditorSelection; mode: EditorMode }>();
 const STRUCTURED_CACHE_ENTRY_KIND = "memos.editor-cache";
@@ -234,7 +246,7 @@ function fallback(key: string): string | null {
 
 // The page can disappear before IndexedDB commits. Leave a synchronous checkpoint of the
 // latest Markdown and file references until the corresponding transaction has finished.
-function writeEntry(key: string, draft?: EditorDraft): void {
+function writeEntry(key: string, draft?: EditorDraft, revision: DraftRevisionClaim = claimDraftRevision(key)): void {
   if (signingOut) return;
   const files = new Map<string, File>();
   const keep =
@@ -250,6 +262,8 @@ function writeEntry(key: string, draft?: EditorDraft): void {
       draft.updateTime);
   const raw = keep ? serializeDraft(draft, files) : undefined;
   const available = typeof indexedDB !== "undefined";
+  // A stale debounced flush must not replace a newer checkpoint from another tab.
+  if (typeof revision === "number" && latestDraftRevision(key) !== revision) return;
   // An empty checkpoint masks the old draft if the page closes during a discard.
   const checkpoint = raw ?? (available ? "" : undefined);
   try {
@@ -262,12 +276,14 @@ function writeEntry(key: string, draft?: EditorDraft): void {
     if (files.size) warn(key);
     return;
   }
+  // The revision was reserved when the request was made, before any earlier write finishes,
+  // so a later save or discard in another tab can still win.
   // Reading the files is asynchronous. A later discard or save must always win.
   const pending = (writes.get(key) ?? Promise.resolve())
-    .then(() => writeDraft(key, raw, files))
-    .then(() => {
+    .then(() => writeDraft(key, raw, files, revision))
+    .then((applied) => {
       if (writes.get(key) !== pending) return;
-      warned.delete(key);
+      if (applied) warned.delete(key);
       if (fallback(key) === checkpoint) localStorage.removeItem(key);
     })
     .catch(() => warn(key))
@@ -285,20 +301,27 @@ export const cacheService = {
 
   save: (key: string, draft: EditorDraft) => {
     cancelTimer(key);
+    const revision = claimDraftRevision(key);
+    // Without a shared synchronous revision we cannot tell on pagehide whether
+    // another tab has saved since. Checkpoint now, while this edit is current.
+    if (typeof revision !== "number") return writeEntry(key, draft, revision);
     const timer = window.setTimeout(() => cacheService.flush(key), CACHE_DEBOUNCE_DELAY);
-    pendingSaves.set(key, { timer, draft });
+    pendingSaves.set(key, { timer, draft, revision });
   },
 
   // Flush only an outstanding change. Rewriting an idle editor on pagehide can
   // replace a newer draft from another tab or resurrect an already saved memo.
   flush(key: string) {
     const pending = pendingSaves.get(key);
-    if (pending) cacheService.saveNow(key, pending.draft);
+    if (!pending) return;
+    window.clearTimeout(pending.timer);
+    pendingSaves.delete(key);
+    writeEntry(key, pending.draft, pending.revision);
   },
 
   saveNow: (key: string, draft: EditorDraft) => {
     cancelTimer(key);
-    writeEntry(key, draft);
+    writeEntry(key, draft, claimDraftRevision(key));
   },
 
   async restore(key: string, createUrl: (file: File) => string): Promise<EditorDraft | undefined> {
@@ -341,7 +364,7 @@ export const cacheService = {
 
   clear(key: string): void {
     cancelTimer(key);
-    writeEntry(key);
+    writeEntry(key, undefined, claimDraftRevision(key));
     cursors.delete(key);
   },
 
@@ -367,7 +390,18 @@ export const cacheService = {
     signingOut = true;
     cacheService.clearAll();
     await Promise.all(writes.values());
-    if (typeof indexedDB !== "undefined") await clearDrafts(user);
+    const cutoffs = invalidateDraftRevisions(user);
+    if (typeof indexedDB !== "undefined") await clearDrafts(user, cutoffs);
+    try {
+      const keys: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && isDraftKeyForUser(key, user)) keys.push(key);
+      }
+      for (const key of keys) localStorage.removeItem(key);
+    } catch {
+      // Storage may be unavailable even when IndexedDB works.
+    }
   },
 
   clearAll(): void {

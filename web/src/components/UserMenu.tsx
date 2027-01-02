@@ -23,6 +23,7 @@ import { useOutboxItems } from "@/hooks/useOutbox";
 import { useUnreadInbox } from "@/hooks/useUnreadInbox";
 import { useUpdateUserGeneralSetting } from "@/hooks/useUserQueries";
 import { locales } from "@/i18n";
+import { DRAFT_REVISION_KEY_PREFIX } from "@/lib/offline/drafts";
 import { discardOutboxForUser, getOutboxItems, loadOutbox } from "@/lib/offline/outbox";
 import { cn } from "@/lib/utils";
 import { Routes } from "@/router";
@@ -200,7 +201,7 @@ const UserMenu = ({ onClose }: { onClose: () => void }) => {
       const keysToRemove: string[] = [];
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (key && !keysToPreserve.includes(key)) keysToRemove.push(key);
+        if (key && !keysToPreserve.includes(key) && !key.startsWith(DRAFT_REVISION_KEY_PREFIX)) keysToRemove.push(key);
       }
       keysToRemove.forEach((key) => localStorage.removeItem(key));
     } catch {
