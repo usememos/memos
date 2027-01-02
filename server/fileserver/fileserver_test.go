@@ -176,14 +176,9 @@ func TestServeAttachmentFile_StorageFailureIsAJSONError(t *testing.T) {
 	require.Equal(t, "application/pdf", recorder.Header().Get("Content-Type"))
 	require.Empty(t, recorder.Header().Get("Content-Disposition"))
 
-	// Drop the backing objects so the S3 reads fail after the handler has
-	// already prepared the attachments' media headers.
-	for _, attachment := range attachments {
-		uid := strings.TrimPrefix(attachment.Name, "attachments/")
-		stored, err := svc.Store.GetAttachment(ctx, &store.FindAttachment{UID: &uid})
-		require.NoError(t, err)
-		require.NoError(t, fake.DeleteObject("file-server-attachments", stored.Payload.GetS3Object().Key))
-	}
+	// Point the storage at a service without the bucket so the S3 reads fail
+	// after the handler has already prepared the attachments' media headers.
+	configureFakeS3Storage(ctx, t, stores, fakes3.New(t))
 
 	for _, attachment := range attachments {
 		recorder := httptest.NewRecorder()
@@ -1512,6 +1507,35 @@ func TestServeAttachmentFile_MissingLocalFileIsAJSONError(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, rec.Code)
 	require.Equal(t, "application/json", rec.Header().Get("Content-Type"))
 	require.JSONEq(t, `{"message":"attachment file not found"}`, rec.Body.String())
+}
+
+func TestServeAttachmentFile_MissingS3ObjectIsNotFound(t *testing.T) {
+	ctx := context.Background()
+	fake := fakes3.New(t, "file-server-attachments")
+	svc, fs, stores, cleanup := newShareAttachmentTestServices(ctx, t)
+	defer cleanup()
+	configureFakeS3Storage(ctx, t, stores, fake)
+
+	attachment := createPublicImageMemo(ctx, t, svc, "s3-owner", "report.pdf", "application/pdf", []byte("%PDF-1.4 S3 bytes"))
+	uid := strings.TrimPrefix(attachment.Name, "attachments/")
+	stored, err := stores.GetAttachment(ctx, &store.FindAttachment{UID: &uid})
+	require.NoError(t, err)
+	require.Equal(t, storepb.AttachmentStorageType_S3, stored.StorageType)
+	require.NoError(t, fake.DeleteObject("file-server-attachments", stored.Payload.GetS3Object().Key))
+
+	e := http.NewServeMux()
+	fs.RegisterRoutes(e, http.HandlerFunc(httphandler.NotFound))
+	for _, byteRange := range []string{"", "bytes=0-3"} {
+		req := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/file/%s/report.pdf", attachment.Name), nil)
+		if byteRange != "" {
+			req.Header.Set("Range", byteRange)
+		}
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, req)
+		require.Equal(t, http.StatusNotFound, rec.Code)
+		require.Equal(t, "application/json", rec.Header().Get("Content-Type"))
+		require.JSONEq(t, `{"message":"attachment file not found"}`, rec.Body.String())
+	}
 }
 
 func TestServeAttachmentFile_DownloadFilename(t *testing.T) {
