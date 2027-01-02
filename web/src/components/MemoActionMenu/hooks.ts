@@ -74,10 +74,13 @@ export const useMemoActionHandlers = ({ memo, parentPage, onEdit, setDeleteDialo
         },
         updateMask: ["pinned"],
       });
-    } catch {
-      // do nothing
+    } catch (error: unknown) {
+      handleError(error, showErrorToast, {
+        context: `${memo.pinned ? "Unpin" : "Pin"} memo`,
+        fallbackMessage: t("common.error-occurred"),
+      });
     }
-  }, [memo.name, memo.pinned, updateMemo]);
+  }, [memo.name, memo.pinned, t, updateMemo]);
 
   const handleEditMemoClick = useCallback(() => {
     onEdit?.();

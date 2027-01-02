@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   updateMemo: vi.fn(),
   deleteMemo: vi.fn(),
   copy: vi.fn(),
+  showErrorToast: vi.fn(),
 }));
 
 vi.mock("copy-to-clipboard", () => ({ default: mocks.copy }));
@@ -36,7 +37,7 @@ vi.mock("@/utils/i18n", () => ({
   useTranslate: () => (key: string) => key,
 }));
 
-vi.mock("@/lib/toast", () => ({ toast: { add: vi.fn(), close: vi.fn() }, showErrorToast: vi.fn() }));
+vi.mock("@/lib/toast", () => ({ toast: { add: vi.fn(), close: vi.fn() }, showErrorToast: mocks.showErrorToast }));
 
 const createMemo = (state: State, parent = ""): Memo =>
   ({
@@ -126,5 +127,31 @@ describe("Memo detail mutation navigation", () => {
     const { result } = renderActions(State.NORMAL, parent);
     act(() => result.current.handlers.handleCopyLink());
     expect(mocks.copy).toHaveBeenCalledWith(link);
+  });
+});
+
+describe("Memo pin action", () => {
+  beforeEach(() => {
+    mocks.updateMemo.mockReset().mockResolvedValue(undefined);
+    mocks.showErrorToast.mockReset();
+  });
+
+  it("reports a refused pin", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.updateMemo.mockRejectedValue(new Error("permission denied"));
+    const { result } = renderActions(State.NORMAL);
+
+    await act(() => result.current.handlers.handleTogglePinMemoBtnClick());
+
+    expect(mocks.showErrorToast).toHaveBeenCalledExactlyOnceWith("permission denied");
+  });
+
+  it("stays quiet when the pin is saved", async () => {
+    const { result } = renderActions(State.NORMAL);
+
+    await act(() => result.current.handlers.handleTogglePinMemoBtnClick());
+
+    expect(mocks.updateMemo).toHaveBeenCalledOnce();
+    expect(mocks.showErrorToast).not.toHaveBeenCalled();
   });
 });
