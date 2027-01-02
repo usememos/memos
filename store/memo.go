@@ -104,8 +104,23 @@ type FindMemo struct {
 	OrderByPinned    bool
 	OrderByUpdatedTs bool
 	OrderByTimeAsc   bool
+	OrderByUID       *MemoUIDOrder
 	// OrderByID orders memos by ID ascending, replacing the other orderings.
 	OrderByID bool
+}
+
+// MemoUIDOrder sorts by UID in place of the default time order or after an explicit time field.
+type MemoUIDOrder struct {
+	Desc      bool
+	AfterTime bool
+}
+
+// Direction returns the SQL sort direction for the UID.
+func (o MemoUIDOrder) Direction() string {
+	if o.Desc {
+		return "DESC"
+	}
+	return "ASC"
 }
 
 type FindMemoPayload struct {

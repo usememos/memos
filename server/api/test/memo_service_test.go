@@ -772,6 +772,48 @@ func TestListMemosTimeOrderBy(t *testing.T) {
 	require.Error(t, err)
 }
 
+func TestListMemosNameOrderBy(t *testing.T) {
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+	user, err := ts.CreateRegularUser(t.Context(), "name-order-user")
+	require.NoError(t, err)
+	ctx := ts.CreateUserContext(t.Context(), user.ID)
+
+	for _, memo := range []*store.Memo{
+		{UID: "bravo", CreatorID: user.ID, Visibility: store.Private, CreatedTs: 1, UpdatedTs: 4, Pinned: true},
+		{UID: "alpha", CreatorID: user.ID, Visibility: store.Private, CreatedTs: 2, UpdatedTs: 3},
+		{UID: "zulu", CreatorID: user.ID, Visibility: store.Private, CreatedTs: 2, UpdatedTs: 4},
+	} {
+		_, err := ts.Store.CreateMemo(ctx, memo)
+		require.NoError(t, err)
+	}
+
+	for _, test := range []struct {
+		orderBy string
+		want    []string
+	}{
+		{"name asc", []string{"memos/alpha", "memos/bravo", "memos/zulu"}},
+		{"name desc", []string{"memos/zulu", "memos/bravo", "memos/alpha"}},
+		{"name", []string{"memos/alpha", "memos/bravo", "memos/zulu"}},
+		{"pinned desc, name asc", []string{"memos/bravo", "memos/alpha", "memos/zulu"}},
+		{"create_time desc, name asc", []string{"memos/alpha", "memos/zulu", "memos/bravo"}},
+		{"update_time, create_time desc, name asc", []string{"memos/bravo", "memos/zulu", "memos/alpha"}},
+		{"name, pinned desc, update_time", []string{"memos/alpha", "memos/bravo", "memos/zulu"}},
+	} {
+		t.Run(test.orderBy, func(t *testing.T) {
+			req := &apipb.ListMemosRequest{OrderBy: test.orderBy, PageSize: 1}
+			for i, want := range test.want {
+				page, err := ts.Service.ListMemos(ctx, req)
+				require.NoError(t, err)
+				require.Len(t, page.Memos, 1)
+				require.Equal(t, want, page.Memos[0].Name)
+				require.Equal(t, i+1 < len(test.want), page.NextPageToken != "")
+				req.PageToken = page.NextPageToken
+			}
+		})
+	}
+}
+
 func TestListMemosSkipsReactionsWithMissingCreators(t *testing.T) {
 	ctx := context.Background()
 
