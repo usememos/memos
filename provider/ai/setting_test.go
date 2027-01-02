@@ -92,7 +92,7 @@ func TestValidateAIAgainstCatalog(t *testing.T) {
 
 	// A slot accepts only types that serve it.
 	require.NoError(t, validate(&storepb.AIProviderConfig{Type: storepb.AIProviderType_ANTHROPIC, ApiKey: "k"}, false))
-	for _, providerType := range []storepb.AIProviderType{storepb.AIProviderType_ANTHROPIC, storepb.AIProviderType_OLLAMA, storepb.AIProviderType_ANTHROPIC_COMPATIBLE} {
+	for _, providerType := range []storepb.AIProviderType{storepb.AIProviderType_ANTHROPIC, storepb.AIProviderType_OLLAMA, storepb.AIProviderType_ANTHROPIC_COMPATIBLE, storepb.AIProviderType_AIMLAPI} {
 		err := validate(&storepb.AIProviderConfig{Type: providerType, Endpoint: "https://example.com", ApiKey: "k"}, true)
 		require.ErrorContains(t, err, "cannot be used for transcription", providerType.String())
 	}
@@ -139,7 +139,7 @@ func TestValidateEmbeddingAgainstCatalog(t *testing.T) {
 	} {
 		require.NoError(t, validate(providerType), providerType.String())
 	}
-	for _, providerType := range []storepb.AIProviderType{storepb.AIProviderType_ANTHROPIC, storepb.AIProviderType_DEEPSEEK, storepb.AIProviderType_ANTHROPIC_COMPATIBLE} {
+	for _, providerType := range []storepb.AIProviderType{storepb.AIProviderType_ANTHROPIC, storepb.AIProviderType_DEEPSEEK, storepb.AIProviderType_ANTHROPIC_COMPATIBLE, storepb.AIProviderType_AIMLAPI} {
 		require.ErrorContains(t, validate(providerType), "cannot be used for embedding", providerType.String())
 	}
 	require.ErrorContains(t, ValidateSetting(&storepb.InstanceAISetting{
@@ -204,6 +204,7 @@ func TestNormalizeSettingCompletesEndpoint(t *testing.T) {
 		{"openai official host", storepb.AIProviderType_OPENAI, "https://api.openai.com", "", "https://api.openai.com/v1"},
 		{"openai gateway path", storepb.AIProviderType_OPENAI, "https://gateway.example.com/acct/openai", "https://gateway.example.com/acct/openai", "https://gateway.example.com/acct/openai"},
 		{"openrouter host", storepb.AIProviderType_OPENROUTER, "https://proxy.example.com", "https://proxy.example.com/api/v1", "https://proxy.example.com/api/v1"},
+		{"aimlapi host", storepb.AIProviderType_AIMLAPI, "https://proxy.example.com", "https://proxy.example.com/v1", "https://proxy.example.com/v1"},
 		{"gemini host", storepb.AIProviderType_GEMINI, "https://proxy.example.com", "https://proxy.example.com/v1beta", "https://proxy.example.com/v1beta"},
 		{"gemini version", storepb.AIProviderType_GEMINI, "https://proxy.example.com/v1", "https://proxy.example.com/v1", "https://proxy.example.com/v1"},
 		{"deepseek host", storepb.AIProviderType_DEEPSEEK, "https://proxy.example.com", "https://proxy.example.com", "https://proxy.example.com"},

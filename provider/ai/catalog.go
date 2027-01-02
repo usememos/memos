@@ -123,6 +123,18 @@ var catalog = []ProviderSpec{
 		LenientJSON: true,
 	},
 	{
+		Type:            ProviderAIMLAPI,
+		Protocol:        ProtocolOpenAI,
+		DefaultEndpoint: "https://api.aimlapi.com/v1",
+		APIKeyRequired:  true,
+		APIKeyURL:       "https://aimlapi.com/app/keys",
+		Capabilities: []CapabilitySpec{
+			{CapabilityTextGeneration, "openai/gpt-5-mini"},
+		},
+		// Structured output support differs per routed model.
+		LenientJSON: true,
+	},
+	{
 		Type:            ProviderOllama,
 		Protocol:        ProtocolOpenAI,
 		DefaultEndpoint: "http://localhost:11434/v1",

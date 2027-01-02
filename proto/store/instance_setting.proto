@@ -235,6 +235,7 @@ enum AIProviderType {
   ANTHROPIC = 3;
   DEEPSEEK = 4;
   OPENROUTER = 5;
+  AIMLAPI = 9;
   OLLAMA = 6;
   // Any service that speaks the OpenAI Chat Completions API.
   OPENAI_COMPATIBLE = 7;

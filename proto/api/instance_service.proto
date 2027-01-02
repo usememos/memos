@@ -227,6 +227,8 @@ message InstanceSetting {
     DEEPSEEK = 4;
     // OpenRouter.
     OPENROUTER = 5;
+    // AI/ML API.
+    AIMLAPI = 9;
     // Ollama, usually running next to the server.
     OLLAMA = 6;
     // Any service that speaks the OpenAI Chat Completions API. The endpoint is required.

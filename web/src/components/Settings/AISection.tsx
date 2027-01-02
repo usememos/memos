@@ -71,6 +71,8 @@ const useProviderTypeLabel = () => {
         return "DeepSeek";
       case InstanceSetting_AIProviderType.OPENROUTER:
         return "OpenRouter";
+      case InstanceSetting_AIProviderType.AIMLAPI:
+        return "AI/ML API";
       case InstanceSetting_AIProviderType.OLLAMA:
         return "Ollama";
       case InstanceSetting_AIProviderType.OPENAI_COMPATIBLE:

@@ -223,6 +223,8 @@ const (
 	InstanceSetting_DEEPSEEK InstanceSetting_AIProviderType = 4
 	// OpenRouter.
 	InstanceSetting_OPENROUTER InstanceSetting_AIProviderType = 5
+	// AI/ML API.
+	InstanceSetting_AIMLAPI InstanceSetting_AIProviderType = 9
 	// Ollama, usually running next to the server.
 	InstanceSetting_OLLAMA InstanceSetting_AIProviderType = 6
 	// Any service that speaks the OpenAI Chat Completions API. The endpoint is required.
@@ -240,6 +242,7 @@ var (
 		3: "ANTHROPIC",
 		4: "DEEPSEEK",
 		5: "OPENROUTER",
+		9: "AIMLAPI",
 		6: "OLLAMA",
 		7: "OPENAI_COMPATIBLE",
 		8: "ANTHROPIC_COMPATIBLE",
@@ -251,6 +254,7 @@ var (
 		"ANTHROPIC":                    3,
 		"DEEPSEEK":                     4,
 		"OPENROUTER":                   5,
+		"AIMLAPI":                      9,
 		"OLLAMA":                       6,
 		"OPENAI_COMPATIBLE":            7,
 		"ANTHROPIC_COMPATIBLE":         8,
@@ -2839,7 +2843,7 @@ const file_api_instance_service_proto_rawDesc = "" +
 	"\rtranscription\x18\x01 \x01(\bR\rtranscription\x12'\n" +
 	"\x0ftag_suggestions\x18\x02 \x01(\bR\x0etagSuggestions\x12'\n" +
 	"\x0fsemantic_search\x18\x03 \x01(\bR\x0esemanticSearch\"\x1b\n" +
-	"\x19GetInstanceProfileRequest\"\xe2'\n" +
+	"\x19GetInstanceProfileRequest\"\xef'\n" +
 	"\x0fInstanceSetting\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12T\n" +
 	"\x0fgeneral_setting\x18\x02 \x01(\v2).memos.api.InstanceSetting.GeneralSettingH\x00R\x0egeneralSetting\x12T\n" +
@@ -2980,7 +2984,7 @@ const file_api_instance_service_proto_rawDesc = "" +
 	"\x18STORAGE_TYPE_UNSPECIFIED\x10\x00\x12\f\n" +
 	"\bDATABASE\x10\x01\x12\t\n" +
 	"\x05LOCAL\x10\x02\x12\x06\n" +
-	"\x02S3\x10\x03\"\xb4\x01\n" +
+	"\x02S3\x10\x03\"\xc1\x01\n" +
 	"\x0eAIProviderType\x12 \n" +
 	"\x1cAI_PROVIDER_TYPE_UNSPECIFIED\x10\x00\x12\n" +
 	"\n" +
@@ -2990,7 +2994,8 @@ const file_api_instance_service_proto_rawDesc = "" +
 	"\tANTHROPIC\x10\x03\x12\f\n" +
 	"\bDEEPSEEK\x10\x04\x12\x0e\n" +
 	"\n" +
-	"OPENROUTER\x10\x05\x12\n" +
+	"OPENROUTER\x10\x05\x12\v\n" +
+	"\aAIMLAPI\x10\t\x12\n" +
 	"\n" +
 	"\x06OLLAMA\x10\x06\x12\x15\n" +
 	"\x11OPENAI_COMPATIBLE\x10\a\x12\x18\n" +
