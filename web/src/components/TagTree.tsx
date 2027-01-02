@@ -1,11 +1,11 @@
 import { ChevronRightIcon } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import {
-  SIDEBAR_ROW_BOX_CLASSES,
   SIDEBAR_ROW_COUNT_RAIL_CLASSES,
   SIDEBAR_ROW_LABEL_CLASSES,
   SIDEBAR_ROW_SLOT_BUTTON_CLASSES,
   SIDEBAR_ROW_SLOT_CLASSES,
+  SIDEBAR_SPLIT_ROW_CLASSES,
   SidebarTagMark,
   SidebarTagMarkSlot,
   sidebarRowStateAttributes,
@@ -129,7 +129,7 @@ const TagItem = ({ tag, depth, activeTag, expanded, onTagClick, onToggle }: TagI
         aria-expanded={hasSubTags ? open : undefined}
         {...sidebarRowStateAttributes(state)}
         className={cn(
-          SIDEBAR_ROW_BOX_CLASSES,
+          SIDEBAR_SPLIT_ROW_CLASSES,
           isTag ? sidebarRowStateClasses(state) : STRUCTURAL_ROW_CLASSES,
           isAncestorOfActiveTag && !isActive && "text-mu-text/75",
         )}
@@ -145,7 +145,9 @@ const TagItem = ({ tag, depth, activeTag, expanded, onTagClick, onToggle }: TagI
             type="button"
             aria-label={t(open ? "common.collapse-name" : "common.expand-name", { name: `#${tag.text}` })}
             aria-expanded={open}
-            className={SIDEBAR_ROW_SLOT_BUTTON_CLASSES}
+            // Offset the slot button's own 1px focus border so the glyph stays on the 9px artwork rail
+            // and the trailing `me-px` keeps the label on the 33px rail.
+            className={cn(SIDEBAR_ROW_SLOT_BUTTON_CLASSES, "-ms-px me-px")}
             onClick={() => onToggle(tag.text)}
           >
             <SidebarTagMark className="group-hover:hidden group-has-[:focus-visible]:hidden" />
@@ -155,6 +157,7 @@ const TagItem = ({ tag, depth, activeTag, expanded, onTagClick, onToggle }: TagI
         {isTag ? (
           <button
             type="button"
+            data-sidebar-row-label=""
             aria-label={tagLabel}
             aria-pressed={isActive || undefined}
             title={title}
@@ -172,6 +175,7 @@ const TagItem = ({ tag, depth, activeTag, expanded, onTagClick, onToggle }: TagI
           // disclosure — one control, rather than a row and a chevron doing the same thing.
           <button
             type="button"
+            data-sidebar-row-label=""
             aria-label={t(open ? "common.collapse-name" : "common.expand-name", { name: tag.text })}
             aria-expanded={open}
             className={SIDEBAR_ROW_LABEL_CLASSES}

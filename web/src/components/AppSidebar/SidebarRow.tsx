@@ -7,12 +7,22 @@ import { SCOPE_PANEL_ICON_CLASSES, SIDEBAR_LEADING_SLOT_CLASSES, sidebarSurfaceV
  * The rail's row rhythm — height, type scale, radius, padding, gap. Every list in the
  * sidebar is built from this, so a row reads the same whether it is a view, a setting or
  * a tag. Split from the focus treatment because a row is not always its own focus target:
- * rows that carry a trailing control put the box on a wrapper and focus on the button
- * inside it.
+ * non-interactive headers (`MonthNavigator`) take the box alone, single-control rows take
+ * `SIDEBAR_ROW_CLASSES`, and split rows carrying a secondary control take
+ * `SIDEBAR_SPLIT_ROW_CLASSES`.
  */
 export const SIDEBAR_ROW_BOX_CLASSES = `${sidebarSurfaceVariants({ role: "row" })} group transition-colors`;
 
 export const SIDEBAR_ROW_CLASSES = `${SIDEBAR_ROW_BOX_CLASSES} border border-transparent mu-focus focus-visible:border-mu-focus`;
+
+/**
+ * Wrapper box for a split row (a primary label button paired with a secondary slot control
+ * such as a view's ⋯ menu or a tag branch's disclosure chevron). Reserves the same 1px focus
+ * border as `SIDEBAR_ROW_CLASSES` and highlights the full row box when its primary label
+ * control (`data-sidebar-row-label`) receives keyboard focus, keeping secondary controls as
+ * independent focus stops.
+ */
+export const SIDEBAR_SPLIT_ROW_CLASSES = `${SIDEBAR_ROW_BOX_CLASSES} border border-transparent has-[[data-sidebar-row-label]:focus-visible]:border-mu-focus`;
 
 export const SIDEBAR_ROW_ICON_CLASSES =
   // The md row's 16px icon at the md stroke. It sits a step behind the label at rest, so the
@@ -21,11 +31,12 @@ export const SIDEBAR_ROW_ICON_CLASSES =
 const SIDEBAR_ROW_COUNT_CLASSES = "mu-caption tabular-nums text-mu-text-secondary group-data-checked:text-mu-primary";
 
 /**
- * The focusable body of a split row — rows whose box is a wrapper carrying other controls
- * put their label layout and focus ring here. The gap must stay equal to the box's own
- * `gap-1` or slot alignment breaks between one-control and split rows.
+ * The focusable body of a split row — rows whose box is a wrapper (`SIDEBAR_SPLIT_ROW_CLASSES`)
+ * carrying other controls put their label layout here and mark the button with
+ * `data-sidebar-row-label=""` so keyboard focus frames the full row box. The gap must stay
+ * equal to the box's own `gap-1` or slot alignment breaks between one-control and split rows.
  */
-export const SIDEBAR_ROW_LABEL_CLASSES = `flex h-full min-w-0 flex-1 items-center gap-1 text-start border border-transparent mu-focus focus-visible:border-mu-focus`;
+export const SIDEBAR_ROW_LABEL_CLASSES = "flex h-full min-w-0 flex-1 items-center gap-1 text-start outline-none";
 
 /**
  * Fixed leading slot: a 20px column begins on the artwork rail. Small glyphs pin to its

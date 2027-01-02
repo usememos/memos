@@ -6,6 +6,7 @@ import SidebarRow, {
   SIDEBAR_ROW_COUNT_RAIL_CLASSES,
   SIDEBAR_ROW_SLOT_BUTTON_CLASSES,
   SIDEBAR_ROW_SLOT_CLASSES,
+  SIDEBAR_SPLIT_ROW_CLASSES,
 } from "@/components/AppSidebar/SidebarRow";
 import SidebarSection, { SIDEBAR_SECTION_CONTENT_CLASSES } from "@/components/AppSidebar/SidebarSection";
 import TagTree from "@/components/TagTree";
@@ -68,9 +69,22 @@ describe("sidebar row grammar", () => {
     );
 
     for (const item of screen.getAllByRole("treeitem")) {
-      expect(item).toHaveClass(...boxClasses);
+      expect(item).toHaveClass(
+        ...SIDEBAR_SPLIT_ROW_CLASSES.split(" "),
+        "border",
+        "border-transparent",
+        "has-[[data-sidebar-row-label]:focus-visible]:border-mu-focus",
+      );
     }
     expect(document.querySelector(".lucide-chevron-right")).toHaveClass("me-auto");
+
+    const branchDisclosure = screen.getByRole("button", { name: "common.expand-name" });
+    const branchLabel = screen.getByText("a").closest("button") as HTMLButtonElement;
+    expect(branchDisclosure).not.toHaveAttribute("data-sidebar-row-label");
+    expect(branchDisclosure).toHaveClass("mu-focus", "focus-visible:border-mu-focus", "-ms-px", "me-px");
+    expect(branchLabel).toHaveAttribute("data-sidebar-row-label");
+    expect(branchLabel).toHaveClass("outline-none");
+    expect(branchLabel).not.toHaveClass("border", "mu-focus", "focus-visible:border-mu-focus");
   });
 
   it("indents nested tags by the same step the memo outline uses", () => {
