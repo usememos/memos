@@ -491,7 +491,8 @@
       "image-share": "Dela bild",
       "image-share-failed": "Det gick inte att dela bilden",
       "image-title": "Dela som bild",
-      "open-image": "Dela som bild"
+      "open-image": "Dela som bild",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Visa mindre",
     "show-more": "Visa mer",

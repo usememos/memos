@@ -103,7 +103,7 @@ interface MemoSharePanelProps {
 const MemoSharePanel = ({ open, onClose, memoName }: MemoSharePanelProps) => {
   const t = useTranslate();
   const [expiry, setExpiry] = useState<ExpiryOption>("never");
-  const { data: shares = [], isLoading } = useMemoShares(memoName, { enabled: open });
+  const { data: shares = [], isLoading, isError, isFetching, refetch } = useMemoShares(memoName, { enabled: open });
   const createShare = useCreateMemoShare();
 
   const expiryOptions = useMemo(
@@ -139,6 +139,13 @@ const MemoSharePanel = ({ open, onClose, memoName }: MemoSharePanelProps) => {
             {isLoading ? (
               <div className="flex flex-col gap-2" aria-busy="true" aria-label={t("editor.blocks.loading")}>
                 <Skeleton height={32} />
+              </div>
+            ) : isError ? (
+              <div role="alert" className="flex items-center justify-between gap-2">
+                <p className="mu-body text-mu-text-secondary">{t("memo.share.load-failed")}</p>
+                <Button size="sm" onClick={() => void refetch()} disabled={isFetching}>
+                  {t("search.retry")}
+                </Button>
               </div>
             ) : shares.length === 0 ? (
               <p className="mu-body text-mu-text-secondary">{t("memo.share.no-links")}</p>

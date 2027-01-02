@@ -491,7 +491,8 @@
       "image-share": "სურათის გაზიარება",
       "image-share-failed": "სურათის გაზიარება ვერ მოხერხდა",
       "image-title": "გააზიარეთ როგორც სურათი",
-      "open-image": "გააზიარეთ როგორც სურათი"
+      "open-image": "გააზიარეთ როგორც სურათი",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "ნაკლების ჩვენება",
     "show-more": "მეტის ჩვენება",

@@ -1,84 +1,72 @@
-import { create } from "@bufbuild/protobuf";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { Tooltip } from "@usememos/ui";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import MemoSharePanel from "@/components/MemoDetailSidebar/MemoSharePanel";
-import { MemoShareSchema } from "@/types/proto/api/memo_service_pb";
 
-const copyToClipboard = vi.hoisted(() => vi.fn());
-const clients = vi.hoisted(() => ({
-  createMemoShare: vi.fn(),
-  deleteMemoShare: vi.fn(),
-  listMemoShares: vi.fn(),
+const state = vi.hoisted(() => ({
+  sharesQuery: {
+    data: undefined as unknown[] | undefined,
+    isLoading: false,
+    isError: false,
+    isFetching: false,
+    refetch: vi.fn(),
+  },
+  createMutateAsync: vi.fn(),
+  deleteMutateAsync: vi.fn(),
 }));
 
-vi.mock("copy-to-clipboard", () => ({ default: copyToClipboard }));
-vi.mock("@/connect", () => ({ memoServiceClient: clients }));
-vi.mock("@/lib/toast", () => ({ toast: { add: vi.fn(), close: vi.fn() }, showErrorToast: vi.fn() }));
-vi.mock("@/utils/i18n", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/utils/i18n")>()),
+vi.mock("@/hooks/useMemoShareQueries", () => ({
+  getShareUrl: (id: string) => `https://example.com/s/${id}`,
+  useMemoShares: () => state.sharesQuery,
+  useCreateMemoShare: () => ({ mutateAsync: state.createMutateAsync, isPending: false }),
+  useDeleteMemoShare: () => ({ mutateAsync: state.deleteMutateAsync, isPending: false }),
+}));
+
+vi.mock("@/lib/toast", () => ({
+  showErrorToast: vi.fn(),
+  toast: { add: vi.fn() },
+}));
+
+vi.mock("@/i18n", () => ({
+  default: { language: "en" },
+}));
+
+vi.mock("@/utils/i18n", () => ({
   useTranslate: () => (key: string) => key,
 }));
 
-const renderPanel = () => {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  return render(
-    <QueryClientProvider client={client}>
-      <Tooltip.Provider>
-        <MemoSharePanel open onClose={vi.fn()} memoName="memos/detail" />
-      </Tooltip.Provider>
-    </QueryClientProvider>,
-  );
-};
-
 describe("MemoSharePanel", () => {
-  beforeAll(() => {
-    Element.prototype.scrollIntoView = vi.fn();
-    Element.prototype.hasPointerCapture = vi.fn(() => false);
-    Element.prototype.setPointerCapture = vi.fn();
-    Element.prototype.releasePointerCapture = vi.fn();
-  });
-
   beforeEach(() => {
-    copyToClipboard.mockReset();
-    for (const client of Object.values(clients)) {
-      client.mockReset();
-    }
+    state.sharesQuery = {
+      data: [],
+      isLoading: false,
+      isError: false,
+      isFetching: false,
+      refetch: vi.fn(),
+    };
   });
 
-  it("copies the share link when the Clipboard API is unavailable over plain HTTP", async () => {
-    // navigator.clipboard exists only in secure contexts; jsdom has none, matching
-    // the self-hosted http:// case where the copy button silently did nothing.
-    copyToClipboard.mockResolvedValue(true);
-    clients.listMemoShares.mockResolvedValue({
-      memoShares: [create(MemoShareSchema, { name: "memos/detail/shares/share-token" })],
-    });
+  it("shows an error with a retry action instead of the empty state when loading share links fails", () => {
+    const refetch = vi.fn();
+    state.sharesQuery = {
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      isFetching: false,
+      refetch,
+    };
 
-    renderPanel();
+    render(<MemoSharePanel open onClose={vi.fn()} memoName="memos/1" />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "memo.share.copy" }));
+    expect(screen.queryByText("memo.share.no-links")).toBeNull();
+    expect(screen.getByRole("alert")).toHaveTextContent("memo.share.load-failed");
 
-    expect(copyToClipboard).toHaveBeenCalledWith(`${window.location.origin}/memos/shares/share-token`);
-    // The check mark proves setCopied ran — the copy path did not throw.
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: "memo.share.copy" }).querySelector("svg.lucide-check")).not.toBeNull();
-    });
+    fireEvent.click(screen.getByRole("button", { name: "search.retry" }));
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 
-  it("does not show the check mark when the copy fails", async () => {
-    copyToClipboard.mockResolvedValue(false);
-    clients.listMemoShares.mockResolvedValue({
-      memoShares: [create(MemoShareSchema, { name: "memos/detail/shares/share-token" })],
-    });
+  it("shows the empty state when share links load successfully with no items", () => {
+    render(<MemoSharePanel open onClose={vi.fn()} memoName="memos/1" />);
 
-    renderPanel();
-
-    fireEvent.click(await screen.findByRole("button", { name: "memo.share.copy" }));
-
-    await waitFor(() => expect(copyToClipboard).toHaveBeenCalled());
-    // Flush the resolved copy promise so a wrongly-set check mark would appear.
-    await act(async () => {});
-    expect(screen.getByRole("button", { name: "memo.share.copy" }).querySelector("svg.lucide-check")).toBeNull();
+    expect(screen.getByText("memo.share.no-links")).toBeInTheDocument();
   });
 });

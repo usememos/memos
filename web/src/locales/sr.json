@@ -534,7 +534,8 @@
       "revoke": "Опозови",
       "revoke-failed": "Опозив везе није успео",
       "revoked": "Дељење везе је опозвано",
-      "title": "Подели овај Memo"
+      "title": "Подели овај Memo",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Прикажи мање",
     "show-more": "Покажи више",

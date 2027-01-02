@@ -532,7 +532,8 @@
       "revoke": "Tilbagekald",
       "revoke-failed": "Linket kunne ikke tilbagekaldes",
       "revoked": "Del link tilbagekaldt",
-      "title": "Del dette Memo"
+      "title": "Del dette Memo",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Vis mindre",
     "show-more": "Vis mere",

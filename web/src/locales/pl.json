@@ -496,7 +496,8 @@
       "image-share": "Udostępnij obraz",
       "image-share-failed": "Nie udało się udostępnić obrazu",
       "image-title": "Udostępnij jako obraz",
-      "open-image": "Udostępnij jako obraz"
+      "open-image": "Udostępnij jako obraz",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Pokaż mniej",
     "show-more": "Pokaż więcej",

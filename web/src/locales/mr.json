@@ -467,7 +467,8 @@
       "image-share": "प्रतिमा शेअर करा",
       "image-share-failed": "प्रतिमा शेअर करण्यात अयशस्वी",
       "image-title": "प्रतिमा म्हणून शेअर करा",
-      "open-image": "प्रतिमा म्हणून शेअर करा"
+      "open-image": "प्रतिमा म्हणून शेअर करा",
+      "load-failed": "Couldn't load share links"
     },
     "new-badge": "नविन",
     "parent-loading": "पालक Memo लोड होत आहे…",

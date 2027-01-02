@@ -491,7 +491,8 @@
       "image-share": "Bild teilen",
       "image-share-failed": "Bild konnte nicht geteilt werden",
       "image-title": "Als Bild teilen",
-      "open-image": "Als Bild teilen"
+      "open-image": "Als Bild teilen",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Weniger anzeigen",
     "show-more": "Mehr anzeigen",

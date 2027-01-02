@@ -534,7 +534,8 @@
       "revoke": "Revoca",
       "revoke-failed": "Linkul nu a fost revocat",
       "revoked": "Linkul de distribuire a fost revocat",
-      "title": "Distribuie acest Memo"
+      "title": "Distribuie acest Memo",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Arată mai puțin",
     "show-more": "Arată mai multe",

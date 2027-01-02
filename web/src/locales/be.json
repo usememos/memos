@@ -622,7 +622,8 @@
       "revoke": "Адклікаць",
       "revoke-failed": "Не ўдалося адклікаць спасылку для абагульвання",
       "revoked": "Спасылка для абагульвання адклікана",
-      "title": "Абагуліць гэты Memo"
+      "title": "Абагуліць гэты Memo",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Паказаць менш",
     "show-more": "Паказаць больш",

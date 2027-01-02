@@ -467,7 +467,8 @@
       "image-share": "Bagikan gambar",
       "image-share-failed": "Gagal membagikan gambar",
       "image-title": "Bagikan sebagai gambar",
-      "open-image": "Bagikan sebagai gambar"
+      "open-image": "Bagikan sebagai gambar",
+      "load-failed": "Couldn't load share links"
     },
     "new-badge": "Baru",
     "parent-loading": "Memuat Memo induk…",

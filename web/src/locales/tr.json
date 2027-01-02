@@ -539,7 +539,8 @@
       "image-share": "Görseli paylaş",
       "image-share-failed": "Görsel paylaşılamadı",
       "image-title": "Görsel olarak paylaş",
-      "open-image": "Görsel olarak paylaş"
+      "open-image": "Görsel olarak paylaş",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Daha az göster",
     "show-more": "Daha fazla göster",

@@ -493,7 +493,8 @@
       "image-share": "Comparteix la imatge",
       "image-share-failed": "No s'ha pogut compartir la imatge",
       "image-title": "Comparteix com a imatge",
-      "open-image": "Comparteix com a imatge"
+      "open-image": "Comparteix com a imatge",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Mostra menys",
     "show-more": "Mostra més",

@@ -493,7 +493,8 @@
       "image-share": "Condividi l'immagine",
       "image-share-failed": "Impossibile condividere l'immagine",
       "image-title": "Condividi come immagine",
-      "open-image": "Condividi come immagine"
+      "open-image": "Condividi come immagine",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Mostra meno",
     "show-more": "Mostra di più",

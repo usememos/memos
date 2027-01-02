@@ -532,7 +532,8 @@
       "revoke": "Peruuttaa",
       "revoke-failed": "Linkin peruuttaminen epäonnistui",
       "revoked": "Jaa linkki peruutettu",
-      "title": "Jaa tämä Memo"
+      "title": "Jaa tämä Memo",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Näytä vähemmän",
     "show-more": "Näytä lisää",

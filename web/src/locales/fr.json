@@ -493,7 +493,8 @@
       "image-share": "Partager l'image",
       "image-share-failed": "Échec du partage de l'image",
       "image-title": "Partager en tant qu'image",
-      "open-image": "Partager en tant qu'image"
+      "open-image": "Partager en tant qu'image",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Afficher moins",
     "show-more": "Afficher plus",

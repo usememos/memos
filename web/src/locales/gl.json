@@ -491,7 +491,8 @@
       "image-share": "Compartir imaxe",
       "image-share-failed": "Produciuse un erro ao compartir a imaxe",
       "image-title": "Compartir como imaxe",
-      "open-image": "Compartir como imaxe"
+      "open-image": "Compartir como imaxe",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Mostrar menos",
     "show-more": "Mostrar máis",

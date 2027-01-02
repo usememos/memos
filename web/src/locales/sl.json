@@ -495,7 +495,8 @@
       "image-share": "Delite sliko",
       "image-share-failed": "Slike ni bilo mogoče deliti",
       "image-title": "Delite kot sliko",
-      "open-image": "Delite kot sliko"
+      "open-image": "Delite kot sliko",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Prikaži manj",
     "show-more": "Prikaži več",

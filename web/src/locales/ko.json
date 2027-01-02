@@ -467,7 +467,8 @@
       "image-share": "이미지 공유",
       "image-share-failed": "이미지 공유 실패",
       "image-title": "이미지로 공유",
-      "open-image": "이미지로 공유"
+      "open-image": "이미지로 공유",
+      "load-failed": "Couldn't load share links"
     },
     "new-badge": "신규",
     "parent-loading": "상위 Memo 불러오는 중…",

@@ -534,7 +534,8 @@
       "revoke": "Atsaukt",
       "revoke-failed": "Neizdevās atsaukt saiti",
       "revoked": "Kopīgošanas saite ir atsaukta",
-      "title": "Kopīgojiet šo Memo"
+      "title": "Kopīgojiet šo Memo",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Rādīt mazāk",
     "show-more": "Rādīt vairāk",

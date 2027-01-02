@@ -614,7 +614,8 @@
       "revoke": "Kall attende",
       "revoke-failed": "Klarte diverre ikkje å kalle attende lenkja",
       "revoked": "Delingslenkja er kalla attende",
-      "title": "Del dette Memo"
+      "title": "Del dette Memo",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Vis mindre",
     "show-more": "Vis meir",

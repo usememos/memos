@@ -519,7 +519,8 @@
       "revoke": "撤销",
       "revoke-failed": "撤销链接失败",
       "revoked": "分享链接已撤销",
-      "title": "分享这条 Memo"
+      "title": "分享这条 Memo",
+      "load-failed": "Couldn't load share links"
     },
     "count-memos-updated-in-date": "{{date}} · 更新了 {{count}} 条 {{memos}}",
     "task-actions": {

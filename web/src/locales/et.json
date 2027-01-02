@@ -532,7 +532,8 @@
       "revoke": "Tühista",
       "revoke-failed": "Lingi tühistamine ebaõnnestus",
       "revoked": "Jagamislink tühistati",
-      "title": "Jaga seda Memo"
+      "title": "Jaga seda Memo",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Näita vähem",
     "show-more": "Näita rohkem",

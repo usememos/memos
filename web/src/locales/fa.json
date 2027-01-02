@@ -467,7 +467,8 @@
       "image-share": "اشتراک‌گذاری تصویر",
       "image-share-failed": "اشتراک‌گذاری تصویر ناموفق بود",
       "image-title": "اشتراک‌گذاری به عنوان تصویر",
-      "open-image": "اشتراک‌گذاری به عنوان تصویر"
+      "open-image": "اشتراک‌گذاری به عنوان تصویر",
+      "load-failed": "Couldn't load share links"
     },
     "new-badge": "جدید",
     "parent-loading": "در حال بارگیری Memo والد…",

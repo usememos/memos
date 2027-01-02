@@ -467,7 +467,8 @@
       "image-share": "Chia sẻ ảnh",
       "image-share-failed": "Không thể chia sẻ ảnh",
       "image-title": "Chia sẻ dưới dạng ảnh",
-      "open-image": "Chia sẻ dưới dạng ảnh"
+      "open-image": "Chia sẻ dưới dạng ảnh",
+      "load-failed": "Couldn't load share links"
     },
     "new-badge": "Mới",
     "parent-loading": "Đang tải Memo cha…",
