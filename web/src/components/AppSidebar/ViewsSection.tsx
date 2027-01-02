@@ -18,11 +18,11 @@ import { getCollectionHomePath, ROUTES } from "@/router/routes";
 import type { MemoView } from "@/types/proto/api/user_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import SidebarRow, {
-  SIDEBAR_ROW_BOX_CLASSES,
   SIDEBAR_ROW_ICON_CLASSES,
   SIDEBAR_ROW_LABEL_CLASSES,
   SIDEBAR_ROW_SLOT_BUTTON_CLASSES,
   SIDEBAR_ROW_SLOT_CLASSES,
+  SIDEBAR_SPLIT_ROW_CLASSES,
   sidebarRowStateAttributes,
   sidebarRowStateClasses,
 } from "./SidebarRow";
@@ -98,10 +98,16 @@ const ViewsSection = ({ manageActive = false }: { manageActive?: boolean }) => {
           <div
             key={memoView.name}
             {...sidebarRowStateAttributes(state)}
-            // `pe-1` puts the 20px row menu on the action axis, under the section's own action.
-            className={cn(SIDEBAR_ROW_BOX_CLASSES, "group/view pe-1", sidebarRowStateClasses(state))}
+            // With the reserved 1px border, `pe-[3px]` puts the 20px row menu on the action axis, under the section's own action.
+            className={cn(SIDEBAR_SPLIT_ROW_CLASSES, "group/view pe-[3px]", sidebarRowStateClasses(state))}
           >
-            <button type="button" onClick={() => handleView(id)} aria-pressed={active || undefined} className={SIDEBAR_ROW_LABEL_CLASSES}>
+            <button
+              type="button"
+              data-sidebar-row-label=""
+              onClick={() => handleView(id)}
+              aria-pressed={active || undefined}
+              className={SIDEBAR_ROW_LABEL_CLASSES}
+            >
               <span className={SIDEBAR_ROW_SLOT_CLASSES} aria-hidden="true">
                 <MemoViewIcon icon={memoView.icon} className={cn(SIDEBAR_ROW_ICON_CLASSES, "text-sm")} />
               </span>

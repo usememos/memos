@@ -13,8 +13,9 @@ import { cva } from "class-variance-authority";
  *
  * The end of the rail mirrors its start with one action axis, 26px from the edge: the centre
  * of a 28px control sitting on the 12px inset (compose, search, the calendar's last column).
- * Every trailing 20px control centres on it, so its box ends 16px from the edge: a box that
- * holds one (a section header, the month row, a view row) pads its end by 4px (`pe-1`).
+ * Every trailing 20px control centres on it, so its box ends 16px from the edge: a borderless
+ * box that holds one (a section header, the month row) pads its end by 4px (`pe-1`), and a
+ * bordered row box (a view row, the account row) by 3px (`pe-[3px]`).
  */
 export const SIDEBAR_RAIL_CLASSES = "px-3";
 // Content rows reserve 20px so 16px icons and 20px marks share a stable label rail.
