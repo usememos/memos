@@ -15,7 +15,7 @@ import { MentionResolutionProvider } from "@/contexts/MentionResolutionContext";
 import { useCanManageMemo } from "@/hooks/useCanManageMemo";
 import { useDevicePreferences } from "@/hooks/useDevicePreferences";
 import useMemoDetailError from "@/hooks/useMemoDetailError";
-import { useInfiniteMemoComments, useMemo, useMemoRecord } from "@/hooks/useMemoQueries";
+import { useInfiniteMemoComments, useMemo, useMemoLookup, useMemoRecord } from "@/hooks/useMemoQueries";
 import { useSharedMemo, withShareAttachmentLinks } from "@/hooks/useMemoShareQueries";
 import { usePendingComments } from "@/hooks/useOutbox";
 import { LEGACY_MEMO_COMMENTS_ANCHOR_ID, MEMO_COMMENTS_ANCHOR_ID } from "@/lib/memo-comments";
@@ -183,6 +183,8 @@ const MemoDetail = () => {
     data: fetchedComments = [],
     fetchNextPage: fetchNextComments,
     hasNextPage: hasNextComments,
+    isError: isCommentsError,
+    isFetching: isFetchingComments,
     isFetchingNextPage: isFetchingNextComments,
   } = useInfiniteMemoComments(memoName, {
     enabled: !isShareMode && !!memo,
@@ -207,17 +209,26 @@ const MemoDetail = () => {
     void commentSectionRef.current?.openEditor();
   }, [handleCommentsOpen]);
 
+  // A link can name a comment on a page of the thread that is not loaded yet. It is looked up before
+  // more pages are loaded for it, so that a heading link does not load the whole thread.
+  const fragment = decodeAnchorFragment(hash);
+  const isCommentSectionLink = fragment === MEMO_COMMENTS_ANCHOR_ID || fragment === LEGACY_MEMO_COMMENTS_ANCHOR_ID;
+  const linkedCommentName = `${memoNamePrefix}${fragment}`;
+  const mayBeOnLaterPage = fragment !== "" && !isCommentSectionLink && hasNextComments;
+  const { data: linkedComment } = useMemoLookup(linkedCommentName, { enabled: mayBeOnLaterPage });
+  const isOnLaterPage = mayBeOnLaterPage && linkedComment?.parent === memoName && linkedComment.state === State.NORMAL;
+
   // Scroll to the hash target once it's in the DOM. The effect re-runs as the memo loads (footnote
   // anchors) and as comments arrive (comment anchors), since the target may render in either; the
   // ref guards against re-scrolling the same hash on every later comments page-load.
   const scrolledHashRef = useRef("");
+  const provisionalTargetRef = useRef<Element | null>(null);
   useEffect(() => {
     if (!hash) return;
     const scrollKey = `${memoName}\0${hash}`;
     if (scrolledHashRef.current === scrollKey) return;
-    const fragment = decodeAnchorFragment(hash);
     const commentSection = commentSectionRef.current;
-    if (commentSection && (fragment === MEMO_COMMENTS_ANCHOR_ID || fragment === LEGACY_MEMO_COMMENTS_ANCHOR_ID)) {
+    if (commentSection && isCommentSectionLink) {
       scrolledHashRef.current = scrollKey;
       commentSection.scrollIntoView();
       return;
@@ -226,10 +237,20 @@ const MemoDetail = () => {
     // A legacy #comments link on a share-token page has no comment section. Let it
     // resolve to a historical body heading instead of turning into a dead fragment.
     const el = findMemoAnchorTarget(document, memoName, fragment);
-    if (!el) return;
-    scrolledHashRef.current = scrollKey;
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [hash, memo, memoName, comments]);
+    if (!el) {
+      if (isOnLaterPage && !isFetchingComments && !isCommentsError) void fetchNextComments();
+      return;
+    }
+    // A comment shown from the reading copy leaves the page if the first answer does not hold it. The
+    // link is done once the comments have settled; until then, only a new element is scrolled to.
+    const isProvisional = isFetchingComments && comments.some((comment) => comment.name === linkedCommentName);
+    const previousTarget = provisionalTargetRef.current;
+    provisionalTargetRef.current = isProvisional ? el : null;
+    if (!isProvisional) scrolledHashRef.current = scrollKey;
+    if (el === previousTarget) return;
+    // Chromium ignores a smooth scroll that starts while the one to the previous target still runs.
+    el.scrollIntoView({ behavior: previousTarget ? "instant" : "smooth", block: "center" });
+  }, [hash, memo, memoName, comments, isOnLaterPage, isFetchingComments, isCommentsError, fetchNextComments]);
 
   // Keep the query mounted while revalidating a cached denial. Redirecting
   // earlier would abort the request that could confirm restored access.
