@@ -200,10 +200,15 @@ func (d *DB) ListMemos(ctx context.Context, find *store.FindMemo) ([]*store.Memo
 	if find.OrderByPinned {
 		orderBy = append(orderBy, "pinned DESC")
 	}
-	if find.OrderByUpdatedTs {
-		orderBy = append(orderBy, "updated_ts "+order)
-	} else {
-		orderBy = append(orderBy, "created_ts "+order)
+	if find.OrderByUID == nil || find.OrderByUID.AfterTime {
+		if find.OrderByUpdatedTs {
+			orderBy = append(orderBy, "updated_ts "+order)
+		} else {
+			orderBy = append(orderBy, "created_ts "+order)
+		}
+	}
+	if uid := find.OrderByUID; uid != nil {
+		orderBy = append(orderBy, `memo.uid COLLATE "C" `+uid.Direction())
 	}
 	// Add id as final tie-breaker
 	orderBy = append(orderBy, "id DESC")

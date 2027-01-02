@@ -27,7 +27,7 @@ func (*APIService) parseMemoOrderBy(orderBy string, memoFind *store.FindMemo) er
 		}
 
 		fieldName := parts[0]
-		fieldDirection := "desc" // default per AIP-132 (we use desc as default for time fields)
+		var fieldDirection string
 		if len(parts) > 1 {
 			fieldDirection = strings.ToLower(parts[1])
 			if fieldDirection != "asc" && fieldDirection != "desc" {
@@ -37,10 +37,17 @@ func (*APIService) parseMemoOrderBy(orderBy string, memoFind *store.FindMemo) er
 
 		switch fieldName {
 		case "pinned":
+			if memoFind.OrderByUID != nil {
+				continue // A unique name leaves no ties for pinned to break.
+			}
 			hasPinned = true
 			memoFind.OrderByPinned = true
 			// Note: pinned is always DESC (true first) regardless of direction specified.
-		case "create_time", "name":
+		case "name":
+			if memoFind.OrderByUID == nil {
+				memoFind.OrderByUID = &store.MemoUIDOrder{Desc: fieldDirection == "desc", AfterTime: hasExplicitTimeField}
+			}
+		case "create_time":
 			// Only set if this is the first time field we encounter.
 			if !hasExplicitTimeField {
 				memoFind.OrderByTimeAsc = fieldDirection == "asc"

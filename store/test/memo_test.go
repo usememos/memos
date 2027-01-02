@@ -327,6 +327,25 @@ func TestMemoListWithPagination(t *testing.T) {
 	ts.Close()
 }
 
+func TestMemoListOrderedByUID(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	ts := NewTestingStore(ctx, t)
+	defer ts.Close()
+	user, err := createTestingHostUser(ctx, ts)
+	require.NoError(t, err)
+	for i, uid := range []string{"alpha", "Zulu", "bravo"} {
+		_, err := ts.CreateMemo(ctx, &store.Memo{
+			UID: uid, CreatorID: user.ID, Content: uid, Visibility: store.Private, CreatedTs: int64(1_700_000_000 + i),
+		})
+		require.NoError(t, err)
+	}
+	memos, err := ts.ListMemos(ctx, &store.FindMemo{OrderByUID: &store.MemoUIDOrder{}})
+	require.NoError(t, err)
+	require.Len(t, memos, 3)
+	require.Equal(t, []string{"Zulu", "alpha", "bravo"}, []string{memos[0].UID, memos[1].UID, memos[2].UID})
+}
+
 func TestMemoListAfterIDOrderedByID(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
