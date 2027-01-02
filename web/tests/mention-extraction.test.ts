@@ -31,13 +31,19 @@ describe("extractMentionUsernames", () => {
   });
 
   it("reads a mention whose @ is written as an entity", () => {
-    for (const markdown of ["&#64;bob @ok", "> > &commat;bob @ok", "| a |\n| - |\n| &#64;bob @ok |"]) {
-      expect(extractMentionUsernames(markdown)).toEqual(["bob", "ok"]);
+    for (const markdown of ["&#64;bob", "&commat;bob", "> > &#64;bob", "| a |\n| - |\n| &#64;bob |"]) {
+      expect(extractMentionUsernames(markdown)).toEqual(["bob"]);
     }
   });
 
-  it("does not join text across cells, formats or blocks", () => {
-    expect(extractMentionUsernames("| a | @bob |\n| - | - |\n| &#64; | ok |\n\n&#64;**ok** &#64;\n\nok")).toEqual(["bob"]);
+  it.each([
+    ["paragraphs", "@a\n\n**bob**", ["a"]],
+    ["paragraphs after an entity", "&#64;\n\nbob", []],
+    ["table cells", "| @a | **b** | &#64; | bob |\n| - | - | - | - |", ["a"]],
+    ["formats", "@a*b* &#64;**bob**", ["a"]],
+    ["a memo and its footnote", "@a\n\n[^1]: **b**\n\n**c**", ["a"]],
+  ])("does not join the text of %s", (_, markdown, usernames) => {
+    expect(extractMentionUsernames(markdown)).toEqual(usernames);
   });
 
   it("keeps literal text opaque in nested blocks", () => {

@@ -65,14 +65,19 @@ const FOOTNOTE_INDENT = /\n(?: {1,4}|\t)/g;
 
 /** Adds the runs of plain text in `markdown` to `runs`, each with one format, without code, links and other literal text. */
 const collectTextRuns = (markdown: string, runs: string[]) => {
-  let end: number | undefined;
-  visit(parseMemoAst(markdown), (node) => {
+  let previous: TreeNode | undefined;
+  let previousParent: TreeNode | undefined;
+  visit(parseMemoAst(markdown), (node, ancestors) => {
+    const parent = ancestors.at(-1);
+    // An `@` written as an entity is a text node of its own, and the text node after it continues its run.
+    // Table cells share the table as their parent, but each cell's text starts at 0.
+    const continues = previous?.type === "text" && previousParent === parent && node.type === "text" && node.pos?.from !== 0;
+    previous = node;
+    previousParent = parent;
     if (node.type === "link" || node.type === "image") return false;
     if (node.type === "text") {
-      // An `@` written as an entity is a node of its own; text that follows right after it continues the run.
-      if (node.pos && node.pos.from === end) runs[runs.length - 1] += node.value;
+      if (continues) runs[runs.length - 1] += node.value;
       else runs.push(node.value);
-      end = node.pos?.to;
     }
     // The tree keeps a footnote definition as written; its text is Markdown of its own.
     if (node.type === "raw" && node.name === "footnote" && FOOTNOTE_LABEL.test(node.value)) {
@@ -106,7 +111,7 @@ export const parseMemoMarkdown = (markdown: string): Doc => parseMarkdown(markdo
  * links and other literal text. Only these need resolving to profile links.
  */
 export const extractMentionUsernames = (markdown: string): string[] =>
-  markdown.includes("@") ? collectMatches(markdown, scanMentions) : [];
+  /[@&]/.test(markdown) ? collectMatches(markdown, scanMentions) : [];
 
 /** Match appendTagHierarchy on the server, including ancestors matched by legacy patterns. */
 export function extractMemoTags(markdown: string): string[] {
