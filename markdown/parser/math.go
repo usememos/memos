@@ -144,14 +144,13 @@ func (*blockMathParser) Continue(node gast.Node, reader text.Reader, _ parser.Co
 	}
 
 	line, _ := reader.PeekLine()
-	width, pos := util.IndentWidth(line, reader.LineOffset())
-	if width < 4 {
-		fenceLength := dollarRunLength(line[pos:])
-		if fenceLength >= mathNode.FenceLength() && util.IsBlank(line[pos+fenceLength:]) {
-			mathNode.AppendSource(line)
-			reader.AdvanceToEOL()
-			return parser.Close
-		}
+	// Like the editor, allow any indentation before a closing math fence.
+	trimmed := bytes.TrimLeft(line, " \t")
+	fenceLength := dollarRunLength(trimmed)
+	if fenceLength >= mathNode.FenceLength() && util.IsBlank(trimmed[fenceLength:]) {
+		mathNode.AppendSource(line)
+		reader.AdvanceToEOL()
+		return parser.Close
 	}
 
 	mathNode.AppendSource(line)
