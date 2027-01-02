@@ -1,6 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { createRef } from "react";
+import { type ComponentProps, createRef } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import MemoActionMenu from "@/components/MemoActionMenu";
@@ -24,6 +24,10 @@ vi.mock("@/components/ConfirmDialog", () => ({
   default: () => null,
 }));
 
+vi.mock("@/components/MemoDetailSidebar/MemoSharePanel", () => ({
+  default: ({ memoName }: { memoName: string }) => <div data-testid="share-panel">{memoName}</div>,
+}));
+
 vi.mock("@/components/MemoActionMenu/hooks", () => ({
   useMemoActionHandlers: () => handlers,
 }));
@@ -41,7 +45,7 @@ const LocationProbe = () => {
   );
 };
 
-const openMenu = async (memo: Memo, props: { readonly?: boolean; parentPage?: string; onSelect?: () => void } = {}) => {
+const openMenu = async (memo: Memo, props: Omit<ComponentProps<typeof MemoActionMenu>, "memo"> = {}) => {
   render(
     <MemoryRouter initialEntries={["/explore"]}>
       <MemoActionMenu memo={memo} {...props} />
@@ -120,6 +124,29 @@ describe("MemoActionMenu", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "common.copy" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: label }));
     expect(handlers[handler]).toHaveBeenCalledOnce();
+  });
+
+  it("opens the image preview and the share links from the Share submenu", async () => {
+    const onShareImageOpen = vi.fn();
+    await openMenu(memoOf(), { onShareImageOpen, canManageShares: true });
+    expect(menuItemLabels().slice(-3)).toEqual(["common.copy", "common.share", "common.delete"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "common.share" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "memo.share.open-image" }));
+    expect(onShareImageOpen).toHaveBeenCalledOnce();
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+
+    fireEvent.click(screen.getByRole("button", { name: "common.more" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "common.share" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "memo.share.open-panel" }));
+    expect(await screen.findByTestId("share-panel")).toHaveTextContent("memos/1");
+  });
+
+  it("gives a viewer no share links to manage", async () => {
+    await openMenu(memoOf(), { readonly: true, onShareImageOpen: vi.fn() });
+    expect(menuItemLabels()).toEqual(["common.open", "common.copy", "common.share"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "common.share" }));
+    await screen.findByRole("menuitem", { name: "memo.share.open-image" });
+    expect(screen.queryByRole("menuitem", { name: "memo.share.open-panel" })).toBeNull();
   });
 
   it("offers only Restore and Delete on an archived memo", async () => {

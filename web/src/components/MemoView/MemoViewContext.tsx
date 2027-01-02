@@ -30,6 +30,7 @@ export interface MemoViewContextValue {
   closeEditor: () => void;
   /** The session reports focus mode so the card's layout can let it take the viewport. */
   onEditorFocusModeChange: (isFocusMode: boolean) => void;
+  openShareImage: () => void;
   openPreview: (items: string | string[] | PreviewMediaItem[], index?: number) => void;
 }
 

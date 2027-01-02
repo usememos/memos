@@ -54,8 +54,14 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
   const [initialEditHeight, setInitialEditHeight] = useState<number>();
   const [cardWidth, setCardWidth] = useState(0);
 
+  // The memo page opens this dialog from its sidebar too, and so keeps its state. A card in a list keeps its own.
+  const [ownShareImageOpen, setOwnShareImageOpen] = useState(false);
+  const shareImageOpen = props.shareImageDialogOpen ?? ownShareImageOpen;
+  const setShareImageOpen = props.onShareImageDialogOpenChange ?? setOwnShareImageOpen;
+  const openShareImage = useCallback(() => setShareImageOpen(true), [setShareImageOpen]);
+
   const currentUser = useCurrentUser();
-  const creator = useResolvedUser(memoData.creator, { enabled: Boolean(showCreator || props.shareImageDialogOpen) });
+  const creator = useResolvedUser(memoData.creator, { enabled: Boolean(showCreator || shareImageOpen) });
   const isArchived = memoData.state === State.ARCHIVED;
   // The outbox offers a local edit by its own action while the memo is waiting.
   const pending = usePendingMemo(memoData.name);
@@ -138,7 +144,7 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
   // The card width is only needed by the share-image dialog. Keep feed cards
   // free of a permanent ResizeObserver and measure only while that dialog is open.
   useLayoutEffect(() => {
-    if (!props.shareImageDialogOpen) {
+    if (!shareImageOpen) {
       return;
     }
 
@@ -166,7 +172,7 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
 
     resizeObserver.observe(card);
     return () => resizeObserver.disconnect();
-  }, [props.shareImageDialogOpen]);
+  }, [shareImageOpen]);
 
   const contextValue = useMemo(
     () => ({
@@ -183,6 +189,7 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
       openEditor,
       closeEditor,
       onEditorFocusModeChange: handleFocusModeChange,
+      openShareImage,
       openPreview,
     }),
     [
@@ -199,6 +206,7 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
       openEditor,
       closeEditor,
       handleFocusModeChange,
+      openShareImage,
       openPreview,
     ],
   );
@@ -244,9 +252,9 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
         </Suspense>
       )}
 
-      {props.onShareImageDialogOpenChange && props.shareImageDialogOpen && (
+      {shareImageOpen && (
         <Suspense fallback={null}>
-          <MemoShareImageDialog open onOpenChange={props.onShareImageDialogOpenChange} />
+          <MemoShareImageDialog open onOpenChange={setShareImageOpen} />
         </Suspense>
       )}
     </article>

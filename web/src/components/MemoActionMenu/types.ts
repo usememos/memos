@@ -8,4 +8,6 @@ export interface MemoActionMenuProps {
   readonly?: boolean;
   onEdit?: () => void;
   onSelect?: () => void;
+  onShareImageOpen?: () => void;
+  canManageShares?: boolean;
 }

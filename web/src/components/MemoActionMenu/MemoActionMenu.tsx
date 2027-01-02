@@ -13,8 +13,10 @@ import {
   Edit3Icon,
   EllipsisIcon,
   FileTextIcon,
+  ImageIcon,
   LinkIcon,
   ListRestartIcon,
+  Share2Icon,
   TrashIcon,
 } from "lucide-react";
 import { useState } from "react";
@@ -23,16 +25,17 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import { useReachability } from "@/hooks/useReachability";
 import { State } from "@/types/proto/api/common_pb";
 import { useTranslate } from "@/utils/i18n";
+import MemoSharePanel from "../MemoDetailSidebar/MemoSharePanel";
 import { createMemoNavigationState } from "../MemoView/navigation";
 import { useMemoActionHandlers } from "./hooks";
 import type { MemoActionMenuProps } from "./types";
 import { useMemoContextMenu } from "./useMemoContextMenu";
 
 /**
- * Group editing and task actions first, then Pin and Archive. Select, Open and
- * Copy leave the memo unchanged. Delete stays last in its own group.
+ * Group editing and task actions first, then Pin and Archive. Select, Open,
+ * Copy and Share leave the memo unchanged. Delete stays last in its own group.
  * A memo's Space is changed in the editor, not here. An archived memo offers
- * Select, Restore and Delete, and a viewer only Open and Copy.
+ * Select, Restore and Delete, and a viewer only Open, Copy and Share as image.
  */
 /** The open link is a real link, so its row takes the package's menu row classes. */
 const MENU_ROW_CLASSES = menuClasses();
@@ -57,6 +60,7 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
 
   // Dialog state
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [sharePanelOpen, setSharePanelOpen] = useState(false);
 
   // Derived state
   const isComment = Boolean(memo.parent);
@@ -111,6 +115,22 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
     </Menu.SubmenuRoot>
   );
 
+  const shareSubmenu = props.onShareImageOpen && (
+    <Menu.SubmenuRoot>
+      <Menu.SubmenuTrigger icon={<Share2Icon />}>{t("common.share")}</Menu.SubmenuTrigger>
+      <Menu.Popup>
+        <Menu.Item onClick={props.onShareImageOpen} icon={<ImageIcon />}>
+          {t("memo.share.open-image")}
+        </Menu.Item>
+        {props.canManageShares && (
+          <Menu.Item onClick={() => setSharePanelOpen(true)} icon={<LinkIcon />} disabled={unreachable}>
+            {t("memo.share.open-panel")}
+          </Menu.Item>
+        )}
+      </Menu.Popup>
+    </Menu.SubmenuRoot>
+  );
+
   const selectItem = props.onSelect && !isComment && (
     <Menu.Item onClick={props.onSelect} icon={<CircleCheckIcon />} disabled={unreachable}>
       {t("memo.batch.select")}
@@ -129,6 +149,7 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
         <>
           {openItem}
           {copySubmenu}
+          {shareSubmenu}
         </>
       );
     }
@@ -185,6 +206,7 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
         {selectItem}
         {openItem}
         {copySubmenu}
+        {shareSubmenu}
 
         <Menu.Separator />
         {deleteItem}
@@ -216,6 +238,8 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
         onConfirm={confirmDeleteMemo}
         confirmVariant="danger"
       />
+
+      {sharePanelOpen && <MemoSharePanel memoName={memo.name} open onClose={() => setSharePanelOpen(false)} />}
     </Menu.Root>
   );
 };

@@ -41,6 +41,7 @@ const STUB_CONTEXT: MemoViewContextValue = {
   openEditor: () => {},
   closeEditor: () => {},
   onEditorFocusModeChange: () => {},
+  openShareImage: () => {},
   openPreview: () => {},
 };
 
