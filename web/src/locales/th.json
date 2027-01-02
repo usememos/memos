@@ -467,7 +467,8 @@
       "image-share": "แชร์รูปภาพ",
       "image-share-failed": "ไม่สามารถแชร์รูปภาพได้",
       "image-title": "แชร์เป็นรูปภาพ",
-      "open-image": "แชร์เป็นรูปภาพ"
+      "open-image": "แชร์เป็นรูปภาพ",
+      "load-failed": "Couldn't load share links"
     },
     "new-badge": "ใหม่",
     "parent-loading": "กำลังโหลด Memo หลัก…",

@@ -614,7 +614,8 @@
       "revoke": "Ləğv et",
       "revoke-failed": "Keçidin ləğvi alınmadı",
       "revoked": "Paylaşım keçidi ləğv edildi",
-      "title": "Bu Memo-nu paylaş"
+      "title": "Bu Memo-nu paylaş",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Az göstər",
     "show-more": "Daha çox göstər",

@@ -536,7 +536,8 @@
       "revoke": "Atšaukti",
       "revoke-failed": "Nepavyko atšaukti nuorodos",
       "revoked": "Bendrinimo nuoroda atšaukta",
-      "title": "Bendrinti šį „Memo“"
+      "title": "Bendrinti šį „Memo“",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Rodyti mažiau",
     "show-more": "Rodyti daugiau",

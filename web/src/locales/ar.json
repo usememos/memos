@@ -475,7 +475,8 @@
       "image-share": "مشاركة الصورة",
       "image-share-failed": "فشل مشاركة الصورة",
       "image-title": "مشاركة كصورة",
-      "open-image": "مشاركة كصورة"
+      "open-image": "مشاركة كصورة",
+      "load-failed": "Couldn't load share links"
     },
     "new-badge": "جديد",
     "parent-loading": "جارٍ تحميل Memo الأم…",

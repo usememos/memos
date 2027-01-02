@@ -499,7 +499,8 @@
       "image-share": "画像を共有する",
       "image-share-failed": "画像の共有に失敗しました",
       "image-title": "画像として共有",
-      "open-image": "画像として共有"
+      "open-image": "画像として共有",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "表示を減らす",
     "show-more": "もっと見る",

@@ -467,7 +467,8 @@
       "image-share": "इमेज शेयर करें",
       "image-share-failed": "इमेज शेयर करने में फेल",
       "image-title": "इमेज के तौर पर शेयर करें",
-      "open-image": "इमेज के तौर पर शेयर करें"
+      "open-image": "इमेज के तौर पर शेयर करें",
+      "load-failed": "Couldn't load share links"
     },
     "new-badge": "नया",
     "parent-loading": "पैरेंट Memo लोड हो रहा है…",

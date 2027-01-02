@@ -491,7 +491,8 @@
       "image-share": "Kép megosztása",
       "image-share-failed": "Nem sikerült megosztani a képet",
       "image-title": "Megosztás képként",
-      "open-image": "Megosztás képként"
+      "open-image": "Megosztás képként",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Kevesebb mutatása",
     "show-more": "Több mutatása",

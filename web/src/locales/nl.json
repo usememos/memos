@@ -491,7 +491,8 @@
       "image-share": "Deel afbeelding",
       "image-share-failed": "Kan afbeelding niet delen",
       "image-title": "Deel als afbeelding",
-      "open-image": "Deel als afbeelding"
+      "open-image": "Deel als afbeelding",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Minder tonen",
     "show-more": "Meer tonen",

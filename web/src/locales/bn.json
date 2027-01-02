@@ -618,7 +618,8 @@
       "revoke": "প্রত্যাহার করুন",
       "revoke-failed": "লিংক প্রত্যাহার করা যায়নি",
       "revoked": "শেয়ার লিংক প্রত্যাহার করা হয়েছে",
-      "title": "এই Memo-টি শেয়ার করুন"
+      "title": "এই Memo-টি শেয়ার করুন",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "কম দেখান",
     "show-more": "আরও দেখান",

@@ -495,7 +495,8 @@
       "image-share": "Поділіться зображенням",
       "image-share-failed": "Не вдалося поділитися зображенням",
       "image-title": "Поділитися як зображення",
-      "open-image": "Поділитися як зображення"
+      "open-image": "Поділитися як зображення",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Показувати менше",
     "show-more": "Показати більше",

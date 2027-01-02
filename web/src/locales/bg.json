@@ -532,7 +532,8 @@
       "revoke": "Отмени",
       "revoke-failed": "Неуспешно оттегляне на връзката",
       "revoked": "Връзката за споделяне е отменена",
-      "title": "Споделяне на това Memo"
+      "title": "Споделяне на това Memo",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Покажи по-малко",
     "show-more": "Покажи повече",

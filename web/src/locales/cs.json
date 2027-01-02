@@ -495,7 +495,8 @@
       "image-share": "Sdílet obrázek",
       "image-share-failed": "Sdílení obrázku se nezdařilo",
       "image-title": "Sdílet jako obrázek",
-      "open-image": "Sdílet jako obrázek"
+      "open-image": "Sdílet jako obrázek",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Zobrazit méně",
     "show-more": "Zobrazit více",

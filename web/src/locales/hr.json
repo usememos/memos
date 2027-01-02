@@ -493,7 +493,8 @@
       "image-share": "Dijeli sliku",
       "image-share-failed": "Dijeljenje slike nije uspjelo",
       "image-title": "Dijeli kao sliku",
-      "open-image": "Dijeli kao sliku"
+      "open-image": "Dijeli kao sliku",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Prikaži manje",
     "show-more": "Prikaži više",

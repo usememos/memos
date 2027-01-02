@@ -582,7 +582,8 @@
       "revoke": "撤銷",
       "revoke-failed": "撤銷連結失敗",
       "revoked": "分享連結已撤銷",
-      "title": "分享這則 Memo"
+      "title": "分享這則 Memo",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "顯示較少",
     "show-more": "查看更多",

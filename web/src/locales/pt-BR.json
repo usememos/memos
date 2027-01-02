@@ -469,7 +469,8 @@
       "image-share": "Compartilhar imagem",
       "image-share-failed": "Falha ao compartilhar imagem",
       "image-title": "Compartilhar como imagem",
-      "open-image": "Compartilhar como imagem"
+      "open-image": "Compartilhar como imagem",
+      "load-failed": "Couldn't load share links"
     },
     "new-badge": "Novo",
     "parent-loading": "Carregando Memo pai…",

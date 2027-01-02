@@ -576,7 +576,8 @@
       "revoke": "בטל",
       "revoke-failed": "ביטול הקישור נכשל",
       "revoked": "קישור השיתוף בוטל",
-      "title": "שתפו את ה־Memo הזה"
+      "title": "שתפו את ה־Memo הזה",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "הצג פחות",
     "show-more": "הצג עוד",

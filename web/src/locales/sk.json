@@ -536,7 +536,8 @@
       "revoke": "Odvolať",
       "revoke-failed": "Odkaz sa nepodarilo odvolať",
       "revoked": "Odkaz na zdieľanie bol odvolaný",
-      "title": "Zdieľať toto Memo"
+      "title": "Zdieľať toto Memo",
+      "load-failed": "Couldn't load share links"
     },
     "show-less": "Ukážte menej",
     "show-more": "Ukáž viac",
