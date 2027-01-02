@@ -108,6 +108,12 @@ describe("suggested tag insertion", () => {
     expect(c.insertTag("two words")).toBe(false);
     expect(c.getTags()).toEqual(["work/project", "work"]);
   });
+
+  it("finds the tags of nested blocks", () => {
+    const { c } = setup("> > in a quote #work");
+    expect(c.getTags()).toEqual(["work"]);
+    expect(c.insertTag("work")).toBe(false);
+  });
 });
 
 describe("checklist detection", () => {

@@ -1,11 +1,8 @@
 import {
-  type Block,
   type ContentSource,
   type Doc,
   footnotes,
   type InlineNode,
-  isPlainTextBlock,
-  isTextBlock,
   type MarkdownOptions,
   type MarkdownSyntax,
   math,
@@ -13,7 +10,6 @@ import {
   parseAst,
   parseMarkdown,
   type Root,
-  type Span,
   scanMentions,
   scanTags,
   type TagScanner,
@@ -63,40 +59,37 @@ export const visitWithSource = (root: Root, visitor: (node: TreeNode, source?: C
   });
 };
 
-/** Whether a span is literal text for tags: not code, raw HTML, a link, an image, or an extension token. */
-const isLiteralSpan = (span: Span): boolean =>
-  Boolean(span.link || span.image || span.token || span.marks.includes("code") || span.marks.includes("html"));
-
-/** The inline containers of a block: its content, or every table cell. */
-function* blockContainers(block: Block): Generator<readonly Span[]> {
-  if (block.type === "table") {
-    for (const row of block.rows) for (const cell of row) yield cell;
-    return;
-  }
-  if (isTextBlock(block) && !isPlainTextBlock(block)) yield block.content;
-}
+/** The label of a footnote definition, `[^label]:`, and the indent of the lines after it. */
+const FOOTNOTE_LABEL = /^\[\^(?:[^\]\s\\]|\\.)+\]:[ \t]*/;
+const FOOTNOTE_INDENT = /\n(?: {1,4}|\t)/g;
 
 /**
- * Matches of `scan` in a document, without the trigger, in order and without
+ * Matches of `scan` in a memo, without the trigger, in order and without
  * duplicates. Each run of text with one format is scanned on its own, as the
  * editor's `tags()` and `mentions()` highlighting does, so code, links and
- * other literal text never count.
+ * other literal text never count. Read from the syntax tree, since the editor's
+ * blocks keep nested structure, such as a quote in a quote, as raw Markdown,
+ * which the editor renders with its tags and mentions.
  */
-const collectMatches = (blocks: readonly Block[], scan: TagScanner): string[] => {
+const collectMatches = (markdown: string, scan: TagScanner): string[] => {
   const found = new Set<string>();
-  for (const block of blocks) {
-    for (const content of blockContainers(block)) {
-      for (const span of content) {
-        if (isLiteralSpan(span)) continue;
-        for (const range of scan(span.text, 0, span.text.length)) found.add(span.text.slice(range.from + 1, range.to));
+  const collect = (source: string) =>
+    visit(parseMemoAst(source), (node) => {
+      if (node.type === "link" || node.type === "image") return false;
+      if (node.type === "text") {
+        for (const range of scan(node.value, 0, node.value.length)) found.add(node.value.slice(range.from + 1, range.to));
       }
-    }
-  }
+      // The tree keeps a footnote definition as written; its text is Markdown of its own.
+      if (node.type === "raw" && node.name === "footnote" && FOOTNOTE_LABEL.test(node.value)) {
+        collect(node.value.replace(FOOTNOTE_LABEL, "").replace(FOOTNOTE_INDENT, "\n"));
+      }
+    });
+  collect(markdown);
   return [...found];
 };
 
-/** Tags written in a document, as highlighted: `#work/project` gives `work/project`. */
-export const collectTags = (blocks: readonly Block[]): string[] => collectMatches(blocks, scanTags);
+/** Tags written in a memo, as highlighted: `#work/project` gives `work/project`. */
+export const collectTags = (markdown: string): string[] => collectMatches(markdown, scanTags);
 
 /** Parses a memo the way the composer and the memo view read it. */
 export const parseMemoMarkdown = (markdown: string): Doc => parseMarkdown(markdown, { ...MEMO_MARKDOWN, syntax: MEMO_SYNTAX });
@@ -106,13 +99,13 @@ export const parseMemoMarkdown = (markdown: string): Doc => parseMarkdown(markdo
  * links and other literal text. Only these need resolving to profile links.
  */
 export const extractMentionUsernames = (markdown: string): string[] =>
-  markdown.includes("@") ? collectMatches(parseMemoMarkdown(markdown).blocks, scanMentions) : [];
+  markdown.includes("@") ? collectMatches(markdown, scanMentions) : [];
 
 /** Match appendTagHierarchy on the server, including ancestors matched by legacy patterns. */
 export function extractMemoTags(markdown: string): string[] {
   if (!markdown.includes("#")) return [];
   const tags = new Set<string>();
-  for (const tag of collectTags(parseMemoMarkdown(markdown).blocks)) {
+  for (const tag of collectTags(markdown)) {
     for (let i = tag.indexOf("/"); i !== -1; i = tag.indexOf("/", i + 1)) tags.add(tag.slice(0, i));
     tags.add(tag);
   }
