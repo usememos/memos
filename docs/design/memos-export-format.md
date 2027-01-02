@@ -227,7 +227,7 @@ The importer's behavior is part of the format. An archive only survives a releas
 7. After every record exists, apply `parent` and `relations` through the UID mapping. A target that exists neither in the archive nor on the instance, or that the importer may not read, is dropped with a warning; a memo whose parent is dropped is imported as a top-level memo. `REPLACE` never changes the parent of an existing memo because comment threading is immutable.
 8. Report counts of created, updated, skipped, and failed records with reasons, plus warnings.
 
-A record fails, and the rest continue, when its content exceeds the instance limit, an attachment entry does not match its digest or exceeds the upload limit, or a managed image reference in the content names an attachment that had to change UID. Attachments created for a record that then fails are removed again.
+A record fails, and the rest continue, when its content is not valid UTF-8 or exceeds the instance limit, an attachment entry does not match its digest or exceeds the upload limit, or a managed image reference in the content names an attachment that had to change UID. Attachments created for a record that then fails are removed again.
 
 Because step 3 keys on the UID, running the same archive twice produces the same instance state.
 

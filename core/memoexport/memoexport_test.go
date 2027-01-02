@@ -423,6 +423,17 @@ func TestReadAttachmentVerifiesDigest(t *testing.T) {
 	require.ErrorContains(t, err, "digest does not match")
 }
 
+func TestContentRejectsInvalidUTF8(t *testing.T) {
+	fixture := newGoldenFixture()
+	fixture.contents["Xy7LmN01"] = []byte("caf\xe9") // Latin-1
+	archive := readArchive(t, writeFixture(t, fixture))
+
+	_, err := archive.Content(archive.Memos[0])
+	require.ErrorContains(t, err, "is not valid UTF-8")
+	_, err = archive.Content(archive.Memos[1])
+	require.NoError(t, err)
+}
+
 func TestSafeFilename(t *testing.T) {
 	cases := map[string]string{
 		"whiteboard photo.jpg": "whiteboard photo.jpg",
