@@ -75,7 +75,7 @@ const MemoHeader: React.FC<MemoHeaderProps> = ({ cardRef, timeDisplay = "relativ
   return (
     // A fixed 24px row, the height of its action squares, so the card's top edge never
     // moves with what the header happens to show.
-    <div className="flex h-6 w-full items-center justify-between gap-2">
+    <div className="flex h-6 w-full items-center justify-between gap-2 print:break-after-avoid">
       <div className="flex min-w-0 flex-1 items-center gap-2">
         {/* The time stays visible while the creator and Space badge can shrink and truncate. */}
         <div data-slot="memo-header-meta" className="flex min-w-0 items-center gap-1.5 overflow-hidden">
@@ -112,7 +112,7 @@ const SavedActions = ({ cardRef, showVisibility }: Pick<MemoHeaderProps, "cardRe
   }
 
   return (
-    <div data-slot="memo-header-actions" className="flex shrink-0 select-none flex-row items-center justify-end gap-1">
+    <div data-slot="memo-header-actions" className="flex shrink-0 select-none flex-row items-center justify-end gap-1 print:hidden">
       {/* Reacting needs the server. Offline the control is left out: greyed on every card it
             read as pressed, and the status row already says why. */}
       {currentUser && !isArchived && !unreachable && (
@@ -206,7 +206,7 @@ const PendingActions = ({ item }: { item: OutboxItem }) => {
   const [discardOpen, setDiscardOpen] = useState(false);
 
   return (
-    <div data-slot="memo-header-actions" className="flex shrink-0 select-none flex-row items-center justify-end gap-1">
+    <div data-slot="memo-header-actions" className="flex shrink-0 select-none flex-row items-center justify-end gap-1 print:hidden">
       <BlurToggle blur={blur} />
       {/* Trying again unchanged only helps when the server never gave a clear answer. */}
       {item.record.state === "rejected" && canRetryUnchanged(item.record.lastError) && (

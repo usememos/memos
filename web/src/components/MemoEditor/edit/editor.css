@@ -69,6 +69,34 @@
     animation: memo-focus-enter 150ms var(--mu-ease-out);
   }
 }
+
+/* On paper a memo being edited goes back to its card, at its full height. */
+@media print {
+  .memo-focus-frame {
+    position: static;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: none;
+    padding: 0;
+    border: none;
+    box-shadow: none;
+
+    & .memo-editor-root {
+      min-height: 0;
+    }
+  }
+
+  .memo-editor-content .memo-editor-scroller,
+  .memo-focus-frame .memo-focus-metadata {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .memo-editor-content .memo-editor-root {
+    caret-color: transparent;
+  }
+}
 @keyframes memo-focus-enter {
   from {
     opacity: 0;

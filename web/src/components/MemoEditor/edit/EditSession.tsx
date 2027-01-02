@@ -420,7 +420,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
   return (
     <>
       {isFocusMode && placeholderHeight > 0 && (
-        <div aria-hidden className={cn("w-full", className)} style={{ height: placeholderHeight }} />
+        <div aria-hidden className={cn("w-full print:hidden", className)} style={{ height: placeholderHeight }} />
       )}
 
       <FocusModeFrame
@@ -436,6 +436,8 @@ export const EditSession: React.FC<EditSessionProps> = ({
           isFocusMode &&
             cn("memo-focus-frame fixed z-(--mu-layer-overlay) gap-3 rounded-mu-2xl border-mu-edge", !fullWidth && "md:max-w-2xl"),
           !isFocusMode && className,
+          // A draft is not a memo yet. A memo being edited still prints, in its place.
+          !memo && "print:hidden",
         )}
       >
         {/* Formatting is the editor's own: its toolbar appears over selected
@@ -448,7 +450,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
             {isFocusMode && !canChooseSpace && editorSpace && <FixedSpace name={editorSpace} />}
             {memo ? <TimestampPopover /> : <DraftTime defaultCreateTime={defaultCreateTime} onCommit={() => editorRef.current?.focus()} />}
             {isFocusMode && (
-              <div className="ms-auto -me-1">
+              <div className="ms-auto -me-1 print:hidden">
                 <FocusModeExitButton action={onFocusModeExit ? "close" : "minimize"} onExit={onFocusModeExit ?? handleFocusModeChoice} />
               </div>
             )}

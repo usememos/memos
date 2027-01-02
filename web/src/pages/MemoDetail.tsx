@@ -104,7 +104,7 @@ const MemoDetail = () => {
   const handleEdit = useCallback(() => memoViewRef.current?.openEditor(), []);
   // The memo keeps the width it has in a list: the reading column, or the whole window.
   const { fullWidth } = useDevicePreferences();
-  const columnClassName = cn("mx-auto w-full", !fullWidth && "max-w-2xl");
+  const columnClassName = cn("mx-auto w-full print:max-w-none", !fullWidth && "max-w-2xl");
 
   // Detect share mode from the route parameter.
   const shareToken = params.token;

@@ -70,6 +70,32 @@
   }
 }
 
+/* Browsers leave backgrounds out of print. */
+@media print {
+  /* Without its dark page, light text would be hard to read on paper. */
+  [data-theme="dark"] {
+    color-scheme: light;
+    --mu-canvas: #ffffff;
+    --mu-surface: #ffffff;
+    --mu-well: #f0f0f0;
+    --mu-hover: #f0f0f0;
+    --mu-line: #dddddd;
+    --mu-edge: #cccccc;
+    --mu-text: #1a1a1a;
+    --mu-text-secondary: #5e5e5e;
+    --mu-accent: oklch(0.5 0.13 255);
+  }
+
+  /* The tick is a background image: without it a finished task prints as an open one. */
+  .mbe-checkbox {
+    print-color-adjust: exact;
+  }
+
+  .mu-toast-viewport {
+    display: none;
+  }
+}
+
 @layer components {
   /* Mermaid diagrams drawn by Pele take the theme's colors; a new scheme recolors them live. */
   .pele {

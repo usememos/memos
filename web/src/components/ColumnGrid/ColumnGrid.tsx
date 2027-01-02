@@ -22,6 +22,7 @@ interface ColumnGridProps<T> {
   maxColumnWidth?: number;
 }
 
+const TILE_CLASSES = "absolute top-0 left-0 print:static print:mb-2 print:w-full! print:transform-none!";
 const LEADING_KEY = "__grid_leading__";
 const HEADER_KEY = "__grid_header__";
 
@@ -288,11 +289,12 @@ function ColumnGrid<T>({
   };
 
   return (
-    <div ref={containerRef} className="relative w-full" style={{ height: containerHeight }}>
+    // Print sets the tiles one after another: a packed tile would be cut where a page ends.
+    <div ref={containerRef} className="relative w-full print:h-auto!" style={{ height: containerHeight }}>
       {header != null && (
         // Spans the packed columns; positioned with left/top like the leading tile so it is
         // never a containing block for fixed descendants either.
-        <div key={HEADER_KEY} ref={getItemRef(HEADER_KEY)} className="absolute top-0 left-0">
+        <div key={HEADER_KEY} ref={getItemRef(HEADER_KEY)} className={TILE_CLASSES}>
           {header}
         </div>
       )}
@@ -300,7 +302,7 @@ function ColumnGrid<T>({
         // Positioned with left/top (see relayout), and deliberately WITHOUT
         // transform/will-change so it never establishes a containing block that would trap
         // the composer's focus-mode overlay inside this tile.
-        <div key={LEADING_KEY} ref={getItemRef(LEADING_KEY)} className="absolute top-0 left-0">
+        <div key={LEADING_KEY} ref={getItemRef(LEADING_KEY)} className={TILE_CLASSES}>
           {leading}
         </div>
       )}
@@ -311,10 +313,7 @@ function ColumnGrid<T>({
           <div
             key={key}
             ref={getItemRef(key)}
-            className={cn(
-              "absolute top-0 left-0",
-              !isUntrapped && "transition-transform duration-200 ease-out motion-reduce:transition-none",
-            )}
+            className={cn(TILE_CLASSES, !isUntrapped && "transition-transform duration-200 ease-out motion-reduce:transition-none")}
             style={isUntrapped ? undefined : { willChange: "transform" }}
           >
             {renderItem(item)}

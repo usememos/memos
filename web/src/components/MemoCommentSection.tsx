@@ -6,6 +6,7 @@ import MemoView from "@/components/MemoView";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { MEMO_COMMENTS_ANCHOR_ID } from "@/lib/memo-comments";
 import { extractMemoIdFromName } from "@/lib/resource-names";
+import { cn } from "@/lib/utils";
 import { State } from "@/types/proto/api/common_pb";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
@@ -66,14 +67,18 @@ const MemoCommentSection = forwardRef<MemoCommentSectionHandle, Props>(
     useImperativeHandle(ref, () => ({ openEditor, scrollIntoView }), [openEditor, scrollIntoView]);
 
     return (
-      <div ref={sectionRef} className="pt-8 pb-16 w-full" data-memo-comments-section>
+      <div
+        ref={sectionRef}
+        className={cn("pt-8 pb-16 w-full print:pb-0", comments.length === 0 && "print:hidden")}
+        data-memo-comments-section
+      >
         <h2 id={MEMO_COMMENTS_ANCHOR_ID} className="mu-visually-hidden">
           {t("memo.comment.self")}
         </h2>
         <div className="relative mx-auto grow w-full min-h-full flex flex-col justify-start items-start gap-y-1">
           {comments.length === 0 ? (
             showCreateButton && (
-              <div className="w-full flex flex-row justify-center items-center py-6">
+              <div className="w-full flex flex-row justify-center items-center py-6 print:hidden">
                 <Button
                   variant="ghost"
                   iconEnd={<MessageCircleIcon />}
@@ -94,14 +99,20 @@ const MemoCommentSection = forwardRef<MemoCommentSectionHandle, Props>(
                 <span className="text-mu-text-secondary mu-caption tabular-nums ml-1.5">{commentCount}</span>
               </div>
               {showCreateButton && (
-                <Button variant="ghost" onPointerEnter={preloadEditor} onFocus={preloadEditor} onClick={openEditor}>
+                <Button
+                  variant="ghost"
+                  className="print:hidden"
+                  onPointerEnter={preloadEditor}
+                  onFocus={preloadEditor}
+                  onClick={openEditor}
+                >
                   {t("memo.comment.write-a-comment")}
                 </Button>
               )}
             </div>
           )}
           {showEditor && (
-            <div className="w-full mb-2">
+            <div className="w-full mb-2 print:hidden">
               <MemoEditor
                 draft={{ parent: memo.name }}
                 placeholder={t("editor.add-your-comment-here")}
@@ -117,7 +128,7 @@ const MemoCommentSection = forwardRef<MemoCommentSectionHandle, Props>(
             </div>
           ))}
           {hasMoreComments && (
-            <div className="w-full mt-4 flex justify-center">
+            <div className="w-full mt-4 flex justify-center print:hidden">
               <Button
                 variant="neutral"
                 onClick={onLoadMoreComments}

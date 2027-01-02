@@ -316,7 +316,7 @@ function SelectionButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "mu-focus absolute inset-0 cursor-pointer rounded-mu-lg border border-transparent transition-colors disabled:cursor-wait",
+        "mu-focus absolute inset-0 cursor-pointer rounded-mu-lg border border-transparent transition-colors disabled:cursor-wait print:hidden",
         selected ? "border-mu-primary/30 bg-mu-primary/5" : "hover:border-mu-primary/15",
       )}
     >

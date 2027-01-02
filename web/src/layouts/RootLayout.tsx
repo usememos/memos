@@ -28,7 +28,7 @@ const DemoBanner = () => {
   const t = useTranslate();
 
   return (
-    <div className="static w-full shrink-0 border-b border-mu-line bg-mu-well/70 px-4 py-2 mu-body text-mu-text-secondary sm:px-6">
+    <div className="static w-full shrink-0 border-b border-mu-line bg-mu-well/70 px-4 py-2 mu-body text-mu-text-secondary sm:px-6 print:hidden">
       <div className="mx-auto flex max-w-5xl flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-center sm:gap-2">
         <span className="font-medium text-mu-text">{t("demo.banner-title")}</span>
         <span>{t("demo.banner-description")}</span>
@@ -91,7 +91,7 @@ const RootLayoutContent = () => {
     >
       <GlobalMemoEditorProvider container={shellRef}>
         {md && (
-          <div className="fixed inset-y-0 start-0 z-30 w-(--app-sidebar-width) border-e border-mu-line/70">
+          <div className="fixed inset-y-0 start-0 z-30 w-(--app-sidebar-width) border-e border-mu-line/70 print:hidden">
             <AppSidebar />
             <SidebarResizeHandle
               width={sidebarWidth}
@@ -105,7 +105,7 @@ const RootLayoutContent = () => {
         <MobileAppSidebar />
         <main
           className={cn(
-            "flex w-full min-w-0 flex-col items-center md:ps-(--app-sidebar-width)",
+            "flex w-full min-w-0 flex-col items-center md:ps-(--app-sidebar-width) print:ps-0",
             fullBleed ? "h-full min-h-0" : "min-h-full",
           )}
         >

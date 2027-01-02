@@ -217,7 +217,7 @@ const AttachmentTile: FC<{
 
       {keyActions.length > 0 && (
         // Controls over a photo are dark keys in every theme.
-        <div data-theme="dark" className="absolute end-2 top-2 flex gap-1">
+        <div data-theme="dark" className="absolute end-2 top-2 flex gap-1 print:hidden">
           <div className="flex gap-1 opacity-0 transition-opacity group-hover/tile:opacity-100 group-focus-within/tile:opacity-100 pointer-coarse:hidden">
             {keyActions.map(({ icon, action }) => (
               <TileKey key={action.label} icon={icon} action={action} />
