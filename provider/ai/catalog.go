@@ -123,6 +123,18 @@ var catalog = []ProviderSpec{
 		LenientJSON: true,
 	},
 	{
+		Type:            ProviderAtlasCloud,
+		Protocol:        ProtocolOpenAI,
+		DefaultEndpoint: "https://api.atlascloud.ai/v1",
+		APIKeyRequired:  true,
+		APIKeyURL:       "https://console.atlascloud.ai/api-keys?utm_source=github&utm_medium=link&utm_campaign=memos",
+		Capabilities: []CapabilitySpec{
+			{CapabilityTextGeneration, "deepseek-ai/deepseek-v4.1-flash"},
+		},
+		// Structured output support differs per routed model.
+		LenientJSON: true,
+	},
+	{
 		Type:            ProviderOllama,
 		Protocol:        ProtocolOpenAI,
 		DefaultEndpoint: "http://localhost:11434/v1",

@@ -240,6 +240,7 @@ enum AIProviderType {
   OPENAI_COMPATIBLE = 7;
   // Any service that speaks the Anthropic Messages API.
   ANTHROPIC_COMPATIBLE = 8;
+  ATLASCLOUD = 9;
 }
 
 // TranscriptionConfig selects the provider and model for speech to text. Both are set whenever it is.

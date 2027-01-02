@@ -175,6 +175,7 @@ const (
 	AIProviderType_OPENAI_COMPATIBLE AIProviderType = 7
 	// Any service that speaks the Anthropic Messages API.
 	AIProviderType_ANTHROPIC_COMPATIBLE AIProviderType = 8
+	AIProviderType_ATLASCLOUD           AIProviderType = 9
 )
 
 // Enum value maps for AIProviderType.
@@ -189,6 +190,7 @@ var (
 		6: "OLLAMA",
 		7: "OPENAI_COMPATIBLE",
 		8: "ANTHROPIC_COMPATIBLE",
+		9: "ATLASCLOUD",
 	}
 	AIProviderType_value = map[string]int32{
 		"AI_PROVIDER_TYPE_UNSPECIFIED": 0,
@@ -200,6 +202,7 @@ var (
 		"OLLAMA":                       6,
 		"OPENAI_COMPATIBLE":            7,
 		"ANTHROPIC_COMPATIBLE":         8,
+		"ATLASCLOUD":                   9,
 	}
 )
 
@@ -2207,7 +2210,7 @@ const file_store_instance_setting_proto_rawDesc = "" +
 	"\x18STORAGE_TYPE_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15STORAGE_TYPE_DATABASE\x10\x01\x12\x16\n" +
 	"\x12STORAGE_TYPE_LOCAL\x10\x02\x12\x13\n" +
-	"\x0fSTORAGE_TYPE_S3\x10\x03*\xb4\x01\n" +
+	"\x0fSTORAGE_TYPE_S3\x10\x03*\xc4\x01\n" +
 	"\x0eAIProviderType\x12 \n" +
 	"\x1cAI_PROVIDER_TYPE_UNSPECIFIED\x10\x00\x12\n" +
 	"\n" +
@@ -2221,7 +2224,9 @@ const file_store_instance_setting_proto_rawDesc = "" +
 	"\n" +
 	"\x06OLLAMA\x10\x06\x12\x15\n" +
 	"\x11OPENAI_COMPATIBLE\x10\a\x12\x18\n" +
-	"\x14ANTHROPIC_COMPATIBLE\x10\b*}\n" +
+	"\x14ANTHROPIC_COMPATIBLE\x10\b\x12\x0e\n" +
+	"\n" +
+	"ATLASCLOUD\x10\t*}\n" +
 	"\x12InstanceAccessMode\x12$\n" +
 	" INSTANCE_ACCESS_MODE_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cINSTANCE_ACCESS_MODE_PRIVATE\x10\x01\x12\x1f\n" +
