@@ -63,6 +63,24 @@ export const visitWithSource = (root: Root, visitor: (node: TreeNode, source?: C
 const FOOTNOTE_LABEL = /^\[\^(?:[^\]\s\\]|\\.)+\]:[ \t]*/;
 const FOOTNOTE_INDENT = /\n(?: {1,4}|\t)/g;
 
+/** Adds the runs of plain text in `markdown` to `runs`, each with one format, without code, links and other literal text. */
+const collectTextRuns = (markdown: string, runs: string[]) => {
+  let end: number | undefined;
+  visit(parseMemoAst(markdown), (node) => {
+    if (node.type === "link" || node.type === "image") return false;
+    if (node.type === "text") {
+      // An `@` written as an entity is a node of its own; text that follows right after it continues the run.
+      if (node.pos && node.pos.from === end) runs[runs.length - 1] += node.value;
+      else runs.push(node.value);
+      end = node.pos?.to;
+    }
+    // The tree keeps a footnote definition as written; its text is Markdown of its own.
+    if (node.type === "raw" && node.name === "footnote" && FOOTNOTE_LABEL.test(node.value)) {
+      collectTextRuns(node.value.replace(FOOTNOTE_LABEL, "").replace(FOOTNOTE_INDENT, "\n"), runs);
+    }
+  });
+};
+
 /**
  * Matches of `scan` in a memo, without the trigger, in order and without
  * duplicates. Each run of text with one format is scanned on its own, as the
@@ -72,20 +90,9 @@ const FOOTNOTE_INDENT = /\n(?: {1,4}|\t)/g;
  * which the editor renders with its tags and mentions.
  */
 const collectMatches = (markdown: string, scan: TagScanner): string[] => {
-  const found = new Set<string>();
-  const collect = (source: string) =>
-    visit(parseMemoAst(source), (node) => {
-      if (node.type === "link" || node.type === "image") return false;
-      if (node.type === "text") {
-        for (const range of scan(node.value, 0, node.value.length)) found.add(node.value.slice(range.from + 1, range.to));
-      }
-      // The tree keeps a footnote definition as written; its text is Markdown of its own.
-      if (node.type === "raw" && node.name === "footnote" && FOOTNOTE_LABEL.test(node.value)) {
-        collect(node.value.replace(FOOTNOTE_LABEL, "").replace(FOOTNOTE_INDENT, "\n"));
-      }
-    });
-  collect(markdown);
-  return [...found];
+  const runs: string[] = [];
+  collectTextRuns(markdown, runs);
+  return [...new Set(runs.flatMap((run) => Array.from(scan(run, 0, run.length), ({ from, to }) => run.slice(from + 1, to))))];
 };
 
 /** Tags written in a memo, as highlighted: `#work/project` gives `work/project`. */

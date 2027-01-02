@@ -30,6 +30,16 @@ describe("extractMentionUsernames", () => {
     expect(extractMemoTags(markdown)).toEqual(["work", "work/home"]);
   });
 
+  it("reads a mention whose @ is written as an entity", () => {
+    for (const markdown of ["&#64;bob @ok", "> > &commat;bob @ok", "| a |\n| - |\n| &#64;bob @ok |"]) {
+      expect(extractMentionUsernames(markdown)).toEqual(["bob", "ok"]);
+    }
+  });
+
+  it("does not join text across cells, formats or blocks", () => {
+    expect(extractMentionUsernames("| a | @bob |\n| - | - |\n| &#64; | ok |\n\n&#64;**ok** &#64;\n\nok")).toEqual(["bob"]);
+  });
+
   it("keeps literal text opaque in nested blocks", () => {
     const literal = "`@code #code` [@link #link](/x) \\@escaped \\#escaped $@math #math$";
     for (const markdown of [
