@@ -330,3 +330,13 @@ engine now treats a memo without a Space as different from every Space.
 
 The caller must be a member of every Space a filter names, including one it excludes. A comparison with `null` names none. The read policy
 still decides what is returned.
+
+### 2026-12-25 (Unreleased) — a memo's Space can change from its card
+
+Every card its author (or an application administrator) can place now changes the memo's Space from the card
+header, whatever page or Space timeline shows it: the current Space is a menu of the joined Spaces plus
+**Remove from space** while placed. Choosing a destination saves at once instead of opening the editor. Placement
+stays independent of audience; only a Members memo names the destination Space's audience, and withdrawing it falls
+back to Private. Comments and cards viewed by anyone else keep the read-only Space pill where the feed shows it, and
+a Space the author has left stays listed so it can still be removed. Changing placement together with audience
+remains in the editor's audience menu.

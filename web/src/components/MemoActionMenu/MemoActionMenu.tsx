@@ -31,8 +31,8 @@ import { useMemoContextMenu } from "./useMemoContextMenu";
 /**
  * Group editing and task actions first, then Pin and Archive. Select, Open and
  * Copy leave the memo unchanged. Delete stays last in its own group.
- * A memo's Space is changed in the editor, not here. An archived memo offers
- * Select, Restore and Delete, and a viewer only Open and Copy.
+ * A memo's Space is changed from its card header or the editor, not here. An archived
+ * memo offers Select, Restore and Delete, and a viewer only Open and Copy.
  */
 /** The open link is a real link, so its row takes the package's menu row classes. */
 const MENU_ROW_CLASSES = menuClasses();
