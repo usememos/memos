@@ -95,7 +95,8 @@ use `$ref`. `openapi.go` resolves these into local definitions:
 - Per-operation overrides relax resource-level requirements for create and
   partial-update bodies and remove fields already supplied by a path binding
   from `body: "*"` schemas. Memo and space updates may omit `updateMask` so the
-  REST gateway can infer it from the fields present in the request body. A
+  REST gateway can infer it from the fields present in the request body, or name
+  an optional field there and leave it out of the body to clear it. A
   `body: "*"` binding whose only field is path-bound (accepting or declining a
   space invitation) has its `body` made optional instead of demanding `{}`.
 - The schema sets `"additionalProperties": false`.

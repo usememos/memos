@@ -69,10 +69,11 @@ type requestBodySchemaOverride struct {
 	// clearRequired explicitly removes the base schema's required list.
 	clearRequired     bool
 	omittedProperties []string
-	// minProperties, when > 0, requires the body to carry at least that many
-	// properties. It replaces a cleared required list for partial updates so an
-	// empty body is rejected up front instead of failing later at the API.
-	minProperties int
+	// partialUpdate marks a body that carries only the fields to change. An
+	// optional field named in updateMask and left out of the body is cleared, so
+	// the body may be empty. validatePartialUpdate rejects the calls that would
+	// change nothing or clear a required field.
+	partialUpdate bool
 	// bodyOptional drops "body" from the tool's required arguments. It is for
 	// body: "*" bindings whose only field is supplied by the path, so that a
 	// caller does not have to pass an empty object to satisfy the schema.
@@ -90,7 +91,7 @@ var requestBodySchemaOverrides = map[string]requestBodySchemaOverride{
 	"MemoService_UpdateMemo": {
 		clearRequired:     true,
 		omittedProperties: []string{"name"},
-		minProperties:     1,
+		partialUpdate:     true,
 	},
 	"MemoService_SetMemoAttachments": {
 		required:          []string{"attachments"},
@@ -110,7 +111,7 @@ var requestBodySchemaOverrides = map[string]requestBodySchemaOverride{
 	"SpaceService_UpdateSpace": {
 		clearRequired:     true,
 		omittedProperties: []string{"name"},
-		minProperties:     1,
+		partialUpdate:     true,
 	},
 	// Only a member's role is mutable; the member name and user identity are
 	// both fixed by the path.
@@ -323,8 +324,8 @@ func requestBodySchema(operation *openAPIOperation) jsonSchema {
 		schema["properties"] = properties
 	}
 
-	if override.minProperties > 0 {
-		schema["minProperties"] = override.minProperties
+	if override.partialUpdate {
+		schema["description"] = "The fields to change. To clear an optional field, name it in updateMask and leave it out here."
 	}
 	return schema
 }

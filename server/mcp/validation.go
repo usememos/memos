@@ -3,6 +3,7 @@ package mcp
 import (
 	"encoding/json"
 	"math"
+	"slices"
 	"strings"
 
 	googlejsonschema "github.com/google/jsonschema-go/jsonschema"
@@ -17,6 +18,32 @@ func validateToolArguments(schema jsonSchema, arguments map[string]any) error {
 		return err
 	}
 	return validateArgumentsWithJSONSchema(schema, arguments)
+}
+
+// validatePartialUpdate rejects an update that changes nothing, and one that
+// would clear a required field, such as the content of a memo.
+func validatePartialUpdate(operation *openAPIOperation, arguments map[string]any) error {
+	if !requestBodySchemaOverrides[operation.OperationID].partialUpdate {
+		return nil
+	}
+	body, ok := arguments["body"].(map[string]any)
+	if !ok {
+		return errors.New(`argument "body" must be object`)
+	}
+	updateMask, ok := arguments["updateMask"].(string)
+	if !ok || strings.TrimSpace(updateMask) == "" {
+		if len(body) == 0 {
+			return errors.New(`argument "body" must set at least one field, or "updateMask" must name the fields to clear`)
+		}
+		return nil
+	}
+	fields := strings.Split(updateMask, ",")
+	for _, name := range requiredNames(operation.RequestBodySchema["required"]) {
+		if slices.Contains(fields, name) && body[name] == nil {
+			return errors.Errorf(`missing required argument "body.%s", named in "updateMask"`, name)
+		}
+	}
+	return nil
 }
 
 func validateArgumentsWithJSONSchema(schema jsonSchema, arguments map[string]any) error {

@@ -411,6 +411,75 @@ func TestMCPToolCallReturnsObjectStructuredContent(t *testing.T) {
 	}, result["structuredContent"])
 }
 
+func TestMCPToolCallClearsFieldNamedInUpdateMask(t *testing.T) {
+	type update struct {
+		mask string
+		body map[string]any
+	}
+	for _, test := range []struct {
+		toolName string
+		key      string
+		resource string
+		optional string
+		required string
+	}{
+		{"memo_update_memo", "memo", "memos/abc123", "location", "content"},
+		{"space_update_space", "space", "spaces/team", "icon", "title"},
+	} {
+		t.Run(test.toolName, func(t *testing.T) {
+			mux := http.NewServeMux()
+			var updates []update
+			mux.Handle("PATCH /api/"+test.resource, httphandler.Func(func(w http.ResponseWriter, r *http.Request) error {
+				body := map[string]any{}
+				if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+					return err
+				}
+				updates = append(updates, update{r.URL.Query().Get("updateMask"), body})
+				return httphandler.JSON(w, http.StatusOK, map[string]any{"name": test.resource})
+			}))
+
+			service, err := NewMCPService(&profile.Profile{Version: "test-version"}, mux)
+			require.NoError(t, err)
+			service.RegisterRoutes(mux)
+			initializeMCP(t, mux)
+
+			call := func(arguments map[string]any) map[string]any {
+				arguments[test.key] = test.resource
+				response := postMCP(t, mux, map[string]any{
+					"jsonrpc": "2.0",
+					"id":      2,
+					"method":  "tools/call",
+					"params":  map[string]any{"name": test.toolName, "arguments": arguments},
+				})
+				result, ok := response["result"].(map[string]any)
+				require.True(t, ok)
+				return result
+			}
+
+			result := call(map[string]any{"updateMask": test.optional, "body": map[string]any{}})
+			require.NotEqual(t, true, result["isError"], result["content"])
+			require.Equal(t, []update{{test.optional, map[string]any{}}}, updates)
+
+			// The API is not called when there is nothing to change, or when a
+			// required field would be cleared.
+			updates = nil
+			for _, arguments := range []map[string]any{
+				{"body": map[string]any{}},
+				{"updateMask": test.required, "body": map[string]any{}},
+				{"updateMask": test.optional + "," + test.required, "body": map[string]any{}},
+			} {
+				require.Equal(t, true, call(arguments)["isError"], arguments)
+				require.Empty(t, updates, arguments)
+			}
+
+			// An explicit empty value is still passed on.
+			explicit := map[string]any{test.required: ""}
+			call(map[string]any{"updateMask": test.required, "body": explicit})
+			require.Equal(t, []update{{test.required, explicit}}, updates)
+		})
+	}
+}
+
 func TestMCPToolCallAllowsGatewayToInferMemoUpdateMask(t *testing.T) {
 	mux := http.NewServeMux()
 	routeHits := 0
