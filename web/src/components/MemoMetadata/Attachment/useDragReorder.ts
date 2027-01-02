@@ -1,3 +1,4 @@
+import { useDirection } from "@base-ui/react/direction-provider";
 import {
   type KeyboardEvent,
   type MouseEvent as ReactMouseEvent,
@@ -73,6 +74,7 @@ export function previewOrder<T>(list: readonly T[], from: number | null, to: num
  * its item by one. The click that ends a drag is swallowed, so dropping a tile doesn't preview it.
  */
 export function useDragReorder(count: number, onMove: (from: number, to: number) => void) {
+  const direction = useDirection();
   const containerRef = useRef<HTMLDivElement>(null);
   const ghostRef = useRef<HTMLDivElement>(null);
   const pending = useRef<Pending | null>(null);
@@ -301,10 +303,10 @@ export function useDragReorder(count: number, onMove: (from: number, to: number)
     pending.current = press;
   };
 
-  /** Arrow keys move the focused item one place earlier or later. */
+  /** Arrow keys move the focused item one place earlier or later; Left and Right follow the reading direction. */
   const keyDown = (index: number) => (event: KeyboardEvent<HTMLElement>) => {
-    const step =
-      event.key === "ArrowUp" || event.key === "ArrowLeft" ? -1 : event.key === "ArrowDown" || event.key === "ArrowRight" ? 1 : 0;
+    const [earlierKey, laterKey] = direction === "rtl" ? ["ArrowRight", "ArrowLeft"] : ["ArrowLeft", "ArrowRight"];
+    const step = event.key === "ArrowUp" || event.key === earlierKey ? -1 : event.key === "ArrowDown" || event.key === laterKey ? 1 : 0;
     if (step === 0) return;
     const target = index + step;
     if (target < 0 || target >= count) return;
