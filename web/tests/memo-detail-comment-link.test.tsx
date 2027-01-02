@@ -1,11 +1,12 @@
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { type InfiniteData, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { type ReactNode, type Ref, useImperativeHandle, useRef } from "react";
 import { Link, MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MemoCommentSectionHandle } from "@/components/MemoCommentSection";
+import MemoOutline from "@/components/MemoDetailSidebar/MemoOutline";
 import { memoKeys } from "@/hooks/useMemoQueries";
 import { DEFAULT_LIST_MEMOS_PAGE_SIZE as PAGE } from "@/lib/constants";
 import { extractMemoIdFromName } from "@/lib/resource-names";
@@ -15,8 +16,10 @@ import { type Memo, MemoSchema } from "@/types/proto/api/memo_service_pb";
 
 const service = vi.hoisted(() => ({ getMemo: vi.fn(), getSharedMemo: vi.fn(), listMemos: vi.fn() }));
 const sidebar = vi.hoisted(() => ({ setMemoDetail: vi.fn() }));
+const showErrorToast = vi.hoisted(() => vi.fn());
 
 vi.mock("@/connect", () => ({ memoServiceClient: service }));
+vi.mock("@/lib/toast", () => ({ showErrorToast }));
 vi.mock("@/hooks/useOutbox", () => ({ usePendingComments: () => [] }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ currentUser: { name: "users/alice" }, isInitialized: true }) }));
 vi.mock("@/contexts/InstanceContext", () => ({ useInstance: () => ({ isInitialized: true }) }));
@@ -25,9 +28,15 @@ vi.mock("@/contexts/SpaceContext", () => ({ useSpaceRole: () => undefined }));
 // The body is rebuilt when the comments arrive, as the real one is.
 vi.mock("@/components/MemoView", () => ({
   default: () => (
-    <h2 key={Math.random()} id="body-heading">
-      Body heading
-    </h2>
+    <div data-memo-content data-memo-name="memos/parent">
+      <h2 key={Math.random()} id="body-heading">
+        Body heading
+      </h2>
+      <sup className="mbe-footnote-ref">Footnote</sup>
+      <button type="button" className="mbe-footnote-backref">
+        Back from footnote
+      </button>
+    </div>
   ),
 }));
 vi.mock("@/components/MemoCommentSection", () => ({
@@ -39,6 +48,7 @@ vi.mock("@/components/MemoCommentSection", () => ({
     }));
     return (
       <section ref={sectionRef} id="memo-comments">
+        <textarea className="memo-editor-root" aria-label="New comment" />
         {comments.map((comment) => (
           <p key={comment.name} id={extractMemoIdFromName(comment.name)}>
             {comment.content}
@@ -51,7 +61,7 @@ vi.mock("@/components/MemoCommentSection", () => ({
 vi.mock("@/contexts/MentionResolutionContext", () => ({
   MentionResolutionProvider: ({ children }: { children: ReactNode }) => children,
 }));
-vi.mock("@/utils/i18n", () => ({ useTranslate: () => (key: string) => key }));
+vi.mock("@/utils/i18n", () => ({ useTranslate: () => (key: string) => key, translate: (key: string) => key }));
 
 const PARENT = "memos/parent";
 const comment = (id: string, parent = PARENT, state = State.NORMAL) =>
@@ -91,6 +101,7 @@ const openLink = (fragment: string, path = PARENT, client = newClient()) => {
         <Link to="#memo-comments">Comments link</Link>
         <Link to="#c20">Link to c20</Link>
         <BackButton />
+        <MemoOutline headings={[{ text: "Outline heading", level: 2, slug: "body-heading" }]} memoName={PARENT} />
         <Routes>
           <Route path="/memos/:uid" element={<MemoDetail />} />
           <Route path="/memos/shares/:token" element={<MemoDetail />} />
@@ -112,6 +123,7 @@ describe("<MemoDetail> link to a comment", () => {
     pages = [];
     lookups = 0;
     answer = Promise.resolve();
+    showErrorToast.mockClear();
     scrolledTo = [];
     Element.prototype.scrollIntoView = function (options) {
       scrolledTo.push(this.id);
@@ -212,13 +224,83 @@ describe("<MemoDetail> link to a comment", () => {
     expect(scrolledTo).toEqual(["body-heading"]);
   });
 
-  it("stops at a page that fails to load", async () => {
+  it("reports a page that fails to load once, and goes on when the memo is opened again", async () => {
     failingPage = SECOND_PAGE;
-    openLink("c1");
+    const client = openLink("c1");
 
     await screen.findByText("c40 comment");
     await settle();
     expect(pages).toEqual(["", SECOND_PAGE]);
+    act(() => {
+      client.setQueryData(memoKeys.detail(PARENT), create(MemoSchema, { name: PARENT, content: "Edited plan" }));
+    });
+    await settle();
+    expect(showErrorToast.mock.calls).toEqual([["down"]]);
+
+    cleanup();
+    failingPage = "";
+    openLink("c1", PARENT, client);
+    await waitFor(() => expect(scrolledTo).toEqual(["c1"]));
+    expect(showErrorToast).toHaveBeenCalledTimes(1);
+  });
+
+  it("tries a page that failed once more each time the link is followed again", async () => {
+    failingPage = SECOND_PAGE;
+    openLink("c20");
+    await waitFor(() => expect(showErrorToast).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByText("Link to c20"));
+    await waitFor(() => expect(showErrorToast).toHaveBeenCalledTimes(2));
+    await settle();
+    expect(pages).toEqual(["", SECOND_PAGE, SECOND_PAGE]);
+    expect(showErrorToast).toHaveBeenCalledTimes(2);
+
+    failingPage = "";
+    fireEvent.click(screen.getByText("Link to c20"));
+    await waitFor(() => expect(scrolledTo).toEqual(["c20"]));
+  });
+
+  it("still scrolls when the reader only tabs past an outline heading", async () => {
+    openLink("c20");
+    await screen.findByText("Body heading");
+    act(() => screen.getByText("Outline heading").closest("a")?.focus());
+
+    await waitFor(() => expect(scrolledTo).toEqual(["c20"]));
+  });
+
+  it.each([
+    ["an outline heading", () => fireEvent.click(screen.getByText("Outline heading")), ["body-heading"]],
+    ["a footnote", () => fireEvent.click(screen.getByText("Footnote")), []],
+    ["the place a footnote leads back to", () => fireEvent.click(screen.getByText("Back from footnote")), []],
+    ["a new comment", () => act(() => screen.getByLabelText("New comment").focus()), []],
+  ])("leaves the reader at %s, until the link is followed again", async (_, goThere, scrolledThere) => {
+    let release = () => {};
+    answer = new Promise((resolve) => {
+      release = resolve;
+    });
+    openLink("c20");
+    await screen.findByText("Body heading");
+    goThere();
+
+    release();
+    await screen.findByText("c40 comment");
+    await settle();
+    expect(pages).toEqual([""]);
+    expect(scrolledTo).toEqual(scrolledThere);
+
+    fireEvent.click(screen.getByText("Link to c20"));
+    await waitFor(() => expect(scrolledTo).toEqual([...scrolledThere, "c20"]));
+  });
+
+  it("scrolls to the comment on Back, also after the reader left it for a footnote", async () => {
+    openLink("c39");
+    await waitFor(() => expect(scrolledTo).toEqual(["c39"]));
+    fireEvent.click(screen.getByText("Footnote"));
+    fireEvent.click(screen.getByText("Next link"));
+    await waitFor(() => expect(scrolledTo).toEqual(["c39", "c38"]));
+
+    fireEvent.click(screen.getByText("Back"));
+    await waitFor(() => expect(scrolledTo).toEqual(["c39", "c38", "c39"]));
   });
 
   it.each(["onCommentsOpen", "onCommentCreate"])(
@@ -326,6 +408,18 @@ describe("<MemoDetail> link to a comment", () => {
 
       fireEvent.click(screen.getByText("Comments link"));
       await waitFor(() => expect(scrolledTo).toEqual(["c20", "memo-comments", "c20", "memo-comments"]));
+    });
+
+    it("scrolls to a comment on screen when its link is followed again from the comment section", async () => {
+      const release = await openWithSavedCopy("c38", wholeThread);
+      act(() => sidebar.setMemoDetail.mock.lastCall?.[0].onCommentsOpen());
+      fireEvent.click(screen.getByText("Next link"));
+      await waitFor(() => expect(scrolledTo).toEqual(["c38", "memo-comments", "c38"]));
+
+      release();
+      await waitFor(() => expect(document.getElementById("c1")).toBeNull());
+      await settle();
+      expect(scrolledTo).toHaveLength(3);
     });
 
     it("waits for the first answer before it loads another page", async () => {

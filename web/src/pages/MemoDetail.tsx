@@ -18,8 +18,10 @@ import useMemoDetailError from "@/hooks/useMemoDetailError";
 import { useInfiniteMemoComments, useMemo, useMemoLookup, useMemoRecord } from "@/hooks/useMemoQueries";
 import { useSharedMemo, withShareAttachmentLinks } from "@/hooks/useMemoShareQueries";
 import { usePendingComments } from "@/hooks/useOutbox";
+import { getErrorMessage } from "@/lib/error";
 import { LEGACY_MEMO_COMMENTS_ANCHOR_ID, MEMO_COMMENTS_ANCHOR_ID } from "@/lib/memo-comments";
 import { memoNamePrefix } from "@/lib/resource-names";
+import { showErrorToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { ROUTES } from "@/router/routes";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
@@ -89,6 +91,9 @@ const MemoSidebarRegistration = ({
 
   return null;
 };
+
+// What a reader presses to go elsewhere on the page: outline and comments links, and footnotes.
+const IN_PAGE_LINK_SELECTOR = 'a[href^="#"], .mbe-footnote-ref, .mbe-footnote-backref';
 
 const MemoDetail = () => {
   const t = useTranslate();
@@ -181,6 +186,7 @@ const MemoDetail = () => {
 
   const {
     data: fetchedComments = [],
+    error: commentsError,
     fetchNextPage: fetchNextComments,
     hasNextPage: hasNextComments,
     isError: isCommentsError,
@@ -199,15 +205,26 @@ const MemoDetail = () => {
   }, [fetchedComments, pendingComments]);
   const commentCount = memo ? Math.max(memo.commentCount, comments.length) : 0;
 
-  // Opening the comments from the sidebar dismisses a link whose comment still loads, until the link
-  // is followed again.
-  const linkVisit = `${location.key}${hash}`;
-  const dismissedVisitRef = useRef("");
+  // A reader who goes elsewhere on the page, or into an editor, dismisses a link whose comment still loads,
+  // until the link is followed again.
+  const isLinkDismissedRef = useRef(false);
+  useEffect(() => {
+    const dismissLink = ({ target, type }: Event) => {
+      const selector = type === "click" ? IN_PAGE_LINK_SELECTOR : ".memo-editor-root";
+      if (target instanceof Element && target.closest(selector)) isLinkDismissedRef.current = true;
+    };
+    document.addEventListener("click", dismissLink, true);
+    document.addEventListener("focusin", dismissLink);
+    return () => {
+      document.removeEventListener("click", dismissLink, true);
+      document.removeEventListener("focusin", dismissLink);
+    };
+  }, []);
   const handleCommentsOpen = useCallback(() => {
-    dismissedVisitRef.current = linkVisit;
+    isLinkDismissedRef.current = true;
     commentSectionRef.current?.scrollIntoView();
     window.history.replaceState(window.history.state, "", `${location.pathname}${location.search}#${MEMO_COMMENTS_ANCHOR_ID}`);
-  }, [linkVisit, location.pathname, location.search]);
+  }, [location.pathname, location.search]);
 
   const handleCommentCreate = useCallback(() => {
     handleCommentsOpen();
@@ -228,24 +245,42 @@ const MemoDetail = () => {
   // ref guards against re-scrolling the same hash on every later comments page-load.
   const scrolledHashRef = useRef("");
   const provisionalTargetRef = useRef<Element | null>(null);
+  const hasTriedRef = useRef(false);
+  const reportedErrorRef = useRef<Error | null>(null);
+  const linkVisit = `${location.key}${hash}`;
+  const linkVisitRef = useRef(linkVisit);
   useEffect(() => {
+    if (linkVisitRef.current !== linkVisit) {
+      linkVisitRef.current = linkVisit;
+      isLinkDismissedRef.current = false;
+      provisionalTargetRef.current = null;
+      hasTriedRef.current = false;
+    }
     if (!hash) return;
     const scrollKey = `${memoName}\0${hash}`;
     if (scrolledHashRef.current === scrollKey) return;
     const commentSection = commentSectionRef.current;
     if (commentSection && isCommentSectionLink) {
       scrolledHashRef.current = scrollKey;
-      provisionalTargetRef.current = null;
       commentSection.scrollIntoView();
       return;
     }
-    if (dismissedVisitRef.current === linkVisit) return;
+    if (isLinkDismissedRef.current) return;
 
     // A legacy #comments link on a share-token page has no comment section. Let it
     // resolve to a historical body heading instead of turning into a dead fragment.
     const el = findMemoAnchorTarget(document, memoName, fragment);
     if (!el) {
-      if (isOnLaterPage && !isFetchingComments && !isCommentsError) void fetchNextComments();
+      // An error the query still holds from before the link was followed does not stop it: each visit tries once.
+      if (isFetchingComments) {
+        hasTriedRef.current = true;
+      } else if (isOnLaterPage && (!isCommentsError || !hasTriedRef.current)) {
+        hasTriedRef.current = true;
+        void fetchNextComments();
+      } else if (isOnLaterPage && reportedErrorRef.current !== commentsError) {
+        reportedErrorRef.current = commentsError;
+        showErrorToast(getErrorMessage(commentsError));
+      }
       return;
     }
     // A comment shown from the reading copy leaves the page if the first answer does not hold it. The
@@ -258,7 +293,7 @@ const MemoDetail = () => {
     if (el === previousTarget) return;
     // Chromium ignores a smooth scroll that starts while the one to the previous target still runs.
     el.scrollIntoView({ behavior: previousTarget ? "instant" : "smooth", block: "center" });
-  }, [hash, linkVisit, memo, memoName, comments, isOnLaterPage, isFetchingComments, isCommentsError, fetchNextComments]);
+  }, [hash, linkVisit, memo, memoName, comments, isOnLaterPage, isFetchingComments, isCommentsError, commentsError, fetchNextComments]);
 
   // Keep the query mounted while revalidating a cached denial. Redirecting
   // earlier would abort the request that could confirm restored access.
