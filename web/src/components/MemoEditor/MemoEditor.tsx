@@ -276,8 +276,10 @@ const EditingSessionBody = ({
   });
   const { createBlobUrl } = useBlobUrls();
   const [options] = useState(() => {
-    migrateLegacyDraft(username, identity);
+    if (typeof indexedDB === "undefined") void migrateLegacyDraft(username, identity);
     return {
+      username,
+      identity,
       memo,
       draftKey,
       initialFocusMode,
@@ -297,8 +299,8 @@ const EditingSessionBody = ({
     if (typeof indexedDB === "undefined") return;
     let active = true;
     // Start the editor only once the files are ready. A late restore must never replace new typing.
-    void cacheService
-      .restore(draftKey, (file) => (active ? createBlobUrl(file) : ""))
+    void migrateLegacyDraft(options.username, options.identity)
+      .then(() => cacheService.restore(draftKey, (file) => (active ? createBlobUrl(file) : "")))
       .then((draft) => {
         if (active) setInitialState(initialEditorState({ ...options, draft }));
       });

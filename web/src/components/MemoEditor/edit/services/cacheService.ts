@@ -30,7 +30,7 @@ interface FileDescriptor {
   attachmentId?: string;
 }
 
-const writes = new Map<string, Promise<void>>();
+const writes = new Map<string, Promise<boolean>>();
 const warned = new Set<string>();
 let signingOut = false;
 
@@ -263,14 +263,19 @@ function writeEntry(key: string, draft?: EditorDraft): void {
     return;
   }
   // Reading the files is asynchronous. A later discard or save must always win.
-  const pending = (writes.get(key) ?? Promise.resolve())
+  const pending: Promise<boolean> = (writes.get(key) ?? Promise.resolve())
     .then(() => writeDraft(key, raw, files))
     .then(() => {
-      if (writes.get(key) !== pending) return;
-      warned.delete(key);
-      if (fallback(key) === checkpoint) localStorage.removeItem(key);
+      if (writes.get(key) === pending) {
+        warned.delete(key);
+        if (fallback(key) === checkpoint) localStorage.removeItem(key);
+      }
+      return true;
     })
-    .catch(() => warn(key))
+    .catch(() => {
+      warn(key);
+      return false;
+    })
     .finally(() => {
       if (writes.get(key) === pending) writes.delete(key);
     });
@@ -322,6 +327,20 @@ export const cacheService = {
   /** Whether a synchronous checkpoint or a legacy draft exists. */
   has(key: string): boolean {
     return Boolean(fallback(key));
+  },
+
+  isSigningOut(): boolean {
+    return signingOut;
+  },
+
+  warnIncomplete: warn,
+
+  hasPendingSave(key: string): boolean {
+    return pendingSaves.has(key);
+  },
+
+  pendingWrite(key: string): Promise<boolean> | undefined {
+    return writes.get(key);
   },
 
   loadDraft(key: string): EditorDraft {

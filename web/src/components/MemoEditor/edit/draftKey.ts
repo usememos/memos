@@ -1,3 +1,4 @@
+import { addLegacyDraft } from "@/lib/offline/drafts";
 import { cacheService } from "./services/cacheService";
 
 /** What an editing session is for, which decides where its draft and caret are kept. */
@@ -39,16 +40,39 @@ export function legacyDraftKeyFor(identity: MemoEditIdentity): string | undefine
  * Moves a draft stored under the previous key scheme to its key under this one, once.
  * A draft already under the new key wins.
  */
-export function migrateLegacyDraft(username: string, identity: MemoEditIdentity): void {
+export async function migrateLegacyDraft(username: string, identity: MemoEditIdentity): Promise<void> {
   const legacySuffix = legacyDraftKeyFor(identity);
-  if (!legacySuffix) return;
+  if (!legacySuffix || cacheService.isSigningOut()) return;
   const from = cacheService.key(username, legacySuffix);
   const to = cacheService.key(username, draftKeyFor(identity));
+  const superseded = cacheService.key(username, `superseded:${legacySuffix}`);
+  let raw: string | null = null;
   try {
-    if (localStorage.getItem(to) !== null || localStorage.getItem(from) === null) return;
-    cacheService.saveNow(to, cacheService.loadDraft(from));
-    cacheService.clear(from);
+    raw = localStorage.getItem(from);
+    if (!raw || localStorage.getItem(superseded) !== null) return;
+    let hasCurrent = localStorage.getItem(to) !== null;
+    if (!hasCurrent) {
+      // The checkpoint can fail even when the write (including a discard) succeeds.
+      // A failed write or a timer alone must not hide the only surviving draft.
+      const pending = cacheService.pendingWrite(to);
+      if (pending) {
+        if (!(await pending) || cacheService.isSigningOut()) return;
+        hasCurrent = true;
+      } else if (cacheService.hasPendingSave(to)) return;
+    }
+    if (typeof indexedDB === "undefined") {
+      if (hasCurrent) {
+        localStorage.setItem(superseded, "1");
+        return;
+      }
+      localStorage.setItem(to, raw);
+      if (localStorage.getItem(to) !== raw) return cacheService.warnIncomplete(to);
+    } else if (!(await addLegacyDraft(to, raw, superseded, hasCurrent))) {
+      return;
+    }
+    if (localStorage.getItem(from) === raw) localStorage.removeItem(from);
   } catch {
-    // Storage is unavailable; there is nothing to move.
+    // A later restore may succeed but find nothing under the new key.
+    if (raw) cacheService.warnIncomplete(to);
   }
 }
