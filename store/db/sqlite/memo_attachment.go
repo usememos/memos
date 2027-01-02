@@ -11,36 +11,21 @@ import (
 	"github.com/usememos/memos/store"
 )
 
-// ApplyMemoMutation atomically updates a memo, attachment bindings, and reference relations.
-func (d *DB) ApplyMemoMutation(ctx context.Context, mutation *store.MemoMutation) error {
-	// BEGIN IMMEDIATE avoids SQLITE_BUSY on deferred write upgrades (issue #6186).
-	conn, err := d.db.Conn(ctx)
-	if err != nil {
-		return errors.Wrap(err, "failed to get database connection")
-	}
-	defer conn.Close()
-	if _, err := conn.ExecContext(ctx, "BEGIN IMMEDIATE"); err != nil {
-		return errors.Wrap(err, "failed to begin memo transaction")
-	}
-	committed := false
-	defer func() {
-		if !committed {
-			_, _ = conn.ExecContext(context.WithoutCancel(ctx), "ROLLBACK")
-		}
-	}()
-	if err := validateSQLiteMemoRelationEndpoints(ctx, conn, mutation); err != nil {
+// ApplyMemoMutationTx updates a memo, attachment bindings, and reference relations.
+func (*DB) ApplyMemoMutationTx(ctx context.Context, tx *sql.Tx, mutation *store.MemoMutation) error {
+	if err := validateSQLiteMemoRelationEndpoints(ctx, tx, mutation); err != nil {
 		return err
 	}
 	if create := mutation.MemoCreate; create != nil {
-		if err := validateSQLiteMemoCreate(ctx, conn, create); err != nil {
+		if err := validateSQLiteMemoCreate(ctx, tx, create); err != nil {
 			return err
 		}
 		if mutation.CommentContextMemoID != nil {
-			if err := authorizeSQLiteMemoComment(ctx, conn, *mutation.CommentContextMemoID, create.CreatorID, mutation.AllowArchivedComment); err != nil {
+			if err := authorizeSQLiteMemoComment(ctx, tx, *mutation.CommentContextMemoID, create.CreatorID, mutation.AllowArchivedComment); err != nil {
 				return err
 			}
 		}
-		if err := insertSQLiteMemo(ctx, conn, create); err != nil {
+		if err := insertSQLiteMemo(ctx, tx, create); err != nil {
 			return err
 		}
 		mutation.MemoID = create.ID
@@ -52,7 +37,7 @@ func (d *DB) ApplyMemoMutation(ctx context.Context, mutation *store.MemoMutation
 			}
 		}
 		if mutation.CommentContextMemoID != nil {
-			if err := insertSQLiteMemoCommentRelation(ctx, conn, create.ID, *mutation.CommentContextMemoID); err != nil {
+			if err := insertSQLiteMemoCommentRelation(ctx, tx, create.ID, *mutation.CommentContextMemoID); err != nil {
 				return err
 			}
 		}
@@ -61,7 +46,7 @@ func (d *DB) ApplyMemoMutation(ctx context.Context, mutation *store.MemoMutation
 	actorUserID := mutation.ActorUserID()
 	actorIsAdmin := false
 	if policy != nil {
-		snapshot, err := validateSQLiteMemoWritePolicy(ctx, conn, mutation.MemoID, policy, mutation.MemoUpdate)
+		snapshot, err := validateSQLiteMemoWritePolicy(ctx, tx, mutation.MemoID, policy, mutation.MemoUpdate)
 		if err != nil {
 			return err
 		}
@@ -70,7 +55,7 @@ func (d *DB) ApplyMemoMutation(ctx context.Context, mutation *store.MemoMutation
 
 	var creatorID int32
 	var content string
-	if err := conn.QueryRowContext(ctx, `SELECT creator_id, content FROM memo WHERE id = ?`, mutation.MemoID).Scan(&creatorID, &content); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT creator_id, content FROM memo WHERE id = ?`, mutation.MemoID).Scan(&creatorID, &content); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return errors.Wrap(store.ErrMemoMutationConflict, "memo no longer exists")
 		}
@@ -79,7 +64,7 @@ func (d *DB) ApplyMemoMutation(ctx context.Context, mutation *store.MemoMutation
 	if creatorID != mutation.MemoCreatorID || content != mutation.ExpectedMemoContent {
 		return errors.Wrap(store.ErrMemoMutationConflict, "memo changed while applying mutation")
 	}
-	removedAttachments, err := listSQLiteAttachmentSnapshots(ctx, conn, mutation.RemovedAttachmentIDs)
+	removedAttachments, err := listSQLiteAttachmentSnapshots(ctx, tx, mutation.RemovedAttachmentIDs)
 	if err != nil {
 		return errors.Wrap(err, "failed to read removed attachments")
 	}
@@ -95,7 +80,7 @@ func (d *DB) ApplyMemoMutation(ctx context.Context, mutation *store.MemoMutation
 	for _, binding := range mutation.Bindings {
 		var attachmentCreatorID int32
 		var memoID sql.NullInt32
-		if err := conn.QueryRowContext(ctx, `SELECT creator_id, memo_id FROM attachment WHERE id = ?`, binding.ID).Scan(&attachmentCreatorID, &memoID); err != nil {
+		if err := tx.QueryRowContext(ctx, `SELECT creator_id, memo_id FROM attachment WHERE id = ?`, binding.ID).Scan(&attachmentCreatorID, &memoID); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				return errors.Wrapf(store.ErrMemoMutationConflict, "attachment %s no longer exists", binding.UID)
 			}
@@ -108,12 +93,12 @@ func (d *DB) ApplyMemoMutation(ctx context.Context, mutation *store.MemoMutation
 		} else if !store.MemoAttachmentBindingOwnerAllowed(attachmentCreatorID, mutation.MemoCreatorID, actorUserID, actorIsAdmin) || memoID.Valid {
 			return errors.Wrapf(store.ErrMemoMutationConflict, "attachment %s is no longer available", binding.UID)
 		}
-		if _, err := conn.ExecContext(ctx, `UPDATE attachment SET memo_id = ?, updated_ts = ? WHERE id = ?`, mutation.MemoID, binding.UpdatedTs, binding.ID); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE attachment SET memo_id = ?, updated_ts = ? WHERE id = ?`, mutation.MemoID, binding.UpdatedTs, binding.ID); err != nil {
 			return errors.Wrap(err, "failed to bind attachment")
 		}
 	}
 	for _, attachment := range removedAttachments {
-		result, err := conn.ExecContext(ctx, `DELETE FROM attachment WHERE id = ? AND memo_id = ?`, attachment.ID, mutation.MemoID)
+		result, err := tx.ExecContext(ctx, `DELETE FROM attachment WHERE id = ? AND memo_id = ?`, attachment.ID, mutation.MemoID)
 		if err != nil {
 			return errors.Wrap(err, "failed to delete removed attachment")
 		}
@@ -126,7 +111,7 @@ func (d *DB) ApplyMemoMutation(ctx context.Context, mutation *store.MemoMutation
 
 	for _, attachmentID := range mutation.RequiredAttachmentIDs {
 		var exists int
-		if err := conn.QueryRowContext(ctx, `SELECT 1 FROM attachment WHERE id = ? AND memo_id = ?`, attachmentID, mutation.MemoID).Scan(&exists); err != nil {
+		if err := tx.QueryRowContext(ctx, `SELECT 1 FROM attachment WHERE id = ? AND memo_id = ?`, attachmentID, mutation.MemoID).Scan(&exists); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				return errors.Wrap(store.ErrMemoMutationConflict, "a referenced attachment is no longer bound to the memo")
 			}
@@ -138,19 +123,15 @@ func (d *DB) ApplyMemoMutation(ctx context.Context, mutation *store.MemoMutation
 		if mutation.MemoUpdate.ID != mutation.MemoID {
 			return errors.New("memo update target does not match attachment mutation")
 		}
-		if err := applyMemoUpdate(ctx, conn, mutation.MemoUpdate); err != nil {
+		if err := applyMemoUpdate(ctx, tx, mutation.MemoUpdate); err != nil {
 			return err
 		}
 	}
 	if mutation.ReplaceReferenceRelations {
-		if err := replaceMemoReferenceRelations(ctx, conn, mutation.MemoID, mutation.ReferenceRelations); err != nil {
+		if err := replaceMemoReferenceRelations(ctx, tx, mutation.MemoID, mutation.ReferenceRelations); err != nil {
 			return err
 		}
 	}
-	if _, err := conn.ExecContext(ctx, "COMMIT"); err != nil {
-		return errors.Wrap(err, "failed to commit memo transaction")
-	}
-	committed = true
 	return nil
 }
 

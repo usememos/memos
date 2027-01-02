@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"slices"
 )
@@ -161,5 +162,25 @@ func (s *Store) ApplyMemoMutation(ctx context.Context, mutation *MemoMutation) e
 			seenRelatedMemoIDs[relation.RelatedMemoID] = struct{}{}
 		}
 	}
-	return s.driver.ApplyMemoMutation(ctx, mutation)
+	create := mutation.MemoCreate
+	if create == nil {
+		// An update was prepared from an earlier read of the memo. Running it
+		// again after a conflict could undo the write that won, so it runs once.
+		return s.runSerializableOnce(ctx, func(tx *sql.Tx) error {
+			return s.driver.ApplyMemoMutationTx(ctx, tx, mutation)
+		})
+	}
+	// The driver writes the new row's ID and timestamps into the memo. Each
+	// attempt gets a copy, so the caller's memo takes only what was committed.
+	var created Memo
+	if err := s.runSerializable(ctx, func(tx *sql.Tx) error {
+		attempt := *mutation
+		created = *create
+		attempt.MemoCreate = &created
+		return s.driver.ApplyMemoMutationTx(ctx, tx, &attempt)
+	}); err != nil {
+		return err
+	}
+	*create = created
+	return nil
 }

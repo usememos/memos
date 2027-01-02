@@ -26,7 +26,8 @@ type Driver interface {
 	DeleteAttachment(ctx context.Context, delete *DeleteAttachment) error
 	DeleteAttachments(ctx context.Context, deletes []*DeleteAttachment) error
 	DeleteAttachmentsWithPolicy(ctx context.Context, policy *AttachmentDeletionPolicy, attachmentIDs []int32) error
-	ApplyMemoMutation(ctx context.Context, mutation *MemoMutation) error
+	// ApplyMemoMutationTx rechecks and applies mutation in tx. For a creation it fills in the new memo's ID, timestamps, and row status.
+	ApplyMemoMutationTx(ctx context.Context, tx *sql.Tx, mutation *MemoMutation) error
 
 	// Memo model related methods.
 	CreateMemo(ctx context.Context, create *Memo) (*Memo, error)
