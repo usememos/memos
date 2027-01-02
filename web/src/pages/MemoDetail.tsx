@@ -199,10 +199,15 @@ const MemoDetail = () => {
   }, [fetchedComments, pendingComments]);
   const commentCount = memo ? Math.max(memo.commentCount, comments.length) : 0;
 
+  // Opening the comments from the sidebar dismisses a link whose comment still loads, until the link
+  // is followed again.
+  const linkVisit = `${location.key}${hash}`;
+  const dismissedVisitRef = useRef("");
   const handleCommentsOpen = useCallback(() => {
+    dismissedVisitRef.current = linkVisit;
     commentSectionRef.current?.scrollIntoView();
     window.history.replaceState(window.history.state, "", `${location.pathname}${location.search}#${MEMO_COMMENTS_ANCHOR_ID}`);
-  }, [location.pathname, location.search]);
+  }, [linkVisit, location.pathname, location.search]);
 
   const handleCommentCreate = useCallback(() => {
     handleCommentsOpen();
@@ -214,7 +219,7 @@ const MemoDetail = () => {
   const fragment = decodeAnchorFragment(hash);
   const isCommentSectionLink = fragment === MEMO_COMMENTS_ANCHOR_ID || fragment === LEGACY_MEMO_COMMENTS_ANCHOR_ID;
   const linkedCommentName = `${memoNamePrefix}${fragment}`;
-  const mayBeOnLaterPage = fragment !== "" && !isCommentSectionLink && hasNextComments;
+  const mayBeOnLaterPage = !isShareMode && fragment !== "" && !isCommentSectionLink && hasNextComments;
   const { data: linkedComment } = useMemoLookup(linkedCommentName, { enabled: mayBeOnLaterPage });
   const isOnLaterPage = mayBeOnLaterPage && linkedComment?.parent === memoName && linkedComment.state === State.NORMAL;
 
@@ -230,9 +235,11 @@ const MemoDetail = () => {
     const commentSection = commentSectionRef.current;
     if (commentSection && isCommentSectionLink) {
       scrolledHashRef.current = scrollKey;
+      provisionalTargetRef.current = null;
       commentSection.scrollIntoView();
       return;
     }
+    if (dismissedVisitRef.current === linkVisit) return;
 
     // A legacy #comments link on a share-token page has no comment section. Let it
     // resolve to a historical body heading instead of turning into a dead fragment.
@@ -243,14 +250,15 @@ const MemoDetail = () => {
     }
     // A comment shown from the reading copy leaves the page if the first answer does not hold it. The
     // link is done once the comments have settled; until then, only a new element is scrolled to.
+    // No link counts as done meanwhile, so that going back to an earlier one scrolls again.
     const isProvisional = isFetchingComments && comments.some((comment) => comment.name === linkedCommentName);
     const previousTarget = provisionalTargetRef.current;
     provisionalTargetRef.current = isProvisional ? el : null;
-    if (!isProvisional) scrolledHashRef.current = scrollKey;
+    scrolledHashRef.current = isProvisional ? "" : scrollKey;
     if (el === previousTarget) return;
     // Chromium ignores a smooth scroll that starts while the one to the previous target still runs.
     el.scrollIntoView({ behavior: previousTarget ? "instant" : "smooth", block: "center" });
-  }, [hash, memo, memoName, comments, isOnLaterPage, isFetchingComments, isCommentsError, fetchNextComments]);
+  }, [hash, linkVisit, memo, memoName, comments, isOnLaterPage, isFetchingComments, isCommentsError, fetchNextComments]);
 
   // Keep the query mounted while revalidating a cached denial. Redirecting
   // earlier would abort the request that could confirm restored access.

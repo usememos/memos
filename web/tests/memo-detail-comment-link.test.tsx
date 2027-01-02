@@ -2,9 +2,10 @@ import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { type InfiniteData, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
+import { type ReactNode, type Ref, useImperativeHandle, useRef } from "react";
+import { Link, MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { MemoCommentSectionHandle } from "@/components/MemoCommentSection";
 import { memoKeys } from "@/hooks/useMemoQueries";
 import { DEFAULT_LIST_MEMOS_PAGE_SIZE as PAGE } from "@/lib/constants";
 import { extractMemoIdFromName } from "@/lib/resource-names";
@@ -12,13 +13,14 @@ import MemoDetail from "@/pages/MemoDetail";
 import { State } from "@/types/proto/api/common_pb";
 import { type Memo, MemoSchema } from "@/types/proto/api/memo_service_pb";
 
-const service = vi.hoisted(() => ({ getMemo: vi.fn(), listMemos: vi.fn() }));
+const service = vi.hoisted(() => ({ getMemo: vi.fn(), getSharedMemo: vi.fn(), listMemos: vi.fn() }));
+const sidebar = vi.hoisted(() => ({ setMemoDetail: vi.fn() }));
 
 vi.mock("@/connect", () => ({ memoServiceClient: service }));
 vi.mock("@/hooks/useOutbox", () => ({ usePendingComments: () => [] }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ currentUser: { name: "users/alice" }, isInitialized: true }) }));
 vi.mock("@/contexts/InstanceContext", () => ({ useInstance: () => ({ isInitialized: true }) }));
-vi.mock("@/contexts/AppSidebarContext", () => ({ useAppSidebar: () => ({ setMemoDetail: vi.fn() }) }));
+vi.mock("@/contexts/AppSidebarContext", () => ({ useAppSidebar: () => sidebar }));
 vi.mock("@/contexts/SpaceContext", () => ({ useSpaceRole: () => undefined }));
 // The body is rebuilt when the comments arrive, as the real one is.
 vi.mock("@/components/MemoView", () => ({
@@ -29,12 +31,22 @@ vi.mock("@/components/MemoView", () => ({
   ),
 }));
 vi.mock("@/components/MemoCommentSection", () => ({
-  default: ({ comments }: { comments: Memo[] }) =>
-    comments.map((comment) => (
-      <p key={comment.name} id={extractMemoIdFromName(comment.name)}>
-        {comment.content}
-      </p>
-    )),
+  default: ({ comments, ref }: { comments: Memo[]; ref: Ref<MemoCommentSectionHandle> }) => {
+    const sectionRef = useRef<HTMLElement>(null);
+    useImperativeHandle(ref, () => ({
+      openEditor: async () => {},
+      scrollIntoView: () => sectionRef.current?.scrollIntoView({ behavior: "smooth" }),
+    }));
+    return (
+      <section ref={sectionRef} id="memo-comments">
+        {comments.map((comment) => (
+          <p key={comment.name} id={extractMemoIdFromName(comment.name)}>
+            {comment.content}
+          </p>
+        ))}
+      </section>
+    );
+  },
 }));
 vi.mock("@/contexts/MentionResolutionContext", () => ({
   MentionResolutionProvider: ({ children }: { children: ReactNode }) => children,
@@ -61,14 +73,27 @@ const page = (token: string) => {
   return { memos: thread.slice(start, end).map((id) => comment(id)), nextPageToken: end < thread.length ? String(end) : "" };
 };
 
-const openLink = (fragment: string) => {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const commentsKey = [...memoKeys.comments(PARENT), "infinite", PAGE];
+const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const BackButton = () => {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => navigate(-1)}>
+      Back
+    </button>
+  );
+};
+const openLink = (fragment: string, path = PARENT, client = newClient()) => {
   render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[`/${PARENT}${fragment && `#${fragment}`}`]}>
+      <MemoryRouter initialEntries={[`/${path}${fragment && `#${fragment}`}`]}>
         <Link to="#c38">Next link</Link>
+        <Link to="#memo-comments">Comments link</Link>
+        <Link to="#c20">Link to c20</Link>
+        <BackButton />
         <Routes>
           <Route path="/memos/:uid" element={<MemoDetail />} />
+          <Route path="/memos/shares/:token" element={<MemoDetail />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -98,6 +123,7 @@ describe("<MemoDetail> link to a comment", () => {
       if (!memo) throw new ConnectError("memo not found", Code.NotFound);
       return memo;
     });
+    service.getSharedMemo.mockImplementation(async () => create(MemoSchema, { name: PARENT, content: "Plan" }));
     service.listMemos.mockImplementation(async ({ filter, pageToken }: { filter: string; pageToken: string }) => {
       if (!filter.startsWith("parent ==")) {
         lookups++;
@@ -146,6 +172,7 @@ describe("<MemoDetail> link to a comment", () => {
     await settle();
     expect(pages).toEqual([""]);
     expect(lookups).toBe(0);
+    expect(scrolledTo).toHaveLength(fragment ? 1 : 0);
   });
 
   it("scrolls smoothly from one linked comment to the next", async () => {
@@ -194,6 +221,52 @@ describe("<MemoDetail> link to a comment", () => {
     expect(pages).toEqual(["", SECOND_PAGE]);
   });
 
+  it.each(["onCommentsOpen", "onCommentCreate"])(
+    "stays at the comment section after %s, until the link is followed again",
+    async (action) => {
+      let release = () => {};
+      answer = new Promise((resolve) => {
+        release = resolve;
+      });
+      openLink("c1");
+      await waitFor(() => expect(pages).toEqual([""]));
+      fireEvent.click(await screen.findByText("Link to c20"));
+      act(() => sidebar.setMemoDetail.mock.lastCall?.[0][action]());
+      expect(scrolledTo).toEqual(["memo-comments"]);
+
+      release();
+      await screen.findByText("c40 comment");
+      await settle();
+      expect(pages).toEqual([""]);
+      expect(scrolledTo).toEqual(["memo-comments"]);
+
+      fireEvent.click(screen.getByText("Link to c20"));
+      await waitFor(() => expect(scrolledTo).toEqual(["memo-comments", "c20"]));
+    },
+  );
+
+  it("scrolls to the comment section on Back, also after the sidebar opened it there", async () => {
+    openLink("memo-comments");
+    await screen.findByText("c38 comment");
+    act(() => sidebar.setMemoDetail.mock.lastCall?.[0].onCommentsOpen());
+    fireEvent.click(screen.getByText("Next link"));
+    await waitFor(() => expect(scrolledTo).toEqual(["memo-comments", "memo-comments", "c38"]));
+
+    fireEvent.click(screen.getByText("Back"));
+    await waitFor(() => expect(scrolledTo).toEqual(["memo-comments", "memo-comments", "c38", "memo-comments"]));
+  });
+
+  it("loads no comments on a share page, which does not show them", async () => {
+    const client = newClient();
+    client.setQueryData(commentsKey, { pages: [page("")], pageParams: [""] });
+    openLink("c20", "memos/shares/token", client);
+
+    await screen.findByText("Body heading");
+    await settle();
+    expect(pages).toEqual([]);
+    expect(lookups).toBe(0);
+  });
+
   describe("when the browser shows its saved copy of the thread first", () => {
     /** Opens the link with the first answer held back, and a copy with these pages on screen meanwhile. */
     const openWithSavedCopy = async (fragment: string, copy: ReturnType<typeof page>[]) => {
@@ -205,7 +278,7 @@ describe("<MemoDetail> link to a comment", () => {
       await waitFor(() => expect(pages).toEqual([""]));
       const saved: InfiniteData<unknown> = { pages: copy, pageParams: ["", SECOND_PAGE, THIRD_PAGE].slice(0, copy.length) };
       act(() => {
-        client.setQueryData([...memoKeys.comments(PARENT), "infinite", PAGE], saved);
+        client.setQueryData(commentsKey, saved);
       });
       await settle();
       return release;
@@ -241,6 +314,18 @@ describe("<MemoDetail> link to a comment", () => {
       await waitFor(() => expect(document.getElementById("c1")).toBeNull());
       await settle();
       expect(scrolledTo).toEqual(["c39"]);
+    });
+
+    it("scrolls each time the reader goes back and forth before the first answer", async () => {
+      await openWithSavedCopy("c20", wholeThread);
+      fireEvent.click(screen.getByText("Comments link"));
+      await waitFor(() => expect(scrolledTo).toEqual(["c20", "memo-comments"]));
+
+      fireEvent.click(screen.getByText("Link to c20"));
+      await waitFor(() => expect(scrolledTo).toEqual(["c20", "memo-comments", "c20"]));
+
+      fireEvent.click(screen.getByText("Comments link"));
+      await waitFor(() => expect(scrolledTo).toEqual(["c20", "memo-comments", "c20", "memo-comments"]));
     });
 
     it("waits for the first answer before it loads another page", async () => {
