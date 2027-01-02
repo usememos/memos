@@ -293,3 +293,38 @@ func TestS3ObjectKeysStayUniqueWithoutUUIDTemplate(t *testing.T) {
 		require.Equal(t, content, stored)
 	}
 }
+
+// A path template without {filename} gets the filename appended as another
+// folder level. The object key must use forward slashes on every OS: on
+// Windows a backslash made it one flat key instead of a folder.
+func TestS3ObjectKeyUsesSlashesForTemplateWithoutFilename(t *testing.T) {
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+	fake := fakes3.New(t, "nested")
+	ctx := context.Background()
+	storage := fakeStorage("nested-s3", "Nested", fake.Config("nested"))
+	_, err := ts.Store.UpsertInstanceSetting(ctx, &storepb.InstanceSetting{
+		Key: storepb.InstanceSettingKey_STORAGE,
+		Value: &storepb.InstanceSetting_StorageSetting{StorageSetting: &storepb.InstanceStorageSetting{
+			FilepathTemplate: "files/archive", Storages: []*storepb.Storage{storage}, DefaultStorageId: storage.Id,
+		}},
+	})
+	require.NoError(t, err)
+
+	user, err := ts.CreateRegularUser(ctx, "nested-user")
+	require.NoError(t, err)
+	created, err := ts.Service.CreateAttachment(ts.CreateUserContext(ctx, user.ID), &apipb.CreateAttachmentRequest{
+		Attachment: &apipb.Attachment{Filename: "notes.txt", Type: "text/plain", Content: []byte("nested")},
+	})
+	require.NoError(t, err)
+	uid, err := api.ExtractAttachmentUIDFromName(created.Name)
+	require.NoError(t, err)
+	row, err := ts.Store.GetAttachment(ctx, &store.FindAttachment{UID: &uid})
+	require.NoError(t, err)
+
+	key := row.Payload.GetS3Object().GetKey()
+	require.Equal(t, "files/archive/notes_"+uid+".txt", key)
+	stored, err := fake.GetObject("nested", key)
+	require.NoError(t, err)
+	require.Equal(t, []byte("nested"), stored)
+}

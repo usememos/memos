@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"mime"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -163,16 +164,19 @@ func saveAttachmentContent(
 			return errors.Wrap(err, "failed to create storage driver")
 		}
 
+		// Object keys always use forward slashes, so build them with path, not
+		// filepath: on Windows filepath.Join would turn "files/{year}" into
+		// "files\2027\name", one flat key instead of a folder.
 		filepathTemplate := instanceStorageSetting.FilepathTemplate
 		if !strings.Contains(filepathTemplate, "{filename}") {
-			filepathTemplate = filepath.Join(filepathTemplate, "{filename}")
+			filepathTemplate = path.Join(filepathTemplate, "{filename}")
 		}
 		objectKey := replaceFilenameWithPathTemplate(filepathTemplate, storagePathFilename(create.Filename))
 		if !strings.Contains(filepathTemplate, "{uuid}") {
 			// PutObject overwrites silently, and two users can pick the same
 			// filename in the same second, so a template without a random
 			// component gets the attachment UID appended to keep keys unique.
-			ext := filepath.Ext(objectKey)
+			ext := path.Ext(objectKey)
 			objectKey = strings.TrimSuffix(objectKey, ext) + "_" + create.UID + ext
 		}
 		key, err := driver.UploadObject(ctx, objectKey, create.Type, content)
