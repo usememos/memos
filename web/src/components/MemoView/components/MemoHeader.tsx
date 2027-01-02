@@ -19,6 +19,7 @@ import { Visibility } from "@/types/proto/api/memo_service_pb";
 import type { User } from "@/types/proto/api/user_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import { getVisibilityOption } from "@/utils/memo";
+import { canManageMemoShares } from "@/utils/user";
 import MemoActionMenu from "../../MemoActionMenu";
 import { ReactionSelector } from "../../MemoReactionListView";
 import UserAvatar from "../../UserAvatar";
@@ -100,7 +101,7 @@ const MemoHeader: React.FC<MemoHeaderProps> = ({ cardRef, timeDisplay = "relativ
 /** The trailing actions of a memo the server has: react, see its audience, and the action menu. */
 const SavedActions = ({ cardRef, showVisibility }: Pick<MemoHeaderProps, "cardRef" | "showVisibility">) => {
   const t = useTranslate();
-  const { memo, currentUser, isArchived, parentPage, readonly, openEditor, blur } = useMemoViewContext();
+  const { memo, currentUser, isArchived, parentPage, readonly, openEditor, openShareImage, blur } = useMemoViewContext();
   const selection = useMemoSelection();
   const visibilityOption = getVisibilityOption(memo.visibility);
   const spaceTitle = useSpaceByName(memo.space)?.title.trim();
@@ -152,6 +153,8 @@ const SavedActions = ({ cardRef, showVisibility }: Pick<MemoHeaderProps, "cardRe
         readonly={readonly}
         onEdit={openEditor}
         onSelect={!selection?.busy && selection?.eligible.has(memo.name) ? () => selection.toggle(memo.name) : undefined}
+        onShareImageOpen={openShareImage}
+        canManageShares={!readonly && canManageMemoShares(memo, currentUser)}
       />
     </div>
   );

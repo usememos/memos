@@ -33,9 +33,9 @@ import { MEMO_COMMENTS_ANCHOR_ID } from "@/lib/memo-comments";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { State } from "@/types/proto/api/common_pb";
-import { Memo, type MemoRelation, Visibility } from "@/types/proto/api/memo_service_pb";
+import { Memo, type MemoRelation } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
-import { isCreatorOrInstanceAdmin } from "@/utils/user";
+import { canManageMemoShares } from "@/utils/user";
 import MemoOutline from "./MemoOutline";
 import MemoSharePanel from "./MemoSharePanel";
 
@@ -114,12 +114,7 @@ const MemoDetailSidebar = ({
   const canManage = useCanManageMemo(memo, currentUser);
   const canEdit = !!onEdit && !forceReadonly && canManage && memo.state === State.NORMAL;
   const canComment = !!onCommentCreate && !forceReadonly && !!currentUser && memo.state === State.NORMAL;
-  const canManageShares =
-    !forceReadonly &&
-    !memo.parent &&
-    isCreatorOrInstanceAdmin(memo, currentUser) &&
-    memo.state === State.NORMAL &&
-    memo.visibility !== Visibility.SPACE;
+  const canManageShares = !forceReadonly && canManageMemoShares(memo, currentUser);
 
   const contentHidden = useMemoBlur(memo).hidden;
   const headings = useMemo(() => (contentHidden ? [] : extractHeadings(memo.content)), [contentHidden, memo.content]);

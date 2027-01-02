@@ -122,6 +122,7 @@ describe("archived memos are read-only in the card body", () => {
       openEditor: vi.fn(),
       closeEditor: vi.fn(),
       onEditorFocusModeChange: vi.fn(),
+      openShareImage: vi.fn(),
       openPreview: vi.fn(),
     };
     render(
