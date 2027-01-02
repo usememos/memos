@@ -191,7 +191,7 @@ func TestBuildToolFromOperationRejectsEmptyMemoUpdateBody(t *testing.T) {
 
 	// An empty body carries no fields to update; reject it up front instead of
 	// letting the gateway infer an empty field mask and fail late.
-	require.Error(t, validatePartialUpdate(operation.OperationID, map[string]any{
+	require.Error(t, validatePartialUpdate(operation.Operation, map[string]any{
 		"memo": "memos/abc123",
 		"body": map[string]any{},
 	}))
@@ -514,7 +514,7 @@ func TestBuildToolFromOperationTailorsSpaceUpdateBodies(t *testing.T) {
 		"space": "spaces/team",
 		"body":  map[string]any{"description": "renamed"},
 	}))
-	require.Error(t, validatePartialUpdate(operation.OperationID, map[string]any{
+	require.Error(t, validatePartialUpdate(operation.Operation, map[string]any{
 		"space": "spaces/team",
 		"body":  map[string]any{},
 	}))

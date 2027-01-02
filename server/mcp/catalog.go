@@ -69,10 +69,10 @@ type requestBodySchemaOverride struct {
 	// clearRequired explicitly removes the base schema's required list.
 	clearRequired     bool
 	omittedProperties []string
-	// partialUpdate marks a body that carries only the fields to change. A field
-	// named in updateMask and left out of the body is cleared, so the body may be
-	// empty. Without a mask there is nothing to update, and the call is rejected
-	// up front instead of failing later at the API.
+	// partialUpdate marks a body that carries only the fields to change. An
+	// optional field named in updateMask and left out of the body is cleared, so
+	// the body may be empty. validatePartialUpdate rejects the calls that would
+	// change nothing or clear a required field.
 	partialUpdate bool
 	// bodyOptional drops "body" from the tool's required arguments. It is for
 	// body: "*" bindings whose only field is supplied by the path, so that a
@@ -325,7 +325,7 @@ func requestBodySchema(operation *openAPIOperation) jsonSchema {
 	}
 
 	if override.partialUpdate {
-		schema["description"] = "The fields to change. To clear a field, name it in updateMask and leave it out here."
+		schema["description"] = "The fields to change. To clear an optional field, name it in updateMask and leave it out here."
 	}
 	return schema
 }

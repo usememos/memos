@@ -139,7 +139,7 @@ func newMCPToolHandler(adapter *apiAdapter, operation *registeredOperation) sdkm
 		if err := validateToolArguments(operation.InputSchema, arguments); err != nil {
 			return newToolErrorResult(err.Error()), nil
 		}
-		if err := validatePartialUpdate(operation.OperationID, arguments); err != nil {
+		if err := validatePartialUpdate(operation.Operation, arguments); err != nil {
 			return newToolErrorResult(err.Error()), nil
 		}
 
