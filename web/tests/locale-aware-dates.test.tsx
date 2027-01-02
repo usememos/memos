@@ -83,13 +83,14 @@ describe("locale-aware date, time and number formatting", () => {
 
   it("formats the share-link expiry date in the app locale", async () => {
     await i18n.changeLanguage("ja");
+    const expireTime = new Date(Date.now() + 86_400_000);
     clients.listMemoShares.mockResolvedValue({
-      memoShares: [create(MemoShareSchema, { name: "memos/1/shares/token", expireTime: timestampFromDate(STAMP) })],
+      memoShares: [create(MemoShareSchema, { name: "memos/1/shares/token", expireTime: timestampFromDate(expireTime) })],
     });
 
     render(<MemoSharePanel open onClose={vi.fn()} memoName="memos/1" />, { wrapper });
 
-    await waitFor(() => expect(document.body.textContent).toContain(STAMP.toLocaleDateString("ja")));
+    await waitFor(() => expect(document.body.textContent).toContain(expireTime.toLocaleDateString("ja")));
   });
 
   it("formats the linkable memo timestamp in the app locale", async () => {

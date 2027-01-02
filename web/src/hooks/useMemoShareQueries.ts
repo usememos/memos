@@ -20,7 +20,7 @@ export const memoShareKeys = {
   byShare: (shareToken: string) => [...memoShareKeys.all, "by-share", shareToken] as const,
 };
 
-/** Lists all active share links for a memo (creator-only). */
+/** Lists all share links for a memo, including expired ones (creator-only). */
 export function useMemoShares(memoName: string, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: memoShareKeys.list(memoName),
