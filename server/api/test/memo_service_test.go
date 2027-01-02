@@ -297,6 +297,36 @@ func TestCreateMemoAcceptsUUID(t *testing.T) {
 	require.Equal(t, "memos/"+memoID, memo.Name)
 }
 
+func TestCreateMemoKeepsPinned(t *testing.T) {
+	ctx := context.Background()
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+
+	user, err := ts.CreateRegularUser(ctx, "test-user")
+	require.NoError(t, err)
+	userCtx := ts.CreateUserContext(ctx, user.ID)
+
+	pinned, err := ts.Service.CreateMemo(userCtx, &apipb.CreateMemoRequest{
+		Memo: &apipb.Memo{Content: "Pinned from the start", Visibility: apipb.Visibility_PRIVATE, Pinned: true},
+	})
+	require.NoError(t, err)
+	require.True(t, pinned.Pinned)
+	plain, err := ts.Service.CreateMemo(userCtx, &apipb.CreateMemoRequest{
+		Memo: &apipb.Memo{Content: "Not pinned", Visibility: apipb.Visibility_PRIVATE},
+	})
+	require.NoError(t, err)
+	require.False(t, plain.Pinned)
+
+	// The stored memo is pinned, so it leads a list ordered by pinned although it is older.
+	got, err := ts.Service.GetMemo(userCtx, &apipb.GetMemoRequest{Name: pinned.Name})
+	require.NoError(t, err)
+	require.True(t, got.Pinned)
+	list, err := ts.Service.ListMemos(userCtx, &apipb.ListMemosRequest{OrderBy: "pinned desc, create_time desc"})
+	require.NoError(t, err)
+	require.Len(t, list.Memos, 2)
+	require.Equal(t, pinned.Name, list.Memos[0].Name)
+}
+
 func TestCreateMemoRetryAfterCommit(t *testing.T) {
 	ctx := context.Background()
 	ts := NewTestService(t)
@@ -1324,6 +1354,37 @@ func TestListCommentsFiltersArchivedBeforePagination(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, secondPage.Memos, 1)
 	require.Empty(t, secondPage.NextPageToken)
+}
+
+func TestUpdateMemoRejectsUnknownState(t *testing.T) {
+	ctx := context.Background()
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+
+	user, err := ts.CreateRegularUser(ctx, "state-owner")
+	require.NoError(t, err)
+	userCtx := ts.CreateUserContext(ctx, user.ID)
+	memo, err := ts.Service.CreateMemo(userCtx, &apipb.CreateMemoRequest{Memo: &apipb.Memo{Content: "archived memo"}})
+	require.NoError(t, err)
+	_, err = ts.Service.UpdateMemo(userCtx, &apipb.UpdateMemoRequest{
+		Memo:       &apipb.Memo{Name: memo.Name, State: apipb.State_ARCHIVED},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"state"}},
+	})
+	require.NoError(t, err)
+
+	// The REST gateway decodes a misspelled enum name as the zero value.
+	for _, state := range []apipb.State{apipb.State_STATE_UNSPECIFIED, apipb.State(99)} {
+		_, err = ts.Service.UpdateMemo(userCtx, &apipb.UpdateMemoRequest{
+			Memo:       &apipb.Memo{Name: memo.Name, Content: "changed", State: state},
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"content", "state"}},
+		})
+		require.Equal(t, codes.InvalidArgument, status.Code(err), state)
+
+		stored, err := ts.Service.GetMemo(userCtx, &apipb.GetMemoRequest{Name: memo.Name})
+		require.NoError(t, err)
+		require.Equal(t, apipb.State_ARCHIVED, stored.State, state)
+		require.Equal(t, "archived memo", stored.Content, state)
+	}
 }
 
 func TestMemoCommentKeepsIndependentVisibilityAndAllowsAudienceUpdates(t *testing.T) {

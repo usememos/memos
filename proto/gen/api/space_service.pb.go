@@ -1482,105 +1482,105 @@ var File_api_space_service_proto protoreflect.FileDescriptor
 
 const file_api_space_service_proto_rawDesc = "" +
 	"\n" +
-	"\x17api/space_service.proto\x12\tmemos.api\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\"\x80\x03\n" +
-	"\x05Space\x12\x17\n" +
-	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12\x19\n" +
-	"\x05title\x18\x02 \x01(\tB\x03\xe0A\x02R\x05title\x12%\n" +
-	"\vdescription\x18\x03 \x01(\tB\x03\xe0A\x01R\vdescription\x12.\n" +
-	"\x04icon\x18\x04 \x01(\v2\x15.memos.api.Space.IconB\x03\xe0A\x01R\x04icon\x12L\n" +
-	"\x11current_user_role\x18\x05 \x01(\x0e2\x1b.memos.api.SpaceMember.RoleB\x03\xe0A\x03R\x0fcurrentUserRole\x12&\n" +
-	"\fmember_count\x18\x06 \x01(\x05B\x03\xe0A\x03R\vmemberCount\x1aA\n" +
+	"\x17api/space_service.proto\x12\tmemos.api\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\"\x86\x03\n" +
+	"\x05Space\x12\x18\n" +
+	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1a\n" +
+	"\x05title\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x05title\x12&\n" +
+	"\vdescription\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\vdescription\x12/\n" +
+	"\x04icon\x18\x04 \x01(\v2\x15.memos.api.Space.IconB\x04\xe2A\x01\x01R\x04icon\x12M\n" +
+	"\x11current_user_role\x18\x05 \x01(\x0e2\x1b.memos.api.SpaceMember.RoleB\x04\xe2A\x01\x03R\x0fcurrentUserRole\x12'\n" +
+	"\fmember_count\x18\x06 \x01(\x05B\x04\xe2A\x01\x03R\vmemberCount\x1aA\n" +
 	"\x04Icon\x12\x16\n" +
 	"\x05emoji\x18\x01 \x01(\tH\x00R\x05emoji\x12\x18\n" +
 	"\x06lucide\x18\x02 \x01(\tH\x00R\x06lucideB\a\n" +
 	"\x05value:3\xeaA0\n" +
-	"\x0fmemos.api/Space\x12\x0espaces/{space}*\x06spaces2\x05space\"Y\n" +
-	"\x11ListSpacesRequest\x12 \n" +
-	"\tpage_size\x18\x01 \x01(\x05B\x03\xe0A\x01R\bpageSize\x12\"\n" +
+	"\x0fmemos.api/Space\x12\x0espaces/{space}*\x06spaces2\x05space\"[\n" +
+	"\x11ListSpacesRequest\x12!\n" +
+	"\tpage_size\x18\x01 \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
 	"\n" +
-	"page_token\x18\x02 \x01(\tB\x03\xe0A\x01R\tpageToken\"f\n" +
+	"page_token\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\"f\n" +
 	"\x12ListSpacesResponse\x12(\n" +
 	"\x06spaces\x18\x01 \x03(\v2\x10.memos.api.SpaceR\x06spaces\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\">\n" +
-	"\x0fGetSpaceRequest\x12+\n" +
-	"\x04name\x18\x01 \x01(\tB\x17\xe0A\x02\xfaA\x11\n" +
-	"\x0fmemos.api/SpaceR\x04name\"a\n" +
-	"\x12CreateSpaceRequest\x12+\n" +
-	"\x05space\x18\x01 \x01(\v2\x10.memos.api.SpaceB\x03\xe0A\x02R\x05space\x12\x1e\n" +
-	"\bspace_id\x18\x02 \x01(\tB\x03\xe0A\x01R\aspaceId\"\x83\x01\n" +
-	"\x12UpdateSpaceRequest\x12+\n" +
-	"\x05space\x18\x01 \x01(\v2\x10.memos.api.SpaceB\x03\xe0A\x02R\x05space\x12@\n" +
-	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x03\xe0A\x02R\n" +
-	"updateMask\"A\n" +
-	"\x12DeleteSpaceRequest\x12+\n" +
-	"\x04name\x18\x01 \x01(\tB\x17\xe0A\x02\xfaA\x11\n" +
-	"\x0fmemos.api/SpaceR\x04name\"\x93\x02\n" +
-	"\vSpaceMember\x12\x17\n" +
-	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12*\n" +
-	"\x04user\x18\x02 \x01(\tB\x16\xe0A\x02\xfaA\x10\n" +
-	"\x0ememos.api/UserR\x04user\x124\n" +
-	"\x04role\x18\x03 \x01(\x0e2\x1b.memos.api.SpaceMember.RoleB\x03\xe0A\x02R\x04role\"1\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"?\n" +
+	"\x0fGetSpaceRequest\x12,\n" +
+	"\x04name\x18\x01 \x01(\tB\x18\xe2A\x01\x02\xfaA\x11\n" +
+	"\x0fmemos.api/SpaceR\x04name\"c\n" +
+	"\x12CreateSpaceRequest\x12,\n" +
+	"\x05space\x18\x01 \x01(\v2\x10.memos.api.SpaceB\x04\xe2A\x01\x02R\x05space\x12\x1f\n" +
+	"\bspace_id\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\aspaceId\"\x85\x01\n" +
+	"\x12UpdateSpaceRequest\x12,\n" +
+	"\x05space\x18\x01 \x01(\v2\x10.memos.api.SpaceB\x04\xe2A\x01\x02R\x05space\x12A\n" +
+	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x04\xe2A\x01\x02R\n" +
+	"updateMask\"B\n" +
+	"\x12DeleteSpaceRequest\x12,\n" +
+	"\x04name\x18\x01 \x01(\tB\x18\xe2A\x01\x02\xfaA\x11\n" +
+	"\x0fmemos.api/SpaceR\x04name\"\x96\x02\n" +
+	"\vSpaceMember\x12\x18\n" +
+	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12+\n" +
+	"\x04user\x18\x02 \x01(\tB\x17\xe2A\x01\x02\xfaA\x10\n" +
+	"\x0ememos.api/UserR\x04user\x125\n" +
+	"\x04role\x18\x03 \x01(\x0e2\x1b.memos.api.SpaceMember.RoleB\x04\xe2A\x01\x02R\x04role\"1\n" +
 	"\x04Role\x12\x14\n" +
 	"\x10ROLE_UNSPECIFIED\x10\x00\x12\t\n" +
 	"\x05ADMIN\x10\x01\x12\b\n" +
 	"\x04USER\x10\x02:V\xeaAS\n" +
-	"\x15memos.api/SpaceMember\x12\x1fspaces/{space}/members/{member}*\fspaceMembers2\vspaceMember\"\x96\x01\n" +
-	"\x17ListSpaceMembersRequest\x125\n" +
-	"\x06parent\x18\x01 \x01(\tB\x1d\xe0A\x02\xfaA\x17\x12\x15memos.api/SpaceMemberR\x06parent\x12 \n" +
-	"\tpage_size\x18\x02 \x01(\x05B\x03\xe0A\x01R\bpageSize\x12\"\n" +
+	"\x15memos.api/SpaceMember\x12\x1fspaces/{space}/members/{member}*\fspaceMembers2\vspaceMember\"\x99\x01\n" +
+	"\x17ListSpaceMembersRequest\x126\n" +
+	"\x06parent\x18\x01 \x01(\tB\x1e\xe2A\x01\x02\xfaA\x17\x12\x15memos.api/SpaceMemberR\x06parent\x12!\n" +
+	"\tpage_size\x18\x02 \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
 	"\n" +
-	"page_token\x18\x03 \x01(\tB\x03\xe0A\x01R\tpageToken\"\x7f\n" +
+	"page_token\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\"\x7f\n" +
 	"\x18ListSpaceMembersResponse\x12;\n" +
 	"\rspace_members\x18\x01 \x03(\v2\x16.memos.api.SpaceMemberR\fspaceMembers\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"J\n" +
-	"\x15GetSpaceMemberRequest\x121\n" +
-	"\x04name\x18\x01 \x01(\tB\x1d\xe0A\x02\xfaA\x17\n" +
-	"\x15memos.api/SpaceMemberR\x04name\"\x9c\x01\n" +
-	"\x18UpdateSpaceMemberRequest\x12>\n" +
-	"\fspace_member\x18\x01 \x01(\v2\x16.memos.api.SpaceMemberB\x03\xe0A\x02R\vspaceMember\x12@\n" +
-	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x03\xe0A\x02R\n" +
-	"updateMask\"M\n" +
-	"\x18DeleteSpaceMemberRequest\x121\n" +
-	"\x04name\x18\x01 \x01(\tB\x1d\xe0A\x02\xfaA\x17\n" +
-	"\x15memos.api/SpaceMemberR\x04name\"\xab\x02\n" +
-	"\x0fSpaceInvitation\x12\x17\n" +
-	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x120\n" +
-	"\ainvitee\x18\x02 \x01(\tB\x16\xe0A\x02\xfaA\x10\n" +
-	"\x0ememos.api/UserR\ainvitee\x124\n" +
-	"\x04role\x18\x03 \x01(\x0e2\x1b.memos.api.SpaceMember.RoleB\x03\xe0A\x02R\x04role\x12+\n" +
-	"\x05space\x18\x04 \x01(\v2\x10.memos.api.SpaceB\x03\xe0A\x03R\x05space:j\xeaAg\n" +
-	"\x19memos.api/SpaceInvitation\x12'spaces/{space}/invitations/{invitation}*\x10spaceInvitations2\x0fspaceInvitation\"\x9e\x01\n" +
-	"\x1bListSpaceInvitationsRequest\x129\n" +
-	"\x06parent\x18\x01 \x01(\tB!\xe0A\x02\xfaA\x1b\x12\x19memos.api/SpaceInvitationR\x06parent\x12 \n" +
-	"\tpage_size\x18\x02 \x01(\x05B\x03\xe0A\x01R\bpageSize\x12\"\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"K\n" +
+	"\x15GetSpaceMemberRequest\x122\n" +
+	"\x04name\x18\x01 \x01(\tB\x1e\xe2A\x01\x02\xfaA\x17\n" +
+	"\x15memos.api/SpaceMemberR\x04name\"\x9e\x01\n" +
+	"\x18UpdateSpaceMemberRequest\x12?\n" +
+	"\fspace_member\x18\x01 \x01(\v2\x16.memos.api.SpaceMemberB\x04\xe2A\x01\x02R\vspaceMember\x12A\n" +
+	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x04\xe2A\x01\x02R\n" +
+	"updateMask\"N\n" +
+	"\x18DeleteSpaceMemberRequest\x122\n" +
+	"\x04name\x18\x01 \x01(\tB\x1e\xe2A\x01\x02\xfaA\x17\n" +
+	"\x15memos.api/SpaceMemberR\x04name\"\xaf\x02\n" +
+	"\x0fSpaceInvitation\x12\x18\n" +
+	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x121\n" +
+	"\ainvitee\x18\x02 \x01(\tB\x17\xe2A\x01\x02\xfaA\x10\n" +
+	"\x0ememos.api/UserR\ainvitee\x125\n" +
+	"\x04role\x18\x03 \x01(\x0e2\x1b.memos.api.SpaceMember.RoleB\x04\xe2A\x01\x02R\x04role\x12,\n" +
+	"\x05space\x18\x04 \x01(\v2\x10.memos.api.SpaceB\x04\xe2A\x01\x03R\x05space:j\xeaAg\n" +
+	"\x19memos.api/SpaceInvitation\x12'spaces/{space}/invitations/{invitation}*\x10spaceInvitations2\x0fspaceInvitation\"\xa1\x01\n" +
+	"\x1bListSpaceInvitationsRequest\x12:\n" +
+	"\x06parent\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\x12\x19memos.api/SpaceInvitationR\x06parent\x12!\n" +
+	"\tpage_size\x18\x02 \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
 	"\n" +
-	"page_token\x18\x03 \x01(\tB\x03\xe0A\x01R\tpageToken\"\x8f\x01\n" +
+	"page_token\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\"\x8f\x01\n" +
 	"\x1cListSpaceInvitationsResponse\x12G\n" +
 	"\x11space_invitations\x18\x01 \x03(\v2\x1a.memos.api.SpaceInvitationR\x10spaceInvitations\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\x97\x01\n" +
-	"\x1fListUserSpaceInvitationsRequest\x12.\n" +
-	"\x06parent\x18\x01 \x01(\tB\x16\xe0A\x02\xfaA\x10\n" +
-	"\x0ememos.api/UserR\x06parent\x12 \n" +
-	"\tpage_size\x18\x02 \x01(\x05B\x03\xe0A\x01R\bpageSize\x12\"\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\x9a\x01\n" +
+	"\x1fListUserSpaceInvitationsRequest\x12/\n" +
+	"\x06parent\x18\x01 \x01(\tB\x17\xe2A\x01\x02\xfaA\x10\n" +
+	"\x0ememos.api/UserR\x06parent\x12!\n" +
+	"\tpage_size\x18\x02 \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
 	"\n" +
-	"page_token\x18\x03 \x01(\tB\x03\xe0A\x01R\tpageToken\"\x93\x01\n" +
+	"page_token\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\"\x93\x01\n" +
 	" ListUserSpaceInvitationsResponse\x12G\n" +
 	"\x11space_invitations\x18\x01 \x03(\v2\x1a.memos.api.SpaceInvitationR\x10spaceInvitations\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"R\n" +
-	"\x19GetSpaceInvitationRequest\x125\n" +
-	"\x04name\x18\x01 \x01(\tB!\xe0A\x02\xfaA\x1b\n" +
-	"\x19memos.api/SpaceInvitationR\x04name\"\xa5\x01\n" +
-	"\x1cCreateSpaceInvitationRequest\x129\n" +
-	"\x06parent\x18\x01 \x01(\tB!\xe0A\x02\xfaA\x1b\x12\x19memos.api/SpaceInvitationR\x06parent\x12J\n" +
-	"\x10space_invitation\x18\x02 \x01(\v2\x1a.memos.api.SpaceInvitationB\x03\xe0A\x02R\x0fspaceInvitation\"U\n" +
-	"\x1cDeleteSpaceInvitationRequest\x125\n" +
-	"\x04name\x18\x01 \x01(\tB!\xe0A\x02\xfaA\x1b\n" +
-	"\x19memos.api/SpaceInvitationR\x04name\"U\n" +
-	"\x1cAcceptSpaceInvitationRequest\x125\n" +
-	"\x04name\x18\x01 \x01(\tB!\xe0A\x02\xfaA\x1b\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"S\n" +
+	"\x19GetSpaceInvitationRequest\x126\n" +
+	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
+	"\x19memos.api/SpaceInvitationR\x04name\"\xa7\x01\n" +
+	"\x1cCreateSpaceInvitationRequest\x12:\n" +
+	"\x06parent\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\x12\x19memos.api/SpaceInvitationR\x06parent\x12K\n" +
+	"\x10space_invitation\x18\x02 \x01(\v2\x1a.memos.api.SpaceInvitationB\x04\xe2A\x01\x02R\x0fspaceInvitation\"V\n" +
+	"\x1cDeleteSpaceInvitationRequest\x126\n" +
+	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
 	"\x19memos.api/SpaceInvitationR\x04name\"V\n" +
-	"\x1dDeclineSpaceInvitationRequest\x125\n" +
-	"\x04name\x18\x01 \x01(\tB!\xe0A\x02\xfaA\x1b\n" +
+	"\x1cAcceptSpaceInvitationRequest\x126\n" +
+	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
+	"\x19memos.api/SpaceInvitationR\x04name\"W\n" +
+	"\x1dDeclineSpaceInvitationRequest\x126\n" +
+	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
 	"\x19memos.api/SpaceInvitationR\x04name2\xac\x11\n" +
 	"\fSpaceService\x12a\n" +
 	"\n" +

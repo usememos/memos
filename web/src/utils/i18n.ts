@@ -48,16 +48,18 @@ const setStoredLocale = (locale: Locale): void => {
   }
 };
 
-// The script a locale is normally written in, such as "Hant" for "zh-MO".
-const getLikelyScript = (locale: string): string | undefined => {
+const parseLocale = (tag: string): Intl.Locale | undefined => {
   try {
-    return new Intl.Locale(locale).maximize().script;
+    return new Intl.Locale(tag);
   } catch {
     return undefined;
   }
 };
 
-export const findNearestMatchedLanguage = (language: string): Locale => {
+export const findNearestMatchedLanguage = (tag: string): Locale => {
+  // Match the language and region regardless of casing or preferences such as the hour cycle.
+  const locale = parseLocale(tag);
+  const language = locale?.baseName ?? tag;
   if (locales.includes(language as TLocale)) {
     return language as Locale;
   }
@@ -81,8 +83,8 @@ export const findNearestMatchedLanguage = (language: string): Locale => {
   // If some match is undesired, it can be overridden in src/i18n.ts `fallbacks` option
   const sameLanguage = locales.filter((existing) => existing.split("-")[0] === primaryLanguage);
   if (sameLanguage.length > 0) {
-    const script = getLikelyScript(language);
-    return (sameLanguage.find((existing) => getLikelyScript(existing) === script) ?? sameLanguage[0]) as Locale;
+    const script = locale?.maximize().script;
+    return (sameLanguage.find((existing) => parseLocale(existing)?.maximize().script === script) ?? sameLanguage[0]) as Locale;
   }
 
   // should be "en", so the selector is not empty if there isn't a translation for current user's language

@@ -147,7 +147,24 @@ func TestSpeechWAVEndPadding(t *testing.T) {
 	require.ErrorContains(t, err, "after Opus end padding")
 }
 
-func TestWebMOpusToWAVWithMaxBytes(t *testing.T) {
+func TestWriteWAV(t *testing.T) {
+	wav := bytes.NewBuffer(make([]byte, wavHeaderSize))
+	frame := []int16{-32768, 32767}
+	appendPCM(wav, frame)
+	frame[0], frame[1] = -1, 0x1234
+	appendPCM(wav, frame)
+	writeWAVHeader(wav.Bytes(), 48000, 2)
+
+	data := wav.Bytes()
+	require.Equal(t, uint32(len(data)-8), binary.LittleEndian.Uint32(data[4:]))
+	require.Equal(t, uint16(2), binary.LittleEndian.Uint16(data[22:]))
+	require.Equal(t, uint32(48000), binary.LittleEndian.Uint32(data[24:]))
+	require.Equal(t, uint32(8), binary.LittleEndian.Uint32(data[40:]))
+	require.Equal(t, []byte{0x00, 0x80, 0xff, 0x7f, 0xff, 0xff, 0x34, 0x12}, data[wavHeaderSize:])
+}
+
+func monoWebM(t testing.TB, blocks []ebml.Block) []byte {
+	t.Helper()
 	head := make([]byte, 19)
 	copy(head, "OpusHead")
 	head[8], head[9] = 1, 1
@@ -159,32 +176,48 @@ func TestWebMOpusToWAVWithMaxBytes(t *testing.T) {
 		CodecPrivate: head,
 		Audio:        &webm.Audio{Channels: 1, SamplingFrequency: 48000},
 	}}
-	silence := ebml.Block{TrackNumber: 1, Data: [][]byte{{0xf8, 0xff, 0xfe}}}
-	doc.Segment.Cluster = []webm.Cluster{{
-		SimpleBlock: []ebml.Block{silence},
-	}}
+	doc.Segment.Cluster = []webm.Cluster{{SimpleBlock: blocks}}
 	var input bytes.Buffer
 	require.NoError(t, ebml.Marshal(&doc, &input))
+	return input.Bytes()
+}
+
+func TestWebMOpusToWAVWithMaxBytes(t *testing.T) {
+	silence := ebml.Block{TrackNumber: 1, Data: [][]byte{{0xf8, 0xff, 0xfe}}}
+	input := monoWebM(t, []ebml.Block{silence})
 
 	const exactSize = wavHeaderSize + 960*wavBytesPerSample
 
-	_, err := WebMOpusToWAVWithMaxBytes(input.Bytes(), wavHeaderSize-1)
+	_, err := WebMOpusToWAVWithMaxBytes(input, wavHeaderSize-1)
 	require.ErrorIs(t, err, ErrWAVTooLarge)
 
-	_, err = WebMOpusToWAVWithMaxBytes(input.Bytes(), wavHeaderSize)
+	_, err = WebMOpusToWAVWithMaxBytes(input, wavHeaderSize)
 	require.ErrorIs(t, err, ErrWAVTooLarge)
 
-	_, err = WebMOpusToWAVWithMaxBytes(input.Bytes(), exactSize-1)
+	_, err = WebMOpusToWAVWithMaxBytes(input, exactSize-1)
 	require.ErrorIs(t, err, ErrWAVTooLarge)
 
-	wav, err := WebMOpusToWAVWithMaxBytes(input.Bytes(), exactSize)
+	wav, err := WebMOpusToWAVWithMaxBytes(input, exactSize)
 	require.NoError(t, err)
 	require.Len(t, wav, exactSize)
 
 	// Abort before reaching an invalid trailing packet once maxBytes is exceeded.
-	doc.Segment.Cluster[0].SimpleBlock = []ebml.Block{silence, silence, {TrackNumber: 1, Data: [][]byte{{0xff}}}}
-	input.Reset()
-	require.NoError(t, ebml.Marshal(&doc, &input))
-	_, err = WebMOpusToWAVWithMaxBytes(input.Bytes(), exactSize)
+	input = monoWebM(t, []ebml.Block{silence, silence, {TrackNumber: 1, Data: [][]byte{{0xff}}}})
+	_, err = WebMOpusToWAVWithMaxBytes(input, exactSize)
 	require.ErrorIs(t, err, ErrWAVTooLarge)
+}
+
+func BenchmarkWebMOpusToWAVWithMaxBytes(b *testing.B) {
+	// At 48 kHz, 150 seconds of mono audio fits just under Gemini's 14 MiB limit.
+	blocks := make([]ebml.Block, 150*50)
+	for i := range blocks {
+		blocks[i] = ebml.Block{TrackNumber: 1, Data: [][]byte{{0xf8, 0xff, 0xfe}}}
+	}
+	input := monoWebM(b, blocks)
+	b.ReportAllocs()
+	for b.Loop() {
+		if _, err := WebMOpusToWAVWithMaxBytes(input, 14<<20); err != nil {
+			b.Fatal(err)
+		}
+	}
 }

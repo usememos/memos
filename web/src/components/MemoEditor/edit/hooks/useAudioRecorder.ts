@@ -148,11 +148,12 @@ export const useAudioRecorder = (options: UseAudioRecorderOptions) => {
         return;
       }
 
+      // Keep the stream available to cleanup even if recorder setup throws.
+      mediaStreamRef.current = stream;
       const mimeType = getSupportedAudioMimeType() ?? FALLBACK_AUDIO_MIME_TYPE;
       const mediaRecorder = new MediaRecorder(stream, getSupportedAudioMimeType() ? { mimeType } : undefined);
 
       recorderMimeTypeRef.current = mimeType;
-      mediaStreamRef.current = stream;
       setRecordingStream(stream);
       mediaRecorderRef.current = mediaRecorder;
       chunksRef.current = [];

@@ -125,9 +125,8 @@ const AudioAttachmentItem = ({ filename, sourceUrl, mimeType, size }: AudioAttac
 
   const skip = (seconds: number) => {
     const audio = audioRef.current;
-    if (!audio) return;
-    const limit = duration > 0 ? duration : Number.POSITIVE_INFINITY;
-    handleSeek(Math.min(Math.max(audio.currentTime + seconds, 0), limit));
+    if (!audio || duration === 0) return;
+    handleSeek(Math.min(Math.max(audio.currentTime + seconds, 0), duration));
   };
 
   const handlePlayerOpenChange = (open: boolean) => {
@@ -166,7 +165,8 @@ const AudioAttachmentItem = ({ filename, sourceUrl, mimeType, size }: AudioAttac
         onTimeUpdate={playerOpen ? (e) => setCurrentTime(e.currentTarget.currentTime) : undefined}
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
-        onEnded={() => {
+        onEnded={(e) => {
+          e.currentTarget.currentTime = 0;
           setIsPlaying(false);
           setCurrentTime(0);
         }}
@@ -198,6 +198,7 @@ const AudioAttachmentItem = ({ filename, sourceUrl, mimeType, size }: AudioAttac
                   render={
                     <Button
                       variant="ghost"
+                      disabled={duration === 0}
                       onClick={() => skip(-SKIP_SECONDS)}
                       aria-label={t("audio-player.back", { seconds: SKIP_SECONDS })}
                       icon={<RotateCcwIcon />}
@@ -217,6 +218,7 @@ const AudioAttachmentItem = ({ filename, sourceUrl, mimeType, size }: AudioAttac
                   render={
                     <Button
                       variant="ghost"
+                      disabled={duration === 0}
                       onClick={() => skip(SKIP_SECONDS)}
                       aria-label={t("audio-player.forward", { seconds: SKIP_SECONDS })}
                       icon={<RotateCwIcon />}

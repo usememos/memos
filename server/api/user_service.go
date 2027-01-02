@@ -432,7 +432,10 @@ func (s *APIService) UpdateUser(ctx context.Context, request *apipb.UpdateUserRe
 			if currentUser.Role != store.RoleAdmin {
 				return nil, status.Errorf(codes.PermissionDenied, "permission denied")
 			}
-			role := convertUserRoleToStore(request.User.Role)
+			role, err := validateUpdateUserRole(request.User.Role)
+			if err != nil {
+				return nil, err
+			}
 			update.Role = &role
 		case "password":
 			if instanceGeneralSetting.DisallowPasswordAuth {
@@ -452,7 +455,10 @@ func (s *APIService) UpdateUser(ctx context.Context, request *apipb.UpdateUserRe
 			if currentUser.Role != store.RoleAdmin {
 				return nil, status.Errorf(codes.PermissionDenied, "permission denied")
 			}
-			rowStatus := convertStateToStore(request.User.State)
+			rowStatus, err := validateUpdateState(request.User.State)
+			if err != nil {
+				return nil, err
+			}
 			update.RowStatus = &rowStatus
 		default:
 			return nil, status.Errorf(codes.InvalidArgument, "invalid update path: %s", field)

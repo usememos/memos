@@ -3,6 +3,7 @@ package sqlite
 import (
 	"context"
 	"database/sql"
+	"strings"
 
 	"github.com/pkg/errors"
 
@@ -58,7 +59,7 @@ func NewDB(profile *profile.Profile) (store.Driver, error) {
 	// - https://pkg.go.dev/modernc.org/sqlite#Driver.Open
 	// - https://www.sqlite.org/sharedcache.html
 	// - https://www.sqlite.org/pragma.html
-	sqliteDB, err := sql.Open("sqlite", profile.DSN+"?_pragma=foreign_keys(0)&_pragma=busy_timeout(10000)&_pragma=journal_mode(WAL)&_pragma=mmap_size(0)&_txlock=immediate")
+	sqliteDB, err := sql.Open("sqlite", withConnectionOptions(profile.DSN))
 	if err != nil {
 		return nil, errors.Wrapf(err, "failed to open db with dsn: %s", profile.DSN)
 	}
@@ -66,6 +67,20 @@ func NewDB(profile *profile.Profile) (store.Driver, error) {
 	driver := DB{db: sqliteDB, profile: profile}
 
 	return &driver, nil
+}
+
+// connectionOptions are the query parameters NewDB adds to every DSN.
+const connectionOptions = "_pragma=foreign_keys(0)&_pragma=busy_timeout(10000)&_pragma=journal_mode(WAL)&_pragma=mmap_size(0)&_txlock=immediate"
+
+// withConnectionOptions appends connectionOptions to dsn. When the DSN already
+// has a query, such as a pragma of its own or a file: URI parameter, the
+// options join it with &: a second ? would end up inside the value of the
+// DSN's last parameter, and opening the database would then fail.
+func withConnectionOptions(dsn string) string {
+	if strings.Contains(dsn, "?") {
+		return dsn + "&" + connectionOptions
+	}
+	return dsn + "?" + connectionOptions
 }
 
 func (d *DB) GetDB() *sql.DB {

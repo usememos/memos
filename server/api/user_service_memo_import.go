@@ -271,11 +271,12 @@ func (i *memoImporter) createMemo(record *memoexport.Memo, targetUID string, con
 			parentID = &parent.ID
 		}
 	}
-	toBind, created, err := i.importAttachments(record, nil)
+	imported, err := i.importAttachments(record, nil)
 	if err != nil {
 		return err
 	}
-	err = i.bindAttachments(memo, memo.Content, toBind, created, func(prepared *preparedMemoAttachments, required []int32) error {
+	err = i.bindAttachments(memo, memo.Content, imported.toBind, imported, func(content string, prepared *preparedMemoAttachments, required []int32) error {
+		memo.Content = content
 		if err := i.service.createMemoWithMutation(i.ctx, i.user, memo, parentID, prepared, required, nil, true); err != nil {
 			return mapMemoCreateError(err, targetUID, "failed to create memo")
 		}
@@ -305,7 +306,6 @@ func (i *memoImporter) replaceMemo(record *memoexport.Memo, existing *store.Memo
 	}
 	update := &store.UpdateMemo{
 		ID:         existing.ID,
-		Content:    &next.Content,
 		Payload:    next.Payload,
 		Visibility: &next.Visibility,
 		Pinned:     &next.Pinned,
@@ -323,11 +323,12 @@ func (i *memoImporter) replaceMemo(record *memoexport.Memo, existing *store.Memo
 	for _, attachment := range current {
 		names = append(names, &apipb.Attachment{Name: AttachmentNamePrefix + attachment.UID})
 	}
-	toBind, created, err := i.importAttachments(record, current)
+	imported, err := i.importAttachments(record, current)
 	if err != nil {
 		return err
 	}
-	err = i.bindAttachments(existing, next.Content, append(names, toBind...), created, func(prepared *preparedMemoAttachments, required []int32) error {
+	err = i.bindAttachments(existing, next.Content, append(names, imported.toBind...), imported, func(content string, prepared *preparedMemoAttachments, required []int32) error {
+		update.Content = &content
 		return i.service.applyMemoMutation(i.ctx, existing, prepared, update, required, nil)
 	})
 	if err != nil {
@@ -340,10 +341,19 @@ func (i *memoImporter) replaceMemo(record *memoexport.Memo, existing *store.Memo
 }
 
 // bindAttachments prepares the memo's attachment set, resolves the managed
-// references in content, and runs write. When any step fails, the attachments
-// this run created for the memo are removed again.
-func (i *memoImporter) bindAttachments(memo *store.Memo, content string, names, created []*apipb.Attachment, write func(*preparedMemoAttachments, []int32) error) error {
+// references in content, and runs write with the content to store, in which the
+// references follow the attachments that changed UID. When any step fails, the
+// attachments this run created for the memo are removed again.
+func (i *memoImporter) bindAttachments(memo *store.Memo, content string, names []*apipb.Attachment, imported *importedAttachments, write func(string, *preparedMemoAttachments, []int32) error) error {
 	err := func() error {
+		content, err := i.service.renameManagedAttachmentReferences(content, imported.renamed)
+		if err != nil {
+			return err
+		}
+		// A new UID can be longer than the one in the archive.
+		if err := usagelimit.CheckMemoContentSize(i.ctx, i.service.Store, i.user.ID, int64(len(content))); err != nil {
+			return err
+		}
 		prepared, err := i.service.prepareMemoAttachments(i.ctx, i.user, memo, names)
 		if err != nil {
 			return err
@@ -352,10 +362,10 @@ func (i *memoImporter) bindAttachments(memo *store.Memo, content string, names, 
 		if err != nil {
 			return err
 		}
-		return write(prepared, required)
+		return write(content, prepared, required)
 	}()
 	if err != nil {
-		i.discardAttachments(created)
+		i.discardAttachments(imported.created)
 	}
 	return err
 }
@@ -457,40 +467,52 @@ func (i *memoImporter) resolveMemo(uid string) (*store.Memo, error) {
 	return memo, nil
 }
 
+// importedAttachments is what importAttachments did for one record.
+type importedAttachments struct {
+	toBind []*apipb.Attachment
+	// created holds only attachments this run stored; a pre-existing
+	// attachment that is merely re-bound is never discarded on failure.
+	created []*apipb.Attachment
+	// renamed maps archive UIDs to the UIDs those attachments have here, for
+	// the ones that differ.
+	renamed map[string]string
+}
+
 // importAttachments creates the attachments of a record that the memo does
-// not already hold and returns both the names to bind and the subset newly
-// stored by this run.
-func (i *memoImporter) importAttachments(record *memoexport.Memo, current []*store.Attachment) ([]*apipb.Attachment, []*apipb.Attachment, error) {
+// not already hold.
+func (i *memoImporter) importAttachments(record *memoexport.Memo, current []*store.Attachment) (*importedAttachments, error) {
 	bound := make(map[string]struct{}, len(current))
 	for _, attachment := range current {
 		bound[attachment.UID] = struct{}{}
 	}
-	toBind := make([]*apipb.Attachment, 0, len(record.Attachments))
-	// created holds only attachments this run stored; a pre-existing
-	// attachment that is merely re-bound is never discarded on failure.
-	created := make([]*apipb.Attachment, 0, len(record.Attachments))
+	imported := &importedAttachments{renamed: make(map[string]string)}
 	for index := range record.Attachments {
 		entry := &record.Attachments[index]
 		if _, ok := bound[entry.UID]; ok {
 			continue
 		}
-		if _, ok := bound[importedUID(i.user.ID, entry.UID)]; ok {
+		derived := importedUID(i.user.ID, entry.UID)
+		if _, ok := bound[derived]; ok {
+			imported.renamed[entry.UID] = derived
 			continue
 		}
 		name, stored, err := i.importAttachment(entry)
 		if err != nil {
-			i.discardAttachments(created)
-			return nil, nil, errors.Wrapf(err, "attachment %s", entry.UID)
+			i.discardAttachments(imported.created)
+			return nil, errors.Wrapf(err, "attachment %s", entry.UID)
+		}
+		if uid := strings.TrimPrefix(name, AttachmentNamePrefix); uid != entry.UID {
+			imported.renamed[entry.UID] = uid
 		}
 		attachment := &apipb.Attachment{Name: name}
-		toBind = append(toBind, attachment)
+		imported.toBind = append(imported.toBind, attachment)
 		if stored {
-			created = append(created, attachment)
+			imported.created = append(imported.created, attachment)
 			// Stored bytes count against the same upload budget as an upload.
 			i.service.charge(ratelimit.ScopeUploadUser, userKey(i.user.ID), 1)
 		}
 	}
-	return toBind, created, nil
+	return imported, nil
 }
 
 // importAttachment stores one attachment entry and returns the resource name

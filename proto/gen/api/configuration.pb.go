@@ -574,22 +574,22 @@ var File_api_configuration_proto protoreflect.FileDescriptor
 
 const file_api_configuration_proto_rawDesc = "" +
 	"\n" +
-	"\x17api/configuration.proto\x12\tmemos.api\x1a\x15api/idp_service.proto\x1a\x1aapi/instance_service.proto\x1a\x16api/user_service.proto\x1a\x1fgoogle/api/field_behavior.proto\"\x93\x03\n" +
-	"\rConfiguration\x12O\n" +
-	"\x12identity_providers\x18\x01 \x03(\v2\x1b.memos.api.IdentityProviderB\x03\xe0A\x01R\x11identityProviders\x12L\n" +
-	"\x11instance_settings\x18\x02 \x03(\v2\x1a.memos.api.InstanceSettingB\x03\xe0A\x01R\x10instanceSettings\x12*\n" +
-	"\x05users\x18\x03 \x03(\v2\x0f.memos.api.UserB\x03\xe0A\x01R\x05users\x12K\n" +
-	"\x11linked_identities\x18\x06 \x03(\v2\x19.memos.api.LinkedIdentityB\x03\xe0A\x01R\x10linkedIdentities\x127\n" +
-	"\tlifecycle\x18\x04 \x03(\v2\x14.memos.api.LifecycleB\x03\xe0A\x01R\tlifecycle\x121\n" +
-	"\aremoved\x18\x05 \x03(\v2\x12.memos.api.RemovedB\x03\xe0A\x01R\aremoved\"\xb9\x01\n" +
-	"\tLifecycle\x12\x1f\n" +
-	"\bresource\x18\x01 \x01(\tB\x03\xe0A\x02R\bresource\x12*\n" +
-	"\x0eignore_changes\x18\x02 \x03(\tB\x03\xe0A\x01R\rignoreChanges\x12,\n" +
-	"\x0fprevent_destroy\x18\x03 \x01(\bB\x03\xe0A\x01R\x0epreventDestroy\x121\n" +
-	"\x12write_only_version\x18\x04 \x01(\x05B\x03\xe0A\x01R\x10writeOnlyVersion\"I\n" +
-	"\aRemoved\x12\x1f\n" +
-	"\bresource\x18\x01 \x01(\tB\x03\xe0A\x02R\bresource\x12\x1d\n" +
-	"\adestroy\x18\x02 \x01(\bB\x03\xe0A\x01R\adestroy\"\xca\x01\n" +
+	"\x17api/configuration.proto\x12\tmemos.api\x1a\x15api/idp_service.proto\x1a\x1aapi/instance_service.proto\x1a\x16api/user_service.proto\x1a\x1fgoogle/api/field_behavior.proto\"\x99\x03\n" +
+	"\rConfiguration\x12P\n" +
+	"\x12identity_providers\x18\x01 \x03(\v2\x1b.memos.api.IdentityProviderB\x04\xe2A\x01\x01R\x11identityProviders\x12M\n" +
+	"\x11instance_settings\x18\x02 \x03(\v2\x1a.memos.api.InstanceSettingB\x04\xe2A\x01\x01R\x10instanceSettings\x12+\n" +
+	"\x05users\x18\x03 \x03(\v2\x0f.memos.api.UserB\x04\xe2A\x01\x01R\x05users\x12L\n" +
+	"\x11linked_identities\x18\x06 \x03(\v2\x19.memos.api.LinkedIdentityB\x04\xe2A\x01\x01R\x10linkedIdentities\x128\n" +
+	"\tlifecycle\x18\x04 \x03(\v2\x14.memos.api.LifecycleB\x04\xe2A\x01\x01R\tlifecycle\x122\n" +
+	"\aremoved\x18\x05 \x03(\v2\x12.memos.api.RemovedB\x04\xe2A\x01\x01R\aremoved\"\xbd\x01\n" +
+	"\tLifecycle\x12 \n" +
+	"\bresource\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\bresource\x12+\n" +
+	"\x0eignore_changes\x18\x02 \x03(\tB\x04\xe2A\x01\x01R\rignoreChanges\x12-\n" +
+	"\x0fprevent_destroy\x18\x03 \x01(\bB\x04\xe2A\x01\x01R\x0epreventDestroy\x122\n" +
+	"\x12write_only_version\x18\x04 \x01(\x05B\x04\xe2A\x01\x01R\x10writeOnlyVersion\"K\n" +
+	"\aRemoved\x12 \n" +
+	"\bresource\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\bresource\x12\x1e\n" +
+	"\adestroy\x18\x02 \x01(\bB\x04\xe2A\x01\x01R\adestroy\"\xca\x01\n" +
 	"\x04Plan\x12\x16\n" +
 	"\x06serial\x18\x01 \x01(\x03R\x06serial\x12D\n" +
 	"\x10resource_changes\x18\x02 \x03(\v2\x19.memos.api.ResourceChangeR\x0fresourceChanges\x120\n" +

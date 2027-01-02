@@ -2,11 +2,11 @@ package ai
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"strings"
 	"time"
 
-	"github.com/openai/openai-go/v3"
 	"github.com/pkg/errors"
 	"google.golang.org/genai"
 )
@@ -48,23 +48,21 @@ func Embed(ctx context.Context, cfg ProviderConfig, model string, texts []string
 	if err != nil {
 		return nil, err
 	}
-	if err := checkEmbeddings(embeddings, len(texts)); err != nil {
+	if err := checkEmbeddings(embeddings); err != nil {
 		return nil, err
 	}
 	return embeddings, nil
 }
 
 func embedOpenAI(ctx context.Context, cfg ProviderConfig, client *http.Client, model string, texts []string) ([][]float32, error) {
-	sdk, err := NewOpenAIClient(cfg, client)
-	if err != nil {
-		return nil, err
+	params := map[string]any{"model": model, "input": texts, "encoding_format": "float"}
+	var resp struct {
+		Data []struct {
+			Index     json.Number   `json:"index"`
+			Embedding []json.Number `json:"embedding"`
+		} `json:"data"`
 	}
-	resp, err := sdk.Embeddings.New(ctx, openai.EmbeddingNewParams{
-		Model:          model,
-		Input:          openai.EmbeddingNewParamsInputUnion{OfArrayOfStrings: texts},
-		EncodingFormat: openai.EmbeddingNewParamsEncodingFormatFloat,
-	}, RequestOptions(ctx)...)
-	if err != nil {
+	if err := postJSON(ctx, client, cfg, "embeddings", params, &resp); err != nil {
 		return nil, err
 	}
 	if len(resp.Data) != len(texts) {
@@ -73,14 +71,26 @@ func embedOpenAI(ctx context.Context, cfg ProviderConfig, client *http.Client, m
 	// Each embedding names the input it belongs to; the list need not be in order.
 	embeddings := make([][]float32, len(texts))
 	for _, data := range resp.Data {
-		if data.Index < 0 || int(data.Index) >= len(texts) || embeddings[data.Index] != nil {
+		// The SDK also accepted quoted numbers and defaulted an omitted index to zero.
+		if data.Index == "" {
+			data.Index = "0"
+		}
+		index, err := data.Index.Int64()
+		if err != nil {
+			return nil, errors.Wrap(ErrUnusableResponse, "invalid embedding index")
+		}
+		if index < 0 || index >= int64(len(texts)) || embeddings[index] != nil {
 			return nil, errors.Wrap(ErrUnusableResponse, "embedding index is out of range or repeated")
 		}
 		values := make([]float32, len(data.Embedding))
 		for i, value := range data.Embedding {
-			values[i] = float32(value)
+			n, err := value.Float64()
+			if err != nil {
+				return nil, errors.Wrap(ErrUnusableResponse, "invalid embedding value")
+			}
+			values[i] = float32(n)
 		}
-		embeddings[data.Index] = values
+		embeddings[index] = values
 	}
 	return embeddings, nil
 }
@@ -115,13 +125,10 @@ func embedGemini(ctx context.Context, cfg ProviderConfig, client *http.Client, m
 	return embeddings, nil
 }
 
-// checkEmbeddings rejects a response whose embeddings are missing, empty, or of
+// checkEmbeddings rejects a response whose embeddings are empty or of
 // different lengths, since none of those can be compared. An all-zero embedding
 // is passed on: it concerns one input, and the caller decides what to do with it.
-func checkEmbeddings(embeddings [][]float32, count int) error {
-	if len(embeddings) != count {
-		return errors.Wrap(ErrUnusableResponse, "embedding count does not match input count")
-	}
+func checkEmbeddings(embeddings [][]float32) error {
 	for _, embedding := range embeddings {
 		if len(embedding) == 0 {
 			return errors.Wrap(ErrUnusableResponse, "embedding is empty")

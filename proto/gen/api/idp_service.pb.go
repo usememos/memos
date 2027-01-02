@@ -693,13 +693,13 @@ var File_api_idp_service_proto protoreflect.FileDescriptor
 
 const file_api_idp_service_proto_rawDesc = "" +
 	"\n" +
-	"\x15api/idp_service.proto\x12\tmemos.api\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\"\xfd\x02\n" +
-	"\x10IdentityProvider\x12\x17\n" +
-	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x129\n" +
-	"\x04type\x18\x02 \x01(\x0e2 .memos.api.IdentityProvider.TypeB\x03\xe0A\x02R\x04type\x12\x19\n" +
-	"\x05title\x18\x03 \x01(\tB\x03\xe0A\x02R\x05title\x120\n" +
-	"\x11identifier_filter\x18\x04 \x01(\tB\x03\xe0A\x01R\x10identifierFilter\x12>\n" +
-	"\x06config\x18\x05 \x01(\v2!.memos.api.IdentityProviderConfigB\x03\xe0A\x02R\x06config\"(\n" +
+	"\x15api/idp_service.proto\x12\tmemos.api\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\"\x82\x03\n" +
+	"\x10IdentityProvider\x12\x18\n" +
+	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12:\n" +
+	"\x04type\x18\x02 \x01(\x0e2 .memos.api.IdentityProvider.TypeB\x04\xe2A\x01\x02R\x04type\x12\x1a\n" +
+	"\x05title\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\x05title\x121\n" +
+	"\x11identifier_filter\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\x10identifierFilter\x12?\n" +
+	"\x06config\x18\x05 \x01(\v2!.memos.api.IdentityProviderConfigB\x04\xe2A\x01\x02R\x06config\"(\n" +
 	"\x04Type\x12\x14\n" +
 	"\x10TYPE_UNSPECIFIED\x10\x00\x12\n" +
 	"\n" +
@@ -707,19 +707,19 @@ const file_api_idp_service_proto_rawDesc = "" +
 	"\x1amemos.api/IdentityProvider\x12\x18identity-providers/{idp}*\x11identityProviders2\x10identityProvider\"\x1e\n" +
 	"\x1cListIdentityProvidersRequest\"k\n" +
 	"\x1dListIdentityProvidersResponse\x12J\n" +
-	"\x12identity_providers\x18\x01 \x03(\v2\x1b.memos.api.IdentityProviderR\x11identityProviders\"T\n" +
-	"\x1aGetIdentityProviderRequest\x126\n" +
-	"\x04name\x18\x01 \x01(\tB\"\xe0A\x02\xfaA\x1c\n" +
-	"\x1amemos.api/IdentityProviderR\x04name\"\xa5\x01\n" +
-	"\x1dCreateIdentityProviderRequest\x12M\n" +
-	"\x11identity_provider\x18\x01 \x01(\v2\x1b.memos.api.IdentityProviderB\x03\xe0A\x02R\x10identityProvider\x125\n" +
-	"\x14identity_provider_id\x18\x02 \x01(\tB\x03\xe0A\x01R\x12identityProviderId\"\xb0\x01\n" +
-	"\x1dUpdateIdentityProviderRequest\x12M\n" +
-	"\x11identity_provider\x18\x01 \x01(\v2\x1b.memos.api.IdentityProviderB\x03\xe0A\x02R\x10identityProvider\x12@\n" +
-	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x03\xe0A\x02R\n" +
-	"updateMask\"W\n" +
-	"\x1dDeleteIdentityProviderRequest\x126\n" +
-	"\x04name\x18\x01 \x01(\tB\"\xe0A\x02\xfaA\x1c\n" +
+	"\x12identity_providers\x18\x01 \x03(\v2\x1b.memos.api.IdentityProviderR\x11identityProviders\"U\n" +
+	"\x1aGetIdentityProviderRequest\x127\n" +
+	"\x04name\x18\x01 \x01(\tB#\xe2A\x01\x02\xfaA\x1c\n" +
+	"\x1amemos.api/IdentityProviderR\x04name\"\xa7\x01\n" +
+	"\x1dCreateIdentityProviderRequest\x12N\n" +
+	"\x11identity_provider\x18\x01 \x01(\v2\x1b.memos.api.IdentityProviderB\x04\xe2A\x01\x02R\x10identityProvider\x126\n" +
+	"\x14identity_provider_id\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\x12identityProviderId\"\xb2\x01\n" +
+	"\x1dUpdateIdentityProviderRequest\x12N\n" +
+	"\x11identity_provider\x18\x01 \x01(\v2\x1b.memos.api.IdentityProviderB\x04\xe2A\x01\x02R\x10identityProvider\x12A\n" +
+	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x04\xe2A\x01\x02R\n" +
+	"updateMask\"X\n" +
+	"\x1dDeleteIdentityProviderRequest\x127\n" +
+	"\x04name\x18\x01 \x01(\tB#\xe2A\x01\x02\xfaA\x1c\n" +
 	"\x1amemos.api/IdentityProviderR\x04name\"b\n" +
 	"\x16IdentityProviderConfig\x12>\n" +
 	"\roauth2_config\x18\x01 \x01(\v2\x17.memos.api.OAuth2ConfigH\x00R\foauth2ConfigB\b\n" +

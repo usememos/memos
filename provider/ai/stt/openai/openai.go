@@ -4,11 +4,15 @@
 package openai
 
 import (
+	"bytes"
 	"context"
+	"io"
 	"mime"
+	"mime/multipart"
+	"net/http"
+	"net/textproto"
 	"strings"
 
-	openaisdk "github.com/openai/openai-go/v3"
 	"github.com/pkg/errors"
 
 	"github.com/usememos/memos/provider/ai"
@@ -17,16 +21,22 @@ import (
 
 // Transcriber implements stt.Transcriber for OpenAI-compatible STT endpoints.
 type Transcriber struct {
-	client openaisdk.Client
+	cfg    ai.ProviderConfig
+	client *http.Client
 }
 
 // New constructs a Transcriber from a provider config.
 func New(cfg ai.ProviderConfig, options stt.Options) (*Transcriber, error) {
-	client, err := ai.NewOpenAIClient(cfg, options.HTTPClient)
-	if err != nil {
+	if strings.TrimSpace(cfg.Endpoint) == "" {
+		return nil, errors.New("provider endpoint is required")
+	}
+	if err := ai.ValidateEndpoint(cfg.Endpoint); err != nil {
 		return nil, err
 	}
-	return &Transcriber{client: client}, nil
+	if options.HTTPClient == nil {
+		options = stt.ApplyOptions(nil)
+	}
+	return &Transcriber{cfg: cfg, client: options.HTTPClient}, nil
 }
 
 // Transcribe sends the audio to /audio/transcriptions.
@@ -43,25 +53,46 @@ func (t *Transcriber) Transcribe(ctx context.Context, req stt.Request) (*stt.Res
 		return nil, err
 	}
 
-	params := openaisdk.AudioTranscriptionNewParams{
-		File:  openaisdk.File(req.Audio, filename, contentType),
-		Model: openaisdk.AudioModel(req.Model),
+	var body bytes.Buffer
+	form := multipart.NewWriter(&body)
+	part, err := form.CreatePart(textproto.MIMEHeader{
+		"Content-Disposition": {multipart.FileContentDisposition("file", filename)},
+		"Content-Type":        {contentType},
+	})
+	if err != nil {
+		return nil, err
 	}
-	if req.Prompt != "" {
-		params.Prompt = openaisdk.String(req.Prompt)
-	}
-	if params.Model == openaisdk.AudioModelGPTTranscribe {
-		if req.Language != "" {
-			params.Languages = []string{req.Language}
-		}
-	} else {
-		params.ResponseFormat = openaisdk.AudioResponseFormatJSON
-		if req.Language != "" {
-			params.Language = openaisdk.String(req.Language)
-		}
+	if _, err := io.Copy(part, req.Audio); err != nil {
+		return nil, err
 	}
 
-	resp, err := t.client.Audio.Transcriptions.New(ctx, params, ai.RequestOptions(ctx)...)
+	fields := map[string]string{"model": req.Model, "prompt": req.Prompt}
+	if req.Model == "gpt-transcribe" {
+		fields["languages[]"] = req.Language
+	} else {
+		fields["response_format"] = "json"
+		fields["language"] = req.Language
+	}
+	for name, value := range fields {
+		if value == "" {
+			continue
+		}
+		if err := form.WriteField(name, value); err != nil {
+			return nil, err
+		}
+	}
+	if err := form.Close(); err != nil {
+		return nil, err
+	}
+
+	var resp struct {
+		Text      string `json:"text"`
+		Language  string `json:"language"`
+		Languages []struct {
+			Code string `json:"code"`
+		} `json:"languages"`
+	}
+	err = ai.PostAudio(ctx, t.client, t.cfg, "audio/transcriptions", form.FormDataContentType(), body.Bytes(), &resp)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to send OpenAI transcription request")
 	}
@@ -90,13 +121,6 @@ func normalizeAudioMetadata(req stt.Request) (string, string, error) {
 		}
 		contentType = mediaType
 	}
-	return sanitizeFilename(filename), contentType, nil
-}
-
-func sanitizeFilename(filename string) string {
 	filename = strings.NewReplacer("\r", "_", "\n", "_").Replace(filename)
-	if strings.TrimSpace(filename) == "" {
-		return "audio"
-	}
-	return filename
+	return filename, contentType, nil
 }

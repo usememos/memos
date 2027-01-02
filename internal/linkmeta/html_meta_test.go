@@ -48,6 +48,18 @@ func TestExtractDocumentMetadataPrecedenceAndFallbacks(t *testing.T) {
 			},
 		},
 		{
+			name: "JSON-LD text with HTML entities",
+			markup: `<html><head><script type="application/ld+json">{
+				"@type":"Article",
+				"headline":"Rock &amp; Roll isn&#8217;t dead",
+				"description":"Q&#038;A with the band, AT&T &copywriting;"
+			}</script></head></html>`,
+			expected: HTMLMeta{
+				Title:       "Rock & Roll isn’t dead",
+				Description: "Q&A with the band, AT&T &copywriting;",
+			},
+		},
+		{
 			name: "JSON-LD graph and image object",
 			markup: `<html><head><script type="application/ld+json">{
 				"@graph": [
@@ -77,6 +89,91 @@ func TestExtractDocumentMetadataPrecedenceAndFallbacks(t *testing.T) {
 				Description: "Nested article description",
 				Image:       "https://example.com/nested.png",
 			},
+		},
+		{
+			name: "JSON-LD breadcrumb trail",
+			markup: `<html><head><title>Page title</title><script type="application/ld+json">{
+				"@type":"BreadcrumbList",
+				"itemListElement":[
+					{"@type":"ListItem","position":1,"name":"Home","item":"https://example.com/"},
+					{"@type":"ListItem","position":2,"name":"Posts","item":"https://example.com/posts"}
+				]
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "Page title"},
+		},
+		{
+			name: "JSON-LD breadcrumb trail with full type URLs",
+			markup: `<html><head><title>Page title</title><script type="application/ld+json">{
+				"@type":"https://schema.org/BreadcrumbList",
+				"itemListElement":[{"@type":"https://schema.org/ListItem","position":1,"name":"Home","item":"https://example.com/"}]
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "Page title"},
+		},
+		{
+			name: "JSON-LD item list",
+			markup: `<html><head><title>All products</title><script type="application/ld+json">{
+				"@type":"ItemList",
+				"itemListElement":[
+					{"@type":"ListItem","position":1,"item":{"@type":"Product","name":"First product","description":"First description"}}
+				]
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "All products"},
+		},
+		{
+			name: "JSON-LD page that is also a list",
+			markup: `<html><head><title>Page title</title><script type="application/ld+json">{
+				"@type":["WebPage","https://schema.org/ItemList"],
+				"name":"List page",
+				"description":"List description",
+				"itemListElement":[{"@type":"ListItem","item":{"@type":"Product","name":"First product","description":"First description"}}]
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "List page", Description: "List description"},
+		},
+		{
+			name: "JSON-LD page of an item list",
+			markup: `<html><head><title>Page title</title><script type="application/ld+json">{
+				"@type":"ItemList",
+				"name":"List name",
+				"mainEntityOfPage":{"@type":"https://schema.org/WebPage","name":"List page","description":"List description"},
+				"itemListElement":[{"@type":"ListItem","item":{"@type":"Product","name":"First product","description":"First description"}}]
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "List page", Description: "List description"},
+		},
+		{
+			name: "JSON-LD list type of another vocabulary",
+			markup: `<html><head><title>Page title</title><script type="application/ld+json">{
+				"@type":["Article","https://example.org/ItemList"],
+				"headline":"Article title",
+				"description":"Article description"
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "Article title", Description: "Article description"},
+		},
+		{
+			name: "JSON-LD publisher does not replace the page title",
+			markup: `<html><head><title>Pricing plans</title><script type="application/ld+json">{
+				"@type":"Organization",
+				"name":"Acme Inc",
+				"logo":"/logo.png"
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "Pricing plans"},
+		},
+		{
+			name: "JSON-LD page without a name",
+			markup: `<html><head><title>Pricing plans</title><script type="application/ld+json">{
+				"@type":"WebPage",
+				"author":{"@type":"Person","name":"Jane"},
+				"publisher":{"@type":"Organization","name":"Acme Inc"}
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "Pricing plans"},
+		},
+		{
+			name: "JSON-LD of another type as a last resort",
+			markup: `<html><head><script type="application/ld+json">{
+				"@type":"JobPosting",
+				"name":"Gardener",
+				"description":"Job description"
+			}</script></head></html>`,
+			expected: HTMLMeta{Title: "Gardener", Description: "Job description"},
 		},
 		{
 			name: "standard metadata",
@@ -152,6 +249,49 @@ func TestExtractDocumentMetadataPrecedenceAndFallbacks(t *testing.T) {
 			require.Equal(t, test.expected, *meta)
 		})
 	}
+}
+
+func TestExtractDocumentMetadataSkipsUnrenderedText(t *testing.T) {
+	const expected = "Dhaka (pronounced [ˈɖʱaka]) is the capital and largest city of Bangladesh."
+	tests := []struct {
+		name    string
+		element string
+	}{
+		{name: "style", element: `<style>.mw-parser-output .IPA-label-small{font-size:85%}</style>`},
+		{name: "script", element: `<script>window.ads = [];</script>`},
+		{name: "noscript", element: `<noscript><img src="/lazy.png"></noscript>`},
+		{name: "SVG labels", element: `<svg><title>Listen</title><desc>A speaker</desc><path d="M0 0"/></svg>`},
+		{name: "nested SVG label markup", element: `<svg><title><span>Listen</span></title><desc><b>A speaker</b></desc><path d="M0 0"/></svg>`},
+		{name: "SVG label line break", element: `<svg><title><br></title></svg>`},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			document, err := html.Parse(strings.NewReader(`<body><h1>Dhaka` + test.element + `</h1>
+				<p>Dhaka (<span>` + test.element + `pronounced [ˈɖʱaka]</span>) is the capital and largest city of Bangladesh.</p></body>`))
+			require.NoError(t, err)
+
+			sources, _ := extractDocumentMetadata(document)
+			assert.Equal(t, "Dhaka", sources.semantic.title)
+			assert.Equal(t, expected, sources.semantic.description)
+		})
+	}
+}
+
+func TestExtractDocumentMetadataSkipsUnrenderedSemanticBlocks(t *testing.T) {
+	const markup = `<html><body><main>
+		<svg><desc><h1>Chart heading</h1><p>This chart accessibility description is long enough to become a preview.</p><img src="/fallback.png"></desc></svg>
+		<h1>Release notes</h1>
+		<p>This release improves link preview extraction for modern web pages.</p>
+		<img src="/cover.png">
+	</main></body></html>`
+
+	meta := extractTestMetadata(t, markup)
+	require.Equal(t, HTMLMeta{
+		Title:       "Release notes",
+		Description: "This release improves link preview extraction for modern web pages.",
+		Image:       "https://example.com/cover.png",
+	}, *meta)
 }
 
 func TestExtractJSONLDImageForms(t *testing.T) {
@@ -344,6 +484,20 @@ func TestHTMLMetaFetcherValidatesResponse(t *testing.T) {
 	}
 }
 
+func TestHTMLMetaFetcherAcceptsMalformedContentTypeParameter(t *testing.T) {
+	for _, contentType := range []string{"text/html; UTF-8", "text/html;utf-8", "text/html;;charset=utf-8", "text/html; charset="} {
+		t.Run(contentType, func(t *testing.T) {
+			fetcher := newTestFetcher(roundTripFunc(func(req *http.Request) (*http.Response, error) {
+				return response(req, http.StatusOK, contentType, `<html><head><title>Opening hours</title></head></html>`), nil
+			}))
+
+			meta, err := fetcher.Get(context.Background(), "http://93.184.216.34/page")
+			require.NoError(t, err)
+			require.Equal(t, "Opening hours", meta.Title)
+		})
+	}
+}
+
 func TestHTMLMetaFetcherBoundsHTMLResponse(t *testing.T) {
 	body := `<title>Bounded title</title><script>` + strings.Repeat("x", maxHTMLMetaBytes) + `</script><meta property="og:image" content="/outside.png">`
 	reader := &countingReadCloser{Reader: strings.NewReader(body)}
@@ -396,6 +550,21 @@ func TestHTMLMetaFetcherFindsOEmbedPastInitialLimit(t *testing.T) {
 	require.Equal(t, "Late title", meta.Title)
 	require.Equal(t, "http://93.184.216.34/late.png", meta.Image)
 	require.EqualValues(t, 2, requests.Load())
+}
+
+func TestHTMLMetaFetcherReadsPastInitialLimitForPageTitle(t *testing.T) {
+	body := `<html><head><script type="application/ld+json">{"@graph":[
+		{"@type":"WebPage","image":"/cover.png"},
+		{"@type":"Organization","name":"Publisher"}
+	]}</script><script>` + strings.Repeat("x", initialHTMLMetaBytes) + `</script><title>Page title</title></head></html>`
+	fetcher := newTestFetcher(roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		return htmlResponse(req, body), nil
+	}))
+
+	meta, err := fetcher.Get(context.Background(), "http://93.184.216.34/page")
+	require.NoError(t, err)
+	require.Equal(t, "Page title", meta.Title)
+	require.Equal(t, "http://93.184.216.34/cover.png", meta.Image)
 }
 
 func TestHTMLMetaFetcherContextCancellation(t *testing.T) {
@@ -651,7 +820,7 @@ func extractTestMetadata(t *testing.T, markup string) *HTMLMeta {
 	sources, _ := extractDocumentMetadata(document)
 	pageURL, err := url.Parse("https://example.com/posts/page")
 	require.NoError(t, err)
-	return mergeMetadata(pageURL, metadataSource{}, sources.openGraph, sources.twitter, sources.jsonLD, sources.standard, sources.semantic)
+	return mergeMetadata(pageURL, metadataSource{}, sources.openGraph, sources.twitter, sources.jsonLD, sources.standard, sources.semantic, sources.jsonLDOther)
 }
 
 func newTestFetcher(transport http.RoundTripper) *HTMLMetaFetcher {

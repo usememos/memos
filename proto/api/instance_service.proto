@@ -37,8 +37,10 @@ service InstanceService {
     };
   }
 
-  // UpdateInstanceSetting replaces an instance setting. Admin only. Fields declarative configuration manages cannot be
-  // changed. Empty write-only credentials keep the stored values.
+  // UpdateInstanceSetting updates an instance setting. Admin only. REST PATCH infers updateMask from the request
+  // body when omitted and rejects an empty updateMask. Over gRPC and Connect, a missing or empty mask replaces the
+  // whole setting. Fields managed by declarative configuration cannot be changed. Empty write-only credentials
+  // keep the stored values.
   //
   // Saving the AI setting lists the models of each provider that is new or whose type, endpoint or key changed. A
   // rejected key, an unreachable or redirecting endpoint, or no answer in time refuses the save with a
@@ -436,7 +438,7 @@ message InstanceSetting {
   }
 
   // AISetting is the instance's AI configuration: the provider connections, and the provider and model that
-  // serve each capability. Admin only. The setting is read and replaced whole.
+  // serve each capability. Admin only. Updating providers replaces the entire list.
   message AISetting {
     // The provider connections the capabilities below can use.
     repeated AIProviderConfig providers = 1;
@@ -587,10 +589,14 @@ message BatchGetInstanceSettingsResponse {
 
 // Request message for InstanceService.UpdateInstanceSetting.
 message UpdateInstanceSettingRequest {
-  // Required. The instance setting, which replaces the stored setting.
+  // Required. The instance setting. Its name identifies the setting.
   InstanceSetting instance_setting = 1 [(google.api.field_behavior) = REQUIRED];
 
-  // Optional. The list of fields to update. Currently ignored; the whole setting is replaced.
+  // Optional. The fields to update, relative to the setting, such as general_setting.custom_profile.title. Fields the
+  // mask does not name keep their stored values, and a named field the request leaves out is cleared. A list or a map
+  // is replaced whole. The path of the value itself, such as general_setting, replaces the whole setting.
+  // REST infers an omitted mask from the body and rejects an empty query parameter. Over gRPC and Connect,
+  // a missing or empty mask replaces the whole setting.
   google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];
 }
 

@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useResolvedMentionUsernames } from "@/contexts/MentionResolutionContext";
 import { useDebouncedEffect } from "@/hooks";
 import { memoMentionOptions, memoTagOptions } from "@/lib/memo-markdown";
+import { scanTagAt } from "@/utils/tag-grammar";
 
 /** How long typing pauses before the mentions in a draft are looked up. */
 const MENTION_LOOKUP_DELAY_MS = 400;
@@ -110,7 +111,8 @@ export function useMemoDecorations(
         onClick: ({ match }) => {
           const onTagClick = handlersRef.current.onTagClick;
           if (!onTagClick) return false;
-          onTagClick(match.slice(1));
+          // The match is the tag as written. The server lists a tag by its value, without the code points the tag grammar ignores.
+          onTagClick(scanTagAt(match, 0)?.value ?? match.slice(1));
           return true;
         },
       },

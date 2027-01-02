@@ -182,7 +182,8 @@ function PreviewImageDialog({ open, onOpenChange, imgUrls = [], items, fromLibra
   };
 
   const updateZoom = (nextScale: number) => {
-    setZoomScale(clampZoom(nextScale));
+    // Whole percents: 2 less five steps of 0.2 is not exactly 1, and would still count as zoomed.
+    setZoomScale(clampZoom(Math.round(nextScale * 100) / 100));
   };
   const resetZoom = () => setZoomScale(MIN_ZOOM);
   const handleZoomIn = () => updateZoom(zoomScale + ZOOM_STEP);

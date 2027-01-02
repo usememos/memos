@@ -4,6 +4,9 @@ This API design should follow the guidelines and best practices outlined in the 
 
 The package is `memos.api`. It carries no version marker; breaking changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
+Every instance serves the OpenAPI document generated from these files at `GET /api/openapi.json`, without authentication.
+Clients use it to check what a build provides, so names and comments here are public.
+
 ## File Layout
 
 1. The service, then shared top-level types used by more than one group.

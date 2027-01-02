@@ -306,10 +306,11 @@ func (f *HTMLMetaFetcher) fetch(ctx context.Context, urlStr string) (*HTMLMeta, 
 
 	var fetchedOEmbedEndpoint string
 	var fetchedOEmbed metadataSource
-	extract := func() (*HTMLMeta, error) {
+	// extract also reports whether the page itself supplied a title and an image.
+	extract := func() (*HTMLMeta, bool, error) {
 		document, err := html.Parse(bytes.NewReader(htmlBody))
 		if err != nil {
-			return nil, errors.Wrap(err, "failed to parse HTML")
+			return nil, false, errors.Wrap(err, "failed to parse HTML")
 		}
 		sources, oEmbedEndpoint := extractDocumentMetadata(document)
 		baseURL := resolveDocumentBase(pageURL, sources.baseHref)
@@ -323,11 +324,14 @@ func (f *HTMLMetaFetcher) fetch(ctx context.Context, urlStr string) (*HTMLMeta, 
 			}
 			oEmbed = fetchedOEmbed
 		}
-		return mergeMetadata(baseURL, oEmbed, sources.openGraph, sources.twitter, sources.jsonLD, sources.standard, sources.semantic), nil
+		candidates := []metadataSource{oEmbed, sources.openGraph, sources.twitter, sources.jsonLD, sources.standard, sources.semantic}
+		page := mergeMetadata(baseURL, candidates...)
+		complete := page.Title != "" && page.Image != ""
+		return mergeMetadata(baseURL, append(candidates, sources.jsonLDOther)...), complete, nil
 	}
 
-	meta, err := extract()
-	if err != nil || (meta.Title != "" && meta.Image != "") || len(rawBody) < initialHTMLMetaBytes {
+	meta, complete, err := extract()
+	if err != nil || complete || len(rawBody) < initialHTMLMetaBytes {
 		return meta, err
 	}
 
@@ -345,7 +349,8 @@ func (f *HTMLMetaFetcher) fetch(ctx context.Context, urlStr string) (*HTMLMeta, 
 	if err != nil {
 		return nil, err
 	}
-	return extract()
+	meta, _, err = extract()
+	return meta, err
 }
 
 // decodeHTML converts a document to UTF-8 using the charset declared in the

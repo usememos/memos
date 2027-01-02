@@ -6,6 +6,7 @@ import (
 	"mime"
 	"net/http"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/pkg/errors"
 	"google.golang.org/grpc/codes"
@@ -73,12 +74,12 @@ func (s *APIService) Transcribe(ctx context.Context, request *apipb.TranscribeRe
 		return nil, status.Errorf(codes.InvalidArgument, "audio file is too large; maximum size is 25 MiB")
 	}
 	filename := strings.TrimSpace(request.Audio.GetFilename())
-	if len(filename) > maxTranscriptionFilenameLength {
+	if utf8.RuneCountInString(filename) > maxTranscriptionFilenameLength {
 		return nil, status.Errorf(codes.InvalidArgument, "filename is too long; maximum length is %d characters", maxTranscriptionFilenameLength)
 	}
 	contentType := strings.TrimSpace(request.Audio.GetContentType())
 	if contentType == "" {
-		contentType = http.DetectContentType(content)
+		contentType = detectTranscriptionContentType(content)
 	}
 	if !isSupportedTranscriptionContentType(contentType) {
 		return nil, status.Errorf(codes.InvalidArgument, "audio content type %q is not supported", contentType)
@@ -226,6 +227,17 @@ func (*APIService) resolveAIProvider(setting *storepb.InstanceAISetting, provide
 		return ai.ProviderConfig{}, status.Errorf(codes.FailedPrecondition, "AI provider is not configured")
 	}
 	return *provider, nil
+}
+
+func detectTranscriptionContentType(content []byte) string {
+	switch contentType := http.DetectContentType(content); contentType {
+	case "audio/wave":
+		return "audio/wav"
+	case "application/ogg":
+		return "audio/ogg"
+	default:
+		return contentType
+	}
 }
 
 func isSupportedTranscriptionContentType(contentType string) bool {

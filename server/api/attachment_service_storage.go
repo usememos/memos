@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"io/fs"
 	"mime"
 	"os"
 	"path/filepath"
@@ -22,6 +23,7 @@ import (
 	"github.com/usememos/memos/internal/random"
 	apipb "github.com/usememos/memos/proto/gen/api"
 	storepb "github.com/usememos/memos/proto/gen/store"
+	"github.com/usememos/memos/provider/storage"
 	"github.com/usememos/memos/store"
 )
 
@@ -285,9 +287,15 @@ func (s *APIService) GetAttachmentBlob(ctx context.Context, attachment *store.At
 	return blob, nil
 }
 
+// errAttachmentContentMissing reports an attachment whose content its storage
+// no longer holds: the local file, the S3 object or the database row is gone.
+// Any other failure to read it, such as a refused or timed-out request, is not
+// this error.
+var errAttachmentContentMissing = errors.New("attachment content is missing")
+
 // openAttachmentContent streams an attachment from its configured storage.
 // Database-backed attachments are re-read with their blob when the caller
-// listed them without it.
+// listed them without it. Content that is gone gives errAttachmentContentMissing.
 func (s *APIService) openAttachmentContent(ctx context.Context, attachment *store.Attachment) (io.ReadCloser, error) {
 	switch attachment.StorageType {
 	case storepb.AttachmentStorageType_LOCAL:
@@ -297,8 +305,8 @@ func (s *APIService) openAttachmentContent(ctx context.Context, attachment *stor
 		}
 		file, err := os.Open(attachmentPath)
 		if err != nil {
-			if os.IsNotExist(err) {
-				return nil, errors.Wrap(err, "file not found")
+			if errors.Is(err, fs.ErrNotExist) {
+				return nil, errors.Wrap(errAttachmentContentMissing, err.Error())
 			}
 			return nil, errors.Wrap(err, "failed to open the file")
 		}
@@ -310,6 +318,9 @@ func (s *APIService) openAttachmentContent(ctx context.Context, attachment *stor
 		}
 		object, err := driver.GetObjectStream(ctx, s3Object.Key, "")
 		if err != nil {
+			if errors.Is(err, storage.ErrObjectNotFound) {
+				return nil, errors.Wrap(errAttachmentContentMissing, err.Error())
+			}
 			return nil, errors.Wrap(err, "failed to stream object from S3")
 		}
 		return object.Body, nil
@@ -321,7 +332,7 @@ func (s *APIService) openAttachmentContent(ctx context.Context, attachment *stor
 				return nil, errors.Wrap(err, "failed to load attachment blob")
 			}
 			if stored == nil {
-				return nil, errors.New("attachment not found")
+				return nil, errors.Wrap(errAttachmentContentMissing, "attachment not found")
 			}
 			blob = stored.Blob
 		}

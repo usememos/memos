@@ -571,10 +571,18 @@ function updateMemoOptions(queryClient: QueryClient, name: string | undefined, b
 
   return mutationOptions({
     mutationKey,
-    mutationFn: async (variables: { update: Partial<Memo>; updateMask: string[] }) => {
+    mutationFn: async (variables: { update: Partial<Memo>; updateMask: string[]; editContent?: (content: string) => string }) => {
       await memoUpdateTurn(queryClient, mutationKey, variables);
+      let update = variables.update;
+      if (variables.editContent) {
+        // The page may show an older text than the server has. The edit goes onto the server's.
+        const current = await memoServiceClient.getMemo({ name: update.name });
+        const content = variables.editContent(current.content);
+        if (content === current.content) return current;
+        update = { ...update, content };
+      }
       const memo = await memoServiceClient.updateMemo({
-        memo: create(MemoSchema, variables.update as Record<string, unknown>),
+        memo: create(MemoSchema, update as Record<string, unknown>),
         updateMask: create(FieldMaskSchema, { paths: variables.updateMask }),
       });
       return memo;

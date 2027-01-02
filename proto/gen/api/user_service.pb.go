@@ -1284,9 +1284,11 @@ type UpdateUserSettingRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Required. The user setting to update. Its name identifies the setting.
 	UserSetting *UserSetting `protobuf:"bytes,1,opt,name=user_setting,json=userSetting,proto3" json:"user_setting,omitempty"`
-	// Required. The fields to update, relative to the setting value. GENERAL
-	// supports locale, memo_visibility, theme and save_media_metadata; TAGS
-	// supports tags.
+	// Required. REST supplies this mask from the body if updateMask is omitted.
+	// GENERAL accepts locale, memo_visibility, theme and save_media_metadata.
+	// TAGS accepts tags (replaces the entire map). EDITOR accepts source_mode.
+	// Each path may include the matching prefix, as in general_setting.locale,
+	// tags_setting.tags or editor_setting.source_mode.
 	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -5214,84 +5216,84 @@ var File_api_user_service_proto protoreflect.FileDescriptor
 
 const file_api_user_service_proto_rawDesc = "" +
 	"\n" +
-	"\x16api/user_service.proto\x12\tmemos.api\x1a\x10api/common.proto\x1a\x17api/space_service.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17google/type/color.proto\"\xb2\x04\n" +
-	"\x04User\x12\x17\n" +
-	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12\x1f\n" +
-	"\busername\x18\x02 \x01(\tB\x03\xe0A\x02R\busername\x12&\n" +
-	"\fdisplay_name\x18\x03 \x01(\tB\x03\xe0A\x01R\vdisplayName\x12\x19\n" +
-	"\x05email\x18\x04 \x01(\tB\x03\xe0A\x01R\x05email\x12\"\n" +
+	"\x16api/user_service.proto\x12\tmemos.api\x1a\x10api/common.proto\x1a\x17api/space_service.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17google/type/color.proto\"\xbd\x04\n" +
+	"\x04User\x12\x18\n" +
+	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12 \n" +
+	"\busername\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\busername\x12'\n" +
+	"\fdisplay_name\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\vdisplayName\x12\x1a\n" +
+	"\x05email\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\x05email\x12#\n" +
 	"\n" +
-	"avatar_url\x18\x05 \x01(\tB\x03\xe0A\x01R\tavatarUrl\x12%\n" +
-	"\vdescription\x18\x06 \x01(\tB\x03\xe0A\x01R\vdescription\x12\x1f\n" +
-	"\bpassword\x18\a \x01(\tB\x03\xe0A\x04R\bpassword\x12-\n" +
-	"\x04role\x18\b \x01(\x0e2\x14.memos.api.User.RoleB\x03\xe0A\x02R\x04role\x12+\n" +
-	"\x05state\x18\t \x01(\x0e2\x10.memos.api.StateB\x03\xe0A\x02R\x05state\x12@\n" +
+	"avatar_url\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\tavatarUrl\x12&\n" +
+	"\vdescription\x18\x06 \x01(\tB\x04\xe2A\x01\x01R\vdescription\x12 \n" +
+	"\bpassword\x18\a \x01(\tB\x04\xe2A\x01\x04R\bpassword\x12.\n" +
+	"\x04role\x18\b \x01(\x0e2\x14.memos.api.User.RoleB\x04\xe2A\x01\x02R\x04role\x12,\n" +
+	"\x05state\x18\t \x01(\x0e2\x10.memos.api.StateB\x04\xe2A\x01\x02R\x05state\x12A\n" +
 	"\vcreate_time\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
-	"createTime\x12@\n" +
-	"\vupdate_time\x18\v \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
+	"createTime\x12A\n" +
+	"\vupdate_time\x18\v \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"updateTime\"1\n" +
 	"\x04Role\x12\x14\n" +
 	"\x10ROLE_UNSPECIFIED\x10\x00\x12\t\n" +
 	"\x05ADMIN\x10\x01\x12\b\n" +
 	"\x04USER\x10\x02:.\xeaA+\n" +
-	"\x0ememos.api/User\x12\fusers/{user}*\x05users2\x04user\"\x9d\x01\n" +
-	"\x10ListUsersRequest\x12 \n" +
-	"\tpage_size\x18\x01 \x01(\x05B\x03\xe0A\x01R\bpageSize\x12\"\n" +
+	"\x0ememos.api/User\x12\fusers/{user}*\x05users2\x04user\"\xa1\x01\n" +
+	"\x10ListUsersRequest\x12!\n" +
+	"\tpage_size\x18\x01 \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
 	"\n" +
-	"page_token\x18\x02 \x01(\tB\x03\xe0A\x01R\tpageToken\x12\x1b\n" +
-	"\x06filter\x18\x03 \x01(\tB\x03\xe0A\x01R\x06filter\x12&\n" +
-	"\fshow_deleted\x18\x04 \x01(\bB\x03\xe0A\x01R\vshowDeleted\"b\n" +
+	"page_token\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\x12\x1c\n" +
+	"\x06filter\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\x06filter\x12'\n" +
+	"\fshow_deleted\x18\x04 \x01(\bB\x04\xe2A\x01\x01R\vshowDeleted\"b\n" +
 	"\x11ListUsersResponse\x12%\n" +
 	"\x05users\x18\x01 \x03(\v2\x0f.memos.api.UserR\x05users\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"z\n" +
-	"\x0eGetUserRequest\x12*\n" +
-	"\x04name\x18\x01 \x01(\tB\x16\xe0A\x02\xfaA\x10\n" +
-	"\x0ememos.api/UserR\x04name\x12<\n" +
-	"\tread_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x03\xe0A\x01R\breadMask\"D\n" +
-	"\x14BatchGetUsersRequest\x12,\n" +
-	"\x05names\x18\x01 \x03(\tB\x16\xe0A\x02\xfaA\x10\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"|\n" +
+	"\x0eGetUserRequest\x12+\n" +
+	"\x04name\x18\x01 \x01(\tB\x17\xe2A\x01\x02\xfaA\x10\n" +
+	"\x0ememos.api/UserR\x04name\x12=\n" +
+	"\tread_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x04\xe2A\x01\x01R\breadMask\"E\n" +
+	"\x14BatchGetUsersRequest\x12-\n" +
+	"\x05names\x18\x01 \x03(\tB\x17\xe2A\x01\x02\xfaA\x10\n" +
 	"\x0ememos.api/UserR\x05names\">\n" +
 	"\x15BatchGetUsersResponse\x12%\n" +
-	"\x05users\x18\x01 \x03(\v2\x0f.memos.api.UserR\x05users\"\xac\x01\n" +
-	"\x11CreateUserRequest\x12+\n" +
-	"\x04user\x18\x01 \x01(\v2\x0f.memos.api.UserB\x06\xe0A\x02\xe0A\x04R\x04user\x12\x1c\n" +
-	"\auser_id\x18\x02 \x01(\tB\x03\xe0A\x01R\x06userId\x12(\n" +
-	"\rvalidate_only\x18\x03 \x01(\bB\x03\xe0A\x01R\fvalidateOnly\x12\"\n" +
+	"\x05users\x18\x01 \x03(\v2\x0f.memos.api.UserR\x05users\"\xae\x01\n" +
+	"\x11CreateUserRequest\x12*\n" +
+	"\x04user\x18\x01 \x01(\v2\x0f.memos.api.UserB\x05\xe2A\x02\x02\x04R\x04user\x12\x1d\n" +
+	"\auser_id\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\x06userId\x12)\n" +
+	"\rvalidate_only\x18\x03 \x01(\bB\x04\xe2A\x01\x01R\fvalidateOnly\x12#\n" +
 	"\n" +
-	"request_id\x18\x04 \x01(\tB\x03\xe0A\x01R\trequestId\"\xa9\x01\n" +
-	"\x11UpdateUserRequest\x12(\n" +
-	"\x04user\x18\x01 \x01(\v2\x0f.memos.api.UserB\x03\xe0A\x02R\x04user\x12@\n" +
-	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x03\xe0A\x02R\n" +
-	"updateMask\x12(\n" +
-	"\rallow_missing\x18\x03 \x01(\bB\x03\xe0A\x01R\fallowMissing\"Z\n" +
-	"\x11DeleteUserRequest\x12*\n" +
-	"\x04name\x18\x01 \x01(\tB\x16\xe0A\x02\xfaA\x10\n" +
-	"\x0ememos.api/UserR\x04name\x12\x19\n" +
-	"\x05force\x18\x02 \x01(\bB\x03\xe0A\x01R\x05force\"\xee\b\n" +
-	"\vUserSetting\x12\x17\n" +
-	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12P\n" +
+	"request_id\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\trequestId\"\xac\x01\n" +
+	"\x11UpdateUserRequest\x12)\n" +
+	"\x04user\x18\x01 \x01(\v2\x0f.memos.api.UserB\x04\xe2A\x01\x02R\x04user\x12A\n" +
+	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x04\xe2A\x01\x02R\n" +
+	"updateMask\x12)\n" +
+	"\rallow_missing\x18\x03 \x01(\bB\x04\xe2A\x01\x01R\fallowMissing\"\\\n" +
+	"\x11DeleteUserRequest\x12+\n" +
+	"\x04name\x18\x01 \x01(\tB\x17\xe2A\x01\x02\xfaA\x10\n" +
+	"\x0ememos.api/UserR\x04name\x12\x1a\n" +
+	"\x05force\x18\x02 \x01(\bB\x04\xe2A\x01\x01R\x05force\"\xf7\b\n" +
+	"\vUserSetting\x12\x18\n" +
+	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12P\n" +
 	"\x0fgeneral_setting\x18\x02 \x01(\v2%.memos.api.UserSetting.GeneralSettingH\x00R\x0egeneralSetting\x12S\n" +
 	"\x10webhooks_setting\x18\x03 \x01(\v2&.memos.api.UserSetting.WebhooksSettingH\x00R\x0fwebhooksSetting\x12G\n" +
 	"\ftags_setting\x18\x04 \x01(\v2\".memos.api.UserSetting.TagsSettingH\x00R\vtagsSetting\x12M\n" +
-	"\x0eeditor_setting\x18\x05 \x01(\v2$.memos.api.UserSetting.EditorSettingH\x00R\reditorSetting\x1a\xab\x01\n" +
-	"\x0eGeneralSetting\x12\x1b\n" +
-	"\x06locale\x18\x01 \x01(\tB\x03\xe0A\x01R\x06locale\x12,\n" +
-	"\x0fmemo_visibility\x18\x02 \x01(\tB\x03\xe0A\x01R\x0ememoVisibility\x12\x19\n" +
-	"\x05theme\x18\x03 \x01(\tB\x03\xe0A\x01R\x05theme\x123\n" +
-	"\x13save_media_metadata\x18\x04 \x01(\bB\x03\xe0A\x01R\x11saveMediaMetadata\x1aE\n" +
+	"\x0eeditor_setting\x18\x05 \x01(\v2$.memos.api.UserSetting.EditorSettingH\x00R\reditorSetting\x1a\xaf\x01\n" +
+	"\x0eGeneralSetting\x12\x1c\n" +
+	"\x06locale\x18\x01 \x01(\tB\x04\xe2A\x01\x01R\x06locale\x12-\n" +
+	"\x0fmemo_visibility\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\x0ememoVisibility\x12\x1a\n" +
+	"\x05theme\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\x05theme\x124\n" +
+	"\x13save_media_metadata\x18\x04 \x01(\bB\x04\xe2A\x01\x01R\x11saveMediaMetadata\x1aE\n" +
 	"\x0fWebhooksSetting\x122\n" +
-	"\bwebhooks\x18\x01 \x03(\v2\x16.memos.api.UserWebhookR\bwebhooks\x1a\xb1\x01\n" +
-	"\vTagsSetting\x12E\n" +
-	"\x04tags\x18\x01 \x03(\v2,.memos.api.UserSetting.TagsSetting.TagsEntryB\x03\xe0A\x01R\x04tags\x1a[\n" +
+	"\bwebhooks\x18\x01 \x03(\v2\x16.memos.api.UserWebhookR\bwebhooks\x1a\xb2\x01\n" +
+	"\vTagsSetting\x12F\n" +
+	"\x04tags\x18\x01 \x03(\v2,.memos.api.UserSetting.TagsSetting.TagsEntryB\x04\xe2A\x01\x01R\x04tags\x1a[\n" +
 	"\tTagsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x128\n" +
-	"\x05value\x18\x02 \x01(\v2\".memos.api.UserSetting.TagMetadataR\x05value:\x028\x01\x1ay\n" +
-	"\vTagMetadata\x12B\n" +
-	"\x10background_color\x18\x01 \x01(\v2\x12.google.type.ColorB\x03\xe0A\x01R\x0fbackgroundColor\x12&\n" +
-	"\fblur_content\x18\x02 \x01(\bB\x03\xe0A\x01R\vblurContent\x1a5\n" +
-	"\rEditorSetting\x12$\n" +
-	"\vsource_mode\x18\x01 \x01(\bB\x03\xe0A\x01R\n" +
+	"\x05value\x18\x02 \x01(\v2\".memos.api.UserSetting.TagMetadataR\x05value:\x028\x01\x1a{\n" +
+	"\vTagMetadata\x12C\n" +
+	"\x10background_color\x18\x01 \x01(\v2\x12.google.type.ColorB\x04\xe2A\x01\x01R\x0fbackgroundColor\x12'\n" +
+	"\fblur_content\x18\x02 \x01(\bB\x04\xe2A\x01\x01R\vblurContent\x1a6\n" +
+	"\rEditorSetting\x12%\n" +
+	"\vsource_mode\x18\x01 \x01(\bB\x04\xe2A\x01\x01R\n" +
 	"sourceMode\"K\n" +
 	"\x03Key\x12\x13\n" +
 	"\x0fKEY_UNSPECIFIED\x10\x00\x12\v\n" +
@@ -5301,25 +5303,25 @@ const file_api_user_service_proto_rawDesc = "" +
 	"\n" +
 	"\x06EDITOR\x10\x04:V\xeaAS\n" +
 	"\x15memos.api/UserSetting\x12\x1fusers/{user}/settings/{setting}*\fuserSettings2\vuserSettingB\a\n" +
-	"\x05value\"\x8f\x01\n" +
-	"\x17ListUserSettingsRequest\x12.\n" +
-	"\x06parent\x18\x01 \x01(\tB\x16\xe0A\x02\xfaA\x10\n" +
-	"\x0ememos.api/UserR\x06parent\x12 \n" +
-	"\tpage_size\x18\x02 \x01(\x05B\x03\xe0A\x01R\bpageSize\x12\"\n" +
+	"\x05value\"\x92\x01\n" +
+	"\x17ListUserSettingsRequest\x12/\n" +
+	"\x06parent\x18\x01 \x01(\tB\x17\xe2A\x01\x02\xfaA\x10\n" +
+	"\x0ememos.api/UserR\x06parent\x12!\n" +
+	"\tpage_size\x18\x02 \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
 	"\n" +
-	"page_token\x18\x03 \x01(\tB\x03\xe0A\x01R\tpageToken\"\x7f\n" +
+	"page_token\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\"\x7f\n" +
 	"\x18ListUserSettingsResponse\x12;\n" +
 	"\ruser_settings\x18\x01 \x03(\v2\x16.memos.api.UserSettingR\fuserSettings\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"J\n" +
-	"\x15GetUserSettingRequest\x121\n" +
-	"\x04name\x18\x01 \x01(\tB\x1d\xe0A\x02\xfaA\x17\n" +
-	"\x15memos.api/UserSettingR\x04name\"\x9c\x01\n" +
-	"\x18UpdateUserSettingRequest\x12>\n" +
-	"\fuser_setting\x18\x01 \x01(\v2\x16.memos.api.UserSettingB\x03\xe0A\x02R\vuserSetting\x12@\n" +
-	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x03\xe0A\x02R\n" +
-	"updateMask\"\xaf\x06\n" +
-	"\tUserStats\x12\x17\n" +
-	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12(\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"K\n" +
+	"\x15GetUserSettingRequest\x122\n" +
+	"\x04name\x18\x01 \x01(\tB\x1e\xe2A\x01\x02\xfaA\x17\n" +
+	"\x15memos.api/UserSettingR\x04name\"\x9e\x01\n" +
+	"\x18UpdateUserSettingRequest\x12?\n" +
+	"\fuser_setting\x18\x01 \x01(\v2\x16.memos.api.UserSettingB\x04\xe2A\x01\x02R\vuserSetting\x12A\n" +
+	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x04\xe2A\x01\x02R\n" +
+	"updateMask\"\xb1\x06\n" +
+	"\tUserStats\x12\x18\n" +
+	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12(\n" +
 	"\x10total_memo_count\x18\x02 \x01(\x05R\x0etotalMemoCount\x12J\n" +
 	"\x0fmemo_type_stats\x18\x03 \x01(\v2\".memos.api.UserStats.MemoTypeStatsR\rmemoTypeStats\x12B\n" +
 	"\n" +
@@ -5327,8 +5329,8 @@ const file_api_user_service_proto_rawDesc = "" +
 	"\fpinned_memos\x18\x05 \x03(\tB\x13\xfaA\x10\n" +
 	"\x0ememos.api/MemoR\vpinnedMemos\x12R\n" +
 	"\x17memo_created_timestamps\x18\x06 \x03(\v2\x1a.google.protobuf.TimestampR\x15memoCreatedTimestamps\x12R\n" +
-	"\x17memo_updated_timestamps\x18\a \x03(\v2\x1a.google.protobuf.TimestampR\x15memoUpdatedTimestamps\x12B\n" +
-	"\x18attachment_storage_bytes\x18\b \x01(\x03B\x03\xe0A\x03H\x00R\x16attachmentStorageBytes\x88\x01\x01\x1a<\n" +
+	"\x17memo_updated_timestamps\x18\a \x03(\v2\x1a.google.protobuf.TimestampR\x15memoUpdatedTimestamps\x12C\n" +
+	"\x18attachment_storage_bytes\x18\b \x01(\x03B\x04\xe2A\x01\x03H\x00R\x16attachmentStorageBytes\x88\x01\x01\x1a<\n" +
 	"\x0eTagCountsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\x05R\x05value:\x028\x01\x1a\x8b\x01\n" +
@@ -5342,20 +5344,20 @@ const file_api_user_service_proto_rawDesc = "" +
 	"\n" +
 	"undo_count\x18\x04 \x01(\x05R\tundoCount:B\xeaA?\n" +
 	"\x13memos.api/UserStats\x12\x12users/{user}/stats*\tuserStats2\tuserStatsB\x1b\n" +
-	"\x19_attachment_storage_bytes\"\x95\x01\n" +
-	"\x14ListUserStatsRequest\x123\n" +
-	"\x06parent\x18\x01 \x01(\tB\x1b\xe0A\x02\xfaA\x15\x12\x13memos.api/UserStatsR\x06parent\x12\x1b\n" +
-	"\x06filter\x18\x02 \x01(\tB\x03\xe0A\x01R\x06filter\x12+\n" +
-	"\x05state\x18\x03 \x01(\x0e2\x10.memos.api.StateB\x03\xe0A\x01R\x05state\"L\n" +
+	"\x19_attachment_storage_bytes\"\x98\x01\n" +
+	"\x14ListUserStatsRequest\x124\n" +
+	"\x06parent\x18\x01 \x01(\tB\x1c\xe2A\x01\x02\xfaA\x15\x12\x13memos.api/UserStatsR\x06parent\x12\x1c\n" +
+	"\x06filter\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\x06filter\x12,\n" +
+	"\x05state\x18\x03 \x01(\x0e2\x10.memos.api.StateB\x04\xe2A\x01\x01R\x05state\"L\n" +
 	"\x15ListUserStatsResponse\x123\n" +
 	"\n" +
-	"user_stats\x18\x01 \x03(\v2\x14.memos.api.UserStatsR\tuserStats\"^\n" +
-	"\x13GetUserStatsRequest\x12*\n" +
-	"\x04name\x18\x01 \x01(\tB\x16\xe0A\x02\xfaA\x10\n" +
-	"\x0ememos.api/UserR\x04name\x12\x1b\n" +
-	"\x06filter\x18\x02 \x01(\tB\x03\xe0A\x01R\x06filter\"\x80\x04\n" +
-	"\tUserUsage\x12\x17\n" +
-	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12\x1d\n" +
+	"user_stats\x18\x01 \x03(\v2\x14.memos.api.UserStatsR\tuserStats\"`\n" +
+	"\x13GetUserStatsRequest\x12+\n" +
+	"\x04name\x18\x01 \x01(\tB\x17\xe2A\x01\x02\xfaA\x10\n" +
+	"\x0ememos.api/UserR\x04name\x12\x1c\n" +
+	"\x06filter\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\x06filter\"\x81\x04\n" +
+	"\tUserUsage\x12\x18\n" +
+	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1d\n" +
 	"\n" +
 	"memo_count\x18\x02 \x01(\x03R\tmemoCount\x12#\n" +
 	"\rstorage_bytes\x18\x03 \x01(\x03R\fstorageBytes\x123\n" +
@@ -5373,64 +5375,64 @@ const file_api_user_service_proto_rawDesc = "" +
 	"\x0e_storage_bytesB\x0f\n" +
 	"\r_upload_bytes:C\xeaA@\n" +
 	"\x13memos.api/UserUsage\x12\x12users/{user}/usage*\n" +
-	"userUsages2\tuserUsage\"F\n" +
-	"\x13GetUserUsageRequest\x12/\n" +
-	"\x04name\x18\x01 \x01(\tB\x1b\xe0A\x02\xfaA\x15\n" +
-	"\x13memos.api/UserUsageR\x04name\"\x9a\x02\n" +
-	"\bMemoView\x12\x17\n" +
-	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12\x19\n" +
-	"\x05title\x18\x02 \x01(\tB\x03\xe0A\x02R\x05title\x12\x1b\n" +
-	"\x06filter\x18\x03 \x01(\tB\x03\xe0A\x02R\x06filter\x121\n" +
-	"\x04icon\x18\x04 \x01(\v2\x18.memos.api.MemoView.IconB\x03\xe0A\x01R\x04icon\x1aA\n" +
+	"userUsages2\tuserUsage\"G\n" +
+	"\x13GetUserUsageRequest\x120\n" +
+	"\x04name\x18\x01 \x01(\tB\x1c\xe2A\x01\x02\xfaA\x15\n" +
+	"\x13memos.api/UserUsageR\x04name\"\x9e\x02\n" +
+	"\bMemoView\x12\x18\n" +
+	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1a\n" +
+	"\x05title\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x05title\x12\x1c\n" +
+	"\x06filter\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\x06filter\x122\n" +
+	"\x04icon\x18\x04 \x01(\v2\x18.memos.api.MemoView.IconB\x04\xe2A\x01\x01R\x04icon\x1aA\n" +
 	"\x04Icon\x12\x16\n" +
 	"\x05emoji\x18\x01 \x01(\tH\x00R\x05emoji\x12\x18\n" +
 	"\x06lucide\x18\x02 \x01(\tH\x00R\x06lucideB\a\n" +
 	"\x05value:G\xeaAD\n" +
-	"\x12memos.api/MemoView\x12\x19users/{user}/views/{view}*\tmemoViews2\bmemoView\"J\n" +
-	"\x14ListMemoViewsRequest\x122\n" +
-	"\x06parent\x18\x01 \x01(\tB\x1a\xe0A\x02\xfaA\x14\x12\x12memos.api/MemoViewR\x06parent\"K\n" +
+	"\x12memos.api/MemoView\x12\x19users/{user}/views/{view}*\tmemoViews2\bmemoView\"K\n" +
+	"\x14ListMemoViewsRequest\x123\n" +
+	"\x06parent\x18\x01 \x01(\tB\x1b\xe2A\x01\x02\xfaA\x14\x12\x12memos.api/MemoViewR\x06parent\"K\n" +
 	"\x15ListMemoViewsResponse\x122\n" +
 	"\n" +
-	"memo_views\x18\x01 \x03(\v2\x13.memos.api.MemoViewR\tmemoViews\"D\n" +
-	"\x12GetMemoViewRequest\x12.\n" +
-	"\x04name\x18\x01 \x01(\tB\x1a\xe0A\x02\xfaA\x14\n" +
-	"\x12memos.api/MemoViewR\x04name\"\xac\x01\n" +
-	"\x15CreateMemoViewRequest\x122\n" +
-	"\x06parent\x18\x01 \x01(\tB\x1a\xe0A\x02\xfaA\x14\x12\x12memos.api/MemoViewR\x06parent\x125\n" +
-	"\tmemo_view\x18\x02 \x01(\v2\x13.memos.api.MemoViewB\x03\xe0A\x02R\bmemoView\x12(\n" +
-	"\rvalidate_only\x18\x03 \x01(\bB\x03\xe0A\x01R\fvalidateOnly\"\x90\x01\n" +
-	"\x15UpdateMemoViewRequest\x125\n" +
-	"\tmemo_view\x18\x01 \x01(\v2\x13.memos.api.MemoViewB\x03\xe0A\x02R\bmemoView\x12@\n" +
-	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x03\xe0A\x01R\n" +
-	"updateMask\"G\n" +
-	"\x15DeleteMemoViewRequest\x12.\n" +
-	"\x04name\x18\x01 \x01(\tB\x1a\xe0A\x02\xfaA\x14\n" +
-	"\x12memos.api/MemoViewR\x04name\"\x7f\n" +
-	"\x17ReorderMemoViewsRequest\x122\n" +
-	"\x06parent\x18\x01 \x01(\tB\x1a\xe0A\x02\xfaA\x14\x12\x12memos.api/MemoViewR\x06parent\x120\n" +
-	"\x05names\x18\x02 \x03(\tB\x1a\xe0A\x02\xfaA\x14\n" +
+	"memo_views\x18\x01 \x03(\v2\x13.memos.api.MemoViewR\tmemoViews\"E\n" +
+	"\x12GetMemoViewRequest\x12/\n" +
+	"\x04name\x18\x01 \x01(\tB\x1b\xe2A\x01\x02\xfaA\x14\n" +
+	"\x12memos.api/MemoViewR\x04name\"\xaf\x01\n" +
+	"\x15CreateMemoViewRequest\x123\n" +
+	"\x06parent\x18\x01 \x01(\tB\x1b\xe2A\x01\x02\xfaA\x14\x12\x12memos.api/MemoViewR\x06parent\x126\n" +
+	"\tmemo_view\x18\x02 \x01(\v2\x13.memos.api.MemoViewB\x04\xe2A\x01\x02R\bmemoView\x12)\n" +
+	"\rvalidate_only\x18\x03 \x01(\bB\x04\xe2A\x01\x01R\fvalidateOnly\"\x92\x01\n" +
+	"\x15UpdateMemoViewRequest\x126\n" +
+	"\tmemo_view\x18\x01 \x01(\v2\x13.memos.api.MemoViewB\x04\xe2A\x01\x02R\bmemoView\x12A\n" +
+	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x04\xe2A\x01\x01R\n" +
+	"updateMask\"H\n" +
+	"\x15DeleteMemoViewRequest\x12/\n" +
+	"\x04name\x18\x01 \x01(\tB\x1b\xe2A\x01\x02\xfaA\x14\n" +
+	"\x12memos.api/MemoViewR\x04name\"\x81\x01\n" +
+	"\x17ReorderMemoViewsRequest\x123\n" +
+	"\x06parent\x18\x01 \x01(\tB\x1b\xe2A\x01\x02\xfaA\x14\x12\x12memos.api/MemoViewR\x06parent\x121\n" +
+	"\x05names\x18\x02 \x03(\tB\x1b\xe2A\x01\x02\xfaA\x14\n" +
 	"\x12memos.api/MemoViewR\x05names\"N\n" +
 	"\x18ReorderMemoViewsResponse\x122\n" +
 	"\n" +
-	"memo_views\x18\x01 \x03(\v2\x13.memos.api.MemoViewR\tmemoViews\"u\n" +
-	"\x14ReorderSpacesRequest\x12.\n" +
-	"\x06parent\x18\x01 \x01(\tB\x16\xe0A\x02\xfaA\x10\n" +
-	"\x0ememos.api/UserR\x06parent\x12-\n" +
-	"\x05names\x18\x02 \x03(\tB\x17\xe0A\x02\xfaA\x11\n" +
+	"memo_views\x18\x01 \x03(\v2\x13.memos.api.MemoViewR\tmemoViews\"w\n" +
+	"\x14ReorderSpacesRequest\x12/\n" +
+	"\x06parent\x18\x01 \x01(\tB\x17\xe2A\x01\x02\xfaA\x10\n" +
+	"\x0ememos.api/UserR\x06parent\x12.\n" +
+	"\x05names\x18\x02 \x03(\tB\x18\xe2A\x01\x02\xfaA\x11\n" +
 	"\x0fmemos.api/SpaceR\x05names\"\x17\n" +
-	"\x15ReorderSpacesResponse\"\xa1\f\n" +
-	"\x10UserNotification\x12\x1a\n" +
-	"\x04name\x18\x01 \x01(\tB\x06\xe0A\x03\xe0A\bR\x04name\x12.\n" +
-	"\x06sender\x18\x02 \x01(\tB\x16\xe0A\x03\xfaA\x10\n" +
-	"\x0ememos.api/UserR\x06sender\x125\n" +
-	"\vsender_user\x18\x03 \x01(\v2\x0f.memos.api.UserB\x03\xe0A\x03R\n" +
-	"senderUser\x129\n" +
-	"\x04type\x18\x04 \x01(\x0e2 .memos.api.UserNotification.TypeB\x03\xe0A\x03R\x04type\x12X\n" +
-	"\fmemo_comment\x18\x05 \x01(\v2..memos.api.UserNotification.MemoCommentPayloadB\x03\xe0A\x03H\x00R\vmemoComment\x12X\n" +
-	"\fmemo_mention\x18\x06 \x01(\v2..memos.api.UserNotification.MemoMentionPayloadB\x03\xe0A\x03H\x00R\vmemoMention\x12d\n" +
-	"\x10space_invitation\x18\a \x01(\v22.memos.api.UserNotification.SpaceInvitationPayloadB\x03\xe0A\x03H\x00R\x0fspaceInvitation\x12?\n" +
-	"\x06status\x18\b \x01(\x0e2\".memos.api.UserNotification.StatusB\x03\xe0A\x01R\x06status\x12@\n" +
-	"\vcreate_time\x18\t \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
+	"\x15ReorderSpacesResponse\"\xa8\f\n" +
+	"\x10UserNotification\x12\x19\n" +
+	"\x04name\x18\x01 \x01(\tB\x05\xe2A\x02\x03\bR\x04name\x12/\n" +
+	"\x06sender\x18\x02 \x01(\tB\x17\xe2A\x01\x03\xfaA\x10\n" +
+	"\x0ememos.api/UserR\x06sender\x126\n" +
+	"\vsender_user\x18\x03 \x01(\v2\x0f.memos.api.UserB\x04\xe2A\x01\x03R\n" +
+	"senderUser\x12:\n" +
+	"\x04type\x18\x04 \x01(\x0e2 .memos.api.UserNotification.TypeB\x04\xe2A\x01\x03R\x04type\x12Y\n" +
+	"\fmemo_comment\x18\x05 \x01(\v2..memos.api.UserNotification.MemoCommentPayloadB\x04\xe2A\x01\x03H\x00R\vmemoComment\x12Y\n" +
+	"\fmemo_mention\x18\x06 \x01(\v2..memos.api.UserNotification.MemoMentionPayloadB\x04\xe2A\x01\x03H\x00R\vmemoMention\x12e\n" +
+	"\x10space_invitation\x18\a \x01(\v22.memos.api.UserNotification.SpaceInvitationPayloadB\x04\xe2A\x01\x03H\x00R\x0fspaceInvitation\x12@\n" +
+	"\x06status\x18\b \x01(\x0e2\".memos.api.UserNotification.StatusB\x04\xe2A\x01\x01R\x06status\x12A\n" +
+	"\vcreate_time\x18\t \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"createTime\x1a\xa0\x01\n" +
 	"\x12MemoCommentPayload\x12\x12\n" +
 	"\x04memo\x18\x01 \x01(\tR\x04memo\x12!\n" +
@@ -5463,118 +5465,118 @@ const file_api_user_service_proto_rawDesc = "" +
 	"\fMEMO_MENTION\x10\x02\x12\x14\n" +
 	"\x10SPACE_INVITATION\x10\x03:o\xeaAl\n" +
 	"\x1amemos.api/UserNotification\x12)users/{user}/notifications/{notification}*\x11userNotifications2\x10userNotificationB\t\n" +
-	"\apayload\"\xb1\x01\n" +
-	"\x1cListUserNotificationsRequest\x12.\n" +
-	"\x06parent\x18\x01 \x01(\tB\x16\xe0A\x02\xfaA\x10\n" +
-	"\x0ememos.api/UserR\x06parent\x12 \n" +
-	"\tpage_size\x18\x02 \x01(\x05B\x03\xe0A\x01R\bpageSize\x12\"\n" +
+	"\apayload\"\xb5\x01\n" +
+	"\x1cListUserNotificationsRequest\x12/\n" +
+	"\x06parent\x18\x01 \x01(\tB\x17\xe2A\x01\x02\xfaA\x10\n" +
+	"\x0ememos.api/UserR\x06parent\x12!\n" +
+	"\tpage_size\x18\x02 \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
 	"\n" +
-	"page_token\x18\x03 \x01(\tB\x03\xe0A\x01R\tpageToken\x12\x1b\n" +
-	"\x06filter\x18\x04 \x01(\tB\x03\xe0A\x01R\x06filter\"\x8a\x01\n" +
+	"page_token\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\x12\x1c\n" +
+	"\x06filter\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\x06filter\"\x8a\x01\n" +
 	"\x1dListUserNotificationsResponse\x12A\n" +
 	"\rnotifications\x18\x01 \x03(\v2\x1b.memos.api.UserNotificationR\rnotifications\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xa7\x01\n" +
-	"\x1dUpdateUserNotificationRequest\x12D\n" +
-	"\fnotification\x18\x01 \x01(\v2\x1b.memos.api.UserNotificationB\x03\xe0A\x02R\fnotification\x12@\n" +
-	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x03\xe0A\x02R\n" +
-	"updateMask\"W\n" +
-	"\x1dDeleteUserNotificationRequest\x126\n" +
-	"\x04name\x18\x01 \x01(\tB\"\xe0A\x02\xfaA\x1c\n" +
-	"\x1amemos.api/UserNotificationR\x04name\"\x96\x03\n" +
-	"\vUserWebhook\x12\x17\n" +
-	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12!\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xa9\x01\n" +
+	"\x1dUpdateUserNotificationRequest\x12E\n" +
+	"\fnotification\x18\x01 \x01(\v2\x1b.memos.api.UserNotificationB\x04\xe2A\x01\x02R\fnotification\x12A\n" +
+	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x04\xe2A\x01\x02R\n" +
+	"updateMask\"X\n" +
+	"\x1dDeleteUserNotificationRequest\x127\n" +
+	"\x04name\x18\x01 \x01(\tB#\xe2A\x01\x02\xfaA\x1c\n" +
+	"\x1amemos.api/UserNotificationR\x04name\"\x9b\x03\n" +
+	"\vUserWebhook\x12\x18\n" +
+	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12!\n" +
 	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12\x10\n" +
-	"\x03url\x18\x03 \x01(\tR\x03url\x12*\n" +
-	"\x0esigning_secret\x18\x04 \x01(\tB\x03\xe0A\x04R\rsigningSecret\x121\n" +
-	"\x12signing_secret_set\x18\x05 \x01(\bB\x03\xe0A\x03R\x10signingSecretSet\x12@\n" +
-	"\vcreate_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
-	"createTime\x12@\n" +
-	"\vupdate_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
+	"\x03url\x18\x03 \x01(\tR\x03url\x12+\n" +
+	"\x0esigning_secret\x18\x04 \x01(\tB\x04\xe2A\x01\x04R\rsigningSecret\x122\n" +
+	"\x12signing_secret_set\x18\x05 \x01(\bB\x04\xe2A\x01\x03R\x10signingSecretSet\x12A\n" +
+	"\vcreate_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
+	"createTime\x12A\n" +
+	"\vupdate_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"updateTime:V\xeaAS\n" +
-	"\x15memos.api/UserWebhook\x12\x1fusers/{user}/webhooks/{webhook}*\fuserWebhooks2\vuserWebhook\"P\n" +
-	"\x17ListUserWebhooksRequest\x125\n" +
-	"\x06parent\x18\x01 \x01(\tB\x1d\xe0A\x02\xfaA\x17\x12\x15memos.api/UserWebhookR\x06parent\"N\n" +
+	"\x15memos.api/UserWebhook\x12\x1fusers/{user}/webhooks/{webhook}*\fuserWebhooks2\vuserWebhook\"Q\n" +
+	"\x17ListUserWebhooksRequest\x126\n" +
+	"\x06parent\x18\x01 \x01(\tB\x1e\xe2A\x01\x02\xfaA\x17\x12\x15memos.api/UserWebhookR\x06parent\"N\n" +
 	"\x18ListUserWebhooksResponse\x122\n" +
-	"\bwebhooks\x18\x01 \x03(\v2\x16.memos.api.UserWebhookR\bwebhooks\"\x88\x01\n" +
-	"\x18CreateUserWebhookRequest\x125\n" +
-	"\x06parent\x18\x01 \x01(\tB\x1d\xe0A\x02\xfaA\x17\x12\x15memos.api/UserWebhookR\x06parent\x125\n" +
-	"\awebhook\x18\x02 \x01(\v2\x16.memos.api.UserWebhookB\x03\xe0A\x02R\awebhook\"\x8e\x01\n" +
-	"\x18UpdateUserWebhookRequest\x125\n" +
-	"\awebhook\x18\x01 \x01(\v2\x16.memos.api.UserWebhookB\x03\xe0A\x02R\awebhook\x12;\n" +
+	"\bwebhooks\x18\x01 \x03(\v2\x16.memos.api.UserWebhookR\bwebhooks\"\x8a\x01\n" +
+	"\x18CreateUserWebhookRequest\x126\n" +
+	"\x06parent\x18\x01 \x01(\tB\x1e\xe2A\x01\x02\xfaA\x17\x12\x15memos.api/UserWebhookR\x06parent\x126\n" +
+	"\awebhook\x18\x02 \x01(\v2\x16.memos.api.UserWebhookB\x04\xe2A\x01\x02R\awebhook\"\x8f\x01\n" +
+	"\x18UpdateUserWebhookRequest\x126\n" +
+	"\awebhook\x18\x01 \x01(\v2\x16.memos.api.UserWebhookB\x04\xe2A\x01\x02R\awebhook\x12;\n" +
 	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskR\n" +
-	"updateMask\"M\n" +
-	"\x18DeleteUserWebhookRequest\x121\n" +
-	"\x04name\x18\x01 \x01(\tB\x1d\xe0A\x02\xfaA\x17\n" +
-	"\x15memos.api/UserWebhookR\x04name\"W\n" +
-	"\"GetUserWebhookSigningSecretRequest\x121\n" +
-	"\x04name\x18\x01 \x01(\tB\x1d\xe0A\x02\xfaA\x17\n" +
+	"updateMask\"N\n" +
+	"\x18DeleteUserWebhookRequest\x122\n" +
+	"\x04name\x18\x01 \x01(\tB\x1e\xe2A\x01\x02\xfaA\x17\n" +
+	"\x15memos.api/UserWebhookR\x04name\"X\n" +
+	"\"GetUserWebhookSigningSecretRequest\x122\n" +
+	"\x04name\x18\x01 \x01(\tB\x1e\xe2A\x01\x02\xfaA\x17\n" +
 	"\x15memos.api/UserWebhookR\x04name\"L\n" +
 	"#GetUserWebhookSigningSecretResponse\x12%\n" +
-	"\x0esigning_secret\x18\x01 \x01(\tR\rsigningSecret\"\x94\x02\n" +
-	"\x0eLinkedIdentity\x12\x17\n" +
-	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12O\n" +
-	"\x11identity_provider\x18\x02 \x01(\tB\"\xe0A\x03\xfaA\x1c\n" +
-	"\x1amemos.api/IdentityProviderR\x10identityProvider\x12&\n" +
-	"\fexternal_uid\x18\x03 \x01(\tB\x03\xe0A\x01R\vexternalUid:p\xeaAm\n" +
-	"\x18memos.api/LinkedIdentity\x12/users/{user}/linkedIdentities/{linked_identity}*\x10linkedIdentities2\x0elinkedIdentity\"M\n" +
-	"\x1bListLinkedIdentitiesRequest\x12.\n" +
-	"\x06parent\x18\x01 \x01(\tB\x16\xe0A\x02\xfaA\x10\n" +
+	"\x0esigning_secret\x18\x01 \x01(\tR\rsigningSecret\"\x97\x02\n" +
+	"\x0eLinkedIdentity\x12\x18\n" +
+	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12P\n" +
+	"\x11identity_provider\x18\x02 \x01(\tB#\xe2A\x01\x03\xfaA\x1c\n" +
+	"\x1amemos.api/IdentityProviderR\x10identityProvider\x12'\n" +
+	"\fexternal_uid\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\vexternalUid:p\xeaAm\n" +
+	"\x18memos.api/LinkedIdentity\x12/users/{user}/linkedIdentities/{linked_identity}*\x10linkedIdentities2\x0elinkedIdentity\"N\n" +
+	"\x1bListLinkedIdentitiesRequest\x12/\n" +
+	"\x06parent\x18\x01 \x01(\tB\x17\xe2A\x01\x02\xfaA\x10\n" +
 	"\x0ememos.api/UserR\x06parent\"f\n" +
 	"\x1cListLinkedIdentitiesResponse\x12F\n" +
-	"\x11linked_identities\x18\x01 \x03(\v2\x19.memos.api.LinkedIdentityR\x10linkedIdentities\"P\n" +
-	"\x18GetLinkedIdentityRequest\x124\n" +
-	"\x04name\x18\x01 \x01(\tB \xe0A\x02\xfaA\x1a\n" +
-	"\x18memos.api/LinkedIdentityR\x04name\"\x89\x02\n" +
-	"\x1bCreateLinkedIdentityRequest\x12.\n" +
-	"\x06parent\x18\x01 \x01(\tB\x16\xe0A\x02\xfaA\x10\n" +
-	"\x0ememos.api/UserR\x06parent\x12O\n" +
-	"\x11identity_provider\x18\x02 \x01(\tB\"\xe0A\x02\xfaA\x1c\n" +
-	"\x1amemos.api/IdentityProviderR\x10identityProvider\x12\x17\n" +
-	"\x04code\x18\x03 \x01(\tB\x03\xe0A\x02R\x04code\x12&\n" +
-	"\fredirect_uri\x18\x04 \x01(\tB\x03\xe0A\x02R\vredirectUri\x12(\n" +
-	"\rcode_verifier\x18\x05 \x01(\tB\x03\xe0A\x01R\fcodeVerifier\"S\n" +
-	"\x1bDeleteLinkedIdentityRequest\x124\n" +
-	"\x04name\x18\x01 \x01(\tB \xe0A\x02\xfaA\x1a\n" +
-	"\x18memos.api/LinkedIdentityR\x04name\"\xaa\x03\n" +
-	"\x13PersonalAccessToken\x12\x17\n" +
-	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12%\n" +
-	"\vdescription\x18\x02 \x01(\tB\x03\xe0A\x01R\vdescription\x12@\n" +
-	"\vcreate_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
-	"createTime\x12@\n" +
-	"\vexpire_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x01R\n" +
-	"expireTime\x12C\n" +
-	"\rlast_use_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\vlastUseTime:\x89\x01\xeaA\x85\x01\n" +
-	"\x1dmemos.api/PersonalAccessToken\x129users/{user}/personalAccessTokens/{personal_access_token}*\x14personalAccessTokens2\x13personalAccessToken\"\x97\x01\n" +
-	"\x1fListPersonalAccessTokensRequest\x12.\n" +
-	"\x06parent\x18\x01 \x01(\tB\x16\xe0A\x02\xfaA\x10\n" +
-	"\x0ememos.api/UserR\x06parent\x12 \n" +
-	"\tpage_size\x18\x02 \x01(\x05B\x03\xe0A\x01R\bpageSize\x12\"\n" +
+	"\x11linked_identities\x18\x01 \x03(\v2\x19.memos.api.LinkedIdentityR\x10linkedIdentities\"Q\n" +
+	"\x18GetLinkedIdentityRequest\x125\n" +
+	"\x04name\x18\x01 \x01(\tB!\xe2A\x01\x02\xfaA\x1a\n" +
+	"\x18memos.api/LinkedIdentityR\x04name\"\x8e\x02\n" +
+	"\x1bCreateLinkedIdentityRequest\x12/\n" +
+	"\x06parent\x18\x01 \x01(\tB\x17\xe2A\x01\x02\xfaA\x10\n" +
+	"\x0ememos.api/UserR\x06parent\x12P\n" +
+	"\x11identity_provider\x18\x02 \x01(\tB#\xe2A\x01\x02\xfaA\x1c\n" +
+	"\x1amemos.api/IdentityProviderR\x10identityProvider\x12\x18\n" +
+	"\x04code\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\x04code\x12'\n" +
+	"\fredirect_uri\x18\x04 \x01(\tB\x04\xe2A\x01\x02R\vredirectUri\x12)\n" +
+	"\rcode_verifier\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\fcodeVerifier\"T\n" +
+	"\x1bDeleteLinkedIdentityRequest\x125\n" +
+	"\x04name\x18\x01 \x01(\tB!\xe2A\x01\x02\xfaA\x1a\n" +
+	"\x18memos.api/LinkedIdentityR\x04name\"\xaf\x03\n" +
+	"\x13PersonalAccessToken\x12\x18\n" +
+	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12&\n" +
+	"\vdescription\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\vdescription\x12A\n" +
+	"\vcreate_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
+	"createTime\x12A\n" +
+	"\vexpire_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x01R\n" +
+	"expireTime\x12D\n" +
+	"\rlast_use_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\vlastUseTime:\x89\x01\xeaA\x85\x01\n" +
+	"\x1dmemos.api/PersonalAccessToken\x129users/{user}/personalAccessTokens/{personal_access_token}*\x14personalAccessTokens2\x13personalAccessToken\"\x9a\x01\n" +
+	"\x1fListPersonalAccessTokensRequest\x12/\n" +
+	"\x06parent\x18\x01 \x01(\tB\x17\xe2A\x01\x02\xfaA\x10\n" +
+	"\x0ememos.api/UserR\x06parent\x12!\n" +
+	"\tpage_size\x18\x02 \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
 	"\n" +
-	"page_token\x18\x03 \x01(\tB\x03\xe0A\x01R\tpageToken\"\xa0\x01\n" +
+	"page_token\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\"\xa0\x01\n" +
 	" ListPersonalAccessTokensResponse\x12T\n" +
 	"\x16personal_access_tokens\x18\x01 \x03(\v2\x1e.memos.api.PersonalAccessTokenR\x14personalAccessTokens\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xa6\x01\n" +
-	" CreatePersonalAccessTokenRequest\x12.\n" +
-	"\x06parent\x18\x01 \x01(\tB\x16\xe0A\x02\xfaA\x10\n" +
-	"\x0ememos.api/UserR\x06parent\x12%\n" +
-	"\vdescription\x18\x02 \x01(\tB\x03\xe0A\x01R\vdescription\x12+\n" +
-	"\x0fexpires_in_days\x18\x03 \x01(\x05B\x03\xe0A\x01R\rexpiresInDays\"\x8d\x01\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xa9\x01\n" +
+	" CreatePersonalAccessTokenRequest\x12/\n" +
+	"\x06parent\x18\x01 \x01(\tB\x17\xe2A\x01\x02\xfaA\x10\n" +
+	"\x0ememos.api/UserR\x06parent\x12&\n" +
+	"\vdescription\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\vdescription\x12,\n" +
+	"\x0fexpires_in_days\x18\x03 \x01(\x05B\x04\xe2A\x01\x01R\rexpiresInDays\"\x8d\x01\n" +
 	"!CreatePersonalAccessTokenResponse\x12R\n" +
 	"\x15personal_access_token\x18\x01 \x01(\v2\x1e.memos.api.PersonalAccessTokenR\x13personalAccessToken\x12\x14\n" +
-	"\x05token\x18\x02 \x01(\tR\x05token\"]\n" +
-	" DeletePersonalAccessTokenRequest\x129\n" +
-	"\x04name\x18\x01 \x01(\tB%\xe0A\x02\xfaA\x1f\n" +
-	"\x1dmemos.api/PersonalAccessTokenR\x04name\"\xe3\x03\n" +
-	"\x12ImportMemosRequest\x12*\n" +
-	"\x04name\x18\x01 \x01(\tB\x16\xe0A\x02\xfaA\x10\n" +
+	"\x05token\x18\x02 \x01(\tR\x05token\"^\n" +
+	" DeletePersonalAccessTokenRequest\x12:\n" +
+	"\x04name\x18\x01 \x01(\tB&\xe2A\x01\x02\xfaA\x1f\n" +
+	"\x1dmemos.api/PersonalAccessTokenR\x04name\"\xe9\x03\n" +
+	"\x12ImportMemosRequest\x12+\n" +
+	"\x04name\x18\x01 \x01(\tB\x17\xe2A\x01\x02\xfaA\x10\n" +
 	"\x0ememos.api/UserR\x04name\x120\n" +
 	"\x04spec\x18\x02 \x01(\v2\x1a.memos.api.ImportMemosSpecH\x00R\x04spec\x12\x1d\n" +
-	"\tupload_id\x18\x03 \x01(\tH\x00R\buploadId\x12&\n" +
-	"\fwrite_offset\x18\x04 \x01(\x03B\x03\xe0A\x02R\vwriteOffset\x12\x17\n" +
-	"\x04data\x18\x05 \x01(\fB\x03\xe0A\x01R\x04data\x12&\n" +
-	"\ffinish_write\x18\x06 \x01(\bB\x03\xe0A\x01R\vfinishWrite\x12Z\n" +
-	"\x0fconflict_policy\x18\a \x01(\x0e2,.memos.api.ImportMemosRequest.ConflictPolicyB\x03\xe0A\x01R\x0econflictPolicy\x12(\n" +
-	"\rvalidate_only\x18\b \x01(\bB\x03\xe0A\x01R\fvalidateOnly\"W\n" +
+	"\tupload_id\x18\x03 \x01(\tH\x00R\buploadId\x12'\n" +
+	"\fwrite_offset\x18\x04 \x01(\x03B\x04\xe2A\x01\x02R\vwriteOffset\x12\x18\n" +
+	"\x04data\x18\x05 \x01(\fB\x04\xe2A\x01\x01R\x04data\x12'\n" +
+	"\ffinish_write\x18\x06 \x01(\bB\x04\xe2A\x01\x01R\vfinishWrite\x12[\n" +
+	"\x0fconflict_policy\x18\a \x01(\x0e2,.memos.api.ImportMemosRequest.ConflictPolicyB\x04\xe2A\x01\x01R\x0econflictPolicy\x12)\n" +
+	"\rvalidate_only\x18\b \x01(\bB\x04\xe2A\x01\x01R\fvalidateOnly\"W\n" +
 	"\x0eConflictPolicy\x12\x1f\n" +
 	"\x1bCONFLICT_POLICY_UNSPECIFIED\x10\x00\x12\b\n" +
 	"\x04SKIP\x10\x01\x12\v\n" +
@@ -5587,10 +5589,10 @@ const file_api_user_service_proto_rawDesc = "" +
 	"\x0emax_chunk_size\x18\x03 \x01(\x05R\fmaxChunkSize\x120\n" +
 	"\x04plan\x18\x04 \x01(\v2\x1a.memos.api.ImportMemosPlanH\x00R\x04plan\x126\n" +
 	"\x06report\x18\x05 \x01(\v2\x1c.memos.api.ImportMemosReportH\x00R\x06reportB\b\n" +
-	"\x06result\"5\n" +
-	"\x0fImportMemosSpec\x12\"\n" +
+	"\x06result\"6\n" +
+	"\x0fImportMemosSpec\x12#\n" +
 	"\n" +
-	"total_size\x18\x01 \x01(\x03B\x03\xe0A\x01R\ttotalSize\"\xd3\x02\n" +
+	"total_size\x18\x01 \x01(\x03B\x04\xe2A\x01\x01R\ttotalSize\"\xd3\x02\n" +
 	"\x0fImportMemosPlan\x12;\n" +
 	"\vexport_time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"exportTime\x12\x1a\n" +

@@ -11,7 +11,6 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/openai/openai-go/v3/option"
 	"github.com/pkg/errors"
 
 	"github.com/usememos/memos/provider/ai"
@@ -75,17 +74,11 @@ func Transcribe(ctx context.Context, cfg ai.ProviderConfig, data []byte, content
 		return "", err
 	}
 
-	// Reuse the authenticated client and error classification, but not the
-	// OpenAI /audio/transcriptions wire format.
-	client, err := ai.NewOpenAIClient(cfg, stt.ApplyOptions(nil).HTTPClient)
-	if err != nil {
-		return "", err
-	}
 	var result struct {
 		Text *string `json:"text"`
 	}
-	err = client.Post(ctx, asrPath(cfg.Endpoint), nil, &result,
-		append(ai.RequestOptions(ctx), option.WithRequestBody(form.FormDataContentType(), body.Bytes()))...)
+	client := stt.ApplyOptions(nil).HTTPClient
+	err = ai.PostAudio(ctx, client, cfg, asrPath(cfg.Endpoint), form.FormDataContentType(), body.Bytes(), &result)
 	if err != nil {
 		switch ai.ClassifyFailure(err).Status {
 		case http.StatusRequestEntityTooLarge:

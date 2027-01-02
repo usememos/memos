@@ -14,6 +14,9 @@ import (
 // the object, so HTTP handlers can answer 416 instead of 500.
 var ErrRangeNotSatisfiable = s3.ErrRangeNotSatisfiable
 
+// ErrObjectNotFound reports a read of an object the storage does not hold.
+var ErrObjectNotFound = s3.ErrObjectNotFound
+
 // RangeNotSatisfiableError carries response metadata for an unsatisfied range.
 type RangeNotSatisfiableError = s3.RangeNotSatisfiableError
 

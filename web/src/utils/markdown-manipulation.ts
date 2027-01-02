@@ -77,6 +77,19 @@ function legacySlugify(text: string): string {
 }
 
 /**
+ * The anchor a URL fragment names, without its leading `#`. A fragment that is not valid
+ * percent-encoding, such as a typed `#50%`, is taken as written instead of throwing.
+ */
+export function decodeAnchorFragment(fragment: string): string {
+  const value = fragment.startsWith("#") ? fragment.slice(1) : fragment;
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+/**
  * Resolve an in-page fragment to its element, retrying against the pre-Unicode slug scheme so
  * anchors minted by older versions still land.
  */

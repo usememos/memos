@@ -3,6 +3,7 @@ package fileserver
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -647,7 +648,7 @@ func (s *FileServerService) generateThumbnail(ctx context.Context, attachment *s
 	if format == imaging.JPEG {
 		blob = jpegicc.Insert(blob, colorProfile)
 	}
-	if err := os.WriteFile(thumbnailPath, blob, 0644); err != nil {
+	if err := writeCacheFile(thumbnailPath, blob); err != nil {
 		return nil, errors.Wrap(err, "failed to save thumbnail")
 	}
 
@@ -719,7 +720,7 @@ func (s *FileServerService) getOrExtractMotionClip(ctx context.Context, attachme
 		return nil, errors.New("motion video not found")
 	}
 
-	if err := os.WriteFile(motionPath, videoBlob, 0644); err != nil {
+	if err := writeCacheFile(motionPath, videoBlob); err != nil {
 		return nil, errors.Wrap(err, "failed to cache motion clip")
 	}
 
@@ -822,7 +823,14 @@ func (s *FileServerService) checkAttachmentPermission(ctx context.Context, r *ht
 // answers with its normal unauthenticated response instead of a server error.
 func (s *FileServerService) getCurrentUser(ctx context.Context, r *http.Request) (*store.User, error) {
 	authHeader := r.Header.Get("Authorization")
-	cookieHeader := r.Header.Get("Cookie")
+	// A proxy may forward several Cookie headers. Use the first one with a refresh token, as the API does.
+	cookieHeader := ""
+	for _, header := range r.Header.Values("Cookie") {
+		if auth.ExtractRefreshTokenFromCookie(header) != "" {
+			cookieHeader = header
+			break
+		}
+	}
 	user, err := s.authenticator.AuthenticateToUser(ctx, authHeader, cookieHeader)
 	if errors.Is(err, auth.ErrInvalidRefreshToken) {
 		return nil, nil
@@ -833,6 +841,19 @@ func (s *FileServerService) getCurrentUser(ctx context.Context, r *http.Request)
 // =============================================================================
 // Helper Functions
 // =============================================================================
+
+// writeCacheFile stores a derived file in a temp file first. Its path is read
+// without a lock and never checked again, so a partial file there, from a write
+// still in progress or one that failed on a full disk, would be served as is.
+func writeCacheFile(path string, content []byte) error {
+	tempPath := path + "." + rand.Text() + ".tmp"
+	defer os.Remove(tempPath)
+	// Not os.CreateTemp: its fixed 0600 mode would ignore the umask.
+	if err := os.WriteFile(tempPath, content, 0644); err != nil {
+		return errors.Wrap(err, "failed to write cache file")
+	}
+	return errors.Wrap(os.Rename(tempPath, path), "failed to finalize cache file")
+}
 
 // identifierPathValue returns the decoded {identifier}. RoutingRequest leaves
 // it escaped when it matched RawPath; a canonical path was already decoded by

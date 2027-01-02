@@ -154,6 +154,14 @@ describe("locale resources", () => {
     expect(referenceFor("common.save_few")).toBeUndefined();
   });
 
+  it("lists every file path template placeholder in the English help text", () => {
+    // Keep in sync with replaceFilenameWithPathTemplate in server/api/attachment_service_storage.go.
+    const supported = ["{filename}", "{uuid}", "{timestamp}", "{year}", "{month}", "{day}", "{hour}", "{minute}", "{second}"];
+    const description = source["setting.storage.filepath-template-description"];
+
+    expect(supported.filter((placeholder) => !description.includes(placeholder))).toEqual([]);
+  });
+
   for (const [path, module] of Object.entries(locales)) {
     it(`includes every English message and preserves placeholders in ${path}`, () => {
       const messages = flatten(module.default);

@@ -17,8 +17,7 @@ export const isDrawingFilename = (filename: string): boolean => filename.toLower
  * the person is told to update instead of being handed a flat copy to draw on.
  */
 export type DrawingContent =
-  | { scene: Scene; background?: undefined; newerFormat?: undefined }
-  | { scene?: undefined; background: Blob; newerFormat: boolean };
+  { scene: Scene; background?: undefined; newerFormat?: undefined } | { scene?: undefined; background: Blob; newerFormat: boolean };
 
 /**
  * Downloads the original file of a saved drawing. Never the thumbnail: that is a

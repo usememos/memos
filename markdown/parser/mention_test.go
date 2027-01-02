@@ -24,6 +24,7 @@ func TestFindMentionMatches(t *testing.T) {
 		{name: "Unicode left boundary", source: "中文@alice", runHasLeftBoundary: true, want: []string{"alice"}},
 		{name: "run starts after word", source: "@alice", runHasLeftBoundary: false},
 		{name: "non-username right boundaries", source: "@alice_smith @bob@carol", runHasLeftBoundary: true, want: []string{"alice", "bob"}},
+		{name: "accented letter after the name", source: "@josé @jose\u0301 @noëlle @nguyễn @bob中文 @carol×2", runHasLeftBoundary: true, want: []string{"bob", "carol"}},
 		{name: "punctuation", source: "(@alice), @bob.", runHasLeftBoundary: true, want: []string{"alice", "bob"}},
 		{name: "escaped introducer", source: `\@alice @bob`, runHasLeftBoundary: true, want: []string{"bob"}},
 	}

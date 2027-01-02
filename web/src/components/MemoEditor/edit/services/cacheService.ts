@@ -50,7 +50,8 @@ export interface EditorDraft {
   createTime?: Date | null;
   updateTime?: Date;
   drawingNeedsMemoUpdate?: boolean;
-  space?: string;
+  /** Undefined on the draft of an edit that left the audience alone; null remembers a memo taken out of its Space. */
+  space?: string | null;
   visibility?: Visibility;
   /** Undefined for legacy drafts; null explicitly remembers a removed location. */
   location?: Location | null;
@@ -59,6 +60,8 @@ export interface EditorDraft {
    * string. A different time on the memo later means it was saved again in between.
    */
   baseUpdateTime?: string;
+  /** Only on the draft of an edit: what the edit did not change, to be taken from the memo when the draft is restored. */
+  untouched?: ("attachments" | "relations" | "location")[];
 }
 
 function restoreFiles(descriptors: FileDescriptor[], bytes: Map<string, StoredFileBytes>, createUrl: (file: File) => string) {
@@ -97,6 +100,7 @@ function deserializeDraft(raw: string, bytes = new Map<string, StoredFileBytes>(
       space?: unknown;
       visibility?: unknown;
       baseUpdateTime?: unknown;
+      untouched?: EditorDraft["untouched"];
       files?: FileDescriptor[];
       attachmentOrder?: string[];
       relations?: JsonValue[];
@@ -132,7 +136,8 @@ function deserializeDraft(raw: string, bytes = new Map<string, StoredFileBytes>(
           }
         }
       }
-      const space = typeof parsed.space === "string" && parsed.space.startsWith("spaces/") ? parsed.space : undefined;
+      const space =
+        parsed.space === null || (typeof parsed.space === "string" && parsed.space.startsWith("spaces/")) ? parsed.space : undefined;
       const visibility = [Visibility.PRIVATE, Visibility.PROTECTED, Visibility.PUBLIC, Visibility.SPACE].includes(
         parsed.visibility as Visibility,
       )
@@ -164,6 +169,7 @@ function deserializeDraft(raw: string, bytes = new Map<string, StoredFileBytes>(
         space,
         visibility,
         ...(baseUpdateTime !== undefined ? { baseUpdateTime } : {}),
+        ...(parsed.untouched ? { untouched: parsed.untouched } : {}),
       };
     }
   } catch {
@@ -174,7 +180,7 @@ function deserializeDraft(raw: string, bytes = new Map<string, StoredFileBytes>(
 }
 
 function serializeDraft(draft: EditorDraft, files: Map<string, File>): string {
-  const { content, attachments, location, space, visibility, baseUpdateTime } = draft;
+  const { content, attachments, location, space, visibility, baseUpdateTime, untouched } = draft;
   const ids = new Map<string, string>();
   const descriptors = draft.localFiles?.map(
     ({ file, previewUrl, origin, audioMeta, motionMedia, mediaMetadata, replaces, attachmentId }) => {
@@ -198,6 +204,7 @@ function serializeDraft(draft: EditorDraft, files: Map<string, File>): string {
     kind: STRUCTURED_CACHE_ENTRY_KIND,
     version: STRUCTURED_CACHE_ENTRY_VERSION,
     baseUpdateTime,
+    untouched,
     location: location ? toJson(LocationSchema, location) : null,
     space,
     visibility,

@@ -1419,60 +1419,60 @@ var File_api_attachment_service_proto protoreflect.FileDescriptor
 
 const file_api_attachment_service_proto_rawDesc = "" +
 	"\n" +
-	"\x1capi/attachment_service.proto\x12\tmemos.api\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb3\x04\n" +
+	"\x1capi/attachment_service.proto\x12\tmemos.api\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbc\x04\n" +
 	"\n" +
-	"Attachment\x12\x17\n" +
-	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x120\n" +
-	"\acreator\x18\x02 \x01(\tB\x16\xe0A\x03\xfaA\x10\n" +
-	"\x0ememos.api/UserR\acreator\x12\x1f\n" +
-	"\bfilename\x18\x03 \x01(\tB\x03\xe0A\x02R\bfilename\x12\x17\n" +
-	"\x04type\x18\x04 \x01(\tB\x03\xe0A\x02R\x04type\x12\x1d\n" +
-	"\acontent\x18\x05 \x01(\fB\x03\xe0A\x04R\acontent\x12(\n" +
-	"\rexternal_link\x18\x06 \x01(\tB\x03\xe0A\x01R\fexternalLink\x12>\n" +
-	"\fmotion_media\x18\a \x01(\v2\x16.memos.api.MotionMediaB\x03\xe0A\x01R\vmotionMedia\x12G\n" +
-	"\x0emedia_metadata\x18\b \x01(\v2\x18.memos.api.MediaMetadataB\x06\xe0A\x01\xe0A\x05R\rmediaMetadata\x12\x1c\n" +
-	"\x04memo\x18\t \x01(\tB\x03\xe0A\x01H\x00R\x04memo\x88\x01\x01\x12\x17\n" +
+	"Attachment\x12\x18\n" +
+	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x121\n" +
+	"\acreator\x18\x02 \x01(\tB\x17\xe2A\x01\x03\xfaA\x10\n" +
+	"\x0ememos.api/UserR\acreator\x12 \n" +
+	"\bfilename\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\bfilename\x12\x18\n" +
+	"\x04type\x18\x04 \x01(\tB\x04\xe2A\x01\x02R\x04type\x12\x1e\n" +
+	"\acontent\x18\x05 \x01(\fB\x04\xe2A\x01\x04R\acontent\x12)\n" +
+	"\rexternal_link\x18\x06 \x01(\tB\x04\xe2A\x01\x01R\fexternalLink\x12?\n" +
+	"\fmotion_media\x18\a \x01(\v2\x16.memos.api.MotionMediaB\x04\xe2A\x01\x01R\vmotionMedia\x12F\n" +
+	"\x0emedia_metadata\x18\b \x01(\v2\x18.memos.api.MediaMetadataB\x05\xe2A\x02\x01\x05R\rmediaMetadata\x12\x1d\n" +
+	"\x04memo\x18\t \x01(\tB\x04\xe2A\x01\x01H\x00R\x04memo\x88\x01\x01\x12\x18\n" +
 	"\x04size\x18\n" +
-	" \x01(\x03B\x03\xe0A\x03R\x04size\x12@\n" +
-	"\vcreate_time\x18\v \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
+	" \x01(\x03B\x04\xe2A\x01\x03R\x04size\x12A\n" +
+	"\vcreate_time\x18\v \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"createTime:L\xeaAI\n" +
 	"\x14memos.api/Attachment\x12\x18attachments/{attachment}*\vattachments2\n" +
 	"attachmentB\a\n" +
-	"\x05_memo\"\x9b\x01\n" +
-	"\x16ListAttachmentsRequest\x12 \n" +
-	"\tpage_size\x18\x01 \x01(\x05B\x03\xe0A\x01R\bpageSize\x12\"\n" +
+	"\x05_memo\"\x9f\x01\n" +
+	"\x16ListAttachmentsRequest\x12!\n" +
+	"\tpage_size\x18\x01 \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
 	"\n" +
-	"page_token\x18\x02 \x01(\tB\x03\xe0A\x01R\tpageToken\x12\x1b\n" +
-	"\x06filter\x18\x03 \x01(\tB\x03\xe0A\x01R\x06filter\x12\x1e\n" +
-	"\border_by\x18\x04 \x01(\tB\x03\xe0A\x01R\aorderBy\"z\n" +
+	"page_token\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\x12\x1c\n" +
+	"\x06filter\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\x06filter\x12\x1f\n" +
+	"\border_by\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\aorderBy\"z\n" +
 	"\x17ListAttachmentsResponse\x127\n" +
 	"\vattachments\x18\x01 \x03(\v2\x15.memos.api.AttachmentR\vattachments\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"H\n" +
-	"\x14GetAttachmentRequest\x120\n" +
-	"\x04name\x18\x01 \x01(\tB\x1c\xe0A\x02\xfaA\x16\n" +
-	"\x14memos.api/AttachmentR\x04name\"\x7f\n" +
-	"\x17CreateAttachmentRequest\x12:\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"I\n" +
+	"\x14GetAttachmentRequest\x121\n" +
+	"\x04name\x18\x01 \x01(\tB\x1d\xe2A\x01\x02\xfaA\x16\n" +
+	"\x14memos.api/AttachmentR\x04name\"\x81\x01\n" +
+	"\x17CreateAttachmentRequest\x12;\n" +
 	"\n" +
-	"attachment\x18\x01 \x01(\v2\x15.memos.api.AttachmentB\x03\xe0A\x02R\n" +
-	"attachment\x12(\n" +
-	"\rattachment_id\x18\x02 \x01(\tB\x03\xe0A\x01R\fattachmentId\"\x97\x01\n" +
-	"\x17UpdateAttachmentRequest\x12:\n" +
+	"attachment\x18\x01 \x01(\v2\x15.memos.api.AttachmentB\x04\xe2A\x01\x02R\n" +
+	"attachment\x12)\n" +
+	"\rattachment_id\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\fattachmentId\"\x99\x01\n" +
+	"\x17UpdateAttachmentRequest\x12;\n" +
 	"\n" +
-	"attachment\x18\x01 \x01(\v2\x15.memos.api.AttachmentB\x03\xe0A\x02R\n" +
-	"attachment\x12@\n" +
-	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x03\xe0A\x02R\n" +
-	"updateMask\"K\n" +
-	"\x17DeleteAttachmentRequest\x120\n" +
-	"\x04name\x18\x01 \x01(\tB\x1c\xe0A\x02\xfaA\x16\n" +
-	"\x14memos.api/AttachmentR\x04name\":\n" +
-	"\x1dBatchDeleteAttachmentsRequest\x12\x19\n" +
-	"\x05names\x18\x01 \x03(\tB\x03\xe0A\x02R\x05names\"\xe2\x01\n" +
+	"attachment\x18\x01 \x01(\v2\x15.memos.api.AttachmentB\x04\xe2A\x01\x02R\n" +
+	"attachment\x12A\n" +
+	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x04\xe2A\x01\x02R\n" +
+	"updateMask\"L\n" +
+	"\x17DeleteAttachmentRequest\x121\n" +
+	"\x04name\x18\x01 \x01(\tB\x1d\xe2A\x01\x02\xfaA\x16\n" +
+	"\x14memos.api/AttachmentR\x04name\";\n" +
+	"\x1dBatchDeleteAttachmentsRequest\x12\x1a\n" +
+	"\x05names\x18\x01 \x03(\tB\x04\xe2A\x01\x02R\x05names\"\xe5\x01\n" +
 	"\x17UploadAttachmentRequest\x125\n" +
 	"\x04spec\x18\x01 \x01(\v2\x1f.memos.api.UploadAttachmentSpecH\x00R\x04spec\x12\x1d\n" +
-	"\tupload_id\x18\x02 \x01(\tH\x00R\buploadId\x12&\n" +
-	"\fwrite_offset\x18\x03 \x01(\x03B\x03\xe0A\x02R\vwriteOffset\x12\x17\n" +
-	"\x04data\x18\x04 \x01(\fB\x03\xe0A\x01R\x04data\x12&\n" +
-	"\ffinish_write\x18\x05 \x01(\bB\x03\xe0A\x01R\vfinishWriteB\b\n" +
+	"\tupload_id\x18\x02 \x01(\tH\x00R\buploadId\x12'\n" +
+	"\fwrite_offset\x18\x03 \x01(\x03B\x04\xe2A\x01\x02R\vwriteOffset\x12\x18\n" +
+	"\x04data\x18\x04 \x01(\fB\x04\xe2A\x01\x01R\x04data\x12'\n" +
+	"\ffinish_write\x18\x05 \x01(\bB\x04\xe2A\x01\x01R\vfinishWriteB\b\n" +
 	"\x06upload\"\xbb\x01\n" +
 	"\x18UploadAttachmentResponse\x12\x1b\n" +
 	"\tupload_id\x18\x01 \x01(\tR\buploadId\x12%\n" +
@@ -1480,15 +1480,15 @@ const file_api_attachment_service_proto_rawDesc = "" +
 	"\x0emax_chunk_size\x18\x03 \x01(\x05R\fmaxChunkSize\x125\n" +
 	"\n" +
 	"attachment\x18\x04 \x01(\v2\x15.memos.api.AttachmentR\n" +
-	"attachment\"\xed\x01\n" +
-	"\x14UploadAttachmentSpec\x12:\n" +
+	"attachment\"\xf1\x01\n" +
+	"\x14UploadAttachmentSpec\x12;\n" +
 	"\n" +
-	"attachment\x18\x01 \x01(\v2\x15.memos.api.AttachmentB\x03\xe0A\x02R\n" +
-	"attachment\x12(\n" +
-	"\rattachment_id\x18\x02 \x01(\tB\x03\xe0A\x01R\fattachmentId\x12\"\n" +
+	"attachment\x18\x01 \x01(\v2\x15.memos.api.AttachmentB\x04\xe2A\x01\x02R\n" +
+	"attachment\x12)\n" +
+	"\rattachment_id\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\fattachmentId\x12#\n" +
 	"\n" +
-	"total_size\x18\x03 \x01(\x03B\x03\xe0A\x01R\ttotalSize\x12K\n" +
-	"\x12replace_attachment\x18\x04 \x01(\tB\x1c\xe0A\x01\xfaA\x16\n" +
+	"total_size\x18\x03 \x01(\x03B\x04\xe2A\x01\x01R\ttotalSize\x12L\n" +
+	"\x12replace_attachment\x18\x04 \x01(\tB\x1d\xe2A\x01\x01\xfaA\x16\n" +
 	"\x14memos.api/AttachmentR\x11replaceAttachment\"\xf8\x01\n" +
 	"\vMotionMedia\x124\n" +
 	"\x06family\x18\x01 \x01(\x0e2\x1c.memos.api.MotionMediaFamilyR\x06family\x12.\n" +

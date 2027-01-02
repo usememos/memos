@@ -30,7 +30,7 @@ vi.mock("@/components/MemoCommentSection", () => ({ default: () => null }));
 vi.mock("@/contexts/MentionResolutionContext", () => ({
   MentionResolutionProvider: ({ children }: { children: ReactNode }) => children,
 }));
-vi.mock("@/utils/i18n", () => ({ useTranslate: () => (key: string) => key }));
+vi.mock("@/utils/i18n", () => ({ translate: (key: string) => key, useTranslate: () => (key: string) => key }));
 vi.mock("@/lib/toast", () => ({ toast: { add: state.toastError, close: vi.fn() }, showErrorToast: state.toastError }));
 
 function renderDetail(client: QueryClient, name = "memos/restored", from?: string) {

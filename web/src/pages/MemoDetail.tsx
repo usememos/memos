@@ -26,7 +26,7 @@ import type { Attachment } from "@/types/proto/api/attachment_service_pb";
 import { State } from "@/types/proto/api/common_pb";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
-import { findMemoAnchorTarget } from "@/utils/markdown-manipulation";
+import { decodeAnchorFragment, findMemoAnchorTarget } from "@/utils/markdown-manipulation";
 import { isCreatorOrInstanceAdmin } from "@/utils/user";
 
 const MemoSidebarRegistration = ({
@@ -187,13 +187,13 @@ const MemoDetail = () => {
   } = useInfiniteMemoComments(memoName, {
     enabled: !isShareMode && !!memo,
   });
-  // Comments still in the outbox follow the ones the server has. One the server has just
-  // confirmed can be in both for a moment; the fetched copy wins.
+  // The thread is newest first, so comments still in the outbox lead it, the latest one on
+  // top. One the server has just confirmed can be in both for a moment; the fetched copy wins.
   const pendingComments = usePendingComments(isShareMode ? undefined : memoName);
   const comments = useReactMemo(() => {
     if (pendingComments.length === 0) return fetchedComments;
     const fetchedNames = new Set(fetchedComments.map((comment) => comment.name));
-    return [...fetchedComments, ...pendingComments.filter((comment) => !fetchedNames.has(comment.name))];
+    return [...pendingComments.filter((comment) => !fetchedNames.has(comment.name)).reverse(), ...fetchedComments];
   }, [fetchedComments, pendingComments]);
   const commentCount = memo ? Math.max(memo.commentCount, comments.length) : 0;
 
@@ -215,7 +215,7 @@ const MemoDetail = () => {
     if (!hash) return;
     const scrollKey = `${memoName}\0${hash}`;
     if (scrolledHashRef.current === scrollKey) return;
-    const fragment = decodeURIComponent(hash.slice(1));
+    const fragment = decodeAnchorFragment(hash);
     const commentSection = commentSectionRef.current;
     if (commentSection && (fragment === MEMO_COMMENTS_ANCHOR_ID || fragment === LEGACY_MEMO_COMMENTS_ANCHOR_ID)) {
       scrolledHashRef.current = scrollKey;

@@ -72,6 +72,7 @@ describe("MemoEditor in view mode", () => {
     const { client, renderMemo } = setup();
     state.currentUser = { name: "users/owner" };
     client.setQueryData(memoKeys.list({}), create(ListMemosResponseSchema, { memos: [memo("- [ ] First\n- [x] Second")] }));
+    api.getMemo.mockResolvedValue(memo("- [ ] First\n- [x] Second"));
     api.updateMemo.mockImplementation(async ({ memo: update }: { memo: Memo }) => ({ ...memo(update.content), content: update.content }));
 
     const { container } = renderMemo("memos/one");
@@ -88,6 +89,23 @@ describe("MemoEditor in view mode", () => {
     await waitFor(() =>
       expect(client.getQueryData<{ memos: Memo[] }>(memoKeys.list({}))?.memos[0].content).toBe("- [x] First\n- [x] Second"),
     );
+  });
+
+  it("keeps a text saved elsewhere when a task is ticked on an older copy", async () => {
+    const { client, renderMemo } = setup();
+    state.currentUser = { name: "users/owner" };
+    client.setQueryData(memoKeys.list({}), create(ListMemosResponseSchema, { memos: [memo("- [ ] First")] }));
+    api.getMemo.mockResolvedValue(memo("- [ ] First\n- [ ] Second\n\nWritten on the phone"));
+    api.updateMemo.mockImplementation(async ({ memo: update }: { memo: Memo }) => memo(update.content));
+
+    const { container } = renderMemo("memos/one");
+    await act(async () => {
+      fireEvent.mouseDown(container.querySelector("input.mbe-checkbox")!);
+    });
+
+    await waitFor(() => expect(api.updateMemo).toHaveBeenCalledOnce());
+    expect(api.updateMemo.mock.calls[0][0].memo.content).toBe("- [x] First\n- [ ] Second\n\nWritten on the phone");
+    await waitFor(() => expect(container.querySelector(".memo-content-root")).toHaveTextContent("Written on the phone"));
   });
 
   it("keeps tasks locked for a reader", () => {
@@ -111,6 +129,7 @@ describe("MemoEditor in view mode", () => {
     spaceRoles.get.mockImplementation((name) => (name === "spaces/work" ? role : undefined));
     const sharedMemo = create(MemoSchema, { ...memo("- [ ] First"), state: State.NORMAL, space, visibility });
     client.setQueryData(memoKeys.detail(sharedMemo.name), sharedMemo);
+    api.getMemo.mockResolvedValue(sharedMemo);
     api.updateMemo.mockResolvedValue({ ...sharedMemo, content: "- [x] First" });
 
     const { container } = renderMemo(sharedMemo.name);

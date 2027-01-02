@@ -7,7 +7,7 @@ repo. If a fact here conflicts with source files or CI config, trust the source 
 
 Memos is a self-hosted note-taking app.
 
-- Backend: Go 1.27.4, net/http, Connect RPC, gRPC-Gateway, Protocol Buffers.
+- Backend: Go 1.27.5, net/http, Connect RPC, gRPC-Gateway, Protocol Buffers.
 - Frontend: React 19, TypeScript 7, Vite 8, Tailwind CSS v4, `@usememos/ui` on Base UI, React Query v5.
 - Storage: SQLite, MySQL, PostgreSQL; MariaDB 11.4.13 compatibility is tested through the MySQL driver.
 - Generated API outputs: `proto/gen/` for Go/OpenAPI, `web/src/types/proto/` for TypeScript.
@@ -45,11 +45,12 @@ DRIVER=mysql MYSQL_VARIANT=mariadb go test -v ./store/test/... # MariaDB compati
 go test -v -race ./server/...      # Server tests with race detector
 go test -v -race ./internal/...    # Internal package tests with race detector
 go test -v -run TestFoo ./core/... # Run matching Go tests in one tree
-go mod tidy -go=1.27.4             # Match CI tidy check
+go mod tidy -go=1.27.5             # Match CI tidy check
 go fix ./...                      # Apply Go modernization fixes
 go fix -diff ./...                 # Match CI modernization check
 golangci-lint run                  # Go lint, config: .golangci.yaml (includes depguard layering rules)
 golangci-lint run --fix            # Auto-fix lint, including goimports
+./scripts/upgrade_e2e_test.sh all  # Upgrade from the previous release, checked through the API (non-SQLite needs Docker)
 
 # Frontend
 cd web && pnpm install             # Install dependencies
@@ -121,7 +122,7 @@ Black-box service tests live in `server/api/test/`, unit tests next to the code.
 - Wrap errors with `errors.Wrap(err, "context")` from `github.com/pkg/errors`; do not use `fmt.Errorf`.
 - Return service errors with `status.Errorf(codes.X, "message")`.
 - Keep imports grouped as stdlib, third-party, then `github.com/usememos/memos`; goimports is run by golangci-lint.
-- Add doc comments for exported identifiers; godot enforces exported comment punctuation.
+- Add doc comments for exported identifiers.
 - Avoid package-level mutable state unless the surrounding package already uses that pattern.
 
 ## Frontend Conventions
@@ -185,7 +186,7 @@ Black-box service tests live in `server/api/test/`, unit tests next to the code.
 
 - Workflows install toolchains through `.github/actions/setup-go` (Go version from `go.mod`) and `.github/actions/setup-web`
   (pnpm from `web/package.json`, Node 24, `pnpm install`); change versions there, not per workflow.
-- Backend CI: Go 1.27.4, `go mod tidy`, `go fix -diff ./...`, golangci-lint v2.14.0 (including goimports), test groups
+- Backend CI: Go 1.27.5, `go mod tidy`, `go fix -diff ./...`, golangci-lint v2.14.0 (including goimports), test groups
   `store`, `server`, `internal`, `other` (`cmd`, `core`, `markdown`, `filter`, `provider`, `proto`).
 - Frontend CI: Node 24, pnpm 11.0.1, `pnpm lint`, `pnpm test`, `pnpm build`, and `pnpm test:offline` on Playwright Chromium.
 - Proto CI: `buf lint` and `buf format` check.

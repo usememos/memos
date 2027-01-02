@@ -39,7 +39,8 @@ export const useMemoActionHandlers = ({ memo, parentPage, onEdit, setDeleteDialo
   }, [queryClient]);
 
   const updateMemoContent = useCallback(
-    async (nextContent: string, context: string) => {
+    async (editContent: (content: string) => string, context: string) => {
+      const nextContent = editContent(memo.content);
       if (nextContent === memo.content) {
         return;
       }
@@ -51,6 +52,7 @@ export const useMemoActionHandlers = ({ memo, parentPage, onEdit, setDeleteDialo
             content: nextContent,
           },
           updateMask: ["content", "update_time"],
+          editContent,
         });
         toast.add({ title: t("memo.task-actions.updated"), type: "success" });
       } catch (error: unknown) {
@@ -126,12 +128,12 @@ export const useMemoActionHandlers = ({ memo, parentPage, onEdit, setDeleteDialo
   }, [memo.content, t]);
 
   const handleCheckAllTaskListItemsClick = useCallback(async () => {
-    await updateMemoContent(checkAllTasks(memo.content), "Check memo task list items");
-  }, [memo.content, updateMemoContent]);
+    await updateMemoContent(checkAllTasks, "Check memo task list items");
+  }, [updateMemoContent]);
 
   const handleUncheckAllTaskListItemsClick = useCallback(async () => {
-    await updateMemoContent(uncheckAllTasks(memo.content), "Uncheck memo task list items");
-  }, [memo.content, updateMemoContent]);
+    await updateMemoContent(uncheckAllTasks, "Uncheck memo task list items");
+  }, [updateMemoContent]);
 
   const handleDeleteMemoClick = useCallback(() => {
     setDeleteDialogOpen(true);
