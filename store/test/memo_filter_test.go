@@ -717,14 +717,27 @@ func TestMemoFilterTagMembershipIsExact(t *testing.T) {
 		{filter: `tag in ["a%b"]`, want: "memo-percent"},
 		{filter: `tag in ["Work"]`, want: "memo-upper"},
 		{filter: `tag in ["work"]`, want: "memo-lower"},
-		{filter: `tag in ["` + composedTag + `"]`, want: "memo-composed"},
-		{filter: `tag in ["` + decomposedTag + `"]`, want: "memo-decomposed"},
 		{filter: `tag in ["book"]`, want: "memo-book"},
 		{filter: `"work" in tags`, want: "memo-lower"},
 	} {
 		memos := tc.ListWithFilter(test.filter)
 		require.Len(t, memos, 1, test.filter)
 		require.Equal(t, test.want, memos[0].UID, test.filter)
+	}
+
+	// Membership is exact apart from Unicode canonical equivalence: the
+	// composed and decomposed spellings are the same tag, so either spelling
+	// matches both memos, including a legacy payload that still holds the
+	// decomposed tag before its backfill rebuild.
+	for _, filter := range []string{
+		`tag in ["` + composedTag + `"]`,
+		`tag in ["` + decomposedTag + `"]`,
+		`"` + composedTag + `" in tags`,
+		`"` + decomposedTag + `" in tags`,
+	} {
+		memos := tc.ListWithFilter(filter)
+		require.Len(t, memos, 2, filter)
+		require.ElementsMatch(t, []string{"memo-composed", "memo-decomposed"}, []string{memos[0].UID, memos[1].UID}, filter)
 	}
 
 	for _, test := range []struct {

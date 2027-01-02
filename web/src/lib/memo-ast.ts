@@ -112,7 +112,8 @@ export const extractMentionUsernames = (markdown: string): string[] =>
 export function extractMemoTags(markdown: string): string[] {
   if (!markdown.includes("#")) return [];
   const tags = new Set<string>();
-  for (const tag of collectTags(parseMemoMarkdown(markdown).blocks)) {
+  for (const rawTag of collectTags(parseMemoMarkdown(markdown).blocks)) {
+    const tag = rawTag.normalize("NFC");
     for (let i = tag.indexOf("/"); i !== -1; i = tag.indexOf("/", i + 1)) tags.add(tag.slice(0, i));
     tags.add(tag);
   }

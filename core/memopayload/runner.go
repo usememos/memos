@@ -23,7 +23,8 @@ import (
 // 2: Property.title decodes backslash escapes and entity references.
 // 3: Property.title shows a line ending inside a code span as a space.
 // 4: Property.title omits inline highlight delimiters.
-const Version = 4
+// 5: Tags are NFC-normalized.
+const Version = 5
 
 // batchSize is how many memos the rebuild loads at a time.
 const batchSize = 100
@@ -43,30 +44,32 @@ func NewRunner(store *store.Store, markdownService markdown.Service) *Runner {
 }
 
 // Backfill rebuilds every memo's content-derived payload once per Version.
+// It reports whether a rebuild pass ran (and may have written payloads), so
+// the caller can invalidate client caches even if the pass failed partway.
 // The version is recorded only after a pass in which every memo was written,
 // so an interrupted or failed pass runs again on the next start. Rebuilding is
 // idempotent, and each write is guarded against concurrent edits, so it is
 // safe to run while the server takes traffic.
-func (r *Runner) Backfill(ctx context.Context) error {
+func (r *Runner) Backfill(ctx context.Context) (bool, error) {
 	basicSetting, err := r.Store.GetInstanceBasicSetting(ctx)
 	if err != nil {
-		return errors.Wrap(err, "failed to get instance basic setting")
+		return false, errors.Wrap(err, "failed to get instance basic setting")
 	}
 	if basicSetting.PayloadVersion >= Version {
-		return nil
+		return false, nil
 	}
 	slog.Info("rebuilding memo payloads",
 		slog.Int("fromVersion", int(basicSetting.PayloadVersion)),
 		slog.Int("toVersion", Version))
 	if err := r.RunOnce(ctx); err != nil {
-		return err
+		return true, err
 	}
 
 	// Re-read: the cache hands out a shared value, and the setting may have
 	// changed during the pass.
 	basicSetting, err = r.Store.GetInstanceBasicSetting(ctx)
 	if err != nil {
-		return errors.Wrap(err, "failed to get instance basic setting")
+		return true, errors.Wrap(err, "failed to get instance basic setting")
 	}
 	updated := proto.CloneOf(basicSetting)
 	updated.PayloadVersion = Version
@@ -74,9 +77,9 @@ func (r *Runner) Backfill(ctx context.Context) error {
 		Key:   storepb.InstanceSettingKey_BASIC,
 		Value: &storepb.InstanceSetting_BasicSetting{BasicSetting: updated},
 	}); err != nil {
-		return errors.Wrap(err, "failed to record memo payload version")
+		return true, errors.Wrap(err, "failed to record memo payload version")
 	}
-	return nil
+	return true, nil
 }
 
 // RunOnce rebuilds the content-derived payload of every memo. It reads every

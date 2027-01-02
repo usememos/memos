@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/pkg/errors"
+	"golang.org/x/text/unicode/norm"
 )
 
 type renderer struct {
@@ -534,7 +535,8 @@ func (r *renderer) renderElementInCondition(cond *ElementInCondition) (renderRes
 }
 
 func (r *renderer) renderJSONListContains(field Field, value string) (renderResult, error) {
-	return r.renderTagComprehension(field, &EqualsPredicate{Value: value}, ComprehensionExists)
+	// Tags are stored NFC-normalized; match the query term the same way.
+	return r.renderTagComprehension(field, &EqualsPredicate{Value: norm.NFC.String(value)}, ComprehensionExists)
 }
 
 func (r *renderer) renderScalarInCondition(field Field, values []ValueExpr) (renderResult, error) {
@@ -582,7 +584,9 @@ func (r *renderer) renderTextMatch(cond *TextMatchCondition) (renderResult, erro
 		return renderResult{}, errors.Errorf("unknown field %q", cond.Field)
 	}
 	column := field.columnExpr(r.dialect)
-	value := cond.Value
+	// Normalize the search term to NFC; the column side is normalized
+	// when folding, so composed and decomposed spellings match.
+	value := norm.NFC.String(cond.Value)
 	if cond.Mode == TextMatchSuffix {
 		// The editor saves content with a trailing newline, so a suffix match
 		// ignores trailing newlines on both sides.
@@ -601,7 +605,7 @@ func (r *renderer) renderTextMatch(cond *TextMatchCondition) (renderResult, erro
 	// comparison. Only contains widens: prefix/suffix keep raw-content
 	// semantics.
 	if cond.Mode == TextMatchContains && field.MatchesMarkdownEscapedText && hasASCIIPunctuation(cond.Value) {
-		if stripped := strings.ReplaceAll(cond.Value, `\`, ``); stripped != "" {
+		if stripped := norm.NFC.String(strings.ReplaceAll(value, `\`, ``)); stripped != "" {
 			column = stripBackslashesExpr(r.dialect, column)
 			pattern = likePattern(cond.Mode, stripped)
 		}
@@ -658,7 +662,9 @@ func (r *renderer) foldedLike(colExpr, pattern string) string {
 		return fmt.Sprintf(`memos_unicode_lower(%s) LIKE memos_unicode_lower(%s) ESCAPE '\'`, colExpr, r.addArg(pattern))
 	case DialectPostgres:
 		// ILIKE is case-insensitive; backslash is the default escape character.
-		return fmt.Sprintf("%s ILIKE %s", colExpr, r.addArg(pattern))
+		// normalize() makes legacy decomposed content match the
+		// NFC-normalized pattern.
+		return fmt.Sprintf("normalize(%s, NFC) ILIKE %s", colExpr, r.addArg(pattern))
 	default:
 		// MySQL disables the default LIKE escape under NO_BACKSLASH_ESCAPES.
 		// X'5C' names the backslash used by escapeLikeLiteral in either mode.
@@ -796,15 +802,24 @@ func (r *renderer) renderTagComprehension(field Field, pred PredicateExpr, kind 
 func (r *renderer) tagElementPredicateSQL(element string, pred PredicateExpr) (string, error) {
 	switch p := pred.(type) {
 	case *EqualsPredicate:
-		placeholder := r.addArg(p.Value)
-		switch r.dialect {
-		case DialectSQLite:
-			return fmt.Sprintf("(%s COLLATE BINARY) = (%s COLLATE BINARY)", element, placeholder), nil
-		case DialectMySQL:
-			return fmt.Sprintf("CAST(%s AS BINARY) = CAST(%s AS BINARY)", element, placeholder), nil
-		case DialectPostgres:
-			return fmt.Sprintf("(%s COLLATE \"C\") = (%s::text COLLATE \"C\")", element, placeholder), nil
+		// Match both spellings: rebuilt payloads hold NFC tags, but a
+		// payload awaiting (or failed) backfill still holds the legacy
+		// decomposed tag.
+		parts := make([]string, 0, 2)
+		for _, value := range normalizedVariants(p.Value) {
+			placeholder := r.addArg(value)
+			switch r.dialect {
+			case DialectSQLite:
+				parts = append(parts, fmt.Sprintf("(%s COLLATE BINARY) = (%s COLLATE BINARY)", element, placeholder))
+			case DialectMySQL:
+				parts = append(parts, fmt.Sprintf("CAST(%s AS BINARY) = CAST(%s AS BINARY)", element, placeholder))
+			case DialectPostgres:
+				parts = append(parts, fmt.Sprintf("(%s COLLATE \"C\") = (%s::text COLLATE \"C\")", element, placeholder))
+			default:
+				return "", errors.Errorf("unsupported dialect %s", r.dialect)
+			}
 		}
+		return "(" + strings.Join(parts, " OR ") + ")", nil
 	case *StartsWithPredicate:
 		return r.tagElementTextMatch(element, TextMatchPrefix, p.Prefix)
 	case *EndsWithPredicate:
@@ -814,10 +829,30 @@ func (r *renderer) tagElementPredicateSQL(element string, pred PredicateExpr) (s
 	default:
 		return "", errors.Errorf("unsupported tag predicate %T", pred)
 	}
-	return "", errors.Errorf("unsupported dialect %s", r.dialect)
+}
+
+// normalizedVariants returns the NFC and NFD spellings of value, de-duplicated.
+func normalizedVariants(value string) []string {
+	nfc := norm.NFC.String(value)
+	if nfd := norm.NFD.String(value); nfd != nfc {
+		return []string{nfc, nfd}
+	}
+	return []string{nfc}
 }
 
 func (r *renderer) tagElementTextMatch(element string, mode TextMatchMode, value string) (string, error) {
+	parts := make([]string, 0, 2)
+	for _, variant := range normalizedVariants(value) {
+		part, err := r.tagElementTextMatchVariant(element, mode, variant)
+		if err != nil {
+			return "", err
+		}
+		parts = append(parts, part)
+	}
+	return "(" + strings.Join(parts, " OR ") + ")", nil
+}
+
+func (r *renderer) tagElementTextMatchVariant(element string, mode TextMatchMode, value string) (string, error) {
 	if value == "" {
 		return "1 = 1", nil
 	}

@@ -1,6 +1,15 @@
 import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
-import { findTagMetadata, mergeTagCounts, tagBlurSource, tagColorKey, tagRuleLabel, updateTagRule } from "@/lib/tag";
+import {
+  findTagMetadata,
+  findTagRuleKey,
+  matchesBlurRule,
+  mergeTagCounts,
+  tagBlurSource,
+  tagColorKey,
+  tagRuleLabel,
+  updateTagRule,
+} from "@/lib/tag";
 import { UserSetting_TagMetadataSchema, UserSetting_TagsSettingSchema, UserStatsSchema } from "@/types/proto/api/user_service_pb";
 
 describe("exact tag keys", () => {
@@ -69,6 +78,63 @@ describe("exact tag keys", () => {
     expect(decoded.tags.normal.blurContent).toBe(false);
     expect(decoded.tags["constructor"].blurContent).toBe(true);
     expect(decoded.tags.__proto__.blurContent).toBe(true);
+  });
+
+  it("preserves saved regex semantics for color rules", () => {
+    const blue = create(UserSetting_TagMetadataSchema, { backgroundColor: { blue: 1 } });
+    for (const rule of ["caf[e\u0301]", "cafe\u0301?"]) {
+      const setting = create(UserSetting_TagsSettingSchema, { tags: { [rule]: blue } });
+      expect(findTagMetadata("cafe", setting)).toBe(blue);
+    }
+    const setting = create(UserSetting_TagsSettingSchema, { tags: { "cafe\u0301?": blue } });
+    expect(findTagMetadata("caf\u00e9", setting)).toBe(blue);
+  });
+
+  it("keeps saved regex rules with mixed NFC/NFD literals matching", () => {
+    const blue = create(UserSetting_TagMetadataSchema, { backgroundColor: { blue: 1 } });
+    const setting = create(UserSetting_TagsSettingSchema, {
+      tags: { "caf\u00e9/re\u0301sume\u0301.*": blue },
+    });
+    expect(findTagMetadata("caf\u00e9/r\u00e9sum\u00e9", setting)).toBe(blue);
+    expect(findTagMetadata("caf\u00e9/r\u00e9sum\u00e9/client", setting)).toBe(blue);
+    expect(findTagMetadata("cafe/resume", setting)).toBeUndefined();
+  });
+
+  it("keeps hex escapes from merging into a preceding backreference", () => {
+    const blue = create(UserSetting_TagMetadataSchema, { backgroundColor: { blue: 1 } });
+    for (const rule of ["([a-z])\\1\\x30", "([a-z])\\1\\u0030"]) {
+      const setting = create(UserSetting_TagsSettingSchema, { tags: { [rule]: blue } });
+      expect(findTagMetadata("aa0", setting)).toBe(blue);
+      expect(findTagMetadata("aa", setting)).toBeUndefined();
+      expect(matchesBlurRule("aa0", rule)).toBe(true);
+      expect(matchesBlurRule("ab0", rule)).toBe(false);
+    }
+  });
+
+  it("keeps quantified mixed-spelling rules matching without rewriting them", () => {
+    const blue = create(UserSetting_TagMetadataSchema, { backgroundColor: { blue: 1 } });
+    const rule = "(caf\u00e9/re\u0301sume\u0301)+";
+    const setting = create(UserSetting_TagsSettingSchema, { tags: { [rule]: blue } });
+    expect(findTagMetadata("caf\u00e9/r\u00e9sum\u00e9caf\u00e9/r\u00e9sum\u00e9", setting)).toBe(blue);
+    expect(matchesBlurRule("caf\u00e9/r\u00e9sum\u00e9", rule)).toBe(true);
+    expect(findTagMetadata(`${"caf\u00e9/".repeat(20)}x`, setting)).toBeUndefined();
+  });
+
+  it("matches partially composed literals against the canonical tag", () => {
+    const blue = create(UserSetting_TagMetadataSchema, { backgroundColor: { blue: 1 } });
+    const setting = create(UserSetting_TagsSettingSchema, { tags: { "\u00ea\u0301": blue } });
+    expect(findTagMetadata("\u1ebf", setting)).toBe(blue);
+  });
+
+  it("resolves updates to a canonically equivalent saved key", () => {
+    const setting = create(UserSetting_TagsSettingSchema, {
+      tags: { "cafe\u0301": { backgroundColor: { blue: 1 } } },
+    });
+    expect(findTagRuleKey(setting.tags, tagColorKey("caf\u00e9"))).toBe("cafe\u0301");
+    setting.tags = updateTagRule(setting, tagColorKey("caf\u00e9"), { blurContent: true });
+    expect(Object.keys(setting.tags)).toEqual(["cafe\u0301"]);
+    expect(setting.tags["cafe\u0301"].blurContent).toBe(true);
+    expect(findTagMetadata("caf\u00e9", setting)?.backgroundColor?.blue).toBe(1);
   });
 
   it("does not treat inherited properties as exact metadata", () => {

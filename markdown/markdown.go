@@ -19,6 +19,7 @@ import (
 	ghtml "github.com/yuin/goldmark/renderer/html"
 	"github.com/yuin/goldmark/text"
 	"github.com/yuin/goldmark/util"
+	"golang.org/x/text/unicode/norm"
 
 	"github.com/usememos/memos/internal/identifier"
 	mast "github.com/usememos/memos/markdown/ast"
@@ -181,6 +182,9 @@ func asMemoTagNode(n gast.Node) (*mast.TagNode, bool) {
 }
 
 func appendTagHierarchy(tags []string, value string) []string {
+	// Normalize to NFC so composed and decomposed spellings of the same
+	// tag are stored as one tag.
+	value = norm.NFC.String(value)
 	for offset := 0; ; {
 		separator := strings.IndexByte(value[offset:], '/')
 		if separator < 0 {

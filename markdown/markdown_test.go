@@ -1125,11 +1125,11 @@ func TestExtractTagsMemosTagV1(t *testing.T) {
 		{name: "number sign keycap value", content: "##️⃣", expected: []string{"#️⃣"}},
 		{name: "number sign keycap continuation", content: "#first#️⃣", expected: []string{"first#️⃣"}},
 		{name: "exact identity", content: "#Work #work", expected: []string{"Work", "work"}},
-		{name: "no normalization", content: "#café #cafe\u0301", expected: []string{"café", "cafe\u0301"}},
+		{name: "NFC normalization", content: "#café #cafe\u0301", expected: []string{"café"}},
 		{
 			name:     "word internal apostrophes",
 			content:  "#tag's #сім'я #O'Brien #O’Brien #OʼBrien #cafe\u0301's",
-			expected: []string{"tag's", "сім'я", "O'Brien", "O’Brien", "OʼBrien", "cafe\u0301's"},
+			expected: []string{"tag's", "сім'я", "O'Brien", "O’Brien", "OʼBrien", "café's"},
 		},
 		{
 			name:     "apostrophe boundaries",
@@ -1647,4 +1647,18 @@ func BenchmarkExtractProperties(b *testing.B) {
 			b.Fatal(err)
 		}
 	}
+}
+
+// Composed (NFC) and decomposed (NFD) spellings of the same accented tag
+// must extract as a single NFC tag, not two sidebar entries.
+func TestExtractTagsNormalizesUnicode(t *testing.T) {
+	svc := NewService(WithTagExtension())
+
+	data, err := svc.ExtractAll([]byte("#kav\u00e1rna and #kava\u0301rna"))
+	require.NoError(t, err)
+	assert.Equal(t, []string{"kav\u00e1rna"}, data.Tags)
+
+	tags, err := svc.ExtractTags([]byte("#kava\u0301rna"))
+	require.NoError(t, err)
+	assert.Equal(t, []string{"kav\u00e1rna"}, tags)
 }

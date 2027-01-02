@@ -74,6 +74,12 @@ func (h *SSEHub) Close() {
 	}
 }
 
+// PublishMemoChanged tells connected clients to refresh memo-backed caches
+// after a background rebuild changed stored payloads.
+func (s *APIService) PublishMemoChanged() {
+	s.SSEHub.publishMemoChanged()
+}
+
 // publishMemoChanged tells connected clients to refresh memo-backed caches.
 // The event deliberately carries no subject or authorization-sensitive data.
 // Slow clients with a full buffer are disconnected so they can reconnect and

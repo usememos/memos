@@ -38,7 +38,9 @@ func TestBackfillRebuildsOncePerVersion(t *testing.T) {
 	require.NoError(t, err)
 
 	runner := memopayload.NewRunner(st, newMarkdownService())
-	require.NoError(t, runner.Backfill(ctx))
+	rebuilt, err := runner.Backfill(ctx)
+	require.NoError(t, err)
+	require.True(t, rebuilt, "the first pass rebuilds")
 
 	got, err := st.GetMemo(ctx, &store.FindMemo{ID: &external.ID})
 	require.NoError(t, err)
@@ -59,7 +61,9 @@ func TestBackfillRebuildsOncePerVersion(t *testing.T) {
 	// A recorded version skips the pass: a payload changed after it stays.
 	stale := &storepb.MemoPayload{}
 	require.NoError(t, st.UpdateMemo(ctx, &store.UpdateMemo{ID: external.ID, Payload: stale}))
-	require.NoError(t, runner.Backfill(ctx))
+	rebuilt, err = runner.Backfill(ctx)
+	require.NoError(t, err)
+	require.False(t, rebuilt, "a recorded version skips the pass")
 	got, err = st.GetMemo(ctx, &store.FindMemo{ID: &external.ID})
 	require.NoError(t, err)
 	require.False(t, got.Payload.GetProperty().GetHasInlineImage())
@@ -73,7 +77,9 @@ func TestBackfillRebuildsOncePerVersion(t *testing.T) {
 		Value: &storepb.InstanceSetting_BasicSetting{BasicSetting: older},
 	})
 	require.NoError(t, err)
-	require.NoError(t, runner.Backfill(ctx))
+	rebuilt, err = runner.Backfill(ctx)
+	require.NoError(t, err)
+	require.True(t, rebuilt)
 	got, err = st.GetMemo(ctx, &store.FindMemo{ID: &external.ID})
 	require.NoError(t, err)
 	require.True(t, got.Payload.GetProperty().GetHasInlineImage())
@@ -89,7 +95,8 @@ func TestBackfillStopsOnCancel(t *testing.T) {
 
 	canceled, cancel := context.WithCancel(ctx)
 	cancel()
-	require.Error(t, memopayload.NewRunner(st, newMarkdownService()).Backfill(canceled))
+	_, err = memopayload.NewRunner(st, newMarkdownService()).Backfill(canceled)
+	require.Error(t, err)
 
 	basic, err := st.GetInstanceBasicSetting(ctx)
 	require.NoError(t, err)

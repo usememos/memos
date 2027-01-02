@@ -3,7 +3,7 @@ import { Badge, Button, Combobox, Field } from "@usememos/ui";
 import { CheckIcon, PaletteIcon, SlashIcon } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { colorToHex } from "@/lib/color";
-import { type TagRulePatch, tagBlurKey, tagBlurSource, tagColorKey, tagRuleLabel } from "@/lib/tag";
+import { findTagRuleKey, type TagRulePatch, tagBlurKey, tagBlurSource, tagColorKey, tagRuleLabel } from "@/lib/tag";
 import type { UserSetting_TagMetadata } from "@/types/proto/api/user_service_pb";
 import { ColorSchema } from "@/types/proto/google/type/color_pb";
 import { useTranslate } from "@/utils/i18n";
@@ -121,13 +121,14 @@ export default function TagRuleForm({ mode, editing, tags, names, saving, onSave
   const label = key ? tagRuleLabel(key) : "";
   const source = blur && name ? tagBlurSource(name, tags) : undefined;
   const field = blur ? "blurContent" : "backgroundColor";
-  const duplicate = !editing && Object.hasOwn(tags, key) && !!tags[key][field];
+  const savedKey = findTagRuleKey(tags, key);
+  const duplicate = !editing && !!savedKey && !!tags[savedKey][field];
   const disabled = saving || !key || duplicate || !!source || (!blur && color === original);
   const available = useMemo(() => {
     if (editing) return [];
     return names.filter((tag) => {
-      const rule = ruleKey(tag);
-      return !Object.hasOwn(tags, rule) || !tags[rule][field];
+      const saved = findTagRuleKey(tags, ruleKey(tag));
+      return !saved || !tags[saved][field];
     });
   }, [names, tags, field, editing, ruleKey]);
 
