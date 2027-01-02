@@ -1,4 +1,5 @@
 import { create } from "@bufbuild/protobuf";
+import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Tooltip } from "@usememos/ui";
@@ -80,5 +81,19 @@ describe("MemoSharePanel", () => {
     // Flush the resolved copy promise so a wrongly-set check mark would appear.
     await act(async () => {});
     expect(screen.getByRole("button", { name: "memo.share.copy" }).querySelector("svg.lucide-check")).toBeNull();
+  });
+
+  it("leaves out links that have expired", async () => {
+    clients.listMemoShares.mockResolvedValue({
+      memoShares: [
+        create(MemoShareSchema, { name: "memos/detail/shares/expired", expireTime: timestampFromDate(new Date(Date.now() - 60_000)) }),
+        create(MemoShareSchema, { name: "memos/detail/shares/current", expireTime: timestampFromDate(new Date(Date.now() + 60_000)) }),
+      ],
+    });
+
+    renderPanel();
+
+    expect(await screen.findByText(`${window.location.origin}/memos/shares/current`)).toBeInTheDocument();
+    expect(screen.queryByText(`${window.location.origin}/memos/shares/expired`)).not.toBeInTheDocument();
   });
 });

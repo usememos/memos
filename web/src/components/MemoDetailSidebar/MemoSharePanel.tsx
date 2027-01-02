@@ -103,7 +103,9 @@ interface MemoSharePanelProps {
 const MemoSharePanel = ({ open, onClose, memoName }: MemoSharePanelProps) => {
   const t = useTranslate();
   const [expiry, setExpiry] = useState<ExpiryOption>("never");
-  const { data: shares = [], isLoading } = useMemoShares(memoName, { enabled: open });
+  const { data: allShares = [], isLoading } = useMemoShares(memoName, { enabled: open });
+  // The server keeps expired links in the list, but they no longer open.
+  const shares = allShares.filter((share) => !share.expireTime || timestampDate(share.expireTime).getTime() > Date.now());
   const createShare = useCreateMemoShare();
 
   const expiryOptions = useMemo(
