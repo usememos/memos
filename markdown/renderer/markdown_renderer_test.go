@@ -1,6 +1,7 @@
 package renderer
 
 import (
+	"bytes"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -244,4 +245,56 @@ func TestMarkdownRendererDoesNotMutateOrderedListStart(t *testing.T) {
 	renderer := NewMarkdownRenderer()
 	assert.Equal(t, "3. Third\n4. Fourth\n5. Fifth", renderer.Render(doc, source))
 	assert.Equal(t, "3. Third\n4. Fourth\n5. Fifth", renderer.Render(doc, source))
+}
+
+func TestMarkdownRendererListItemIndentation(t *testing.T) {
+	md := goldmark.New(goldmark.WithExtensions(extension.GFM))
+
+	tests := []struct {
+		name     string
+		input    string
+		expected string
+	}{
+		{
+			name:     "fenced code block with indented lines in list item",
+			input:    "- Example\n  \n  ```python\n  if True:\n    print(\"hi\")\n  ```",
+			expected: "- Example\n  \n  ```python\n  if True:\n    print(\"hi\")\n  ```",
+		},
+		{
+			name:     "fenced code block with 4-space indented lines in ordered list item",
+			input:    "1. Example\n   \n   ```go\n   func main() {\n       fmt.Println(\"hi\")\n   }\n   ```",
+			expected: "1. Example\n   \n   ```go\n   func main() {\n       fmt.Println(\"hi\")\n   }\n   ```",
+		},
+		{
+			name:     "indented code block in list item",
+			input:    "- Item\n  \n      indented code\n",
+			expected: "- Item\n  \n      indented code\n",
+		},
+		{
+			name:     "three-level nested ordered list with two-digit marker",
+			input:    "10. Parent\n    1. Child\n       1. Grandchild",
+			expected: "10. Parent\n    1. Child\n       1. Grandchild",
+		},
+		{
+			name:     "list inside nested blockquote",
+			input:    "> > - Item",
+			expected: "> > - Item",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			source := []byte(tt.input)
+			doc := md.Parser().Parse(text.NewReader(source))
+			require.NotNil(t, doc)
+
+			rendered := NewMarkdownRenderer().Render(doc, source)
+			assert.Equal(t, tt.expected, rendered)
+
+			var wantHTML, gotHTML bytes.Buffer
+			require.NoError(t, md.Convert(source, &wantHTML))
+			require.NoError(t, md.Convert([]byte(rendered), &gotHTML))
+			assert.Equal(t, wantHTML.String(), gotHTML.String())
+		})
+	}
 }
