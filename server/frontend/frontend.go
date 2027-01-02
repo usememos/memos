@@ -14,6 +14,7 @@ import (
 
 	"github.com/usememos/memos/internal/httphandler"
 	"github.com/usememos/memos/internal/profile"
+	"github.com/usememos/memos/markdown"
 	"github.com/usememos/memos/store"
 )
 
@@ -40,12 +41,18 @@ const (
 type FrontendService struct {
 	Profile *profile.Profile
 	Store   *store.Store
+
+	markdownService markdown.Service
 }
 
 func NewFrontendService(profile *profile.Profile, store *store.Store) *FrontendService {
 	return &FrontendService{
 		Profile: profile,
 		Store:   store,
+		markdownService: markdown.NewService(
+			markdown.WithTagExtension(),
+			markdown.WithMentionExtension(),
+		),
 	}
 }
 
@@ -56,7 +63,8 @@ func (s *FrontendService) Serve(_ context.Context, mux *http.ServeMux, fallback 
 }
 
 // Handler serves static files and SPA routes, passing API namespaces to fallback.
-func (*FrontendService) Handler(fallback http.Handler) http.Handler {
+// Memo pages also carry the tags that link previews read.
+func (s *FrontendService) Handler(fallback http.Handler) http.Handler {
 	frontendFS := getFileSystem("dist")
 	return httphandler.Func(func(w http.ResponseWriter, r *http.Request) error {
 		requestPath := r.URL.Path
@@ -80,6 +88,14 @@ func (*FrontendService) Handler(fallback http.Handler) http.Handler {
 				return &httphandler.Error{Code: http.StatusNotFound, Message: http.StatusText(http.StatusNotFound)}
 			}
 			filename = "index.html"
+			if page, ok := parseMemoPagePath(requestPath); ok && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
+				index, err := fs.ReadFile(frontendFS, filename)
+				if err != nil {
+					return err
+				}
+				s.serveMemoPage(w, r, index, page)
+				return nil
+			}
 		}
 		// ServeContent avoids FileServer's /index.html and directory redirects.
 		file, err := frontendFS.Open(filename)
