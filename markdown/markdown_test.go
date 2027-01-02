@@ -1231,6 +1231,8 @@ func TestExtractTagsMemosTagV1(t *testing.T) {
 		{name: "inline math does not reopen within a dollar run", content: "$$#math$ #plain", expected: []string{"math", "plain"}},
 		{name: "inline math after escaped dollar", content: "\\$$#math$ #plain", expected: []string{"plain"}},
 		{name: "display math", content: "$$\n#math\n$$\n\n#plain", expected: []string{"plain"}},
+		{name: "display math closes after a tab", content: "$$\n#math\n\t$$\n\n#plain", expected: []string{"plain"}},
+		{name: "indented shorter fence stays in math", content: "$$$\n    $$\n#math\n    $$$\n\n#plain", expected: []string{"plain"}},
 		{name: "unclosed math flow", content: "$$meta\n#math", expected: []string{}},
 		{name: "unclosed math flow across blocks", content: "$$meta\n\n#math", expected: []string{}},
 		{name: "unclosed math flow in quote", content: "> $$meta\n> #math", expected: []string{}},
