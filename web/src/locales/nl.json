@@ -174,6 +174,7 @@
     "invalid-time": "Voer een geldige tijd in.",
     "focus-mode": "Focusmodus",
     "markdown-mode": "Markdown-modus",
+    "text-count": "Woorden: {{words}} · Tekens: {{characters}}",
     "insert-menu": {
       "add-location": "Locatie toevoegen",
       "link-memo": "Link-Memo",

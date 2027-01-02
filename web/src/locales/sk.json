@@ -212,6 +212,7 @@
     "invalid-time": "Zadajte platný čas.",
     "focus-mode": "Režim zaostrenia",
     "markdown-mode": "Režim Markdown",
+    "text-count": "Slová: {{words}} · Znaky: {{characters}}",
     "insert-menu": {
       "add-location": "Pridať polohu",
       "link-memo": "Odkaz na Memo",

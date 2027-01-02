@@ -277,6 +277,7 @@
     "invalid-time": "Enter a valid local time.",
     "focus-mode": "Focus mode",
     "markdown-mode": "Markdown mode",
+    "text-count": "Words: {{words}} · Characters: {{characters}}",
     "comment": "Comment",
     "footnotes": "Footnotes",
     "back-to-reference": "Back to reference",

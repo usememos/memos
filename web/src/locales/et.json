@@ -212,6 +212,7 @@
     "invalid-time": "Sisesta kehtiv kellaaeg.",
     "focus-mode": "Fookusrežiim",
     "markdown-mode": "Markdown-režiim",
+    "text-count": "Sõnad: {{words}} · Tähemärgid: {{characters}}",
     "insert-menu": {
       "add-location": "Lisa asukoht",
       "link-memo": "Lingi Memo",

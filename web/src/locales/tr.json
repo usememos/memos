@@ -206,6 +206,7 @@
     "invalid-time": "Geçerli bir saat girin.",
     "focus-mode": "Odak modu",
     "markdown-mode": "Markdown modu",
+    "text-count": "Kelimeler: {{words}} · Karakterler: {{characters}}",
     "comment": "Yorum yap",
     "footnotes": "Dipnotlar",
     "back-to-reference": "Metindeki yerine dön",

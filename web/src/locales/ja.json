@@ -174,6 +174,7 @@
     "invalid-time": "有効な時刻を入力してください。",
     "focus-mode": "フォーカスモード",
     "markdown-mode": "Markdown モード",
+    "text-count": "単語数：{{words}} · 文字数：{{characters}}",
     "no-changes-detected": "変更はありません",
     "save": "保存",
     "saving": "保存しています…",

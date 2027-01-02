@@ -277,6 +277,7 @@
     "invalid-time": "Düzgün vaxt daxil edin.",
     "focus-mode": "Fokus rejimi",
     "markdown-mode": "Markdown rejimi",
+    "text-count": "Sözlər: {{words}} · Simvollar: {{characters}}",
     "comment": "Şərh",
     "footnotes": "Qeydlər",
     "back-to-reference": "İstinada qayıt",

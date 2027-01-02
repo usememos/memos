@@ -212,6 +212,7 @@
     "invalid-time": "Въведете валиден час.",
     "focus-mode": "Режим на фокусиране",
     "markdown-mode": "Режим Markdown",
+    "text-count": "Думи: {{words}} · Знаци: {{characters}}",
     "insert-menu": {
       "add-location": "Добавете местоположение",
       "link-memo": "Memo за връзка",

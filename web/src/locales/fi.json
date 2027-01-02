@@ -212,6 +212,7 @@
     "invalid-time": "Anna kelvollinen aika.",
     "focus-mode": "Tarkennustila",
     "markdown-mode": "Markdown-tila",
+    "text-count": "Sanat: {{words}} · Merkit: {{characters}}",
     "insert-menu": {
       "add-location": "Lisää sijainti",
       "link-memo": "Linkitä Memo",

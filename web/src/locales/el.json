@@ -212,6 +212,7 @@
     "invalid-time": "Εισαγάγετε έγκυρη ώρα.",
     "focus-mode": "Λειτουργία εστίασης",
     "markdown-mode": "Λειτουργία Markdown",
+    "text-count": "Λέξεις: {{words}} · Χαρακτήρες: {{characters}}",
     "insert-menu": {
       "add-location": "Προσθήκη τοποθεσίας",
       "link-memo": "Memo σύνδεσης",

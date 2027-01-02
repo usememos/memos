@@ -102,7 +102,7 @@ When text generation is configured, the `#` picker in new and existing top-level
 
 Escape dismisses the innermost editor popup first. Leaving focus mode in a calendar or map panel keeps the panel open. The inline toolbar and attachment previews sit outside the closed focus dialog so their own dialogs can show a backdrop.
 
-Both use the reading typography and column width (42rem, or the available content width with Full width). The frame grows down until its body has to scroll. On mobile it fills the visual viewport. The header names a fixed Space when the audience menu cannot change it.
+Both use the reading typography and column width (42rem, or the available content width with Full width). The frame grows down until its body has to scroll. On mobile it fills the visual viewport. The header names a fixed Space when the audience menu cannot change it, and counts the draft's words and characters once it has text (`TextCount`).
 
 For new memos, `DraftTime` shows Now, a calendar day, or a manually fixed local date and time. Only confirming the picker changes the draft. The first two take the wall-clock time of saving. An explicit selection sets creation and modification together and follows the timeline sort instead of being hoisted. The confirmation for an overridden time includes the destination and date. When the server is unreachable it says the memo is saved on this device. Resetting to Now overrides a calendar seed for this draft (`null` in the cache). Existing memos use `TimestampPopover` to edit both timestamps independently to the second.
 

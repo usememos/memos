@@ -23,6 +23,7 @@ import {
 } from "./components";
 import { DraftTime } from "./components/DraftTime";
 import { EditorSuggestions } from "./components/EditorSuggestions";
+import { TextCount } from "./components/TextCount";
 import type { EditorFileOrigin } from "./extensions";
 import {
   editDraftBaseOf,
@@ -443,12 +444,13 @@ export const EditSession: React.FC<EditSessionProps> = ({
             Focus mode always shows the memo's time ("Now" before it has one) and adds
             the button that leaves the current frame — minimize inline, close when hosted. */}
         {(showTimestamp || isFocusMode) && (
-          <div className={cn("flex w-full items-center gap-1.5", isFocusMode ? "mu-compact shrink-0 h-7" : "h-6")}>
+          <div className={cn("flex w-full items-center gap-1.5", isFocusMode ? "mu-compact shrink-0 min-h-7" : "h-6")}>
             {timestampLead}
             {isFocusMode && !canChooseSpace && editorSpace && <FixedSpace name={editorSpace} />}
             {memo ? <TimestampPopover /> : <DraftTime defaultCreateTime={defaultCreateTime} onCommit={() => editorRef.current?.focus()} />}
             {isFocusMode && (
-              <div className="ms-auto -me-1">
+              <div className="ms-auto -me-1 flex min-w-0 items-center gap-1.5">
+                <TextCount />
                 <FocusModeExitButton action={onFocusModeExit ? "close" : "minimize"} onExit={onFocusModeExit ?? handleFocusModeChoice} />
               </div>
             )}

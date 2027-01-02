@@ -212,6 +212,7 @@
     "invalid-time": "Ievadiet derīgu laiku.",
     "focus-mode": "Fokusa režīms",
     "markdown-mode": "Markdown režīms",
+    "text-count": "Vārdi: {{words}} · Rakstzīmes: {{characters}}",
     "insert-menu": {
       "add-location": "Pievienot atrašanās vietu",
       "link-memo": "Saites Memo",

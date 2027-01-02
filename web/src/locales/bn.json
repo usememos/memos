@@ -277,6 +277,7 @@
     "invalid-time": "সঠিক সময় লিখুন।",
     "focus-mode": "ফোকাস মোড",
     "markdown-mode": "Markdown মোড",
+    "text-count": "শব্দ: {{words}} · অক্ষর: {{characters}}",
     "comment": "মন্তব্য করুন",
     "footnotes": "পাদটীকা",
     "back-to-reference": "রেফারেন্সে ফিরে যান",

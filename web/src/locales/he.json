@@ -245,6 +245,7 @@
     "invalid-time": "יש להזין שעה תקינה.",
     "focus-mode": "מצב מיקוד",
     "markdown-mode": "מצב Markdown",
+    "text-count": "מילים: {{words}} · תווים: {{characters}}",
     "format": {
       "paragraph": "פסקה",
       "heading-1": "כותרת 1",

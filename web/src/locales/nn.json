@@ -267,6 +267,7 @@
     "invalid-time": "Skriv inn eit gyldig klokkeslett.",
     "focus-mode": "Fokusmodus",
     "markdown-mode": "Markdown-modus",
+    "text-count": "Ord: {{words}} · Teikn: {{characters}}",
     "format": {
       "bold": "Feit skrift",
       "bullet-list": "Punktliste",
