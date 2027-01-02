@@ -621,6 +621,40 @@ func TestServeAttachmentFile_MotionClip(t *testing.T) {
 	require.Contains(t, rec.Body.String(), "ftyp")
 }
 
+// The fast path serves whatever is at a cache path, so a file may only appear
+// there once it is complete.
+func TestWriteCacheFile_AppearsComplete(t *testing.T) {
+	dir := t.TempDir()
+	content := bytes.Repeat([]byte("memos"), 1<<20)
+
+	for round := range 20 {
+		path := filepath.Join(dir, fmt.Sprintf("clip%d.mp4", round))
+		firstRead := make(chan int, 1)
+		go func() {
+			for t.Context().Err() == nil {
+				if blob, err := os.ReadFile(path); err == nil {
+					firstRead <- len(blob)
+					return
+				}
+			}
+		}()
+		require.NoError(t, writeCacheFile(path, content))
+		require.Equal(t, len(content), <-firstRead)
+	}
+
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	require.Len(t, entries, 20, "no temp file stays behind")
+
+	plain := filepath.Join(dir, "plain")
+	require.NoError(t, os.WriteFile(plain, content, 0644))
+	want, err := os.Stat(plain)
+	require.NoError(t, err)
+	got, err := os.Stat(filepath.Join(dir, "clip0.mp4"))
+	require.NoError(t, err)
+	require.Equal(t, want.Mode(), got.Mode(), "the umask applies")
+}
+
 func TestServeAttachmentFile_SVGThumbnailServedAsImageWithSecurityHeaders(t *testing.T) {
 	ctx := context.Background()
 	svc, fs, _, cleanup := newShareAttachmentTestServices(ctx, t)

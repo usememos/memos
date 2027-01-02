@@ -155,12 +155,14 @@ func TestGeneralUserSettingRejectsUnsupportedUpdateMask(t *testing.T) {
 		})
 	}
 
-	_, err = update(&apipb.UserSetting_GeneralSetting{Locale: "ja", MemoVisibility: "PROTECTED"}, "locale", "memo_visibility")
+	_, err = update(&apipb.UserSetting_GeneralSetting{Locale: "ja", MemoVisibility: "PROTECTED"}, "locale", "general_setting.memo_visibility")
 	require.NoError(t, err)
 
 	for name, paths := range map[string][]string{
 		"camel case path":      {"memoVisibility"},
-		"nested path":          {"general_setting.memo_visibility"},
+		"wrong setting":        {"tags_setting.locale"},
+		"unknown nested path":  {"general_setting.unknown"},
+		"extra nesting":        {"general_setting.general_setting.locale"},
 		"unknown path":         {"unknown"},
 		"mixed supported path": {"locale", "memoVisibility"},
 	} {

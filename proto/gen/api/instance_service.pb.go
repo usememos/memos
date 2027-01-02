@@ -831,8 +831,9 @@ type UpdateInstanceSettingRequest struct {
 	InstanceSetting *InstanceSetting `protobuf:"bytes,1,opt,name=instance_setting,json=instanceSetting,proto3" json:"instance_setting,omitempty"`
 	// Optional. The fields to update, relative to the setting, such as general_setting.custom_profile.title. Fields the
 	// mask does not name keep their stored values, and a named field the request leaves out is cleared. A list or a map
-	// is replaced whole. The path of the value itself, such as general_setting, replaces the whole setting. Without a
-	// mask the whole setting is replaced, except over REST, where the mask is then the fields in the request body.
+	// is replaced whole. The path of the value itself, such as general_setting, replaces the whole setting.
+	// REST infers an omitted mask from the body and rejects an empty query parameter. Over gRPC and Connect,
+	// a missing or empty mask replaces the whole setting.
 	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1729,7 +1730,7 @@ func (x *InstanceSetting_NotificationSetting) GetEmail() *InstanceSetting_Notifi
 }
 
 // AISetting is the instance's AI configuration: the provider connections, and the provider and model that
-// serve each capability. Admin only. The setting is read and replaced whole.
+// serve each capability. Admin only. Updating providers replaces the entire list.
 type InstanceSetting_AISetting struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The provider connections the capabilities below can use.
@@ -2838,9 +2839,9 @@ const file_api_instance_service_proto_rawDesc = "" +
 	"\rtranscription\x18\x01 \x01(\bR\rtranscription\x12'\n" +
 	"\x0ftag_suggestions\x18\x02 \x01(\bR\x0etagSuggestions\x12'\n" +
 	"\x0fsemantic_search\x18\x03 \x01(\bR\x0esemanticSearch\"\x1b\n" +
-	"\x19GetInstanceProfileRequest\"\xd3'\n" +
-	"\x0fInstanceSetting\x12\x17\n" +
-	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12T\n" +
+	"\x19GetInstanceProfileRequest\"\xe2'\n" +
+	"\x0fInstanceSetting\x12\x18\n" +
+	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12T\n" +
 	"\x0fgeneral_setting\x18\x02 \x01(\v2).memos.api.InstanceSetting.GeneralSettingH\x00R\x0egeneralSetting\x12T\n" +
 	"\x0fstorage_setting\x18\x03 \x01(\v2).memos.api.InstanceSetting.StorageSettingH\x00R\x0estorageSetting\x12K\n" +
 	"\ftags_setting\x18\x05 \x01(\v2&.memos.api.InstanceSetting.TagsSettingH\x00R\vtagsSetting\x12c\n" +
@@ -2861,37 +2862,37 @@ const file_api_instance_service_proto_rawDesc = "" +
 	"\rCustomProfile\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x19\n" +
-	"\blogo_url\x18\x03 \x01(\tR\alogoUrl\x1a\xb1\x05\n" +
+	"\blogo_url\x18\x03 \x01(\tR\alogoUrl\x1a\xb2\x05\n" +
 	"\x0eStorageSetting\x12>\n" +
 	"\bstorages\x18\x01 \x03(\v2\".memos.api.InstanceSetting.StorageR\bstorages\x12,\n" +
 	"\x12default_storage_id\x18\x02 \x01(\tR\x10defaultStorageId\x12+\n" +
 	"\x11filepath_template\x18\x03 \x01(\tR\x10filepathTemplate\x12X\n" +
 	"\fstorage_type\x18\x04 \x01(\x0e25.memos.api.InstanceSetting.StorageSetting.StorageTypeR\vstorageType\x12O\n" +
-	"\ts3_config\x18\x05 \x01(\v22.memos.api.InstanceSetting.StorageSetting.S3ConfigR\bs3Config\x1a\x8a\x02\n" +
+	"\ts3_config\x18\x05 \x01(\v22.memos.api.InstanceSetting.StorageSetting.S3ConfigR\bs3Config\x1a\x8b\x02\n" +
 	"\bS3Config\x12\x1a\n" +
 	"\bendpoint\x18\x01 \x01(\tR\bendpoint\x12\x16\n" +
 	"\x06region\x18\x02 \x01(\tR\x06region\x12\x16\n" +
 	"\x06bucket\x18\x03 \x01(\tR\x06bucket\x12\"\n" +
-	"\raccess_key_id\x18\x04 \x01(\tR\vaccessKeyId\x12/\n" +
-	"\x11access_key_secret\x18\x05 \x01(\tB\x03\xe0A\x04R\x0faccessKeySecret\x12$\n" +
+	"\raccess_key_id\x18\x04 \x01(\tR\vaccessKeyId\x120\n" +
+	"\x11access_key_secret\x18\x05 \x01(\tB\x04\xe2A\x01\x04R\x0faccessKeySecret\x12$\n" +
 	"\x0euse_path_style\x18\x06 \x01(\bR\fusePathStyle\x127\n" +
 	"\x18insecure_skip_tls_verify\x18\a \x01(\bR\x15insecureSkipTlsVerify\"L\n" +
 	"\vStorageType\x12\x1c\n" +
 	"\x18STORAGE_TYPE_UNSPECIFIED\x10\x00\x12\f\n" +
 	"\bDATABASE\x10\x01\x12\t\n" +
 	"\x05LOCAL\x10\x02\x12\x06\n" +
-	"\x02S3\x10\x03\x1a\xcc\x03\n" +
+	"\x02S3\x10\x03\x1a\xcd\x03\n" +
 	"\aStorage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12:\n" +
 	"\x04type\x18\x03 \x01(\x0e2&.memos.api.InstanceSetting.StorageTypeR\x04type\x12J\n" +
-	"\ts3_config\x18\x04 \x01(\v2+.memos.api.InstanceSetting.Storage.S3ConfigH\x00R\bs3Config\x1a\x8a\x02\n" +
+	"\ts3_config\x18\x04 \x01(\v2+.memos.api.InstanceSetting.Storage.S3ConfigH\x00R\bs3Config\x1a\x8b\x02\n" +
 	"\bS3Config\x12\x1a\n" +
 	"\bendpoint\x18\x01 \x01(\tR\bendpoint\x12\x16\n" +
 	"\x06region\x18\x02 \x01(\tR\x06region\x12\x16\n" +
 	"\x06bucket\x18\x03 \x01(\tR\x06bucket\x12\"\n" +
-	"\raccess_key_id\x18\x04 \x01(\tR\vaccessKeyId\x12/\n" +
-	"\x11access_key_secret\x18\x05 \x01(\tB\x03\xe0A\x04R\x0faccessKeySecret\x12$\n" +
+	"\raccess_key_id\x18\x04 \x01(\tR\vaccessKeyId\x120\n" +
+	"\x11access_key_secret\x18\x05 \x01(\tB\x04\xe2A\x01\x04R\x0faccessKeySecret\x12$\n" +
 	"\x0euse_path_style\x18\x06 \x01(\bR\fusePathStyle\x127\n" +
 	"\x18insecure_skip_tls_verify\x18\a \x01(\bR\x15insecureSkipTlsVerifyB\b\n" +
 	"\x06config\x1a\xb4\x01\n" +
@@ -2902,15 +2903,15 @@ const file_api_instance_service_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\v2&.memos.api.InstanceSetting.TagMetadataR\x05value:\x028\x01\x1ao\n" +
 	"\vTagMetadata\x12=\n" +
 	"\x10background_color\x18\x01 \x01(\v2\x12.google.type.ColorR\x0fbackgroundColor\x12!\n" +
-	"\fblur_content\x18\x02 \x01(\bR\vblurContent\x1a\xa5\x03\n" +
+	"\fblur_content\x18\x02 \x01(\bR\vblurContent\x1a\xa6\x03\n" +
 	"\x13NotificationSetting\x12Q\n" +
-	"\x05email\x18\x01 \x01(\v2;.memos.api.InstanceSetting.NotificationSetting.EmailSettingR\x05email\x1a\xba\x02\n" +
+	"\x05email\x18\x01 \x01(\v2;.memos.api.InstanceSetting.NotificationSetting.EmailSettingR\x05email\x1a\xbb\x02\n" +
 	"\fEmailSetting\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12\x1b\n" +
 	"\tsmtp_host\x18\x02 \x01(\tR\bsmtpHost\x12\x1b\n" +
 	"\tsmtp_port\x18\x03 \x01(\x05R\bsmtpPort\x12#\n" +
-	"\rsmtp_username\x18\x04 \x01(\tR\fsmtpUsername\x12(\n" +
-	"\rsmtp_password\x18\x05 \x01(\tB\x03\xe0A\x04R\fsmtpPassword\x12\x17\n" +
+	"\rsmtp_username\x18\x04 \x01(\tR\fsmtpUsername\x12)\n" +
+	"\rsmtp_password\x18\x05 \x01(\tB\x04\xe2A\x01\x04R\fsmtpPassword\x12\x17\n" +
 	"\ause_tls\x18\x06 \x01(\bR\x06useTls\x12\x17\n" +
 	"\ause_ssl\x18\a \x01(\bR\x06useSsl\x12\x1d\n" +
 	"\n" +
@@ -2922,30 +2923,30 @@ const file_api_instance_service_proto_rawDesc = "" +
 	"\tproviders\x18\x01 \x03(\v2+.memos.api.InstanceSetting.AIProviderConfigR\tproviders\x12T\n" +
 	"\rtranscription\x18\x02 \x01(\v2..memos.api.InstanceSetting.TranscriptionConfigR\rtranscription\x12X\n" +
 	"\x0ftext_generation\x18\x03 \x01(\v2/.memos.api.InstanceSetting.TextGenerationConfigR\x0etextGeneration\x12H\n" +
-	"\tembedding\x18\x04 \x01(\v2*.memos.api.InstanceSetting.EmbeddingConfigR\tembedding\x1a\x87\x02\n" +
+	"\tembedding\x18\x04 \x01(\v2*.memos.api.InstanceSetting.EmbeddingConfigR\tembedding\x1a\x8c\x02\n" +
 	"\x10AIProviderConfig\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x19\n" +
-	"\x05title\x18\x02 \x01(\tB\x03\xe0A\x02R\x05title\x12B\n" +
-	"\x04type\x18\x03 \x01(\x0e2).memos.api.InstanceSetting.AIProviderTypeB\x03\xe0A\x02R\x04type\x12\x1a\n" +
-	"\bendpoint\x18\x04 \x01(\tR\bendpoint\x12\x1c\n" +
-	"\aapi_key\x18\x05 \x01(\tB\x03\xe0A\x04R\x06apiKey\x12#\n" +
-	"\vapi_key_set\x18\x06 \x01(\bB\x03\xe0A\x03R\tapiKeySet\x12%\n" +
-	"\fapi_key_hint\x18\a \x01(\tB\x03\xe0A\x03R\n" +
-	"apiKeyHint\x1a\x8a\x01\n" +
-	"\x13TranscriptionConfig\x12$\n" +
-	"\vprovider_id\x18\x01 \x01(\tB\x03\xe0A\x02R\n" +
-	"providerId\x12\x19\n" +
-	"\x05model\x18\x02 \x01(\tB\x03\xe0A\x02R\x05model\x12\x1a\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
+	"\x05title\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x05title\x12C\n" +
+	"\x04type\x18\x03 \x01(\x0e2).memos.api.InstanceSetting.AIProviderTypeB\x04\xe2A\x01\x02R\x04type\x12\x1a\n" +
+	"\bendpoint\x18\x04 \x01(\tR\bendpoint\x12\x1d\n" +
+	"\aapi_key\x18\x05 \x01(\tB\x04\xe2A\x01\x04R\x06apiKey\x12$\n" +
+	"\vapi_key_set\x18\x06 \x01(\bB\x04\xe2A\x01\x03R\tapiKeySet\x12&\n" +
+	"\fapi_key_hint\x18\a \x01(\tB\x04\xe2A\x01\x03R\n" +
+	"apiKeyHint\x1a\x8c\x01\n" +
+	"\x13TranscriptionConfig\x12%\n" +
+	"\vprovider_id\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\n" +
+	"providerId\x12\x1a\n" +
+	"\x05model\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x05model\x12\x1a\n" +
 	"\blanguage\x18\x03 \x01(\tR\blanguage\x12\x16\n" +
-	"\x06prompt\x18\x04 \x01(\tR\x06prompt\x1aW\n" +
-	"\x14TextGenerationConfig\x12$\n" +
-	"\vprovider_id\x18\x01 \x01(\tB\x03\xe0A\x02R\n" +
-	"providerId\x12\x19\n" +
-	"\x05model\x18\x02 \x01(\tB\x03\xe0A\x02R\x05model\x1aR\n" +
-	"\x0fEmbeddingConfig\x12$\n" +
-	"\vprovider_id\x18\x01 \x01(\tB\x03\xe0A\x02R\n" +
-	"providerId\x12\x19\n" +
-	"\x05model\x18\x02 \x01(\tB\x03\xe0A\x02R\x05model\x1aO\n" +
+	"\x06prompt\x18\x04 \x01(\tR\x06prompt\x1aY\n" +
+	"\x14TextGenerationConfig\x12%\n" +
+	"\vprovider_id\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\n" +
+	"providerId\x12\x1a\n" +
+	"\x05model\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x05model\x1aT\n" +
+	"\x0fEmbeddingConfig\x12%\n" +
+	"\vprovider_id\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\n" +
+	"providerId\x12\x1a\n" +
+	"\x05model\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x05model\x1aO\n" +
 	"\rAccessSetting\x12>\n" +
 	"\vaccess_mode\x18\x01 \x01(\x0e2\x1d.memos.api.InstanceAccessModeR\n" +
 	"accessMode\x1a\xaf\x03\n" +
@@ -2995,22 +2996,22 @@ const file_api_instance_service_proto_rawDesc = "" +
 	"\x11OPENAI_COMPATIBLE\x10\a\x12\x18\n" +
 	"\x14ANTHROPIC_COMPATIBLE\x10\b:^\xeaA[\n" +
 	"\x19memos.api/InstanceSetting\x12\x1binstance/settings/{setting}*\x10instanceSettings2\x0finstanceSettingB\a\n" +
-	"\x05valueJ\x04\b\x04\x10\x05R\x14memo_related_setting\"R\n" +
-	"\x19GetInstanceSettingRequest\x125\n" +
-	"\x04name\x18\x01 \x01(\tB!\xe0A\x02\xfaA\x1b\n" +
-	"\x19memos.api/InstanceSettingR\x04name\"Z\n" +
-	"\x1fBatchGetInstanceSettingsRequest\x127\n" +
-	"\x05names\x18\x01 \x03(\tB!\xe0A\x02\xfaA\x1b\n" +
+	"\x05valueJ\x04\b\x04\x10\x05R\x14memo_related_setting\"S\n" +
+	"\x19GetInstanceSettingRequest\x126\n" +
+	"\x04name\x18\x01 \x01(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
+	"\x19memos.api/InstanceSettingR\x04name\"[\n" +
+	"\x1fBatchGetInstanceSettingsRequest\x128\n" +
+	"\x05names\x18\x01 \x03(\tB\"\xe2A\x01\x02\xfaA\x1b\n" +
 	"\x19memos.api/InstanceSettingR\x05names\"k\n" +
 	" BatchGetInstanceSettingsResponse\x12G\n" +
-	"\x11instance_settings\x18\x01 \x03(\v2\x1a.memos.api.InstanceSettingR\x10instanceSettings\"\xac\x01\n" +
-	"\x1cUpdateInstanceSettingRequest\x12J\n" +
-	"\x10instance_setting\x18\x01 \x01(\v2\x1a.memos.api.InstanceSettingB\x03\xe0A\x02R\x0finstanceSetting\x12@\n" +
-	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x03\xe0A\x01R\n" +
-	"updateMask\"\xa7\x01\n" +
-	"\x1fTestInstanceEmailSettingRequest\x12V\n" +
-	"\x05email\x18\x01 \x01(\v2;.memos.api.InstanceSetting.NotificationSetting.EmailSettingB\x03\xe0A\x01R\x05email\x12,\n" +
-	"\x0frecipient_email\x18\x02 \x01(\tB\x03\xe0A\x01R\x0erecipientEmail\"\x8e\x02\n" +
+	"\x11instance_settings\x18\x01 \x03(\v2\x1a.memos.api.InstanceSettingR\x10instanceSettings\"\xae\x01\n" +
+	"\x1cUpdateInstanceSettingRequest\x12K\n" +
+	"\x10instance_setting\x18\x01 \x01(\v2\x1a.memos.api.InstanceSettingB\x04\xe2A\x01\x02R\x0finstanceSetting\x12A\n" +
+	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x04\xe2A\x01\x01R\n" +
+	"updateMask\"\xa9\x01\n" +
+	"\x1fTestInstanceEmailSettingRequest\x12W\n" +
+	"\x05email\x18\x01 \x01(\v2;.memos.api.InstanceSetting.NotificationSetting.EmailSettingB\x04\xe2A\x01\x01R\x05email\x12-\n" +
+	"\x0frecipient_email\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\x0erecipientEmail\"\x8e\x02\n" +
 	"\rInstanceStats\x12B\n" +
 	"\bdatabase\x18\x01 \x01(\v2&.memos.api.InstanceStats.DatabaseStatsR\bdatabase\x12.\n" +
 	"\x13local_storage_bytes\x18\x02 \x01(\x03R\x11localStorageBytes\x12A\n" +

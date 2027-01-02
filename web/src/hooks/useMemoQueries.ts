@@ -684,8 +684,7 @@ function deleteMemoOptions(queryClient: QueryClient, batch = false) {
 
 export type MemoAudienceUpdate = Pick<Memo, "name"> & Partial<Pick<Memo, "space" | "visibility">>;
 export type MemoBatchAction =
-  | { type: "archive" | "restore" | "delete"; names: string[] }
-  | { type: "update"; updates: MemoAudienceUpdate[] };
+  { type: "archive" | "restore" | "delete"; names: string[] } | { type: "update"; updates: MemoAudienceUpdate[] };
 
 /** Keep each memo's update queue and deletion cleanup, but refresh the feed only once. */
 export async function applyMemoBatch(client: QueryClient, owner: string, action: MemoBatchAction) {

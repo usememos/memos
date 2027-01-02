@@ -1,4 +1,5 @@
 import { timestampDate } from "@bufbuild/protobuf/wkt";
+import { pick } from "lodash-es";
 import { type Location, type Memo, Visibility } from "@/types/proto/api/memo_service_pb";
 import type { User } from "@/types/proto/api/user_service_pb";
 import { isCreatorOrInstanceAdmin } from "@/utils/user";
@@ -95,6 +96,8 @@ export function initialEditorState({
       if (cacheService.has(draftKey)) cacheService.clear(draftKey);
       return { ...base, ...fromMemo };
     }
+    // Another device may have added a file since.
+    const untouched: Partial<EditorState["metadata"]> = pick(fromMemo.metadata, draft.untouched ?? []);
     return {
       ...base,
       ...fromMemo,
@@ -109,6 +112,7 @@ export function initialEditorState({
         attachments: draft.attachments,
         relations: draft.relations ?? fromMemo.metadata.relations,
         location: draft.location === null ? undefined : (draft.location ?? fromMemo.metadata.location),
+        ...untouched,
         visibility: draft.visibility ?? fromMemo.metadata.visibility,
         space: draft.space === null ? undefined : (draft.space ?? fromMemo.metadata.space),
       },

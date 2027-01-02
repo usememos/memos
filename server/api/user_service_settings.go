@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -85,6 +86,8 @@ func (s *APIService) UpdateUserSetting(ctx context.Context, request *apipb.Updat
 		return nil, status.Errorf(codes.InvalidArgument, "invalid setting key: %v", err)
 	}
 
+	// REST infers paths from the whole UserSetting. Existing clients name
+	// fields relative to the value, so accept either form for the selected key.
 	var updatedSetting *apipb.UserSetting
 	switch storeKey {
 	case storepb.UserSetting_GENERAL:
@@ -105,7 +108,7 @@ func (s *APIService) UpdateUserSetting(ctx context.Context, request *apipb.Updat
 			return nil, status.Errorf(codes.InvalidArgument, "general setting is required")
 		}
 		for _, field := range request.UpdateMask.Paths {
-			switch field {
+			switch strings.TrimPrefix(field, "general_setting.") {
 			case "memo_visibility":
 				switch incomingGeneral.MemoVisibility {
 				case store.Private.String(), store.Protected.String(), store.Public.String():
@@ -131,17 +134,10 @@ func (s *APIService) UpdateUserSetting(ctx context.Context, request *apipb.Updat
 			},
 		}
 	case storepb.UserSetting_TAGS:
-		var shouldUpdateTags bool
 		for _, field := range request.UpdateMask.Paths {
-			switch field {
-			case "tags":
-				shouldUpdateTags = true
-			default:
+			if strings.TrimPrefix(field, "tags_setting.") != "tags" {
 				return nil, status.Errorf(codes.InvalidArgument, "unsupported update mask path for tags setting: %s", field)
 			}
-		}
-		if !shouldUpdateTags {
-			return nil, status.Errorf(codes.InvalidArgument, "update mask must include tags")
 		}
 
 		incomingTags := request.UserSetting.GetTagsSetting()
@@ -158,17 +154,10 @@ func (s *APIService) UpdateUserSetting(ctx context.Context, request *apipb.Updat
 			},
 		}
 	case storepb.UserSetting_EDITOR:
-		var shouldUpdateSourceMode bool
 		for _, field := range request.UpdateMask.Paths {
-			switch field {
-			case "source_mode":
-				shouldUpdateSourceMode = true
-			default:
+			if strings.TrimPrefix(field, "editor_setting.") != "source_mode" {
 				return nil, status.Errorf(codes.InvalidArgument, "unsupported update mask path for editor setting: %s", field)
 			}
-		}
-		if !shouldUpdateSourceMode {
-			return nil, status.Errorf(codes.InvalidArgument, "update mask must include source_mode")
 		}
 
 		incomingEditor := request.UserSetting.GetEditorSetting()

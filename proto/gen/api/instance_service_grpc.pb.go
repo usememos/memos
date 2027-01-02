@@ -43,9 +43,10 @@ type InstanceServiceClient interface {
 	// BatchGetInstanceSettings gets up to 100 instance settings in request order, with the same access rules as
 	// GetInstanceSetting. The call fails if any setting cannot be returned.
 	BatchGetInstanceSettings(ctx context.Context, in *BatchGetInstanceSettingsRequest, opts ...grpc.CallOption) (*BatchGetInstanceSettingsResponse, error)
-	// UpdateInstanceSetting updates an instance setting. Admin only. Without an update mask the request replaces the whole
-	// setting; with one, only the fields it names change. Fields declarative configuration manages cannot be changed. Empty
-	// write-only credentials keep the stored values.
+	// UpdateInstanceSetting updates an instance setting. Admin only. REST PATCH infers updateMask from the request
+	// body when omitted and rejects an empty updateMask. Over gRPC and Connect, a missing or empty mask replaces the
+	// whole setting. Fields managed by declarative configuration cannot be changed. Empty write-only credentials
+	// keep the stored values.
 	//
 	// Saving the AI setting lists the models of each provider that is new or whose type, endpoint or key changed. A
 	// rejected key, an unreachable or redirecting endpoint, or no answer in time refuses the save with a
@@ -155,9 +156,10 @@ type InstanceServiceServer interface {
 	// BatchGetInstanceSettings gets up to 100 instance settings in request order, with the same access rules as
 	// GetInstanceSetting. The call fails if any setting cannot be returned.
 	BatchGetInstanceSettings(context.Context, *BatchGetInstanceSettingsRequest) (*BatchGetInstanceSettingsResponse, error)
-	// UpdateInstanceSetting updates an instance setting. Admin only. Without an update mask the request replaces the whole
-	// setting; with one, only the fields it names change. Fields declarative configuration manages cannot be changed. Empty
-	// write-only credentials keep the stored values.
+	// UpdateInstanceSetting updates an instance setting. Admin only. REST PATCH infers updateMask from the request
+	// body when omitted and rejects an empty updateMask. Over gRPC and Connect, a missing or empty mask replaces the
+	// whole setting. Fields managed by declarative configuration cannot be changed. Empty write-only credentials
+	// keep the stored values.
 	//
 	// Saving the AI setting lists the models of each provider that is new or whose type, endpoint or key changed. A
 	// rejected key, an unreachable or redirecting endpoint, or no answer in time refuses the save with a

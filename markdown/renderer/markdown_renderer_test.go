@@ -234,3 +234,14 @@ func TestMarkdownRendererPreservesStructure(t *testing.T) {
 		})
 	}
 }
+
+func TestMarkdownRendererDoesNotMutateOrderedListStart(t *testing.T) {
+	md := goldmark.New(goldmark.WithExtensions(extension.GFM))
+	source := []byte("3. Third\n4. Fourth\n5. Fifth")
+	doc := md.Parser().Parse(text.NewReader(source))
+	require.NotNil(t, doc)
+
+	renderer := NewMarkdownRenderer()
+	assert.Equal(t, "3. Third\n4. Fourth\n5. Fifth", renderer.Render(doc, source))
+	assert.Equal(t, "3. Third\n4. Fourth\n5. Fifth", renderer.Render(doc, source))
+}

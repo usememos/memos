@@ -142,7 +142,8 @@ func newGatewayMarshaler() *runtime.HTTPBodyMarshaler {
 	}
 }
 
-// NewHandler serves REST, Connect, and SSE with shared authentication policies.
+// NewHandler serves REST, Connect, and SSE with shared authentication policies,
+// and the public OpenAPI document.
 func (s *APIService) NewHandler(ctx context.Context) (http.Handler, error) {
 	// Shared authorizer: one source of truth for authentication and anonymous-access
 	// policy, used by both the gRPC-Gateway middleware and the Connect interceptor.
@@ -244,6 +245,10 @@ func (s *APIService) NewHandler(ctx context.Context) (http.Handler, error) {
 	// ServeMux wildcards match complete segments only.
 	sseMux := http.NewServeMux()
 	RegisterSSERoutes(sseMux, s.SSEHub, s.Store, s.Secret)
+	openAPIHandler, err := newOpenAPIHandler(s.Profile.Version)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to create OpenAPI handler")
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requestPath := r.URL.Path
 		if r.URL.RawPath != "" {
@@ -252,6 +257,8 @@ func (s *APIService) NewHandler(ctx context.Context) (http.Handler, error) {
 		switch {
 		case requestPath == "/api/sse" && r.Method == http.MethodGet:
 			sseMux.ServeHTTP(w, r)
+		case requestPath == openAPIPath && (r.Method == http.MethodGet || r.Method == http.MethodHead):
+			openAPIHandler.ServeHTTP(w, r)
 		case strings.HasPrefix(requestPath, "/api/v1/"):
 			removedAPIVersionHandler(false).ServeHTTP(w, r)
 		case strings.HasPrefix(requestPath, "/memos.api.v1."):

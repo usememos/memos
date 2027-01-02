@@ -170,6 +170,11 @@ function UpdateAccountDialog({ open, onOpenChange, onSuccess }: Props) {
       if (!isEqual(currentUser?.description, state.description)) {
         updateMask.push("description");
       }
+      // The server refuses an update without fields, so there is nothing to send.
+      if (updateMask.length === 0) {
+        onOpenChange(false);
+        return;
+      }
       const updatedUser = await updateUser({
         user: {
           name: currentUser?.name,

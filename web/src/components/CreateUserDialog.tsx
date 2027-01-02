@@ -93,6 +93,12 @@ function CreateUserDialog({ open, onOpenChange, user: initialUser, onSuccess }: 
         if (user.role !== initialUser.role) {
           updateMask.push("role");
         }
+        // The server refuses an update without fields, so there is nothing to send.
+        if (updateMask.length === 0) {
+          requestState.setFinish();
+          onOpenChange(false);
+          return;
+        }
         const userToUpdate = create(UserSchema, { ...user, password });
         await userServiceClient.updateUser({ user: userToUpdate, updateMask: create(FieldMaskSchema, { paths: updateMask }) });
         toast.add({ title: t("setting.member.update-success"), type: "success" });

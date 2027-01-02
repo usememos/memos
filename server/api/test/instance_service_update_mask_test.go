@@ -96,8 +96,8 @@ func TestUpdateInstanceSettingUpdateMask(t *testing.T) {
 		require.Equal(t, "body{}", resp.GetGeneralSetting().GetAdditionalStyle())
 	})
 
-	t.Run("the value path and a missing mask replace the whole setting", func(t *testing.T) {
-		for _, paths := range [][]string{{"general_setting"}, nil} {
+	t.Run("the value path and an empty or missing RPC mask replace the whole setting", func(t *testing.T) {
+		for _, paths := range [][]string{{"general_setting"}, {}, nil} {
 			ts, adminCtx := setup(t)
 			seedGeneral(t, adminCtx, ts)
 

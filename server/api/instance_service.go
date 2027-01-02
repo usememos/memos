@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"github.com/pkg/errors"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -195,13 +196,15 @@ func (s *APIService) UpdateInstanceSetting(ctx context.Context, request *apipb.U
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "invalid instance setting name: %v", err)
 	}
-	// Without a mask the request replaces the whole setting. With one, the fields it
-	// does not name keep their stored values.
+	// REST infers the mask from the body unless the query overrides it.
+	// An empty override must not trigger the whole-setting replacement used by RPC clients.
 	setting := request.InstanceSetting
 	if paths := request.GetUpdateMask().GetPaths(); len(paths) > 0 {
 		if setting, err = s.applyInstanceSettingUpdateMask(ctx, key, setting, paths); err != nil {
 			return nil, err
 		}
+	} else if _, rest := runtime.HTTPPathPattern(ctx); rest {
+		return nil, status.Error(codes.InvalidArgument, "update mask is empty")
 	}
 
 	updateSetting := instancesetting.ToStore(setting)

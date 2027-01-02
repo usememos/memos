@@ -9,8 +9,7 @@ export type VisualGalleryCell = {
 
 /** Resolved layout for attachment visual previews — keeps grid rules in one place. */
 export type VisualGalleryLayout =
-  | { mode: "single"; item: AttachmentVisualItem }
-  | { mode: "collage"; containerClassName: string; cells: VisualGalleryCell[] };
+  { mode: "single"; item: AttachmentVisualItem } | { mode: "collage"; containerClassName: string; cells: VisualGalleryCell[] };
 
 const TWO_ITEM_GRID_HEIGHT_CLASS = "h-[11rem] sm:h-[13rem] md:h-[15rem]";
 const MOSAIC_GRID_HEIGHT_CLASS = "h-[13rem] sm:h-[16rem] md:h-[18rem]";

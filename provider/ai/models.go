@@ -3,10 +3,10 @@ package ai
 import (
 	"context"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 
-	"github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/pkg/errors"
 	"google.golang.org/genai"
 )
@@ -21,25 +21,28 @@ const maxListedModels = 2000
 // authenticate the listing, that the key is accepted. It does not prove a
 // model can be called.
 func ListModels(ctx context.Context, cfg ProviderConfig) ([]string, error) {
+	type modelPage struct {
+		Data []struct {
+			ID wireString `json:"id"`
+		} `json:"data"`
+		HasMore wireString `json:"has_more"`
+		LastID  wireString `json:"last_id"`
+	}
 	// An unknown type has no protocol and ends in the default case.
 	spec, _ := LookupSpec(cfg.Type)
 	client := NewHTTPClient(0)
 	var models []string
 	switch spec.Protocol {
 	case ProtocolOpenAI:
-		sdk, err := NewOpenAIClient(cfg, client)
-		if err != nil {
+		var page modelPage
+		if err := request(ctx, client, cfg, "models", "", nil, &page); err != nil {
 			return nil, err
 		}
-		page, err := sdk.Models.List(ctx, RequestOptions(ctx)...)
-		if err != nil {
-			return nil, err
-		}
-		if page == nil || page.Data == nil {
+		if page.Data == nil {
 			return nil, errors.Wrap(ErrUnusableResponse, "missing model list")
 		}
 		for _, model := range page.Data {
-			models = append(models, model.ID)
+			models = append(models, string(model.ID))
 		}
 	case ProtocolGemini:
 		sdk, err := NewGeminiClient(ctx, cfg, client)
@@ -65,16 +68,24 @@ func ListModels(ctx context.Context, cfg ProviderConfig) ([]string, error) {
 			return nil, err
 		}
 	case ProtocolAnthropic:
-		sdk, err := NewAnthropicClient(cfg, client)
-		if err != nil {
-			return nil, err
-		}
-		pager := sdk.Models.ListAutoPaging(ctx, anthropic.ModelListParams{Limit: anthropic.Int(1000)}, anthropicRequestOptions(ctx)...)
-		for len(models) < maxListedModels && pager.Next() {
-			models = append(models, pager.Current().ID)
-		}
-		if err := pager.Err(); err != nil {
-			return nil, err
+		const firstPage = "v1/models?limit=1000"
+		path := firstPage
+		for len(models) < maxListedModels {
+			var page modelPage
+			if err := request(ctx, client, cfg, path, "", nil, &page); err != nil {
+				return nil, err
+			}
+			for _, model := range page.Data {
+				models = append(models, string(model.ID))
+				if len(models) == maxListedModels {
+					break
+				}
+			}
+			// Compatible endpoints can omit has_more while providing a cursor.
+			if len(page.Data) == 0 || page.LastID == "" || page.HasMore == "false" {
+				break
+			}
+			path = firstPage + "&after_id=" + url.QueryEscape(string(page.LastID))
 		}
 	default:
 		return nil, ErrCapabilityUnsupported

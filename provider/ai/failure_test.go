@@ -2,13 +2,13 @@ package ai
 
 import (
 	"context"
+	"encoding/json"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"testing"
 
-	"github.com/openai/openai-go/v3"
 	"github.com/pkg/errors"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/genai"
@@ -16,7 +16,10 @@ import (
 
 func TestClassifyFailure(t *testing.T) {
 	openAI := func(status int, code, kind string) error {
-		return errors.Wrap(&openai.Error{StatusCode: status, Code: code, Type: kind}, "failed to send request")
+		body, err := json.Marshal(map[string]any{"error": map[string]string{"code": code, "type": kind}})
+		require.NoError(t, err)
+		resp := &http.Response{StatusCode: status}
+		return errors.Wrap(responseFailure(resp, ProtocolOpenAI, body), "failed to send request")
 	}
 	gemini := func(status int, state string, reason string) error {
 		e := genai.APIError{Code: status, Status: state, Message: "API key not valid. sk-secret"}
@@ -35,6 +38,7 @@ func TestClassifyFailure(t *testing.T) {
 		{"openai wrong key as 400", openAI(400, "invalid_api_key", ""), Failure{Kind: FailureAuth, Status: 400, Code: "invalid_api_key"}},
 		{"openai out of credit", openAI(429, "insufficient_quota", "insufficient_quota"), Failure{Kind: FailureQuota, Status: 429, Code: "insufficient_quota"}},
 		{"openai billing type only", openAI(429, "", "insufficient_quota"), Failure{Kind: FailureQuota, Status: 429, Code: "insufficient_quota"}},
+		{"invalid code falls back to type", openAI(400, "private text", "authentication_error"), Failure{Kind: FailureAuth, Status: 400, Code: "authentication_error"}},
 		{"openai spend limit", openAI(429, "project_spend_limit_exceeded", ""), Failure{Kind: FailureQuota, Status: 429, Code: "project_spend_limit_exceeded"}},
 		{"openai rate limit", openAI(429, "rate_limit_exceeded", "requests"), Failure{Kind: FailureRateLimited, Status: 429, Code: "rate_limit_exceeded"}},
 		{"openai unknown model", openAI(404, "model_not_found", ""), Failure{Kind: FailureNotFound, Status: 404, Code: "model_not_found"}},
@@ -103,11 +107,6 @@ func TestHTTPClientRefusesRedirects(t *testing.T) {
 	require.ErrorIs(t, err, ErrRedirected)
 	require.False(t, followed, "the key must not travel to the redirect target")
 	require.Equal(t, FailureRedirected, ClassifyFailure(err).Kind)
-}
-
-func TestRequestOptions(t *testing.T) {
-	require.Empty(t, RequestOptions(t.Context()))
-	require.Len(t, RequestOptions(WithSingleAttempt(t.Context())), 1)
 }
 
 func TestValidateEndpoint(t *testing.T) {

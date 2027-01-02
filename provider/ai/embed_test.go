@@ -64,6 +64,8 @@ func TestEmbedOverGemini(t *testing.T) {
 func TestEmbedRejectsUnusableResponses(t *testing.T) {
 	for name, response := range map[string]string{
 		"missing":   `{"object":"list","data":[{"object":"embedding","index":0,"embedding":[1]}]}`,
+		"negative":  `{"data":[{"index":-1,"embedding":[1]},{"index":0,"embedding":[2]}]}`,
+		"too large": `{"data":[{"index":0,"embedding":[1]},{"index":2,"embedding":[2]}]}`,
 		"repeated":  `{"object":"list","data":[{"object":"embedding","index":0,"embedding":[1]},{"object":"embedding","index":0,"embedding":[1]}]}`,
 		"empty":     `{"object":"list","data":[{"object":"embedding","index":0,"embedding":[]},{"object":"embedding","index":1,"embedding":[]}]}`,
 		"different": `{"object":"list","data":[{"object":"embedding","index":0,"embedding":[1]},{"object":"embedding","index":1,"embedding":[1,2]}]}`,
@@ -84,4 +86,19 @@ func TestEmbedRejectsUnusableResponses(t *testing.T) {
 func TestEmbedRefusesTypesWithoutEmbeddings(t *testing.T) {
 	_, err := Embed(t.Context(), ProviderConfig{Type: ProviderAnthropic, Endpoint: "https://example.com", APIKey: "key"}, "m", []string{"a"}, EmbeddingDocument)
 	require.ErrorIs(t, err, ErrCapabilityUnsupported)
+}
+
+func TestCompatibleEmbeddingQuotedNumbers(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct{ Input []string }
+		require.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+		require.Equal(t, []string{"query"}, body.Input)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"data":[{"index":"0","embedding":["1.25",-0.5]}]}`)
+	}))
+	defer upstream.Close()
+	cfg := ProviderConfig{Type: ProviderOpenAICompatible, Endpoint: upstream.URL}
+	vectors, err := Embed(t.Context(), cfg, "m", []string{"query"}, EmbeddingQuery)
+	require.NoError(t, err)
+	require.Equal(t, [][]float32{{1.25, -0.5}}, vectors)
 }

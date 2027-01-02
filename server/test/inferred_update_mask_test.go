@@ -79,6 +79,37 @@ func TestInferredUpdateMask(t *testing.T) {
 		}
 	})
 
+	t.Run("user settings", func(t *testing.T) {
+		const settings = "/api/users/" + testAdminUsername + "/settings/"
+		const general = settings + "GENERAL"
+		patch := func(mask string, fields map[string]any) map[string]any {
+			t.Helper()
+			updated := send(t, http.MethodPatch, general+mask, map[string]any{"generalSetting": fields})
+			prefs, ok := updated["generalSetting"].(map[string]any)
+			require.True(t, ok)
+			return prefs
+		}
+		prefs := patch("", map[string]any{"locale": "fr", "memoVisibility": "PROTECTED", "saveMediaMetadata": true})
+		require.Equal(t, "fr", prefs["locale"])
+		require.Equal(t, "PROTECTED", prefs["memoVisibility"])
+		require.Equal(t, true, prefs["saveMediaMetadata"])
+
+		prefs = patch("?updateMask=locale", map[string]any{"locale": "ja", "memoVisibility": "PUBLIC"})
+		require.Equal(t, "ja", prefs["locale"])
+		require.Equal(t, "PROTECTED", prefs["memoVisibility"])
+		prefs = patch("?updateMask=general_setting.save_media_metadata", map[string]any{"saveMediaMetadata": false})
+		require.Equal(t, false, prefs["saveMediaMetadata"])
+		require.Equal(t, "ja", prefs["locale"])
+		reject(t, general, "?updateMask=locale,tags_setting.theme", map[string]any{"generalSetting": map[string]any{"locale": "de"}})
+
+		tags := map[string]any{"tags": map[string]any{"work": map[string]any{"blurContent": true}}}
+		updated := send(t, http.MethodPatch, settings+"TAGS", map[string]any{"tagsSetting": tags})
+		require.Equal(t, tags, updated["tagsSetting"])
+		editor := map[string]any{"sourceMode": true}
+		updated = send(t, http.MethodPatch, settings+"EDITOR", map[string]any{"editorSetting": editor})
+		require.Equal(t, editor, updated["editorSetting"])
+	})
+
 	t.Run("instance setting", func(t *testing.T) {
 		const setting = "/api/instance/settings/GENERAL"
 		profile := map[string]any{"title": "Lab", "description": "Notes", "logoUrl": ""}
@@ -112,6 +143,17 @@ func TestInferredUpdateMask(t *testing.T) {
 
 		reject(t, setting, "?updateMask=week_start_day_offset", map[string]any{"generalSetting": map[string]any{"weekStartDayOffset": 2}})
 		reject(t, setting, "?updateMask=general_setting.bogus", map[string]any{"generalSetting": map[string]any{"weekStartDayOffset": 2}})
+		for _, mask := range []string{"?updateMask=", "?update_mask="} {
+			reject(t, setting, mask, map[string]any{"generalSetting": map[string]any{"disallowUserRegistration": true}})
+		}
+
+		updated = send(t, http.MethodPatch, setting+"?updateMask=general_setting", map[string]any{
+			"generalSetting": map[string]any{"disallowUserRegistration": true},
+		})
+		general, ok = updated["generalSetting"].(map[string]any)
+		require.True(t, ok)
+		require.Equal(t, true, general["disallowUserRegistration"])
+		require.Zero(t, general["weekStartDayOffset"])
 	})
 
 	for name, create := range map[string]func(t *testing.T) string{

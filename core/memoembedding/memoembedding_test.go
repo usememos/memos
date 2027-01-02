@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/openai/openai-go/v3"
 	"github.com/pkg/errors"
 	"github.com/stretchr/testify/require"
 
@@ -91,7 +90,7 @@ func (f *fakeProvider) embed(_ context.Context, _ ai.ProviderConfig, _ string, t
 	vectors := make([][]float32, len(texts))
 	for i, text := range texts {
 		if f.reject[text] {
-			return nil, &openai.Error{StatusCode: 400}
+			return nil, &ai.Failure{Kind: ai.FailureRejected, Status: 400}
 		}
 		vector := make([]float32, 26)
 		if f.zero[text] {

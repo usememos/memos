@@ -53,8 +53,8 @@ instead, and update `core/configuration/testdata/compat/` in the same change. Af
   `TextGenerationConfig` require both `provider_id` and `model`; an empty `provider_id` no longer means off, and
   the transcription model is no longer chosen by the server when left empty. A stored transcription setting
   without a model reads as off: set its provider and model again.
-- `UpdateInstanceSetting` replaces the `AI` setting whole, like every other setting. Omitting `transcription` or
-  `text_generation` turns that capability off instead of keeping the stored one.
+- When replacing the whole `AI` setting, omitting `transcription` or `text_generation` turns that capability off.
+  A partial update keeps capabilities outside the mask.
 - `UpdateInstanceSetting` lists the models of each AI provider that is new or whose type, endpoint or key changed,
   and refuses the save when the key is rejected, the endpoint cannot be reached or redirects, or the provider does not
   answer in time. The error carries an `AI_*` `google.rpc.ErrorInfo` reason.
@@ -107,16 +107,22 @@ instead, and update `core/configuration/testdata/compat/` in the same change. Af
   before.
 - `AttachmentService.UpdateAttachment` returns `INVALID_ARGUMENT` when `update_mask` has a path other than `filename`.
   Other paths were ignored before.
-- `UserService.UpdateUserSetting` returns `INVALID_ARGUMENT` for the `GENERAL` setting when `update_mask` has a path
-  other than `locale`, `memo_visibility`, `theme` or `save_media_metadata`. Other paths were ignored before.
+- `UserService.UpdateUserSetting` rejects unsupported `GENERAL` paths with `INVALID_ARGUMENT` instead of ignoring them.
+  The supported fields are `locale`, `memo_visibility`, `theme` and `save_media_metadata`. REST `PATCH` without
+  `updateMask` now applies the inferred fields for `GENERAL`, `TAGS` and `EDITOR`. Existing short paths still work
+  alongside `general_setting.locale`, `tags_setting.tags` and `editor_setting.source_mode`.
 - `UserService.UpdateUserWebhook` returns `INVALID_ARGUMENT` when `update_mask` has a path other than `url`, `display_name`
   or `signing_secret`. Other paths were ignored before.
+- `MemoService.UpdateMemo` and `UserService.UpdateUser` return `INVALID_ARGUMENT` when `update_mask` names `state` and the
+  value is not `NORMAL` or `ARCHIVED`, or, for a user, names `role` and the value is not `ADMIN` or `USER`. A missing or
+  misspelled value was saved as `NORMAL` or `USER` before.
 - `InstanceService.UpdateInstanceSetting` applies `update_mask`, which was ignored before. Paths are relative to the
   setting, such as `general_setting.disallow_password_auth`; fields the mask does not name keep their stored values, and
   a path that is not a field of the setting returns `INVALID_ARGUMENT`. A REST `PATCH` without `updateMask` now changes
-  only the fields in its body instead of replacing the whole setting. To clear a field, send it as `null` or name it in
-  `updateMask`; to replace the whole setting, send `updateMask=general_setting` (the value field of the setting).
-  Requests without a mask over gRPC or Connect still replace the whole setting.
+  only the fields in its body instead of replacing the whole setting. An explicit `?updateMask=` or `?update_mask=`
+  returns HTTP 400. To clear a field, send it as `null` or name it in `updateMask`. To replace the whole setting,
+  send `updateMask=general_setting` (the value field of the setting). A missing or empty mask over gRPC or Connect
+  still replaces the whole setting.
 - `MemoService.CreateMemo` keeps `Memo.pinned`. It was ignored before, so a memo created with `pinned: true` was not
   pinned.
 

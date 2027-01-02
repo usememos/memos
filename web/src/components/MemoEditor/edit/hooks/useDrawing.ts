@@ -10,9 +10,7 @@ import type { DrawingSource, LocalFile } from "../types/attachment";
 import { effectiveOrder } from "../utils/attachmentOrder";
 
 type DrawingTarget =
-  | { kind: "new"; after?: string }
-  | { kind: "local"; previewUrl: string }
-  | { kind: "attachment"; name: string; canReplace: boolean };
+  { kind: "new"; after?: string } | { kind: "local"; previewUrl: string } | { kind: "attachment"; name: string; canReplace: boolean };
 
 export interface DrawingSession {
   id: number;

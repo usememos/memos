@@ -2,9 +2,7 @@ import { cacheService } from "./services/cacheService";
 
 /** What an editing session is for, which decides where its draft and caret are kept. */
 export type MemoEditIdentity =
-  | { kind: "edit"; name: string }
-  | { kind: "comment"; parent: string }
-  | { kind: "new"; scope: string; space?: string };
+  { kind: "edit"; name: string } | { kind: "comment"; parent: string } | { kind: "new"; scope: string; space?: string };
 
 /** The suffix of the draft's storage key; `cacheService.key` prefixes the user. */
 export function draftKeyFor(identity: MemoEditIdentity): string {
