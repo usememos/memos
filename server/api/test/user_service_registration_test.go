@@ -367,6 +367,46 @@ func TestCreateUserRegistration(t *testing.T) {
 		require.Equal(t, apipb.State_ARCHIVED, updated.State)
 	})
 
+	t.Run("UpdateUser rejects an unknown state or role", func(t *testing.T) {
+		ts := NewTestService(t)
+		defer ts.Cleanup()
+
+		admin, err := ts.CreateHostUser(ctx, "enum-admin")
+		require.NoError(t, err)
+		adminCtx := ts.CreateUserContext(ctx, admin.ID)
+		target, err := ts.CreateHostUser(ctx, "enum-target")
+		require.NoError(t, err)
+		archived := store.Archived
+		_, err = ts.Store.UpdateUser(ctx, &store.UpdateUser{ID: target.ID, RowStatus: &archived})
+		require.NoError(t, err)
+
+		// The REST gateway decodes a misspelled enum name as the zero value.
+		for _, test := range []struct {
+			name string
+			user *apipb.User
+			path string
+		}{
+			{name: "unspecified state", user: &apipb.User{State: apipb.State_STATE_UNSPECIFIED}, path: "state"},
+			{name: "undefined state", user: &apipb.User{State: apipb.State(99)}, path: "state"},
+			{name: "unspecified role", user: &apipb.User{Role: apipb.User_ROLE_UNSPECIFIED}, path: "role"},
+			{name: "undefined role", user: &apipb.User{Role: apipb.User_Role(99)}, path: "role"},
+		} {
+			test.user.Name = api.BuildUserName(target.Username)
+			test.user.Description = "changed"
+			_, err := ts.Service.UpdateUser(adminCtx, &apipb.UpdateUserRequest{
+				User:       test.user,
+				UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"description", test.path}},
+			})
+			require.Equal(t, codes.InvalidArgument, status.Code(err), test.name)
+
+			stored, err := ts.Store.GetUser(ctx, &store.FindUser{ID: &target.ID})
+			require.NoError(t, err)
+			require.Equal(t, store.Archived, stored.RowStatus, test.name)
+			require.Equal(t, store.RoleAdmin, stored.Role, test.name)
+			require.Empty(t, stored.Description, test.name)
+		}
+	})
+
 	t.Run("archived user context is rejected", func(t *testing.T) {
 		ts := NewTestService(t)
 		defer ts.Cleanup()

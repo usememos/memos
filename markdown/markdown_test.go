@@ -74,6 +74,12 @@ func TestGenerateSnippet(t *testing.T) {
 			expected:  "This is bold and italic text.",
 		},
 		{
+			name:      "keep a word ending exactly at the snippet limit",
+			content:   "Build status: failed on main",
+			maxLength: 20,
+			expected:  "Build status: failed…",
+		},
+		{
 			name:      "truncate long text",
 			content:   "This is a very long piece of text that should be truncated at a word boundary.",
 			maxLength: 30,
@@ -114,6 +120,12 @@ func TestGenerateSnippet(t *testing.T) {
 			content:   "- [ ] buy milk\n  - [ ] oat",
 			maxLength: 100,
 			expected:  "buy milk oat",
+		},
+		{
+			name:      "link named x at the start of a list item",
+			content:   "- [X](https://x.com/usememos)\n- [GitHub](https://github.com/usememos)",
+			maxLength: 100,
+			expected:  "X GitHub",
 		},
 		{
 			name:      "quote inside a tight list item",
@@ -548,6 +560,11 @@ func TestExtractProperties(t *testing.T) {
 			title:    "",
 		},
 		{
+			name:    "with URL right after text",
+			content: "详情见https://example.com/page",
+			hasLink: true,
+		},
+		{
 			name:     "with inline code",
 			content:  "Use `console.log()` to debug",
 			hasLink:  false,
@@ -591,6 +608,21 @@ func TestExtractProperties(t *testing.T) {
 			hasTasks: true,
 			hasInc:   true,
 			title:    "",
+		},
+		{
+			name:    "link named x at the start of a list item",
+			content: "- [X](https://x.com/usememos)\n- [x][docs]\n\n[docs]: https://usememos.com/docs",
+			hasLink: true,
+		},
+		{
+			name:    "brackets joined to a word are not a task",
+			content: "- [ ]word",
+		},
+		{
+			name:     "empty task",
+			content:  "- [ ]",
+			hasTasks: true,
+			hasInc:   true,
 		},
 		{
 			name:     "everything",
@@ -893,8 +925,9 @@ func TestExtractAllMentionSyntaxAndContexts(t *testing.T) {
 		{name: "invalid username shapes", content: "@-alice @alice- @álîçé"},
 		{name: "left boundaries", content: "hello@alice foo-@bob foo_@carol 中文@dave (@erin)", expected: []string{"carol", "dave", "erin"}},
 		{name: "non-username right boundaries", content: "@alice_smith @bob@carol", expected: []string{"alice", "bob"}},
+		{name: "accented letter after the name", content: "@josé and @bob中文", expected: []string{"bob"}},
 		{name: "formatted text", content: "**@Alice** ~~@bob~~ _@carol_", expected: []string{"Alice", "bob", "carol"}},
-		{name: "opaque Markdown", content: "`@code` [@link](/x) ![@image](/x) https://example.com/@url $@math$ @ok", expected: []string{"ok"}},
+		{name: "opaque Markdown", content: "`@code` [@link](/x) ![@image](/x) https://example.com/@url 见https://example.com/@url $@math$ @ok", expected: []string{"ok"}},
 		{name: "escapes and references", content: `\@escaped &#64;entity @ok`, expected: []string{"ok"}},
 		{name: "GFM email precedence", content: "@alice@example.com foo@bar.com@bob @ok", expected: []string{"ok"}},
 		{name: "padded blockquote", content: ">\t@alice", expected: []string{"alice"}},
@@ -1153,9 +1186,7 @@ func TestExtractTagsMemosTagV1(t *testing.T) {
 				"中https://點看.com/#unicode hellohttps://點看.com/#joined " +
 				"[https://點看.com/#unbalanced\n\n[www.點看.com/#unbalanced-www\n\n" +
 				`\[https://點看.com/#escaped` + "\n\n" + `\[www.點看.com/#escaped-www`,
-			expected: []string{
-				"digit", "punctuation", "www", "unicode", "joined", "unbalanced", "unbalanced-www", "escaped", "escaped-www",
-			},
+			expected: []string{"www", "joined", "unbalanced-www", "escaped-www"},
 		},
 		{
 			name: "written GFM URL domain validation",
@@ -1164,8 +1195,8 @@ func TestExtractTagsMemosTagV1(t *testing.T) {
 			expected: []string{"visible", "padded", "parenthesized", "emphasized"},
 		},
 		{name: "initial BOM before written GFM URL", content: "\ufeffhttps://example.com/#hidden #shown", expected: []string{"shown"}},
-		{name: "second initial BOM is ordinary text", content: "\ufeff\ufeffhttps://example.com/#shown", expected: []string{"shown"}},
-		{name: "mid-document BOM does not start written GFM URL", content: "before\n\n\ufeffhttps://example.com/#shown", expected: []string{"shown"}},
+		{name: "second initial BOM before URL", content: "\ufeff\ufeffhttps://example.com/#hidden", expected: []string{}},
+		{name: "mid-document BOM before URL", content: "before\n\n\ufeffhttps://example.com/#hidden", expected: []string{}},
 		{name: "written URL inside unresolved bracket text", content: "[text https://點看.com/#inside [more https://example.com/#ascii", expected: []string{}},
 		{
 			name:     "written URL inside closed unresolved bracket text",
@@ -1391,6 +1422,60 @@ func TestRenameTagReplacesEveryExactSourceSpan(t *testing.T) {
 	result, err := svc.RenameTag([]byte(content), "old", "new")
 	require.NoError(t, err)
 	assert.Equal(t, "#new #new #new#new [#old](url) https://example.com/#old #Old", result)
+}
+
+func TestReplaceImageDestinations(t *testing.T) {
+	svc := NewService(WithTagExtension(), WithMentionExtension())
+	tests := []struct {
+		name     string
+		content  string
+		expected string
+	}{
+		{"no image", "a /old b [link](/old) <https://example.com/old>", "a /old b [link](/old) <https://example.com/old>"},
+		{"inline", "Привет ![one](/old) and ![](/old), ![other](/keep)\r\n", "Привет ![one](/new) and ![](/new), ![other](/keep)\r\n"},
+		{"title and angle brackets", "![a](</old> \"/old\") ![b]( /old '/old' )", "![a](</new> \"/old\") ![b]( /new '/old' )"},
+		{"same URL in the description", "![/old **/old** `/old`](/old)", "![/old **/old** `/old`](/new)"},
+		{"same URL in code", "`![a](/old)` ![a](/old)\n\n```\n![a](/old)\n```\n\n    ![a](/old)\n", "`![a](/old)` ![a](/new)\n\n```\n![a](/old)\n```\n\n    ![a](/old)\n"},
+		{"image in a link", "[![a](/old)](/old) ![b](/old)", "[![a](/new)](/old) ![b](/new)"},
+		{"image in a description", "![a ![b](/old) /old](/old)", "![a ![b](/new) /old](/new)"},
+		{"reference", "![a][/old] ![b][] ![/old]\n\n[/old]: /old '/old'\n[b]: </old>\n", "![a][/old] ![b][] ![/old]\n\n[/old]: /new '/old'\n[b]: </new>\n"},
+		{"link in a description", "![a [x](/old) <https://e.com/old>](/old) ![<https://e.com/old>](https://e.com/old)", "![a [x](/old) <https://e.com/old>](/new) ![<https://e.com/old>](https://e.com/new)"},
+		{"title in a description", "![[x](/keep \"/old\")](/old) ![[x](/keep '](/old)')](/old) ![![x](/keep \"/old\")](/old \"/old\")", "![[x](/keep \"/old\")](/new) ![[x](/keep '](/old)')](/new) ![![x](/keep \"/old\")](/new \"/old\")"},
+		{"math, HTML and unclosed link in a description", "![$/old$](/old) ![$](/old)$](/old) ![<b title=\"](/old)\">](/old) ![[x](/old y)](/old)", "![$/old$](/new) ![$](/old)$](/new) ![<b title=\"](/old)\">](/new) ![[x](/old y)](/new)"},
+		{"escapes and line breaks", "> ![é \\](/old) [x](/keep \"\\\" /old\")](\n> </old>)", "> ![é \\](/old) [x](/keep \"\\\" /old\")](\n> </new>)"},
+		{"empty destination", "![a]() ![b](<>) ![c](/old)", "![a]() ![b](<>) ![c](/new)"},
+		{"label over quoted lines", "> > ![x][a\n> > b\n> > \\]: /old]\n> >\n> > [a\n> > b\n> > \\]: /old]: /old\n", "> > ![x][a\n> > b\n> > \\]: /old]\n> >\n> > [a\n> > b\n> > \\]: /old]: /new\n"},
+		{"definition shared with a link", "![a][r] [b][r]\n\n[r]: /old\n", "![a][r] [b][r]\n\n[r]: /new\n"},
+		{"definition used by links only", "[a][r] ![b][S]\n\n[r]: /old\n[s]: /old\n[t]: /old\n", "[a][r] ![b][S]\n\n[r]: /old\n[s]: /new\n[t]: /old\n"},
+		{"definition after an image in its paragraph", "[r]: /old\n(x\n![a](/old) ![r]\n[r]: /old\n", "[r]: /new\n(x\n![a](/new) ![r]\n[r]: /new\n"},
+		{"blocks", "# ![a](/old)\n\n> - ![b](/old)\n>   ![c](\n>   /old)\n\n| x | y |\n| - | - |\n| ![d](/old) | #tag ![e](/old) |\n", "# ![a](/new)\n\n> - ![b](/new)\n>   ![c](\n>   /new)\n\n| x | y |\n| - | - |\n| ![d](/new) | #tag ![e](/new) |\n"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result, err := svc.ReplaceImageDestinations([]byte(tt.content), func(destination string) string {
+				return strings.Replace(destination, "/old", "/new", 1)
+			})
+			require.NoError(t, err)
+			assert.Equal(t, tt.expected, result)
+		})
+	}
+}
+
+func TestReplaceImageDestinationsOfPunctuation(t *testing.T) {
+	svc := NewService()
+	for content, expected := range map[string]string{
+		"![a](<]>)":            "![a](<new>)",
+		"![a](])":              "![a](new)",
+		"![a](:)":              "![a](new)",
+		"![r]\n\n[r]: ]\n":     "![r]\n\n[r]: new\n",
+		"![r]\n\n[r]: :\n":     "![r]\n\n[r]: new\n",
+		"![\\]]\n\n[\\]]: <]>": "![\\]]\n\n[\\]]: <new>",
+		"> ![a](\n> >)":        "> ![a](\n> >)",
+	} {
+		result, err := svc.ReplaceImageDestinations([]byte(content), func(string) string { return "new" })
+		require.NoError(t, err)
+		assert.Equal(t, expected, result, content)
+	}
 }
 
 func TestUniquePreserveCase(t *testing.T) {

@@ -115,6 +115,8 @@ export const useAudioRecorder = (options: UseAudioRecorderOptions) => {
     setError(undefined);
 
     return () => {
+      // Allowing the microphone after this must not start a recording nobody can stop.
+      startRequestIdRef.current += 1;
       resetRecorderRefs();
     };
     // Mount-only: detect support once and tear down on unmount.
@@ -146,11 +148,12 @@ export const useAudioRecorder = (options: UseAudioRecorderOptions) => {
         return;
       }
 
+      // Keep the stream available to cleanup even if recorder setup throws.
+      mediaStreamRef.current = stream;
       const mimeType = getSupportedAudioMimeType() ?? FALLBACK_AUDIO_MIME_TYPE;
       const mediaRecorder = new MediaRecorder(stream, getSupportedAudioMimeType() ? { mimeType } : undefined);
 
       recorderMimeTypeRef.current = mimeType;
-      mediaStreamRef.current = stream;
       setRecordingStream(stream);
       mediaRecorderRef.current = mediaRecorder;
       chunksRef.current = [];

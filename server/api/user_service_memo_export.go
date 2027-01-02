@@ -38,7 +38,10 @@ type memoExportData struct {
 // in the manifest; callers name the download after the same instant. Every
 // memo row the archive needs is loaded before the first byte is written, so a
 // failure loading them surfaces before the response is committed. Attachment
-// content is read while writing; a failure there truncates the archive.
+// content is read while writing. An attachment whose content is gone is left
+// out and logged, so one lost file does not block the export; the manifest
+// still counts it, which is how a reader sees the gap. Any other failure
+// reading content truncates the archive.
 func (s *APIService) WriteMemoExport(ctx context.Context, user *store.User, w io.Writer, exportTime time.Time) error {
 	if user == nil {
 		return errors.New("user is required")
@@ -237,6 +240,14 @@ func (s *APIService) buildMemoExportRecord(ctx context.Context, writer *memoexpo
 			entry.ExternalLink = attachment.Reference
 		} else {
 			content, err := s.openAttachmentContent(ctx, attachment)
+			if errors.Is(err, errAttachmentContentMissing) {
+				slog.Warn("memo export left out an attachment whose content is missing",
+					slog.String("attachment", attachment.UID),
+					slog.String("memo", memo.UID),
+					slog.String("filename", attachment.Filename),
+					slog.String("error", err.Error()))
+				continue
+			}
 			if err != nil {
 				return nil, errors.Wrapf(err, "failed to read attachment %s", attachment.UID)
 			}

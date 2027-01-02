@@ -64,7 +64,8 @@ const MemoOutline = ({ headings, memoName }: MemoOutlineProps) => {
     if (el) {
       setActiveSlug(slug);
       el.scrollIntoView({ behavior: "smooth", block: "start" });
-      window.history.replaceState(null, "", `#${slug}`);
+      // Keep the router's entry state: it holds the page the memo was opened from.
+      window.history.replaceState(window.history.state, "", `#${slug}`);
     }
   };
 

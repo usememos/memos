@@ -2,6 +2,7 @@ package ai
 
 import (
 	"context"
+	"encoding/json"
 	stderrors "errors"
 	"net"
 	"net/http"
@@ -9,8 +10,6 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/anthropics/anthropic-sdk-go/v2"
-	"github.com/openai/openai-go/v3"
 	"github.com/pkg/errors"
 	"google.golang.org/genai"
 )
@@ -67,21 +66,43 @@ type Failure struct {
 	Detail string
 }
 
+// Error reports only the local failure category, never the upstream body.
+func (f *Failure) Error() string { return "AI provider failure: " + string(f.Kind) }
+
+func responseFailure(resp *http.Response, protocol Protocol, data []byte) error {
+	var envelope struct {
+		Error json.RawMessage `json:"error"`
+	}
+	// Empty and non-JSON error bodies still carry a useful HTTP status.
+	_ = json.Unmarshal(data, &envelope)
+	var fields struct {
+		Code wireString `json:"code"`
+		Type wireString `json:"type"`
+	}
+	if len(envelope.Error) > 0 {
+		// OpenAI treats a scalar error as a decode failure. Anthropic still
+		// reports the HTTP status, which can block a save on an invalid key.
+		if err := json.Unmarshal(envelope.Error, &fields); err != nil && protocol != ProtocolAnthropic {
+			return err
+		}
+	}
+	status := resp.StatusCode
+	if protocol == ProtocolAnthropic {
+		code := token(string(fields.Type))
+		return &Failure{Kind: anthropicFailureKind(status, code), Status: status, Code: code, RequestID: token(resp.Header.Get("request-id"))}
+	}
+	code := token(string(fields.Code))
+	if code == "" {
+		code = token(string(fields.Type))
+	}
+	kind := openAIFailureKind(status, string(fields.Code), string(fields.Type))
+	return &Failure{Kind: kind, Status: status, Code: code, RequestID: token(resp.Header.Get("x-request-id"))}
+}
+
 // ClassifyFailure reduces an error from a provider call to a Failure.
 func ClassifyFailure(err error) Failure {
-	if e, ok := stderrors.AsType[*openai.Error](err); ok {
-		failure := Failure{Kind: openAIFailureKind(e), Status: e.StatusCode, Code: token(e.Code)}
-		if failure.Code == "" {
-			failure.Code = token(e.Type)
-		}
-		if e.Response != nil {
-			failure.RequestID = token(e.Response.Header.Get("x-request-id"))
-		}
-		return failure
-	}
-	if e, ok := stderrors.AsType[*anthropic.Error](err); ok {
-		code := token(string(e.Type()))
-		return Failure{Kind: anthropicFailureKind(e.StatusCode, code), Status: e.StatusCode, Code: code, RequestID: token(e.RequestID)}
+	if failure, ok := stderrors.AsType[*Failure](err); ok {
+		return *failure
 	}
 	if e, ok := stderrors.AsType[genai.APIError](err); ok {
 		reason := geminiErrorReason(e)
@@ -138,16 +159,16 @@ var keyCodes = map[string]bool{
 	"SERVICE_DISABLED":     true,
 }
 
-func openAIFailureKind(e *openai.Error) FailureKind {
+func openAIFailureKind(status int, code, kind string) FailureKind {
 	switch {
-	case billingCodes[e.Code], billingCodes[e.Type]:
+	case billingCodes[code], billingCodes[kind]:
 		return FailureQuota
-	case keyCodes[e.Code], keyCodes[e.Type]:
+	case keyCodes[code], keyCodes[kind]:
 		return FailureAuth
-	case e.Code == "model_not_found":
+	case code == "model_not_found":
 		return FailureNotFound
 	}
-	return statusFailureKind(e.StatusCode)
+	return statusFailureKind(status)
 }
 
 // anthropicFailureKind maps an Anthropic error type. Overloaded (529) is the

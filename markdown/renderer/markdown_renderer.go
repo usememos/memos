@@ -13,7 +13,8 @@ import (
 
 // MarkdownRenderer renders goldmark AST back to markdown text.
 type MarkdownRenderer struct {
-	buf *bytes.Buffer
+	buf          *bytes.Buffer
+	listCounters map[*gast.List]int
 }
 
 // NewMarkdownRenderer creates a new markdown renderer.
@@ -26,6 +27,7 @@ func NewMarkdownRenderer() *MarkdownRenderer {
 // Render renders the AST node to markdown and returns the result.
 func (r *MarkdownRenderer) Render(node gast.Node, source []byte) string {
 	r.buf.Reset()
+	r.listCounters = nil
 	r.renderNode(node, source, 0)
 	return r.buf.String()
 }
@@ -372,8 +374,15 @@ func (r *MarkdownRenderer) renderListItem(node *gast.ListItem, source []byte, de
 
 	marker := "- "
 	if list.IsOrdered() {
-		marker = fmt.Sprintf("%d. ", list.Start)
-		list.Start++ // Increment for next item
+		if r.listCounters == nil {
+			r.listCounters = make(map[*gast.List]int)
+		}
+		number, ok := r.listCounters[list]
+		if !ok {
+			number = list.Start
+		}
+		marker = fmt.Sprintf("%d. ", number)
+		r.listCounters[list] = number + 1
 	}
 
 	contentBuffer := &bytes.Buffer{}

@@ -52,9 +52,9 @@ const MyAccountSection = () => {
         <div className="w-full flex flex-row flex-wrap justify-start items-center gap-3">
           <UserAvatar className="shrink-0 w-12 h-12" avatarUrl={user?.avatarUrl} name={user?.displayName || user?.username} />
           <div className="flex-1 min-w-40 flex flex-col justify-center items-start gap-1">
-            <div className="w-full">
-              <span className="mu-label">{user?.displayName}</span>
-              <span className="ml-2 mu-body text-mu-text-secondary">@{user?.username}</span>
+            <div className="flex w-full items-baseline gap-2">
+              <span className="min-w-0 truncate mu-label">{user?.displayName}</span>
+              <span className="max-w-full shrink-0 truncate mu-body text-mu-text-secondary">@{user?.username}</span>
             </div>
             {user?.description && <p className="w-full mu-body text-mu-text-secondary truncate">{user?.description}</p>}
           </div>

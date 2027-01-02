@@ -23,7 +23,12 @@ interface FoldedText {
   offsets: number[];
 }
 
-const foldCodePoint = (codePoint: string): string => codePoint.toUpperCase().toLowerCase();
+const foldCodePoint = (codePoint: string): string => {
+  // Uppercasing leaves ẞ unchanged and turns ı into I. Neither round trip gives the default Unicode fold.
+  if (codePoint === "ẞ") return "ss";
+  if (codePoint === "ı") return codePoint;
+  return codePoint.toUpperCase().toLowerCase();
+};
 
 const foldText = (text: string): FoldedText => {
   let folded = "";

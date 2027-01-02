@@ -3,9 +3,11 @@ package openai_test
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -33,7 +35,7 @@ func TestTranscribe(t *testing.T) {
 		file, header, err := r.FormFile("file")
 		require.NoError(t, err)
 		defer file.Close()
-		require.Equal(t, "voice.wav", header.Filename)
+		require.Equal(t, "voice__note.wav", header.Filename)
 		require.Equal(t, "audio/wav", header.Header.Get("Content-Type"))
 
 		w.Header().Set("Content-Type", "application/json")
@@ -56,8 +58,8 @@ func TestTranscribe(t *testing.T) {
 	defer cancel()
 	response, err := transcriber.Transcribe(ctx, stt.Request{
 		Model:       "gpt-4o-transcribe",
-		Filename:    "voice.wav",
-		ContentType: "audio/wav",
+		Filename:    " voice\r\nnote.wav ",
+		ContentType: "audio/wav; rate=16000",
 		Audio:       strings.NewReader("RIFF"),
 		Prompt:      "domain words",
 		Language:    "en",
@@ -84,6 +86,7 @@ func TestGPTTranscribe(t *testing.T) {
 				require.Equal(t, "gpt-transcribe", r.FormValue("model"))
 				require.Equal(t, "Memos", r.FormValue("prompt"))
 				require.NotContains(t, r.MultipartForm.Value, "language")
+				require.NotContains(t, r.MultipartForm.Value, "response_format")
 				if tc.hint == "" {
 					require.NotContains(t, r.MultipartForm.Value, "languages[]")
 				} else {
@@ -108,4 +111,37 @@ func TestGPTTranscribe(t *testing.T) {
 			require.Equal(t, tc.wantLanguage, response.Language)
 		})
 	}
+}
+
+func TestReplayAudio(t *testing.T) {
+	var calls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		require.Equal(t, "/custom/audio/transcriptions", r.URL.Path)
+		require.NotContains(t, r.Header, "Authorization")
+		file, header, err := r.FormFile("file")
+		require.NoError(t, err)
+		defer file.Close()
+		require.Equal(t, "audio", header.Filename)
+		require.Equal(t, "application/octet-stream", header.Header.Get("Content-Type"))
+		require.NotContains(t, r.MultipartForm.Value, "prompt")
+		require.NotContains(t, r.MultipartForm.Value, "language")
+		data, err := io.ReadAll(file)
+		require.NoError(t, err)
+		require.Equal(t, "RIFF", string(data))
+		require.Equal(t, "whisper-1", r.FormValue("model"))
+		w.Header().Set("Content-Type", "application/json")
+		if calls.Add(1) == 1 {
+			w.Header().Set("Retry-After-Ms", "1")
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		_, _ = io.WriteString(w, `{"text":"hello"}`)
+	}))
+	defer server.Close()
+	tr, err := sttopenai.New(ai.ProviderConfig{Type: ai.ProviderOpenAICompatible, Endpoint: server.URL + "/custom/"}, stt.ApplyOptions(nil))
+	require.NoError(t, err)
+	resp, err := tr.Transcribe(t.Context(), stt.Request{Model: "whisper-1", Filename: " \t ", Audio: strings.NewReader("RIFF")})
+	require.NoError(t, err)
+	require.Equal(t, "hello", resp.Text)
+	require.EqualValues(t, 2, calls.Load())
 }

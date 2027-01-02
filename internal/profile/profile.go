@@ -53,8 +53,16 @@ func checkDataDir(dataDir string) (string, error) {
 		dataDir = absDir
 	}
 
-	// Trim trailing \ or / in case user supplies
-	dataDir = strings.TrimRight(dataDir, "\\/")
+	// Trim trailing \ or / in case user supplies, while keeping root intact.
+	volume := filepath.VolumeName(dataDir)
+	rest := strings.TrimRight(dataDir[len(volume):], "\\/")
+	if rest == "" {
+		if len(dataDir) > len(volume) {
+			dataDir = dataDir[:len(volume)+1]
+		}
+	} else {
+		dataDir = volume + rest
+	}
 	if _, err := os.Stat(dataDir); err != nil {
 		return "", errors.Wrapf(err, "unable to access data folder %s", dataDir)
 	}

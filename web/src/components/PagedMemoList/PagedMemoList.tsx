@@ -34,6 +34,7 @@ import EmptyLine from "./EmptyLine";
 import MemoListError from "./MemoListError";
 import { MemoSelectionProvider } from "./MemoSelection";
 import { estimateMemoCardHeight } from "./memoCardHeight";
+import { observeMemoList } from "./observeMemoList";
 
 // Memo identity for React keys and grid planning. The pages use it for their renderer keys too,
 // so flow-list and grid identity can never drift apart. Deliberately name-only: content updates
@@ -189,9 +190,7 @@ const PagedMemoList = (props: Props) => {
     const apply = (nextWidth: number) => setFitsGridWidth(columnCountForWidth(nextWidth) >= 2);
     apply(el.clientWidth);
     if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver((entries) => apply(entries[0]?.contentRect.width ?? el.clientWidth));
-    observer.observe(el);
-    return () => observer.disconnect();
+    return observeMemoList(el, apply);
   }, []);
   const useGrid = multiColumn && (fitsGridWidth ?? true);
   // Grid tiles are always bounded/compact; the narrow-width fallback behaves exactly like

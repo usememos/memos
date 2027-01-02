@@ -18,10 +18,12 @@ import (
 	"github.com/yuin/goldmark/parser"
 	ghtml "github.com/yuin/goldmark/renderer/html"
 	"github.com/yuin/goldmark/text"
+	"github.com/yuin/goldmark/util"
 
 	"github.com/usememos/memos/internal/identifier"
 	mast "github.com/usememos/memos/markdown/ast"
 	"github.com/usememos/memos/markdown/extensions"
+	mparser "github.com/usememos/memos/markdown/parser"
 	"github.com/usememos/memos/markdown/renderer"
 	storepb "github.com/usememos/memos/proto/gen/store"
 )
@@ -64,6 +66,9 @@ type Service interface {
 
 	// RenameTag renames all occurrences of oldTag to newTag in content
 	RenameTag(content []byte, oldTag, newTag string) (string, error)
+
+	// ReplaceImageDestinations passes the destination of every image in content through replace
+	ReplaceImageDestinations(content []byte, replace func(destination string) string) (string, error)
 }
 
 // service implements the Service interface.
@@ -104,7 +109,7 @@ func NewService(opts ...Option) Service {
 		extension.Table,
 		extension.Strikethrough,
 		extensions.HighlightExtension,
-		extension.TaskList,
+		extensions.TaskListExtension,
 		extensions.NewGFMLinkify(),
 	}
 
@@ -117,6 +122,7 @@ func NewService(opts ...Option) Service {
 	}
 
 	md := goldmark.New(
+		goldmark.WithParser(newParser()),
 		goldmark.WithExtensions(exts...),
 		goldmark.WithParserOptions(
 			parser.WithAutoHeadingID(), // Generate heading IDs
@@ -126,6 +132,22 @@ func NewService(opts ...Option) Service {
 	return &service{
 		md: md,
 	}
+}
+
+// newParser returns goldmark's default parser with its link parser replaced by
+// the one that records where image descriptions end.
+func newParser() parser.Parser {
+	inlineParsers := parser.DefaultInlineParsers()
+	for i := range inlineParsers {
+		if inlineParsers[i].Value == parser.NewLinkParser() {
+			inlineParsers[i].Value = mparser.NewLinkParser()
+		}
+	}
+	return parser.NewParser(
+		parser.WithBlockParsers(parser.DefaultBlockParsers()...),
+		parser.WithInlineParsers(inlineParsers...),
+		parser.WithParagraphTransformers(parser.DefaultParagraphTransformers()...),
+	)
 }
 
 // parse is an internal helper to parse content into AST.
@@ -753,6 +775,82 @@ func (s *service) RenameTag(content []byte, oldTag, newTag string) (string, erro
 	return output.String(), nil
 }
 
+// ReplaceImageDestinations returns content with the destination of every image,
+// inline or in the link reference definition it uses, passed through replace.
+// Everything else in content, including the same URL in a link, text or code, is
+// left as it is. A link that shares its definition with an image follows it. A
+// destination that is empty or only ">" is skipped: it cannot be told from the
+// block quote markers before it.
+func (s *service) ReplaceImageDestinations(content []byte, replace func(destination string) string) (string, error) {
+	root, err := s.parse(content)
+	if err != nil {
+		return "", err
+	}
+
+	type sourceRange struct {
+		start int
+		end   int
+	}
+	var ranges []sourceRange
+	definitions := make(map[string][]sourceRange)
+	imageLabels := make(map[string]struct{})
+	// The AST holds a destination without its position, but only spaces, a "<" and
+	// block quote markers can precede it after the "](" or "]:" at closing.
+	find := func(closing int, destination []byte) []sourceRange {
+		start := min(closing+2, len(content))
+		offset := bytes.Index(content[start:], destination)
+		if len(bytes.Trim(destination, ">")) == 0 || offset < 0 {
+			return nil
+		}
+		return []sourceRange{{start: start + offset, end: start + offset + len(destination)}}
+	}
+	err = gast.Walk(root, func(n gast.Node, entering bool) (gast.WalkStatus, error) {
+		if !entering {
+			return gast.WalkContinue, nil
+		}
+		switch node := n.(type) {
+		case *gast.LinkReferenceDefinition:
+			// A label ends at the first bracket that is not escaped.
+			labelEnd := node.Pos()
+			for labelEnd < len(content) && content[labelEnd] != ']' {
+				if content[labelEnd] == '\\' {
+					labelEnd++
+				}
+				labelEnd++
+			}
+			label := util.ToLinkReference(node.Label)
+			definitions[label] = append(definitions[label], find(labelEnd, node.Destination)...)
+		case *gast.Image:
+			if node.Reference != nil {
+				imageLabels[util.ToLinkReference(node.Reference.Value)] = struct{}{}
+			} else if end, ok := mparser.ImageDescriptionEnd(node); ok {
+				ranges = append(ranges, find(end, node.Destination)...)
+			}
+		default:
+		}
+		return gast.WalkContinue, nil
+	})
+	if err != nil {
+		return "", err
+	}
+
+	for label := range imageLabels {
+		ranges = append(ranges, definitions[label]...)
+	}
+	// Definitions are not in source order.
+	slices.SortFunc(ranges, func(left, right sourceRange) int { return cmp.Compare(left.start, right.start) })
+	var output bytes.Buffer
+	output.Grow(len(content))
+	written := 0
+	for _, sourceRange := range ranges {
+		output.Write(content[written:sourceRange.start])
+		output.WriteString(replace(string(content[sourceRange.start:sourceRange.end])))
+		written = sourceRange.end
+	}
+	output.Write(content[written:])
+	return output.String(), nil
+}
+
 // uniquePreserveCase returns unique strings from input while preserving case.
 func uniquePreserveCase(strs []string) []string {
 	seen := make(map[string]struct{})
@@ -768,7 +866,7 @@ func uniquePreserveCase(strs []string) []string {
 	return result
 }
 
-// truncateAtWord truncates a string at the last word boundary before maxLength and marks the cut
+// truncateAtWord cuts at the last word boundary at or before maxLength and marks the cut
 // with an ellipsis. A boundary in the first half of the limit is ignored, because text without
 // spaces, such as Chinese or a long URL, would lose nearly everything after it. maxLength is treated
 // as a rune (character) count to properly handle UTF-8 multi-byte characters; the ellipsis is not
@@ -782,7 +880,7 @@ func truncateAtWord(s string, maxLength int) string {
 
 	// Find last space to avoid cutting in the middle of a word
 	cut := maxLength
-	for i := maxLength - 1; i > 0 && i*2 >= maxLength; i-- {
+	for i := maxLength; i > 0 && i*2 >= maxLength; i-- {
 		if strings.ContainsRune(" \t\n\r", runes[i]) {
 			cut = i
 			break

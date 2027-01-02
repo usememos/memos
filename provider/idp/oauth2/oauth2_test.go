@@ -317,6 +317,90 @@ func TestClaimString(t *testing.T) {
 	assert.Empty(t, claimString(claims, "profile.id.value"))
 }
 
+func TestIdentityProviderUserInfoNumericIdentifier(t *testing.T) {
+	tests := []struct {
+		name       string
+		identifier string
+		userInfo   string
+		want       string
+	}{
+		{"number", "id", `{"id": 583231, "login": "octocat"}`, "583231"},
+		{"nested number", "user.id", `{"user": {"id": 583231}}`, "583231"},
+		{"beyond float64 precision", "id", `{"id": 9007199254740993}`, "9007199254740993"},
+		{"numeric string", "id", `{"id": "00583231"}`, "00583231"},
+		{"zero", "id", `{"id": 0}`, ""},
+		{"negative", "id", `{"id": -1}`, ""},
+		{"fraction", "id", `{"id": 1.5}`, ""},
+		{"exponent", "id", `{"id": 1e3}`, ""},
+		{"boolean", "id", `{"id": true}`, ""},
+		{"object", "id", `{"id": {"value": 1}}`, ""},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			s := newMockServer(t, "", "", []byte(test.userInfo))
+			defer s.Close()
+
+			provider, err := NewIdentityProvider(&storepb.OAuth2Config{
+				ClientId:     "test-client-id",
+				ClientSecret: "test-client-secret",
+				TokenUrl:     s.URL + "/oauth2/token",
+				UserInfoUrl:  s.URL + "/oauth2/userinfo",
+				FieldMapping: &storepb.FieldMapping{Identifier: test.identifier},
+			})
+			require.NoError(t, err)
+
+			info, err := provider.UserInfo(t.Context(), "test-access-token")
+			if test.want == "" {
+				require.ErrorContains(t, err, "is not found in claims or has empty value")
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, test.want, info.Identifier)
+		})
+	}
+}
+
+func TestIdentityProviderUserInfoRejectsMalformedBody(t *testing.T) {
+	tests := []struct {
+		name          string
+		body          string
+		contentLength string
+		wantErr       bool
+	}{
+		{"trailing whitespace", "{\"id\": \"123\"} \n", "", false},
+		{"trailing text", `{"id": "123"} trailing`, "", true},
+		{"second value", `{"id": "123"} {"id": "456"}`, "", true},
+		{"cut short", `{"id": "123"}`, "100", true},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				if test.contentLength != "" {
+					w.Header().Set("Content-Length", test.contentLength)
+				}
+				_, _ = w.Write([]byte(test.body))
+			}))
+			defer s.Close()
+
+			provider, err := NewIdentityProvider(&storepb.OAuth2Config{
+				ClientId:     "test-client-id",
+				ClientSecret: "test-client-secret",
+				TokenUrl:     s.URL,
+				UserInfoUrl:  s.URL,
+				FieldMapping: &storepb.FieldMapping{Identifier: "id"},
+			})
+			require.NoError(t, err)
+
+			_, err = provider.UserInfo(t.Context(), "test-access-token")
+			if test.wantErr {
+				require.ErrorContains(t, err, "failed to unmarshal response body")
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
+}
+
 func TestIdentityProviderUserInfoUsesContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()

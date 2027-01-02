@@ -1,6 +1,9 @@
 package profile
 
 import (
+	"os"
+	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -41,4 +44,37 @@ func TestValidateInstanceURL(t *testing.T) {
 func TestValidateRejectsDemoWithNonSQLiteDriver(t *testing.T) {
 	p := &Profile{Demo: true, Driver: "postgres", Data: t.TempDir()}
 	require.ErrorContains(t, p.Validate(), "demo mode requires the sqlite database driver")
+}
+
+func TestCheckDataDirPreservesRootAndTrimsTrailingSlash(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		root, err := checkDataDir("/")
+		require.NoError(t, err)
+		require.Equal(t, "/", root)
+
+		multiRoot, err := checkDataDir("///")
+		require.NoError(t, err)
+		require.Equal(t, "/", multiRoot)
+	}
+
+	dir := t.TempDir()
+	got, err := checkDataDir(dir + string(filepath.Separator))
+	require.NoError(t, err)
+	require.Equal(t, dir, got)
+
+	if runtime.GOOS != "windows" {
+		base := t.TempDir()
+		realParent := filepath.Join(base, "real")
+		linkTarget := filepath.Join(realParent, "current")
+		realData := filepath.Join(realParent, "data")
+		require.NoError(t, os.MkdirAll(linkTarget, 0o750))
+		require.NoError(t, os.MkdirAll(realData, 0o750))
+		link := filepath.Join(base, "link")
+		require.NoError(t, os.Symlink(linkTarget, link))
+
+		symlinkPath := link + "/../data"
+		got, err := checkDataDir(symlinkPath + "/")
+		require.NoError(t, err)
+		require.Equal(t, symlinkPath, got)
+	}
 }

@@ -369,3 +369,52 @@ one. Import now stores the entry's `filename` unchanged. Upload, replace, and re
 
 The storage location never takes such a name as written: when a filename would not pass the upload rule, the path
 segment built from it uses the same safe name as the archive's `attachments/{uid}/{safe_filename}` path.
+
+### 2026-12-27 (Unreleased): characters Windows forbids in filenames
+
+The safe filename also replaces `*`, `?`, `"`, `<`, `>`, and `|` with `_`. Windows does not allow them in a filename, so
+an attachment named `what?.png` could not be extracted there under its archive path. The record's `filename` keeps the
+original name. Readers still accept these characters in entry names, so older archives import as before.
+
+### 2026-12-28 (Unreleased): attachments whose content is gone
+
+Export leaves out an attachment when its storage no longer holds the content: the local file, the S3 object, or the
+database row is missing. The memo record is written without that attachment entry, the server logs the attachment, its
+memo and its filename, and the export goes on. Any other failure to read content, such as a refused or timed-out
+request or a file that cannot be read, still ends the download as a truncated ZIP.
+
+`counts.attachments` in the manifest is taken before content is read, so it still counts an attachment that was left
+out. A reader warns when that number differs from the attachment entries the archive holds, as it already does for
+memos, and the import plan and report carry the warning.
+
+Why: the 2026-10-31 amendment ended the download for a missing file as for any storage error. One lost file then
+blocked every export of that user until someone found and deleted the attachment record, and the person exporting saw
+only a failed download. Lost content cannot be exported in any case; refusing the rest protected nothing. A failure
+that may be temporary is different: leaving a file out for it would drop content that still exists.
+
+The person who downloads the archive is not told about the gap at download time. It is visible in the server log and
+when the archive is read.
+
+### 2026-12-28 (Unreleased): Windows device names with superscript digits
+
+Windows [reserves device names](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file#naming-conventions)
+formed from `COM` or `LPT` followed by `¹`, `²`, or `³`, even with a file extension. Writers prefix these names with
+`_` so an attachment such as `com¹.txt` can be extracted as `_com¹.txt`. The record keeps the original `filename`.
+
+### 2026-12-28 (Unreleased): long attachment filenames
+
+The safe filename is at most 255 bytes of UTF-8, the limit of common filesystems. A longer name is cut at a character
+boundary before its extension, so an attachment with a long Chinese or Japanese name can be extracted. The record keeps
+the original `filename`. Readers still accept longer entry names, so older archives import as before.
+
+### 2026-12-30 (Unreleased): images in the text of a memo whose attachments change UID
+
+Import semantics failed a record when a managed image reference in its content named an attachment that had to change
+UID. That is every memo with an uploaded image in its text when the archive is imported with `DUPLICATE`, or into another
+account while the exporter's account still holds the attachments, so neither could bring those memos over.
+
+Import now points such a reference, relative or on the configured instance URL, at the attachment's new UID in the
+content it stores. A link reference definition is updated when an image uses it, and a link that shares the definition
+follows it to the copy of the file. Images on other hosts, other links, and text and code that contain the same URL are
+kept. The archive is unchanged, and content is still stored byte for byte when no attachment changes UID. A reference to
+an attachment that the record does not carry still fails the record.

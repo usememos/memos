@@ -90,8 +90,9 @@ type UserServiceClient interface {
 	ListUserSettings(ctx context.Context, in *ListUserSettingsRequest, opts ...grpc.CallOption) (*ListUserSettingsResponse, error)
 	// GetUserSetting gets a user setting. Only the user may call it.
 	GetUserSetting(ctx context.Context, in *GetUserSettingRequest, opts ...grpc.CallOption) (*UserSetting, error)
-	// UpdateUserSetting updates a user setting. Only the user may call it, and
-	// only the GENERAL and TAGS settings can be updated.
+	// UpdateUserSetting updates the caller's GENERAL, TAGS or EDITOR setting.
+	// REST PATCH infers updateMask from the request body when omitted.
+	// gRPC and Connect callers must supply a nonempty mask.
 	UpdateUserSetting(ctx context.Context, in *UpdateUserSettingRequest, opts ...grpc.CallOption) (*UserSetting, error)
 	// ListUserStats returns memo statistics for every user who created at least
 	// one matching memo the caller can read. Use the parent users/- for all
@@ -569,8 +570,9 @@ type UserServiceServer interface {
 	ListUserSettings(context.Context, *ListUserSettingsRequest) (*ListUserSettingsResponse, error)
 	// GetUserSetting gets a user setting. Only the user may call it.
 	GetUserSetting(context.Context, *GetUserSettingRequest) (*UserSetting, error)
-	// UpdateUserSetting updates a user setting. Only the user may call it, and
-	// only the GENERAL and TAGS settings can be updated.
+	// UpdateUserSetting updates the caller's GENERAL, TAGS or EDITOR setting.
+	// REST PATCH infers updateMask from the request body when omitted.
+	// gRPC and Connect callers must supply a nonempty mask.
 	UpdateUserSetting(context.Context, *UpdateUserSettingRequest) (*UserSetting, error)
 	// ListUserStats returns memo statistics for every user who created at least
 	// one matching memo the caller can read. Use the parent users/- for all

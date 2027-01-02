@@ -66,6 +66,21 @@ describe("saving an edit after the memo was saved elsewhere", () => {
     expect(savedMemo().updateTime).toBeUndefined();
   });
 
+  it("keeps an attachment added elsewhere after this editor's own upload was saved", async () => {
+    // The upload is in the draft as it was before the save bound it to the memo.
+    const bound = create(AttachmentSchema, { ...file("map"), memo: opened.name });
+    const saved = savedElsewhere({ attachments: [bound] });
+    clients.getMemo.mockResolvedValue(savedElsewhere({ attachments: [bound, file("packing-list")] }));
+
+    await memoService.save(
+      editing(opened, (state) => ({ ...state, content: "Weekend trip plan on Saturday" })),
+      { memoName: opened.name, baseMemo: saved },
+      ops,
+    );
+
+    expect(savedMask()).not.toContain("attachments");
+  });
+
   it("keeps a visibility changed elsewhere when only the text changed here", async () => {
     clients.getMemo.mockResolvedValue(savedElsewhere({ visibility: Visibility.PROTECTED }));
 

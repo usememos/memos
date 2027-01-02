@@ -47,6 +47,10 @@ func TestValidateAI(t *testing.T) {
 	require.ErrorContains(t, ValidateSetting(setting), "does not reference")
 	setting.Transcription = &storepb.TranscriptionConfig{ProviderId: "a", Model: "speech", Language: strings.Repeat("x", maxTranscriptionLanguageLength+1)}
 	require.ErrorContains(t, ValidateSetting(setting), "language is too long")
+	setting.Transcription = &storepb.TranscriptionConfig{ProviderId: "a", Model: "speech", Prompt: strings.Repeat("会", maxTranscriptionPromptLength)}
+	require.NoError(t, ValidateSetting(setting))
+	setting.Transcription.Prompt += "会"
+	require.ErrorContains(t, ValidateSetting(setting), "prompt is too long")
 
 	// A capability that is set is on, so it names a provider and a model. Off is the capability left unset.
 	setting.Transcription = &storepb.TranscriptionConfig{ProviderId: "a"}

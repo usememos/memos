@@ -120,7 +120,7 @@ func parseDerivedProperty(data []byte, property string) []codePointRange {
 		ranges = append(ranges, parseRange(strings.TrimSpace(fields[0])))
 	}
 	if err := scanner.Err(); err != nil {
-		log.Fatalf("scan DerivedCoreProperties.txt: %v", err) //nolint:revive // Malformed generator input is fatal.
+		log.Fatalf("scan DerivedCoreProperties.txt: %v", err)
 	}
 	return mergeRanges(ranges)
 }
@@ -135,7 +135,7 @@ func parseCombiningMarks(data []byte) []codePointRange {
 		}
 		fields := strings.Split(scanner.Text(), ";")
 		if len(fields) < 3 {
-			log.Fatalf("invalid UnicodeData.txt line: %q", scanner.Text()) //nolint:revive // Malformed generator input is fatal.
+			log.Fatalf("invalid UnicodeData.txt line: %q", scanner.Text())
 		}
 		codePoint := parseCodePoint(fields[0])
 		name := fields[1]
@@ -159,7 +159,7 @@ func parseCombiningMarks(data []byte) []codePointRange {
 		}
 	}
 	if err := scanner.Err(); err != nil {
-		log.Fatalf("scan UnicodeData.txt: %v", err) //nolint:revive // Malformed generator input is fatal.
+		log.Fatalf("scan UnicodeData.txt: %v", err)
 	}
 	return mergeRanges(ranges)
 }
@@ -214,7 +214,7 @@ func parseFullyQualifiedEmoji(data []byte) ([]string, int) {
 		maxBytes = max(maxBytes, len(emoji))
 	}
 	if err := scanner.Err(); err != nil {
-		log.Fatalf("scan emoji-test.txt: %v", err) //nolint:revive // Malformed generator input is fatal.
+		log.Fatalf("scan emoji-test.txt: %v", err)
 	}
 	slices.Sort(emojis)
 	return emojis, maxBytes
@@ -227,7 +227,7 @@ func parseRange(value string) codePointRange {
 		return codePointRange{lo: codePoint, hi: codePoint}
 	}
 	if len(parts) != 2 {
-		log.Fatalf("invalid code-point range %q", value) //nolint:revive // Malformed generator input is fatal.
+		log.Fatalf("invalid code-point range %q", value)
 	}
 	return codePointRange{lo: parseCodePoint(parts[0]), hi: parseCodePoint(parts[1])}
 }
@@ -235,7 +235,7 @@ func parseRange(value string) codePointRange {
 func parseCodePoint(value string) rune {
 	codePoint, err := strconv.ParseInt(strings.TrimSpace(value), 16, 32)
 	if err != nil {
-		log.Fatalf("parse code point %q: %v", value, err) //nolint:revive // Malformed generator input is fatal.
+		log.Fatalf("parse code point %q: %v", value, err)
 	}
 	return rune(codePoint)
 }

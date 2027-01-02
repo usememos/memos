@@ -47,6 +47,15 @@ describe("findSearchMatches", () => {
     expect(matches("aß", "as")).toEqual([{ start: 0, end: 2 }]);
   });
 
+  it("matches capital sharp S in both the memo and the search term", () => {
+    expect(matches("🙂 STRAẞE!", "straße")).toEqual([{ start: 3, end: 9 }]);
+    expect(matches("Strasse", "STRAẞE")).toEqual([{ start: 0, end: 7 }]);
+  });
+
+  it("keeps dotless i distinct from i and I", () => {
+    expect(matches("I ı i", "ı")).toEqual([{ start: 2, end: 3 }]);
+  });
+
   it("case-folds Greek final sigma", () => {
     expect(matches("ΟΔΥΣΣΕΥΣ", "οδυσσευς")).toEqual([{ start: 0, end: 8 }]);
   });

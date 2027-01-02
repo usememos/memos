@@ -1,5 +1,4 @@
 import { Badge, Button, Tooltip } from "@usememos/ui";
-import dayjs from "dayjs";
 import { isEqual } from "lodash-es";
 import {
   BookmarkIcon,
@@ -17,21 +16,21 @@ import {
   XIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 import MemoViewIcon from "@/components/MemoViewIcon";
 import { useAppSidebar } from "@/contexts/AppSidebarContext";
 import { type FilterFactor, getMemoFilterKey, type MemoFilter, useMemoFilterContext } from "@/contexts/MemoFilterContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { useMemoViews } from "@/hooks/useUserQueries";
+import { formatDateLabel } from "@/lib/calendar-utils";
 import { getMemoViewId, isMemoCollectionRoute } from "@/lib/memo-views";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "@/utils/i18n";
 
-const DATE_FILTER_FORMAT = "MMM D, YYYY";
-
 interface FilterConfig {
   icon: LucideIcon;
-  getLabel: (value: string, t: ReturnType<typeof useTranslate>) => string;
+  getLabel: (value: string, t: ReturnType<typeof useTranslate>, locale: string) => string;
   /** The chip shows a typed expression: monospace, wider, and clicking it reopens Quick Find to edit. */
   editableQuery?: boolean;
   /** Clicking the chip reopens Quick Find with its words, in the chip's normal type. */
@@ -66,10 +65,7 @@ const FILTER_CONFIGS: Record<FilterFactor, FilterConfig> = {
   },
   displayTime: {
     icon: CalendarIcon,
-    getLabel: (value) => {
-      const date = dayjs(value);
-      return date.isValid() ? date.format(DATE_FILTER_FORMAT) : value;
-    },
+    getLabel: (value, _, locale) => formatDateLabel(value, locale),
   },
   pinned: {
     icon: BookmarkIcon,
@@ -164,6 +160,7 @@ const FilterChip = ({ icon: Icon, customIcon, label, onRemove, onEdit, mono, ai 
 
 const MemoFilters = ({ className }: { className?: string }) => {
   const t = useTranslate();
+  const { i18n } = useTranslation();
   const location = useLocation();
   const currentUser = useCurrentUser();
   const { filters, memoView, removeFilter, setMemoView } = useMemoFilterContext();
@@ -181,7 +178,7 @@ const MemoFilters = ({ className }: { className?: string }) => {
     if (!config) {
       return filter.value || filter.factor;
     }
-    return config.getLabel(filter.value, t);
+    return config.getLabel(filter.value, t, i18n.language);
   };
 
   const viewChip = (() => {

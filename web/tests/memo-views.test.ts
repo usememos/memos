@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { buildMemoFilter } from "@/hooks/useMemoFilters";
 import { combineCELFilters } from "@/lib/cel-filter";
 import { getMemoViewId, isMemoCollectionRoute, isMemoScopeRoute, resolveMemoScope } from "@/lib/memo-views";
@@ -58,6 +58,16 @@ describe("memo views", () => {
     expect(combineCELFilters('space == "spaces/product"', filter)).toBe(
       '(space == "spaces/product") && ((creator == "users/steven") && (has_link || has_code) && (content.contains("plan") || pinned) && (tag in ["work"]))',
     );
+  });
+  it("keeps a trailing comment in a view or search from hiding the rest of the filter", () => {
+    const filter = buildMemoFilter({
+      selectedMemoViewFilter: "pinned // favorites",
+      filters: [{ factor: "celSearch", value: "has_link\n// or has_code" }],
+      includePinned: false,
+      topLevelOnly: true,
+    });
+    expect(filter).toBe("(parent == null) && (pinned // favorites\n) && (has_link\n// or has_code\n)");
+    expect(combineCELFilters(filter, "has_location")).toBe(`(${filter}\n) && (has_location)`);
   });
   it("extracts the saved view ID", () => {
     expect(getMemoViewId("users/steven/views/work")).toBe("work");
@@ -129,6 +139,22 @@ describe("memo views", () => {
     ).toBe(
       `(created_ts >= timestamp(${Math.floor(start.getTime() / 1000)}) && created_ts < timestamp(${Math.floor(end.getTime() / 1000)}))`,
     );
+  });
+
+  it("ends a day that skips midnight at the next local midnight", () => {
+    vi.stubEnv("TZ", "America/Santiago");
+    try {
+      const start = new Date(2024, 8, 8);
+      const end = new Date(2024, 8, 9);
+      expect(
+        buildMemoFilter({
+          filters: [{ factor: "displayTime", value: "2024-09-08" }],
+          includePinned: false,
+        }),
+      ).toBe(`(created_ts >= timestamp(${start.getTime() / 1000}) && created_ts < timestamp(${end.getTime() / 1000}))`);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("selects on update time when that is the basis", () => {

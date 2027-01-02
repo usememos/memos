@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"github.com/pkg/errors"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -191,15 +192,24 @@ func (s *APIService) UpdateInstanceSetting(ctx context.Context, request *apipb.U
 	if request.InstanceSetting == nil {
 		return nil, status.Errorf(codes.InvalidArgument, "instance setting is required")
 	}
-	if _, err := ExtractInstanceSettingKeyFromName(request.InstanceSetting.Name); err != nil {
+	key, err := ExtractInstanceSettingKeyFromName(request.InstanceSetting.Name)
+	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "invalid instance setting name: %v", err)
 	}
-	// TODO: Apply update_mask if specified
-	_ = request.UpdateMask
+	// REST infers the mask from the body unless the query overrides it.
+	// An empty override must not trigger the whole-setting replacement used by RPC clients.
+	setting := request.InstanceSetting
+	if paths := request.GetUpdateMask().GetPaths(); len(paths) > 0 {
+		if setting, err = s.applyInstanceSettingUpdateMask(ctx, key, setting, paths); err != nil {
+			return nil, err
+		}
+	} else if _, rest := runtime.HTTPPathPattern(ctx); rest {
+		return nil, status.Error(codes.InvalidArgument, "update mask is empty")
+	}
 
-	updateSetting := instancesetting.ToStore(request.InstanceSetting)
+	updateSetting := instancesetting.ToStore(setting)
 	if updateSetting.Key == storepb.InstanceSettingKey_USAGE_LIMITS {
-		usageLimits, err := s.convertUsageLimitsSettingToStore(ctx, request.InstanceSetting.GetUsageLimitsSetting())
+		usageLimits, err := s.convertUsageLimitsSettingToStore(ctx, setting.GetUsageLimitsSetting())
 		if err != nil {
 			return nil, err
 		}
@@ -211,7 +221,7 @@ func (s *APIService) UpdateInstanceSetting(ctx context.Context, request *apipb.U
 	var existingSetting *storepb.InstanceSetting
 	switch updateSetting.Key {
 	case storepb.InstanceSettingKey_TAGS:
-		if err := validateInstanceTagsSetting(request.InstanceSetting.GetTagsSetting()); err != nil {
+		if err := validateInstanceTagsSetting(setting.GetTagsSetting()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "invalid instance setting: %v", err)
 		}
 	case storepb.InstanceSettingKey_NOTIFICATION:

@@ -20,10 +20,7 @@ interface Props {
 const SpaceIdentity = ({ space, uid }: { space: Space; uid: string }) => {
   const t = useTranslate();
   const role = space.currentUserRole === SpaceMember_Role.ADMIN ? t("setting.spaces.space-admin") : t("setting.spaces.space-user");
-  const members =
-    space.memberCount === 1
-      ? t("setting.spaces.member-count", { count: space.memberCount })
-      : t("setting.spaces.members-count", { count: space.memberCount });
+  const members = t("setting.spaces.member-count", { count: space.memberCount });
 
   return (
     <>

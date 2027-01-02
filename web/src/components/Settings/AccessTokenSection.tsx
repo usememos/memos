@@ -169,7 +169,7 @@ const TokenRow = ({ token, onDelete }: { token: PersonalAccessToken; onDelete: (
     <List.Item className="group flex items-center gap-3">
       <StatusDot status={status} />
       <div className="min-w-0 flex-1">
-        <div className="mu-label-sm text-mu-text">{token.description}</div>
+        <div className="mu-label-sm break-words text-mu-text">{token.description}</div>
         <div className="mt-0.5 mu-caption text-mu-text-secondary">
           {lastUsedAt ? (
             <>
@@ -251,7 +251,12 @@ const AccessTokenSection = () => {
   const confirmDeleteAccessToken = async () => {
     if (!deleteTarget) return;
     const { name: tokenName, description } = deleteTarget;
-    await userServiceClient.deletePersonalAccessToken({ name: tokenName });
+    try {
+      await userServiceClient.deletePersonalAccessToken({ name: tokenName });
+    } catch (error) {
+      handleError(error, showErrorToast, { context: "Delete access token" });
+      throw error;
+    }
     setPersonalAccessTokens((prev) => prev.filter((token) => token.name !== tokenName));
     setDeleteTarget(undefined);
     toast.add({ title: t("setting.access-token.access-token-deleted", { description }), type: "success" });

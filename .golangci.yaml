@@ -4,14 +4,11 @@ linters:
   enable:
     - depguard
     - revive
-    - govet
-    - staticcheck
     - misspell
     - gocritic
     - sqlclosecheck
     - rowserrcheck
     - nilerr
-    - godot
     - forbidigo
     - mirror
     - bodyclose
@@ -68,8 +65,6 @@ linters:
           deny:
             - pkg: github.com/usememos/memos/server
               desc: core must not import server; transports call core, not the reverse
-    exhaustive:
-      explicit-exhaustive-switch: false
     staticcheck:
       checks:
         - all
@@ -78,65 +73,40 @@ linters:
         - -ST1021
         - -QF1003
     revive:
-      # Default to run all linters so that new rules in the future could automatically be added to the static check.
-      enable-all-rules: true
+      # Opt in explicitly so upgrades don't introduce new checks in CI.
       rules:
-        # The following rules are too strict and make coding harder. We do not enable them for now.
-        - name: file-header
-          disabled: true
-        - name: line-length-limit
-          disabled: true
-        # Multiline call arguments are an established repository style.
-        - name: multiline-if-init
-          disabled: true
-        - name: function-length
-          disabled: true
-        - name: max-public-structs
-          disabled: true
-        - name: function-result-limit
-          disabled: true
-        - name: banned-characters
-          disabled: true
-        - name: argument-limit
-          disabled: true
-        - name: cognitive-complexity
-          disabled: true
-        - name: cyclomatic
-          disabled: true
-        - name: confusing-results
-          disabled: true
-        - name: add-constant
-          disabled: true
-        - name: flag-parameter
-          disabled: true
-        - name: nested-structs
-          disabled: true
-        - name: import-shadowing
-          disabled: true
-        - name: early-return
-          disabled: true
-        - name: use-any
-          disabled: true
-        - name: exported
-          disabled: true
-        - name: unhandled-error
-          disabled: true
-        - name: if-return
-          disabled: true
-        - name: max-control-nesting
-          disabled: true
-        - name: redefines-builtin-id
-          disabled: true
-        - name: package-comments
-          disabled: true
+        - name: atomic
+        - name: constant-logical-expr
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: datarace
+        - name: deep-exit
+          # The generator exits on malformed Unicode input.
+          exclude: ["**/markdown/parser/tagdata/main.go"]
+        - name: defer
+        - name: error-return
+        - name: errorf
+        - name: forbidden-call-in-wg-go
+        - name: identical-branches
+        - name: identical-ifelseif-branches
+        - name: identical-ifelseif-conditions
+        - name: identical-switch-branches
+        - name: identical-switch-conditions
+        - name: marshal-receiver
+        - name: modifies-value-receiver
+        - name: string-of-int
+        - name: struct-tag
+        - name: time-date
+        - name: time-equal
+        - name: unchecked-type-assertion
+        - name: unconditional-recursion
+        - name: unreachable-code
+        - name: unsecure-url-scheme
+        - name: waitgroup-by-value
     gocritic:
       disabled-checks:
         - ifElseChain
     govet:
-      settings:
-        printf: # The name of the analyzer, run `go tool vet help` to see the list of all analyzers
-          funcs: # Run `go tool vet help printf` to see the full configuration of `printf`.
-            - common.Errorf
       enable-all: true
       disable:
         - fieldalignment
@@ -144,7 +114,6 @@ linters:
     forbidigo:
       forbid:
         - pattern: 'fmt\.Errorf(# Please use errors\.Wrap\|Wrapf\|Errorf instead)?'
-        - pattern: 'ioutil\.ReadDir(# Please use os\.ReadDir)?'
 
 formatters:
   enable:

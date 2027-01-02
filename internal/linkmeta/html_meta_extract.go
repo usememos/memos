@@ -3,6 +3,7 @@ package linkmeta
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"mime"
 	"net/url"
 	"regexp"
@@ -38,7 +39,10 @@ type documentMetadata struct {
 	jsonLD    metadataSource
 	standard  metadataSource
 	semantic  metadataSource
-	baseHref  string
+	// jsonLDOther is JSON-LD about something that may not be the page, such as
+	// its publisher.
+	jsonLDOther metadataSource
+	baseHref    string
 }
 
 func extractDocumentMetadata(document *html.Node) (documentMetadata, string) {
@@ -102,7 +106,7 @@ func extractDocumentMetadata(document *html.Node) (documentMetadata, string) {
 		}
 	})
 
-	sources.jsonLD = extractJSONLDMetadata(jsonLDScripts)
+	sources.jsonLD, sources.jsonLDOther = extractJSONLDMetadata(jsonLDScripts)
 	sources.semantic = extractSemanticMetadata(document)
 	return sources, oEmbedEndpoint
 }
@@ -147,15 +151,17 @@ func extractOEmbedMetadata(data []byte, baseURL *url.URL) (metadataSource, error
 	}
 	return metadataSource{
 		// WordPress sends its rendered title, with entities such as "&#8217;".
-		title:       htmlEntityRegexp.ReplaceAllStringFunc(payload.Title, decodeHTMLEntity),
+		title:       decodeHTMLEntities(payload.Title),
 		description: payload.Description,
 		image:       image,
 	}, nil
 }
 
-func extractJSONLDMetadata(scripts []string) metadataSource {
-	var best metadataSource
-	bestScore := -1
+// extractJSONLDMetadata returns the best object that describes the page and,
+// separately, the best object of any other type. The latter is often the site,
+// its publisher, or an author, so it must not replace the page's own title.
+func extractJSONLDMetadata(scripts []string) (page, other metadataSource) {
+	pageScore, otherScore := -1, -1
 	for _, script := range scripts {
 		var value any
 		decoder := json.NewDecoder(strings.NewReader(script))
@@ -164,8 +170,8 @@ func extractJSONLDMetadata(scripts []string) metadataSource {
 		}
 		walkJSONLD(value, func(object map[string]any) {
 			candidate := metadataSource{
-				title:       firstJSONString(object["headline"], object["name"]),
-				description: firstJSONString(object["description"]),
+				title:       decodeHTMLEntities(firstJSONString(object["headline"], object["name"])),
+				description: decodeHTMLEntities(firstJSONString(object["description"])),
 				image:       jsonLDImage(object["image"]),
 			}
 			if candidate.image == "" {
@@ -174,7 +180,11 @@ func extractJSONLDMetadata(scripts []string) metadataSource {
 			if candidate == (metadataSource{}) {
 				return
 			}
+			best, bestScore := &page, &pageScore
 			score := jsonLDTypeScore(object["@type"])
+			if score == 0 {
+				best, bestScore = &other, &otherScore
+			}
 			if candidate.title != "" {
 				score++
 			}
@@ -184,13 +194,13 @@ func extractJSONLDMetadata(scripts []string) metadataSource {
 			if candidate.image != "" {
 				score++
 			}
-			if score > bestScore {
-				best = candidate
-				bestScore = score
+			if score > *bestScore {
+				*best = candidate
+				*bestScore = score
 			}
 		})
 	}
-	return best
+	return page, other
 }
 
 func walkJSONLD(value any, visit func(map[string]any)) {
@@ -200,24 +210,52 @@ func walkJSONLD(value any, visit func(map[string]any)) {
 			walkJSONLD(item, visit)
 		}
 	case map[string]any:
-		visit(typed)
-		for _, nested := range typed {
-			walkJSONLD(nested, visit)
+		// A list and its entries, such as the "Home" of a breadcrumb trail,
+		// describe other pages. A page that is also a list describes itself.
+		isList := isJSONLDList(typed["@type"])
+		if !isList || jsonLDTypeScore(typed["@type"]) > 0 {
+			visit(typed)
+		}
+		// Sorted keys keep the choice between equal candidates stable.
+		for _, key := range slices.Sorted(maps.Keys(typed)) {
+			if isList && key == "itemListElement" {
+				continue
+			}
+			walkJSONLD(typed[key], visit)
 		}
 	default:
 	}
 }
 
+func isJSONLDList(value any) bool {
+	return slices.ContainsFunc(jsonLDStrings(value), func(name string) bool {
+		switch trimSchemaOrgPrefix(strings.ToLower(name)) {
+		case "breadcrumblist", "itemlist":
+			return true
+		}
+		return false
+	})
+}
+
+// trimSchemaOrgPrefix shortens a full type URL, such as
+// "https://schema.org/itemlist", to the name of the type.
+func trimSchemaOrgPrefix(name string) string {
+	if _, address, ok := strings.Cut(name, "://"); ok {
+		if short, ok := strings.CutPrefix(address, "schema.org/"); ok {
+			return short
+		}
+	}
+	return name
+}
+
 func jsonLDTypeScore(value any) int {
 	types := jsonLDStrings(value)
 	for _, value := range types {
-		switch strings.ToLower(value) {
+		switch trimSchemaOrgPrefix(strings.ToLower(value)) {
 		case "article", "newsarticle", "blogposting", "socialmediaposting", "product", "videoobject", "movie", "book", "event", "recipe":
 			return 20
 		case "creativework", "webpage", "profilepage", "aboutpage", "collectionpage":
 			return 10
-		case "breadcrumblist", "itemlist":
-			return -10
 		}
 	}
 	return 0
@@ -283,7 +321,7 @@ func extractSemanticMetadata(document *html.Node) metadataSource {
 	}
 
 	var source metadataSource
-	walkNodes(root, func(node *html.Node) {
+	walkRenderedNodes(root, func(node *html.Node) {
 		if node.Type != html.ElementNode {
 			return
 		}
@@ -349,6 +387,25 @@ func walkNodes(node *html.Node, visit func(*html.Node)) {
 	}
 }
 
+// walkRenderedNodes visits root and its descendants, skipping the subtree of
+// any unrendered element below root.
+func walkRenderedNodes(root *html.Node, visit func(*html.Node)) {
+	if root == nil {
+		return
+	}
+	var walk func(*html.Node)
+	walk = func(node *html.Node) {
+		if node != root && isUnrenderedElement(node) {
+			return
+		}
+		visit(node)
+		for child := node.FirstChild; child != nil; child = child.NextSibling {
+			walk(child)
+		}
+	}
+	walk(root)
+}
+
 // firstElement prefers earlier names over document order: all matches for
 // names[0] outrank any match for names[1].
 func firstElement(node *html.Node, names ...string) *html.Node {
@@ -380,9 +437,28 @@ func firstAttribute(node *html.Node, names ...string) string {
 	return ""
 }
 
+// isUnrenderedElement reports whether an element's text is code, fallback
+// markup or an SVG label that a page does not show. Wikipedia, for example, puts
+// style elements inside its paragraphs.
+func isUnrenderedElement(node *html.Node) bool {
+	if node == nil || node.Type != html.ElementNode {
+		return false
+	}
+	switch strings.ToLower(node.Data) {
+	case "style", "script", "noscript":
+		return true
+	case "title", "desc":
+		return node.Namespace == "svg"
+	default:
+		return false
+	}
+}
+
+// rawNodeText returns the text inside node. Unrendered elements below it are
+// skipped, but node itself may be one, such as a JSON-LD script.
 func rawNodeText(node *html.Node) string {
 	var builder strings.Builder
-	walkNodes(node, func(candidate *html.Node) {
+	walkRenderedNodes(node, func(candidate *html.Node) {
 		if candidate.Type == html.TextNode {
 			builder.WriteString(candidate.Data)
 		} else if candidate.Type == html.ElementNode && candidate.Data == "br" {
@@ -465,6 +541,10 @@ func resolveDocumentBase(pageURL *url.URL, baseHref string) *url.URL {
 		return pageURL
 	}
 	return resolved
+}
+
+func decodeHTMLEntities(text string) string {
+	return htmlEntityRegexp.ReplaceAllStringFunc(text, decodeHTMLEntity)
 }
 
 // decodeHTMLEntity decodes a complete entity and returns any other text as it is.

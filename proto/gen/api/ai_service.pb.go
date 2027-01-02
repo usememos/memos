@@ -829,9 +829,9 @@ const file_api_ai_service_proto_rawDesc = "" +
 	"\fcapabilities\x18\x06 \x03(\v2\x17.memos.api.AICapabilityR\fcapabilities\"h\n" +
 	"\fAICapability\x12/\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x1b.memos.api.AICapabilityKindR\x04kind\x12'\n" +
-	"\x0fsuggested_model\x18\x02 \x01(\tR\x0esuggestedModel\"C\n" +
-	"\x1bListAIProviderModelsRequest\x12$\n" +
-	"\vprovider_id\x18\x01 \x01(\tB\x03\xe0A\x02R\n" +
+	"\x0fsuggested_model\x18\x02 \x01(\tR\x0esuggestedModel\"D\n" +
+	"\x1bListAIProviderModelsRequest\x12%\n" +
+	"\vprovider_id\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\n" +
 	"providerId\"6\n" +
 	"\x1cListAIProviderModelsResponse\x12\x16\n" +
 	"\x06models\x18\x01 \x03(\tR\x06models\" \n" +
@@ -841,21 +841,21 @@ const file_api_ai_service_proto_rawDesc = "" +
 	"memo_count\x18\x01 \x01(\x05R\tmemoCount\x12#\n" +
 	"\rindexed_count\x18\x02 \x01(\x05R\findexedCount\x12.\n" +
 	"\x13last_failure_reason\x18\x03 \x01(\tR\x11lastFailureReason\x12F\n" +
-	"\x11last_failure_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x0flastFailureTime\"_\n" +
-	"\x12SuggestTagsRequest\x12\x1d\n" +
-	"\acontent\x18\x01 \x01(\tB\x03\xe0A\x02R\acontent\x12*\n" +
-	"\x0ecandidate_tags\x18\x02 \x03(\tB\x03\xe0A\x01R\rcandidateTags\")\n" +
+	"\x11last_failure_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x0flastFailureTime\"a\n" +
+	"\x12SuggestTagsRequest\x12\x1e\n" +
+	"\acontent\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\acontent\x12+\n" +
+	"\x0ecandidate_tags\x18\x02 \x03(\tB\x04\xe2A\x01\x01R\rcandidateTags\")\n" +
 	"\x13SuggestTagsResponse\x12\x12\n" +
-	"\x04tags\x18\x01 \x03(\tR\x04tags\"M\n" +
-	"\x11TranscribeRequest\x128\n" +
-	"\x05audio\x18\x01 \x01(\v2\x1d.memos.api.TranscriptionAudioB\x03\xe0A\x02R\x05audio\"(\n" +
+	"\x04tags\x18\x01 \x03(\tR\x04tags\"N\n" +
+	"\x11TranscribeRequest\x129\n" +
+	"\x05audio\x18\x01 \x01(\v2\x1d.memos.api.TranscriptionAudioB\x04\xe2A\x01\x02R\x05audio\"(\n" +
 	"\x12TranscribeResponse\x12\x12\n" +
-	"\x04text\x18\x01 \x01(\tR\x04text\"\x9c\x01\n" +
-	"\x12TranscriptionAudio\x12\x1f\n" +
-	"\acontent\x18\x01 \x01(\fB\x03\xe0A\x04H\x00R\acontent\x12\x12\n" +
-	"\x03uri\x18\x02 \x01(\tH\x00R\x03uri\x12\x1f\n" +
-	"\bfilename\x18\x03 \x01(\tB\x03\xe0A\x01R\bfilename\x12&\n" +
-	"\fcontent_type\x18\x04 \x01(\tB\x03\xe0A\x01R\vcontentTypeB\b\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\"\x9f\x01\n" +
+	"\x12TranscriptionAudio\x12 \n" +
+	"\acontent\x18\x01 \x01(\fB\x04\xe2A\x01\x04H\x00R\acontent\x12\x12\n" +
+	"\x03uri\x18\x02 \x01(\tH\x00R\x03uri\x12 \n" +
+	"\bfilename\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\bfilename\x12'\n" +
+	"\fcontent_type\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\vcontentTypeB\b\n" +
 	"\x06source*m\n" +
 	"\x10AICapabilityKind\x12\"\n" +
 	"\x1eAI_CAPABILITY_KIND_UNSPECIFIED\x10\x00\x12\x13\n" +

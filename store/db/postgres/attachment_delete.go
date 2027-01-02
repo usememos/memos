@@ -38,14 +38,15 @@ func (d *DB) DeleteAttachmentsWithPolicy(ctx context.Context, policy *store.Atta
 		return err
 	}
 
-	for _, attachmentID := range attachmentIDs {
-		result, err := tx.ExecContext(ctx, "DELETE FROM attachment WHERE id = $1", attachmentID)
+	for _, batch := range deleteUserBatches(attachmentIDs, deleteUserBatchSize) {
+		clause, args := deleteUserInClause(1, batch)
+		result, err := tx.ExecContext(ctx, "DELETE FROM attachment WHERE id IN "+clause, args...)
 		if err != nil {
-			return errors.Wrap(err, "failed to delete attachment")
+			return errors.Wrap(err, "failed to delete attachments")
 		}
 		if rows, err := result.RowsAffected(); err != nil {
-			return errors.Wrap(err, "failed to count deleted attachment")
-		} else if rows != 1 {
+			return errors.Wrap(err, "failed to count deleted attachments")
+		} else if rows != int64(len(batch)) {
 			return store.ErrMemoMutationConflict
 		}
 	}
@@ -68,6 +69,11 @@ func listPostgresAttachmentSnapshots(ctx context.Context, tx *sql.Tx, attachment
 	return attachments, nil
 }
 
+type attachmentMemo struct {
+	snapshot *store.MemoWriteSnapshot
+	content  string
+}
+
 func authorizePostgresAttachmentMutation(
 	ctx context.Context,
 	tx *sql.Tx,
@@ -76,37 +82,65 @@ func authorizePostgresAttachmentMutation(
 	memoIDs []int32,
 	expectedMemoContents map[int32]string,
 ) error {
-	writePolicy := &store.MemoWritePolicy{ActorUserID: actorUserID}
+	memos := make(map[int32]*attachmentMemo, len(memoIDs))
+	for _, batch := range deleteUserBatches(memoIDs, deleteUserBatchSize) {
+		if err := readPostgresAttachmentMemos(ctx, tx, actorUserID, actorIsAdmin, batch, memos); err != nil {
+			return errors.Wrap(err, "failed to read attachment memos")
+		}
+	}
+
+	policy := &store.MemoWritePolicy{ActorUserID: actorUserID}
 	for _, memoID := range memoIDs {
-		snapshot := &store.MemoWriteSnapshot{ActorIsAdmin: actorIsAdmin}
-		var memoSpace sql.NullInt64
-		var content string
-		if err := tx.QueryRowContext(ctx, `SELECT creator_id, row_status, space_id, visibility, content
-			FROM memo WHERE id = $1`, memoID).Scan(
-			&snapshot.CreatorID, &snapshot.RowStatus, &memoSpace, &snapshot.Visibility, &content,
-		); err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
-				return store.ErrMemoMutationConflict
-			}
-			return errors.Wrap(err, "failed to read attachment memo")
+		memo, ok := memos[memoID]
+		if !ok {
+			return store.ErrMemoMutationConflict
 		}
-		snapshot.SpaceID = store.NullInt32Pointer(memoSpace)
-		if snapshot.SpaceID != nil {
-			var err error
-			snapshot.SourceSpaceExists, snapshot.SourceMemberActive, err = readPostgresMemoSpaceState(ctx, tx, *snapshot.SpaceID, actorUserID)
-			if err != nil {
-				return errors.Wrap(err, "failed to read attachment memo space state")
-			}
-		}
-		if err := store.ValidateMemoWriteSnapshot(writePolicy, nil, snapshot); err != nil {
+		if err := store.ValidateMemoWriteSnapshot(policy, nil, memo.snapshot); err != nil {
 			return err
 		}
 		if expectedMemoContents != nil {
 			expectedContent, ok := expectedMemoContents[memoID]
-			if !ok || content != expectedContent {
+			if !ok || memo.content != expectedContent {
 				return store.ErrMemoMutationConflict
 			}
 		}
 	}
 	return nil
+}
+
+// readPostgresAttachmentMemos adds the memos in memoIDs to memos, with whether each
+// memo's Space exists and whether the actor is an active member of it.
+func readPostgresAttachmentMemos(
+	ctx context.Context,
+	tx *sql.Tx,
+	actorUserID int32,
+	actorIsAdmin bool,
+	memoIDs []int32,
+	memos map[int32]*attachmentMemo,
+) error {
+	clause, args := deleteUserInClause(2, memoIDs)
+	rows, err := tx.QueryContext(ctx, `SELECT memo.id, memo.creator_id, memo.row_status, memo.space_id, memo.visibility, memo.content,
+		EXISTS(SELECT 1 FROM space WHERE space.id = memo.space_id),
+		EXISTS(SELECT 1 FROM space_member WHERE space_member.space_id = memo.space_id AND space_member.user_id = $1
+			AND space_member.status = 'ACTIVE' AND space_member.role IN ('ADMIN', 'USER'))
+		FROM memo WHERE memo.id IN `+clause, append([]any{actorUserID}, args...)...)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var memoID int32
+		var spaceID sql.NullInt64
+		memo := &attachmentMemo{snapshot: &store.MemoWriteSnapshot{ActorIsAdmin: actorIsAdmin}}
+		if err := rows.Scan(
+			&memoID, &memo.snapshot.CreatorID, &memo.snapshot.RowStatus, &spaceID, &memo.snapshot.Visibility, &memo.content,
+			&memo.snapshot.SourceSpaceExists, &memo.snapshot.SourceMemberActive,
+		); err != nil {
+			return err
+		}
+		memo.snapshot.SpaceID = store.NullInt32Pointer(spaceID)
+		memos[memoID] = memo
+	}
+	return rows.Err()
 }

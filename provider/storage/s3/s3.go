@@ -8,7 +8,7 @@ import (
 	"net/http"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
-	v4 "github.com/aws/aws-sdk-go-v2/aws/signer/v4" //nolint:revive // goimports insists on aliasing versioned import paths
+	v4 "github.com/aws/aws-sdk-go-v2/aws/signer/v4"
 	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
@@ -24,6 +24,9 @@ import (
 // ErrRangeNotSatisfiable reports a ranged read whose byte range falls outside
 // the object, so HTTP handlers can answer 416 instead of 500.
 var ErrRangeNotSatisfiable = errors.New("requested range not satisfiable")
+
+// ErrObjectNotFound reports a read of an object the bucket does not hold.
+var ErrObjectNotFound = errors.New("object not found")
 
 // RangeNotSatisfiableError carries response metadata for an unsatisfied range.
 type RangeNotSatisfiableError struct {
@@ -198,6 +201,9 @@ func (c *Driver) GetObjectStream(ctx context.Context, key string, byteRange stri
 				}
 			}
 			return nil, rangeErr
+		}
+		if errors.As(err, &apiErr) && apiErr.ErrorCode() == "NoSuchKey" {
+			return nil, errors.Wrap(ErrObjectNotFound, err.Error())
 		}
 		return nil, errors.Wrap(err, "failed to get object")
 	}

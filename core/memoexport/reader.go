@@ -13,6 +13,7 @@ import (
 	"math/bits"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/pkg/errors"
 )
@@ -158,6 +159,7 @@ func (a *File) readManifest() (*Manifest, error) {
 
 func (a *File) readMemos() error {
 	records := make(map[string]*Memo)
+	attachmentEntries := 0
 	contents := make(map[string]struct{})
 	names := slices.Sorted(maps.Keys(a.entries))
 	for _, name := range names {
@@ -194,9 +196,13 @@ func (a *File) readMemos() error {
 			return errors.Errorf("memo %s: content entry %q is missing", memo.UID, memo.ContentPath)
 		}
 		for _, attachment := range memo.Attachments {
-			if _, ok := a.entries[attachment.Path]; attachment.Path != "" && !ok {
+			if attachment.Path == "" {
+				continue
+			}
+			if _, ok := a.entries[attachment.Path]; !ok {
 				return errors.Errorf("memo %s: attachment entry %q is missing", memo.UID, attachment.Path)
 			}
+			attachmentEntries++
 		}
 		records[memo.UID] = memo
 	}
@@ -208,6 +214,10 @@ func (a *File) readMemos() error {
 	if a.Manifest.Counts != nil && a.Manifest.Counts.Memos != len(records) {
 		a.Warnings = append(a.Warnings, Warning{Message: fmt.Sprintf("manifest counts %d memos but the archive holds %d", a.Manifest.Counts.Memos, len(records))})
 	}
+	// A writer leaves out an attachment whose content it could no longer read, after it has counted it.
+	if a.Manifest.Counts != nil && a.Manifest.Counts.Attachments != attachmentEntries {
+		a.Warnings = append(a.Warnings, Warning{Message: fmt.Sprintf("manifest counts %d attachments but the archive holds %d", a.Manifest.Counts.Attachments, attachmentEntries)})
+	}
 	a.Memos = orderMemos(records)
 	return nil
 }
@@ -216,15 +226,15 @@ func (a *File) readMemos() error {
 // createTime, then by UID. A parent that is not in the archive, or a cycle,
 // leaves the record where the time order put it.
 func orderMemos(records map[string]*Memo) []*Memo {
-	createTimes := make(map[string]int64, len(records))
+	createTimes := make(map[string]time.Time, len(records))
 	memos := make([]*Memo, 0, len(records))
 	for _, memo := range records {
 		// validateMemo already accepted the timestamp.
-		createTimes[memo.UID], _ = ParseTime(memo.CreateTime)
+		createTimes[memo.UID], _ = time.Parse(time.RFC3339Nano, memo.CreateTime)
 		memos = append(memos, memo)
 	}
 	slices.SortFunc(memos, func(a, b *Memo) int {
-		return cmp.Or(cmp.Compare(createTimes[a.UID], createTimes[b.UID]), strings.Compare(a.UID, b.UID))
+		return cmp.Or(createTimes[a.UID].Compare(createTimes[b.UID]), strings.Compare(a.UID, b.UID))
 	})
 
 	ordered := make([]*Memo, 0, len(memos))

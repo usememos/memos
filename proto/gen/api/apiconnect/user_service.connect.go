@@ -161,8 +161,9 @@ type UserServiceClient interface {
 	ListUserSettings(context.Context, *connect.Request[api.ListUserSettingsRequest]) (*connect.Response[api.ListUserSettingsResponse], error)
 	// GetUserSetting gets a user setting. Only the user may call it.
 	GetUserSetting(context.Context, *connect.Request[api.GetUserSettingRequest]) (*connect.Response[api.UserSetting], error)
-	// UpdateUserSetting updates a user setting. Only the user may call it, and
-	// only the GENERAL and TAGS settings can be updated.
+	// UpdateUserSetting updates the caller's GENERAL, TAGS or EDITOR setting.
+	// REST PATCH infers updateMask from the request body when omitted.
+	// gRPC and Connect callers must supply a nonempty mask.
 	UpdateUserSetting(context.Context, *connect.Request[api.UpdateUserSettingRequest]) (*connect.Response[api.UserSetting], error)
 	// ListUserStats returns memo statistics for every user who created at least
 	// one matching memo the caller can read. Use the parent users/- for all
@@ -714,8 +715,9 @@ type UserServiceHandler interface {
 	ListUserSettings(context.Context, *connect.Request[api.ListUserSettingsRequest]) (*connect.Response[api.ListUserSettingsResponse], error)
 	// GetUserSetting gets a user setting. Only the user may call it.
 	GetUserSetting(context.Context, *connect.Request[api.GetUserSettingRequest]) (*connect.Response[api.UserSetting], error)
-	// UpdateUserSetting updates a user setting. Only the user may call it, and
-	// only the GENERAL and TAGS settings can be updated.
+	// UpdateUserSetting updates the caller's GENERAL, TAGS or EDITOR setting.
+	// REST PATCH infers updateMask from the request body when omitted.
+	// gRPC and Connect callers must supply a nonempty mask.
 	UpdateUserSetting(context.Context, *connect.Request[api.UpdateUserSettingRequest]) (*connect.Response[api.UserSetting], error)
 	// ListUserStats returns memo statistics for every user who created at least
 	// one matching memo the caller can read. Use the parent users/- for all

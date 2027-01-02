@@ -209,6 +209,7 @@ const AISection = () => {
   }, [originalSetting.transcription, savedTranscriptionProvider?.type]);
   const [transcription, setTranscription] = useState(originalTranscription);
   const [editingProvider, setEditingProvider] = useState<LocalAIProvider | undefined>();
+  const [isNewProvider, setIsNewProvider] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<LocalAIProvider | undefined>();
   const [providerError, setProviderError] = useState<string>();
   const [tryingTranscription, setTryingTranscription] = useState(false);
@@ -274,6 +275,11 @@ const AISection = () => {
     } finally {
       setSavingSection(undefined);
     }
+  };
+
+  const openProviderDialog = (provider: LocalAIProvider, isNew: boolean) => {
+    setIsNewProvider(isNew);
+    setEditingProvider(provider);
   };
 
   const handleSaveProvider = async (provider: LocalAIProvider) => {
@@ -344,7 +350,12 @@ const AISection = () => {
         actions={
           <>
             {providersLocked ? <ManagedByConfigurationChip resource={managed} /> : null}
-            <Button variant="neutral" disabled={providersLocked} onClick={() => setEditingProvider(newProvider())} icon={<PlusIcon />}>
+            <Button
+              variant="neutral"
+              disabled={providersLocked}
+              onClick={() => openProviderDialog(newProvider(), true)}
+              icon={<PlusIcon />}
+            >
               {t("setting.ai.add-provider")}
             </Button>
           </>
@@ -402,7 +413,7 @@ const AISection = () => {
                     <Tooltip.Popup>{t("common.more")}</Tooltip.Popup>
                   </Tooltip.Root>
                   <Menu.Popup align="end">
-                    <Menu.Item disabled={providersLocked} onClick={() => setEditingProvider({ ...provider, apiKey: "" })}>
+                    <Menu.Item disabled={providersLocked} onClick={() => openProviderDialog({ ...provider, apiKey: "" }, false)}>
                       {t("common.edit")}
                     </Menu.Item>
                     {providersLocked ? null : (
@@ -498,6 +509,7 @@ const AISection = () => {
 
       <AIProviderDialog
         provider={editingProvider}
+        isNew={isNewProvider}
         usedForTranscription={editingProvider?.id === originalTranscription.providerId || editingProvider?.id === transcription.providerId}
         saving={savingSection === "providers"}
         error={providerError}
@@ -1097,6 +1109,7 @@ const TranscriptionForm = ({
 
 interface AIProviderDialogProps {
   provider?: LocalAIProvider;
+  isNew: boolean;
   usedForTranscription: boolean;
   saving: boolean;
   /** Why the last save was refused, such as a rejected key. */
@@ -1107,7 +1120,16 @@ interface AIProviderDialogProps {
   onSave: (provider: LocalAIProvider) => void;
 }
 
-const AIProviderDialog = ({ provider, usedForTranscription, saving, error, onOpenChange, onChange, onSave }: AIProviderDialogProps) => {
+const AIProviderDialog = ({
+  provider,
+  isNew,
+  usedForTranscription,
+  saving,
+  error,
+  onOpenChange,
+  onChange,
+  onSave,
+}: AIProviderDialogProps) => {
   const t = useTranslate();
   const providerTypeLabel = useProviderTypeLabel();
   const providerTypes = useAIProviderTypes();
@@ -1146,17 +1168,17 @@ const AIProviderDialog = ({ provider, usedForTranscription, saving, error, onOpe
     fieldErrors.clear("apiKey");
   };
 
-  const isEditing = !!provider?.apiKeySet;
+  const hasStoredKey = !!provider?.apiKeySet;
   // The server keeps a stored key only for the connection it was saved with.
   const reuseKey =
-    isEditing && provider.type === draft.type && resolvedEndpoint(providerTypes, provider) === resolvedEndpoint(providerTypes, draft);
+    hasStoredKey && provider.type === draft.type && resolvedEndpoint(providerTypes, provider) === resolvedEndpoint(providerTypes, draft);
   const visibilityLabel = keyVisible ? t("auth.hide-password") : t("auth.show-password");
 
   // Saving needs a key where the service asks for one; the field says so instead of a disabled button staying silent.
   const hasKey = () => {
     if (!keyRequired || reuseKey || draft.apiKey.trim()) return true;
     // The error replaces the field's description, so it carries the reason itself when a stored key stopped applying.
-    fieldErrors.set("apiKey", isEditing ? t("setting.ai.key-reentry") : t("setting.ai.api-key-required"));
+    fieldErrors.set("apiKey", hasStoredKey ? t("setting.ai.key-reentry") : t("setting.ai.api-key-required"));
     keyRef.current?.focus();
     return false;
   };
@@ -1258,7 +1280,7 @@ const AIProviderDialog = ({ provider, usedForTranscription, saving, error, onOpe
         }
       />
       {reuseKey && hasKeyHint(draft) && <Field.Description>{t("setting.ai.current-key", { key: draft.apiKeyHint })}</Field.Description>}
-      {isEditing && !reuseKey && <Field.Description>{t("setting.ai.key-reentry")}</Field.Description>}
+      {hasStoredKey && !reuseKey && <Field.Description>{t("setting.ai.key-reentry")}</Field.Description>}
       {fieldErrors.errors.apiKey && <Field.Error match>{fieldErrors.errors.apiKey}</Field.Error>}
     </Field.Root>
   );
@@ -1269,7 +1291,7 @@ const AIProviderDialog = ({ provider, usedForTranscription, saving, error, onOpe
   return (
     <Dialog.Root open={!!provider} onOpenChange={onOpenChange}>
       <Dialog.Popup closeLabel={t("common.close")} style={{ "--mu-dialog-width": "42rem" } as React.CSSProperties}>
-        <Dialog.Title>{isEditing ? t("setting.ai.edit-provider") : t("setting.ai.add-provider")}</Dialog.Title>
+        <Dialog.Title>{isNew ? t("setting.ai.add-provider") : t("setting.ai.edit-provider")}</Dialog.Title>
         <Dialog.Description>{t("setting.ai.byok-storage-note")}</Dialog.Description>
 
         <form
@@ -1325,7 +1347,7 @@ const AIProviderDialog = ({ provider, usedForTranscription, saving, error, onOpe
                 placeholder={providerTypeLabel(draft.type)}
               />
               {/* Configuration files refer to a provider by this ID. */}
-              {isEditing && <p className="font-mono mu-caption text-mu-text-secondary">ID {draft.id}</p>}
+              {!isNew && <p className="font-mono mu-caption text-mu-text-secondary">ID {draft.id}</p>}
               {fieldErrors.errors.title && <Field.Error match>{fieldErrors.errors.title}</Field.Error>}
             </Field.Root>
 

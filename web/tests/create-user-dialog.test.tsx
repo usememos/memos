@@ -83,6 +83,15 @@ describe("CreateUserDialog", () => {
     );
   });
 
+  it("closes without asking the server when nothing was changed", () => {
+    const onOpenChange = vi.fn();
+    render(<CreateUserDialog open onOpenChange={onOpenChange} user={user} />);
+    fireEvent.click(screen.getByRole("button", { name: "common.confirm" }));
+
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(state.updateUser).not.toHaveBeenCalled();
+  });
+
   it("does not send a password typed into a cancelled edit", async () => {
     const onOpenChange = vi.fn();
     const { rerender } = render(<CreateUserDialog open onOpenChange={onOpenChange} user={user} />);

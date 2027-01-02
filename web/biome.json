@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -10,20 +10,12 @@
     "ignoreUnknown": true
   },
   "formatter": {
-    "enabled": true,
-    "formatWithErrors": false,
     "indentStyle": "space",
     "indentWidth": 2,
-    "lineEnding": "lf",
     "lineWidth": 140,
-    "attributePosition": "auto",
-    "bracketSameLine": false,
-    "bracketSpacing": true,
-    "expand": "auto",
     "useEditorconfig": true
   },
   "linter": {
-    "enabled": true,
     "rules": {
       "preset": "none",
       "complexity": {
@@ -61,10 +53,7 @@
       },
       "style": {
         "noCommonJs": "error",
-        "noNamespace": "error",
-        "useArrayLiterals": "error",
-        "useAsConstAssertion": "error",
-        "useBlockStatements": "off"
+        "noNamespace": "error"
       },
       "suspicious": {
         "noAsyncPromiseExecutor": "error",
@@ -79,7 +68,6 @@
         "noDuplicateElseIf": "error",
         "noDuplicateObjectKeys": "error",
         "noDuplicateParameters": "error",
-        "noEmptyBlockStatements": "off",
         "noExplicitAny": "error",
         "noExtraNonNullAssertion": "error",
         "noFallthroughSwitchClause": "error",
@@ -101,34 +89,12 @@
         "useGetterReturn": "error",
         "useNamespaceKeyword": "error"
       }
-    },
-    "includes": ["**", "!**/dist/**", "!**/node_modules/**", "!src/types/proto/**"]
-  },
-  "javascript": {
-    "formatter": {
-      "jsxQuoteStyle": "double",
-      "quoteProperties": "asNeeded",
-      "trailingCommas": "all",
-      "semicolons": "always",
-      "arrowParentheses": "always",
-      "bracketSameLine": false,
-      "quoteStyle": "double",
-      "attributePosition": "auto",
-      "bracketSpacing": true
-    },
-    "globals": []
+    }
   },
   "css": {
     "parser": {
-      "cssModules": false,
       "allowWrongLineComments": true,
       "tailwindDirectives": true
-    }
-  },
-  "html": {
-    "formatter": {
-      "indentScriptAndStyle": false,
-      "selfCloseVoidElements": "always"
     }
   },
   "overrides": [
@@ -167,16 +133,9 @@
           }
         }
       }
-    },
-    {
-      "includes": ["src/utils/i18n.ts"],
-      "linter": {
-        "rules": {}
-      }
     }
   ],
   "assist": {
-    "enabled": true,
     "actions": {
       "source": {
         "organizeImports": "on"
