@@ -229,6 +229,8 @@ const (
 	InstanceSetting_OPENAI_COMPATIBLE InstanceSetting_AIProviderType = 7
 	// Any service that speaks the Anthropic Messages API. The endpoint is required.
 	InstanceSetting_ANTHROPIC_COMPATIBLE InstanceSetting_AIProviderType = 8
+	// Atlas Cloud.
+	InstanceSetting_ATLASCLOUD InstanceSetting_AIProviderType = 9
 )
 
 // Enum value maps for InstanceSetting_AIProviderType.
@@ -243,6 +245,7 @@ var (
 		6: "OLLAMA",
 		7: "OPENAI_COMPATIBLE",
 		8: "ANTHROPIC_COMPATIBLE",
+		9: "ATLASCLOUD",
 	}
 	InstanceSetting_AIProviderType_value = map[string]int32{
 		"AI_PROVIDER_TYPE_UNSPECIFIED": 0,
@@ -254,6 +257,7 @@ var (
 		"OLLAMA":                       6,
 		"OPENAI_COMPATIBLE":            7,
 		"ANTHROPIC_COMPATIBLE":         8,
+		"ATLASCLOUD":                   9,
 	}
 )
 
@@ -2839,7 +2843,7 @@ const file_api_instance_service_proto_rawDesc = "" +
 	"\rtranscription\x18\x01 \x01(\bR\rtranscription\x12'\n" +
 	"\x0ftag_suggestions\x18\x02 \x01(\bR\x0etagSuggestions\x12'\n" +
 	"\x0fsemantic_search\x18\x03 \x01(\bR\x0esemanticSearch\"\x1b\n" +
-	"\x19GetInstanceProfileRequest\"\xe2'\n" +
+	"\x19GetInstanceProfileRequest\"\xf2'\n" +
 	"\x0fInstanceSetting\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12T\n" +
 	"\x0fgeneral_setting\x18\x02 \x01(\v2).memos.api.InstanceSetting.GeneralSettingH\x00R\x0egeneralSetting\x12T\n" +
@@ -2980,7 +2984,7 @@ const file_api_instance_service_proto_rawDesc = "" +
 	"\x18STORAGE_TYPE_UNSPECIFIED\x10\x00\x12\f\n" +
 	"\bDATABASE\x10\x01\x12\t\n" +
 	"\x05LOCAL\x10\x02\x12\x06\n" +
-	"\x02S3\x10\x03\"\xb4\x01\n" +
+	"\x02S3\x10\x03\"\xc4\x01\n" +
 	"\x0eAIProviderType\x12 \n" +
 	"\x1cAI_PROVIDER_TYPE_UNSPECIFIED\x10\x00\x12\n" +
 	"\n" +
@@ -2994,7 +2998,9 @@ const file_api_instance_service_proto_rawDesc = "" +
 	"\n" +
 	"\x06OLLAMA\x10\x06\x12\x15\n" +
 	"\x11OPENAI_COMPATIBLE\x10\a\x12\x18\n" +
-	"\x14ANTHROPIC_COMPATIBLE\x10\b:^\xeaA[\n" +
+	"\x14ANTHROPIC_COMPATIBLE\x10\b\x12\x0e\n" +
+	"\n" +
+	"ATLASCLOUD\x10\t:^\xeaA[\n" +
 	"\x19memos.api/InstanceSetting\x12\x1binstance/settings/{setting}*\x10instanceSettings2\x0finstanceSettingB\a\n" +
 	"\x05valueJ\x04\b\x04\x10\x05R\x14memo_related_setting\"S\n" +
 	"\x19GetInstanceSettingRequest\x126\n" +

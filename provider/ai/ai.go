@@ -17,6 +17,8 @@ const (
 	ProviderOpenRouter ProviderType = "OPENROUTER"
 	// ProviderOllama is an Ollama server, usually next to this one.
 	ProviderOllama ProviderType = "OLLAMA"
+	// ProviderAtlasCloud is Atlas Cloud's OpenAI-compatible gateway.
+	ProviderAtlasCloud ProviderType = "ATLASCLOUD"
 	// ProviderOpenAICompatible is any service that speaks the OpenAI Chat Completions API.
 	ProviderOpenAICompatible ProviderType = "OPENAI_COMPATIBLE"
 	// ProviderAnthropicCompatible is any service that speaks the Anthropic Messages API.

@@ -3395,6 +3395,7 @@ components:
                         - OLLAMA
                         - OPENAI_COMPATIBLE
                         - ANTHROPIC_COMPATIBLE
+                        - ATLASCLOUD
                     type: string
                     description: The type described.
                     format: enum
@@ -4249,6 +4250,7 @@ components:
                         - OLLAMA
                         - OPENAI_COMPATIBLE
                         - ANTHROPIC_COMPATIBLE
+                        - ATLASCLOUD
                     type: string
                     description: Required. The service the provider connects to.
                     format: enum

@@ -233,6 +233,8 @@ message InstanceSetting {
     OPENAI_COMPATIBLE = 7;
     // Any service that speaks the Anthropic Messages API. The endpoint is required.
     ANTHROPIC_COMPATIBLE = 8;
+    // Atlas Cloud.
+    ATLASCLOUD = 9;
   }
 
   // GeneralSetting is the general instance configuration.
