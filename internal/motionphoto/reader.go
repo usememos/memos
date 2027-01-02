@@ -16,15 +16,44 @@ func DetectJPEGReader(reader io.ReaderAt, size int64) (*Detection, error) {
 	if _, err := reader.ReadAt(header, 0); err != nil {
 		return nil, err
 	}
-	if !bytes.HasPrefix(header, []byte{0xFF, 0xD8}) || !motionPhotoMarkerRegex.Match(header) {
+	if !bytes.HasPrefix(header, []byte{0xFF, 0xD8}) {
 		return nil, nil
 	}
-	text := string(header)
-	makeDetection := func(start int64) *Detection {
-		return &Detection{VideoStart: int(start), PresentationTimestampUs: parsePresentationTimestampUs(text)}
+	var timestamp, offsetText string
+	if props, ok := cameraProperties(header); ok {
+		switch {
+		case props["MotionPhoto"] == "1":
+			timestamp = props["MotionPhotoPresentationTimestampUs"]
+		case props["MicroVideo"] == "1":
+			var present bool
+			timestamp, present = props["MotionPhotoPresentationTimestampUs"]
+			if !present {
+				timestamp = props["MicroVideoPresentationTimestampUs"]
+			}
+			offsetText = props["MicroVideoOffset"]
+		default:
+			return nil, nil
+		}
+	} else {
+		// Some older files contain only a fragment without namespace declarations.
+		if !motionPhotoMarkerRegex.Match(header) {
+			return nil, nil
+		}
+		text := string(header)
+		timestamp = presentationTimestampText(text)
+		if matches := microVideoOffsetRegex.FindStringSubmatch(text); len(matches) == 2 {
+			offsetText = matches[1]
+		}
 	}
-	if matches := microVideoOffsetRegex.FindStringSubmatch(text); len(matches) == 2 {
-		if offset, err := strconv.ParseInt(matches[1], 10, 64); err == nil && offset >= 12 && offset < size {
+	makeDetection := func(start int64) *Detection {
+		value, err := strconv.ParseInt(timestamp, 10, 64)
+		if err != nil {
+			value = 0
+		}
+		return &Detection{VideoStart: int(start), PresentationTimestampUs: value}
+	}
+	if offsetText != "" {
+		if offset, err := strconv.ParseInt(offsetText, 10, 64); err == nil && offset >= 12 && offset < size {
 			var probe [12]byte
 			if _, err := reader.ReadAt(probe[:], size-offset); err != nil {
 				return nil, err
