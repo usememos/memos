@@ -2,12 +2,15 @@ package test
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"sync"
 	"testing"
 
+	"github.com/pkg/errors"
 	"github.com/stretchr/testify/require"
 
+	"github.com/usememos/memos/internal/profile"
 	storepb "github.com/usememos/memos/proto/gen/store"
 	"github.com/usememos/memos/store"
 )
@@ -326,6 +329,125 @@ func TestMemoMutationConcurrentWritersCommitOnlyOneCompleteChange(t *testing.T) 
 	relations, err := f.store.ListMemoRelations(f.ctx, &store.FindMemoRelation{MemoID: &f.memo.ID})
 	require.NoError(t, err)
 	require.Equal(t, mutations[winner].ReferenceRelations, relations)
+}
+
+func TestConcurrentCommentsOnOneMemoAllSucceed(t *testing.T) {
+	f := newMemoMutationFixture(t)
+	// Each conflict needs another comment to commit, so four fit in the attempts runSerializable makes.
+	comments := make([]*store.Memo, 4)
+	errs := make([]error, len(comments))
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := range comments {
+		comments[i] = &store.Memo{
+			UID: fmt.Sprintf("concurrent-comment-%d", i), CreatorID: f.owner.ID, Content: "comment", Visibility: store.Private,
+		}
+		wg.Go(func() {
+			<-start
+			_, errs[i] = f.store.CreateMemoComment(f.ctx, comments[i], f.memo.ID, f.owner.ID)
+		})
+	}
+	close(start)
+	wg.Wait()
+	for i, comment := range comments {
+		require.NoError(t, errs[i])
+		got, err := f.store.GetMemo(f.ctx, &store.FindMemo{UID: &comment.UID})
+		require.NoError(t, err)
+		require.NotNil(t, got)
+		require.Equal(t, comment.ID, got.ID)
+		require.Equal(t, &f.memo.UID, got.ParentUID)
+	}
+}
+
+var errInjectedConflict = errors.New("injected transaction conflict")
+
+// conflictingDriver fails the first conflicts memo mutations after they have
+// written, the way a database reports a conflict at the end of a transaction.
+type conflictingDriver struct {
+	store.Driver
+	conflicts, attempts int
+}
+
+func (d *conflictingDriver) ApplyMemoMutationTx(ctx context.Context, tx *sql.Tx, mutation *store.MemoMutation) error {
+	d.attempts++
+	if err := d.Driver.ApplyMemoMutationTx(ctx, tx, mutation); err != nil {
+		return err
+	}
+	if d.attempts <= d.conflicts {
+		return errInjectedConflict
+	}
+	return nil
+}
+
+// Close leaves the shared connection to the store that opened it.
+func (*conflictingDriver) Close() error { return nil }
+
+func (d *conflictingDriver) IsRetryableTransactionError(err error) bool {
+	return errors.Is(err, errInjectedConflict) || d.Driver.IsRetryableTransactionError(err)
+}
+
+func TestMemoCreationRunsAgainAfterTransactionConflict(t *testing.T) {
+	newConflictingStore := func(f *memoMutationFixture, conflicts int) (*store.Store, *conflictingDriver) {
+		driver := &conflictingDriver{Driver: f.store.GetDriver(), conflicts: conflicts}
+		s := store.New(driver, &profile.Profile{})
+		f.t.Cleanup(func() { require.NoError(f.t, s.Close()) })
+		return s, driver
+	}
+	newComment := func(f *memoMutationFixture) *store.MemoMutation {
+		return &store.MemoMutation{
+			MemoCreate: &store.Memo{
+				UID: "retried-comment", CreatorID: f.owner.ID, Content: "comment", Visibility: store.Private,
+			},
+			CommentContextMemoID:      &f.memo.ID,
+			Bindings:                  []*store.MemoAttachmentBinding{{ID: f.added.ID, UID: f.added.UID, UpdatedTs: 1600000000}},
+			RequiredAttachmentIDs:     []int32{f.added.ID},
+			ReplaceReferenceRelations: true,
+			ReferenceRelations:        []*store.MemoRelation{{RelatedMemoID: f.next.ID, Type: store.MemoRelationReference}},
+		}
+	}
+
+	t.Run("create", func(t *testing.T) {
+		f := newMemoMutationFixture(t)
+		s, driver := newConflictingStore(f, 2)
+		mutation := newComment(f)
+		require.NoError(t, s.ApplyMemoMutation(f.ctx, mutation))
+		require.Equal(t, 3, driver.attempts)
+		created, err := f.store.GetMemo(f.ctx, &store.FindMemo{UID: &mutation.MemoCreate.UID})
+		require.NoError(t, err)
+		require.NotNil(t, created)
+		require.Equal(t, created.ID, mutation.MemoCreate.ID, "the caller must see the committed memo, not a rolled-back one")
+		attachment, err := f.store.GetAttachment(f.ctx, &store.FindAttachment{ID: &f.added.ID})
+		require.NoError(t, err)
+		require.Equal(t, &created.ID, attachment.MemoID)
+		relations, err := f.store.ListMemoRelations(f.ctx, &store.FindMemoRelation{MemoID: &created.ID})
+		require.NoError(t, err)
+		require.ElementsMatch(t, []*store.MemoRelation{
+			{MemoID: created.ID, RelatedMemoID: f.memo.ID, Type: store.MemoRelationComment},
+			{MemoID: created.ID, RelatedMemoID: f.next.ID, Type: store.MemoRelationReference},
+		}, relations)
+	})
+
+	t.Run("create that keeps conflicting", func(t *testing.T) {
+		f := newMemoMutationFixture(t)
+		before := f.state()
+		s, _ := newConflictingStore(f, 100)
+		mutation := newComment(f)
+		require.ErrorIs(t, s.ApplyMemoMutation(f.ctx, mutation), errInjectedConflict)
+		require.Zero(t, mutation.MemoCreate.ID, "a memo that was not created must not get an ID")
+		require.Equal(t, before, f.state())
+	})
+
+	t.Run("update runs once", func(t *testing.T) {
+		f := newMemoMutationFixture(t)
+		before := f.state()
+		s, driver := newConflictingStore(f, 1)
+		require.ErrorIs(t, s.ApplyMemoMutation(f.ctx, &store.MemoMutation{
+			MemoID: f.memo.ID, MemoCreatorID: f.owner.ID, ExpectedMemoContent: f.memo.Content,
+			MemoUpdate: &store.UpdateMemo{ID: f.memo.ID, Content: new("updated content")},
+		}), errInjectedConflict)
+		require.Equal(t, 1, driver.attempts)
+		require.Equal(t, before, f.state())
+	})
 }
 
 func TestMemoMutationRechecksSpaceMembership(t *testing.T) {

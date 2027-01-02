@@ -11,15 +11,8 @@ import (
 	"github.com/usememos/memos/store"
 )
 
-// ApplyMemoMutation atomically updates a memo, attachment bindings, and reference relations.
-func (d *DB) ApplyMemoMutation(ctx context.Context, mutation *store.MemoMutation) error {
-	tx, err := d.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelSerializable})
-	if err != nil {
-		return errors.Wrap(err, "failed to begin memo transaction")
-	}
-	defer func() {
-		_ = tx.Rollback()
-	}()
+// ApplyMemoMutationTx updates a memo, attachment bindings, and reference relations.
+func (*DB) ApplyMemoMutationTx(ctx context.Context, tx *sql.Tx, mutation *store.MemoMutation) error {
 	if mutation.CommentContextMemoID != nil {
 		// Deletion locks this row before scanning its replies. Lock it before
 		// any serializable snapshot reads in this transaction.
@@ -148,9 +141,6 @@ func (d *DB) ApplyMemoMutation(ctx context.Context, mutation *store.MemoMutation
 		if err := replaceMemoReferenceRelations(ctx, tx, mutation.MemoID, mutation.ReferenceRelations); err != nil {
 			return err
 		}
-	}
-	if err := tx.Commit(); err != nil {
-		return errors.Wrap(err, "failed to commit memo transaction")
 	}
 	return nil
 }
