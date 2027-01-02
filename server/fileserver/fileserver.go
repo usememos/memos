@@ -441,6 +441,9 @@ func (s *FileServerService) streamS3Object(w http.ResponseWriter, r *http.Reques
 			}
 			return &httphandler.Error{Code: http.StatusRequestedRangeNotSatisfiable, Message: "requested range not satisfiable"}
 		}
+		if errors.Is(err, storage.ErrObjectNotFound) {
+			return &httphandler.Error{Code: http.StatusNotFound, Message: "attachment file not found", Cause: err}
+		}
 		return &httphandler.Error{Code: http.StatusInternalServerError, Message: "failed to stream from S3", Cause: err}
 	}
 	defer object.Body.Close()
