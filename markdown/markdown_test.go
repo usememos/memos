@@ -531,6 +531,49 @@ func TestExtractTitleSeparatesAtBRTags(t *testing.T) {
 	}
 }
 
+func TestExtractAllReadsFootnotes(t *testing.T) {
+	svc := NewService(WithTagExtension())
+
+	// A one-word definition is not a link reference definition.
+	data, err := svc.ExtractAll([]byte("# Report[^1]\n\nDone.[^note]\n\n[^1]: draft\n[^note]: #later\n\n    Second paragraph."))
+	require.NoError(t, err)
+	assert.Equal(t, "Report", data.Property.Title)
+	assert.False(t, data.Property.HasLink)
+	assert.False(t, data.Property.HasCode)
+	assert.Equal(t, []string{"later"}, data.Tags)
+
+	snippet, err := svc.GenerateSnippet([]byte("Done.[^1]\n\n[^1]: draft"), 100)
+	require.NoError(t, err)
+	assert.Equal(t, "Done. draft", snippet)
+
+	snippet, err = svc.GenerateSnippet([]byte("Start\n\n[^a]: alpha\n\nMiddle\n\n[^b]: beta\n\n> Quote\n>\n> [^c]: gamma\n\nEnd"), 100)
+	require.NoError(t, err)
+	assert.Equal(t, "Start alpha Middle beta Quote gamma End", snippet)
+
+	// An image whose alt text looks like a footnote reference is still an image.
+	for _, tc := range []struct {
+		image string
+		def   string
+	}{
+		{"![^a](/file/attachments/abc)", "[^a]: text"},
+		{"![^a][img]\n\n[img]: /file/attachments/abc", "[^a]: text"},
+		{`![^a\]b](/file/attachments/abc)`, `[^a\]b]: text`},
+		{"![^a[b]](/file/attachments/abc)", "[^a[b]: text\n\n[^a[b]]: text"},
+	} {
+		data, err = svc.ExtractAll([]byte(tc.image + "\n\n" + tc.def))
+		require.NoError(t, err)
+		assert.Len(t, data.ManagedAttachmentReferences, 1, tc.image)
+	}
+	snippet, err = svc.GenerateSnippet([]byte("Done![^a][^b]\n\n[^a]: one\n\n[^b]: two"), 100)
+	require.NoError(t, err)
+	assert.Equal(t, "Done! one two", snippet)
+
+	// Definitions nothing refers to, and nested ones, keep their tags.
+	tags, err := svc.ExtractTags([]byte("[^unused]: #kept\n\n    [^nested]: #also"))
+	require.NoError(t, err)
+	assert.Equal(t, []string{"kept", "also"}, tags)
+}
+
 func TestExtractProperties(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -1377,6 +1420,29 @@ func TestMathRenderingPreservesLiteralSource(t *testing.T) {
 		rendered, err := svc.RenderMarkdown([]byte(content))
 		require.NoError(t, err)
 		assert.Equal(t, content, rendered)
+	}
+}
+
+func TestRenderMarkdownPreservesFootnotes(t *testing.T) {
+	svc := NewService(WithTagExtension())
+	for _, content := range []string{
+		"Done.[^1]\n\n[^1]: two words",
+		"One[^a] two[^b] one again[^a]\n\n[^a]: first\n\n[^b]: second #tag",
+		"Done.[^1]\n\n[^1]: first\n\n    second **bold**\n    third\n\nAfter",
+		"Done.[^1]\n\n[^1]: text\n\n    ```go\n    a := 1\n\n    b := 2\n    ```",
+		"Done.[^1]\n\n[^1]: - one\n    - two",
+		"Done.[^1]\n\n[^1]:\n        x\n          y",
+		"Done.[^1]\n\n[^1]:\n    ```go\n     a := 1\n    ```",
+		"[^unused]: nobody refers to it",
+		"Outer[^o]\n\n[^o]: outer[^i]\n\n[^i]: inner",
+		"Start[^b]\n\n[^a]: alpha\n\nMiddle\n\n[^b]: beta\n\nEnd",
+		"[^a]: alpha\n\n- item",
+	} {
+		t.Run(content, func(t *testing.T) {
+			rendered, err := svc.RenderMarkdown([]byte(content))
+			require.NoError(t, err)
+			assert.Equal(t, content, rendered)
+		})
 	}
 }
 

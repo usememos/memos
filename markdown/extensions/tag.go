@@ -78,6 +78,8 @@ func isEligibleLiteralText(textNode *ast.Text) bool {
 			ast.KindList,
 			ast.KindListItem,
 			east.KindStrikethrough,
+			east.KindFootnote,
+			east.KindFootnoteList,
 			mast.KindHighlight,
 			east.KindTable,
 			east.KindTableRow,
