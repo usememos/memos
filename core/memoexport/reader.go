@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/pkg/errors"
 )
@@ -110,9 +111,17 @@ func addDeclaredUncompressed(total, next, limit uint64, capped bool) (uint64, bo
 	return sum, carry != 0 || (capped && sum > limit)
 }
 
-// Content returns the exact bytes of a memo's content file.
+// Content returns the exact bytes of a memo's content file. Bytes that are not
+// UTF-8 are refused: once stored, no API response holding the memo can be encoded.
 func (a *File) Content(memo *Memo) ([]byte, error) {
-	return a.readEntry(memo.ContentPath, maxContentBytes)
+	content, err := a.readEntry(memo.ContentPath, maxContentBytes)
+	if err != nil {
+		return nil, err
+	}
+	if !utf8.Valid(content) {
+		return nil, errors.Errorf("content entry %q is not valid UTF-8", memo.ContentPath)
+	}
+	return content, nil
 }
 
 // ReadAttachment returns the bytes of an attachment entry after checking

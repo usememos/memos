@@ -418,3 +418,11 @@ content it stores. A link reference definition is updated when an image uses it,
 follows it to the copy of the file. Images on other hosts, other links, and text and code that contain the same URL are
 kept. The archive is unchanged, and content is still stored byte for byte when no attachment changes UID. A reference to
 an attachment that the record does not carry still fails the record.
+
+### 2027-01-02 (Unreleased): memo content that is not UTF-8
+
+Import fails a record when its content file is not valid UTF-8, which the format already requires. The rest of the
+archive continues, as for the other failures listed under Import semantics.
+
+Why: the bytes were stored as they were and the import was reported as a success, but no API response holding that memo
+could be encoded afterwards, so listing memos failed as a whole.
