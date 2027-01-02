@@ -366,12 +366,6 @@ func (r *MarkdownRenderer) renderListItem(node *gast.ListItem, source []byte, de
 		return
 	}
 
-	// Document=0, List=1, ListItem=2 (no indent), nested ListItem=3+ (indent).
-	prefix := ""
-	if depth > 2 {
-		prefix = strings.Repeat("  ", (depth-2)/2)
-	}
-
 	marker := "- "
 	if list.IsOrdered() {
 		if r.listCounters == nil {
@@ -391,17 +385,13 @@ func (r *MarkdownRenderer) renderListItem(node *gast.ListItem, source []byte, de
 	content := contentBuffer.String()
 	contentLines := strings.Split(content, "\n")
 
-	r.buf.WriteString(prefix)
 	r.buf.WriteString(marker)
 	r.buf.WriteString(contentLines[0])
-	continuationIndent := strings.Repeat(" ", len(prefix)+len(marker))
+	continuationIndent := strings.Repeat(" ", len(marker))
 	for index, line := range contentLines[1:] {
 		r.buf.WriteByte('\n')
 		if line != "" || index < len(contentLines)-2 {
-			lineIndent := len(line) - len(strings.TrimLeft(line, " "))
-			if lineIndent < len(continuationIndent) {
-				r.buf.WriteString(continuationIndent[:len(continuationIndent)-lineIndent])
-			}
+			r.buf.WriteString(continuationIndent)
 			r.buf.WriteString(line)
 		}
 	}
